@@ -8,7 +8,7 @@ learning and revision first, and shared in case it helps others.
 ## What's here
 | Folder | What it is |
 |---|---|
-| `libraries/fde-prep/` | The AI engineering & forward-deployed engineer (FDE) prep library: 26 deep notebooks, 8 guided labs (with full reference code in `labs/`), 23 concept animations with two flash-card decks, a 105-slide deck, and portfolio projects with a novice → top-0.01% growth path. `src/` holds the page sources and build scripts. `STATE.md` records how everything was made and what's next. |
+| [`libraries/fde-prep/`](libraries/fde-prep/) ([README](libraries/fde-prep/README.md)) | The AI engineering & forward-deployed engineer (FDE) prep library: 26 deep notebooks, 8 guided labs (with full reference code in `labs/`), 23 concept animations with two flash-card decks, a 105-slide deck, and portfolio projects with a novice → top-0.01% growth path. `src/` holds the page sources and build scripts. `STATE.md` records how everything was made and what's next. |
 | `engine/` | **The Learning Engine** (in progress): a pattern library, formats, visual grammar, a rubric and a playbook, learned from explainers I admire. Phase 1 runs in a local Claude Code session. |
 | `research/` | Exemplar research: the Shorts analysis (titles, stats, draft findings) and the handoff brief for the local engine session. No video frames or full transcripts are stored. |
 | `tools/build_site.py` | Builds the GitHub Pages site into `docs/` from the library sources, rewriting links so pages work outside claude.ai. |
