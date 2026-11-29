@@ -43,6 +43,8 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 .nav nav{margin-left:auto;display:flex;gap:18px;font:500 14px Poppins,sans-serif}
 .nav nav a{text-decoration:none;color:var(--muted)} .nav nav a:hover{color:var(--ink)}
 @media (max-width:760px){.nav nav a:not(.cta-s){display:none}}
+@media (max-width:480px){.brand .bt{display:none}}
+.brand,.cta-s{white-space:nowrap}
 .navtheme{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:17px/1 system-ui;cursor:pointer;display:grid;place-items:center}
 .cta-s{background:var(--ink);color:var(--bg)!important;padding:7px 14px;border-radius:999px}
 /* hero */
@@ -171,6 +173,8 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
   background:conic-gradient(from 210deg,var(--clay),var(--amber),var(--olive),var(--sky),var(--clay));padding:4px}
 .avatar span,.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--surface);font:600 36px Poppins,sans-serif;color:var(--ink)}
 .person h3{font:500 26px Lora,Georgia,serif;margin:4px 0 2px;letter-spacing:0}
+.badge{display:inline-flex;align-items:center;gap:7px;margin:6px 0 8px;padding:5px 12px;border-radius:999px;font:600 13px Poppins,sans-serif;color:var(--ink);text-decoration:none;background:linear-gradient(var(--surface),var(--surface)) padding-box,conic-gradient(from 210deg,var(--clay),var(--amber),var(--olive),var(--sky),var(--clay)) border-box;border:1.5px solid transparent}
+.badge svg{width:13px;height:13px;color:var(--clay)}
 .person .role{font:600 12px Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .person p{color:var(--muted);font-size:15px;margin:12px 0 16px}
 .plinks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -185,7 +189,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 </head>
 <body>
 <header class="nav"><div class="wrap">
-  <a class="brand" href="./"><i>LE</i>Learning Engineering</a>
+  <a class="brand" href="./"><i>LE</i><span class="bt">Learning Engineering</span></a>
   <nav><a href="#ways">How it works</a><a href="#about">About</a><a href="#inside">Inside</a><a href="#labs">Labs</a><a href="#paths">Paths</a><a href="#engine">Engine</a><button id="le-theme" class="navtheme" type="button"></button><a class="cta-s" href="fde-prep/index.html">Open library</a></nav>
 </div></header>
 
@@ -361,6 +365,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
     <div class="people"><div class="person">
       <div class="avatar"><span>JN</span></div>
       <h3>Jayadeep Nukala</h3>
+      <div><span class="badge"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8L2.2 9.1l6.9-.8z"/></svg>Turing Frontier Fellow</span></div>
       <div class="role">Curator · learning in public</div>
       <p>I&#x27;m an engineer learning AI engineering in depth, and this is the system I built to do it. I&#x27;m not claiming to be an expert. Every claim links to its sources and every lab shows its real results, so you don&#x27;t have to take my word for anything. If it helps you too, that&#x27;s the point of sharing it.</p>
       <div class="plinks"><a href="https://www.linkedin.com/in/jayadeep-nukala/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg>LinkedIn</a><a href="https://github.com/jay-0249/learning-engineering"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>GitHub</a></div>

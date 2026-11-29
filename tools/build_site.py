@@ -398,6 +398,13 @@ def fill_curator(text):
     link = ('<a href="%s" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
             '<path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg>LinkedIn</a>'
             % _h.escape(li)) if li.startswith("https://") else ""
+    bt, bl = cfg.get("badge", ""), cfg.get("badge_link", "")
+    star = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8L2.2 9.1l6.9-.8z"/></svg>'
+    badge = ""
+    if bt:
+        badge = ('<a class="badge" href="%s" target="_blank" rel="noopener">%s%s</a>' % (_h.escape(bl), star, _h.escape(bt))
+                 if bl.startswith("https://") else '<div><span class="badge">%s%s</span></div>' % (star, _h.escape(bt)))
+    text = text.replace("%%BADGE%%", badge)
     for k, v in {"%%AVATAR%%": avatar, "%%NAME%%": _h.escape(name), "%%ROLE%%": _h.escape(cfg.get("role", "")),
                  "%%BLURB%%": _h.escape(cfg.get("blurb", "")), "%%LINKEDIN_LINK%%": link}.items():
         text = text.replace(k, v)
