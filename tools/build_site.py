@@ -91,7 +91,7 @@ def build_notes():
             continue
         text = open(os.path.join(src, f)).read()
         if f == "hub.html":
-            write(os.path.join(SITE, "index.html"), rewrite(text, ""))
+            continue  # the site hub is rendered by tools/hub.py in the landing design
         else:
             write(os.path.join(SITE, "notes", f), rewrite(text, "notes"))
         n += 1
@@ -204,12 +204,12 @@ cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:ce
 @media print{.le-theme{display:none}}
 </style>
 <script>(function(){
-var KEY="le-theme",modes=["auto","light","dark"],icon={auto:"\u25D0",light:"\u2600",dark:"\u263E"},
+var KEY="le-theme",modes=["auto","light","dark"],SV='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">',icon={auto:SV+'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',light:SV+'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',dark:SV+'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'},
 label={auto:"Theme: automatic (follows your system)",light:"Theme: light",dark:"Theme: dark"};
 function get(){try{return localStorage.getItem(KEY)||"auto"}catch(e){return "auto"}}
 function apply(m){var r=document.documentElement;if(m==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
  try{if(m==="auto")localStorage.removeItem(KEY);else localStorage.setItem(KEY,m)}catch(e){}
- var b=document.getElementById("le-theme");if(b){b.textContent=icon[m];b.title=label[m];b.setAttribute("aria-label",label[m]+". Click to change.")}
+ var b=document.getElementById("le-theme");if(b){b.innerHTML=icon[m];b.title=label[m];b.setAttribute("aria-label",label[m]+". Click to change.")}
  try{window.dispatchEvent(new Event("le-theme"))}catch(e){}}
 function init(){var b=document.getElementById("le-theme");
  if(!b){b=document.createElement("button");b.id="le-theme";b.className="le-theme";b.type="button";document.body.appendChild(b);}
@@ -381,13 +381,41 @@ def add_pwa():
     return len(files), version
 
 
+def fill_curator(text):
+    """Fill the landing page's curator card from tools/site.json."""
+    import html as _h
+    cfg = json.load(open(os.path.join(ROOT, "tools", "site.json"))).get("curator", {})
+    name = cfg.get("name", "")
+    initials = "".join(w[0] for w in name.split()[:2]).upper()
+    photo = cfg.get("photo", "")
+    if photo and os.path.exists(os.path.join(ROOT, "tools", photo)):
+        os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
+        shutil.copy2(os.path.join(ROOT, "tools", photo), os.path.join(OUT, "assets", os.path.basename(photo)))
+        avatar = '<img src="assets/%s" alt="%s">' % (_h.escape(os.path.basename(photo)), _h.escape(name))
+    else:
+        avatar = "<span>%s</span>" % _h.escape(initials)
+    li = cfg.get("linkedin", "")
+    link = ('<a href="%s" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+            '<path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg>LinkedIn</a>'
+            % _h.escape(li)) if li.startswith("https://") else ""
+    for k, v in {"%%AVATAR%%": avatar, "%%NAME%%": _h.escape(name), "%%ROLE%%": _h.escape(cfg.get("role", "")),
+                 "%%BLURB%%": _h.escape(cfg.get("blurb", "")), "%%LINKEDIN_LINK%%": link}.items():
+        text = text.replace(k, v)
+    return text
+
+
 def main():
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
     open(os.path.join(OUT, ".nojekyll"), "w").close()
     repo = os.environ.get("REPO_URL", "https://github.com/jay-0249/learning-engineering")
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import hub
+    write(os.path.join(SITE, "index.html"), hub.render(SRC, repo))
     landing = open(os.path.join(ROOT, "tools", "landing.html")).read().replace("%%REPO%%", repo)
+    landing = fill_curator(landing)
     write(os.path.join(OUT, "index.html"), landing)
     print("notes", build_notes(), "| concepts files", build_concepts(), "| slides", build_deck())
     print("theme switch on pages:", add_theme())
