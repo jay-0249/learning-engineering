@@ -1,0 +1,2046 @@
+<div class="wrap">
+<header class="top">
+  <div><h1>Inference serving lab <span class="pen">guided build</span></h1><p class="lede">A hands-on path from “I downloaded a model” to a defensible capacity plan, by building <b>servekit</b>: a load-testing and capacity-planning kit for the support chat of Parcelwise, a fictional UK parcel carrier. You serve small open models with llama.cpp on a CPU behind an OpenAI-compatible API, measure them the way serving teams do (TTFT, TPOT, throughput, goodput against an SLO), then turn the numbers into a plan and a cost per million tokens, compared with a GPU running vLLM (estimated, clearly labelled, not run here) and a hosted API. Every number on this page was measured on the machine described in the ledger.</p></div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Hands-on lab · LLM inference serving<br>verified 25 Nov 2026<br>~6–8 hours</p>
+</header>
+<nav class="toc" aria-label="Labs"><a href="#bird">0 · Overview</a><a href="#primer">◎ Start here</a><a href="#l0">0 Set up</a><a href="#l1">1 First request through </a><a href="#l2">2 TTFT vs TPOT vs end-to</a><a href="#l3">3 A benchmark harness</a><a href="#l4">4 Concurrency sweep</a><a href="#l5">5 Prompt length (prefill</a><a href="#l6">6 Quantisation</a><a href="#l7">7 KV-cache sizing maths,</a><a href="#l8">8 Sampling and determini</a><a href="#l9">9 Structured output with</a><a href="#l10">10 Capacity plan and cost</a><a href="#l11">11 Production checklist</a><a href="#ledger">✓ Ledger</a><a href="#exercises">✎ Exercises</a></nav>
+<section class="pg" id="bird"><h2><span class="num">0</span> What you’ll build and learn</h2><div class="grid g2"><div class="box y" style="min-width:0"><h3>The project: servekit</h3><p>Parcelwise answers about 120,000 “Where is my parcel?” chat turns a day and wants to know: <i>can we self-host the model, on what, and what will it cost?</i> servekit answers with measurements, not vibes: a verified model download, an async load generator that streams and times every token, a concurrency sweep, prefix-cache and quantisation experiments, KV-cache maths checked against the server’s own allocation, determinism and structured-output tests, and a capacity plan.</p><p><b>Reference solution:</b> the zip shared alongside this notebook (Python package, 23 offline tests, one experiment script per lab, deploy files). Build it yourself first; compare after each lab.</p></div><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Capability</th><th>Its job in servekit</th><th>Lab</th></tr></thead><tbody><tr><td>Verified download</td><td>Binary + 4 GGUF models, SHA-256 checked</td><td>0</td></tr><tr><td>OpenAI-compatible server</td><td>llama-server, called by curl and the project’s LLM adapter</td><td>1</td></tr><tr><td>Streaming timing</td><td>TTFT, TPOT, E2E per request, cross-checked with server timings</td><td>2</td></tr><tr><td>Benchmark harness</td><td>Async, closed/open loop, p50/p95, goodput vs SLO</td><td>3</td></tr><tr><td>Concurrency sweep</td><td>The latency–throughput curve and the knee</td><td>4</td></tr><tr><td>Prefill + prefix cache</td><td>Prompt length cost; cache_prompt and shared prefixes</td><td>5</td></tr><tr><td>Quantisation</td><td>Q4_K_M vs Q8_0: speed, memory, eval accuracy</td><td>6</td></tr><tr><td>KV-cache maths</td><td>Predicted vs allocated MiB; per-slot context</td><td>7</td></tr><tr><td>Determinism</td><td>Is temperature 0 repeatable under batching?</td><td>8</td></tr><tr><td>Structured output</td><td>JSON schema and GBNF grammars, validated</td><td>9</td></tr><tr><td>Capacity + cost</td><td>CPU measured vs GPU estimated vs API priced</td><td>10</td></tr><tr><td>Production</td><td>Health, auth, caps, overload, cancellation, deploy files</td><td>11</td></tr></tbody></table></div></div><div class="flow" aria-label="Lab path"><div class="st"><b>Set up</b>Labs 0–1</div><span class="ar">→</span><div class="st"><b>Measure right</b>TTFT, TPOT, harness</div><span class="ar">→</span><div class="st"><b>Find limits</b>concurrency, prefill, cache</div><span class="ar">→</span><div class="st"><b>Trade-offs</b>quantisation, KV memory</div><span class="ar">→</span><div class="st"><b>Correctness</b>determinism, schemas</div><span class="ar">→</span><div class="st k"><b>Decide</b>capacity, cost, production</div></div><p class="sticky">Budget: $0 of LLM API spend (everything runs on local models; the hosted API appears only as a price). Disk ~4.2 GB. Time: each experiment is kept to a few minutes on 4 CPUs; the whole suite took about an hour on our noisy shared machine.</p></section>
+<section class="pg" id="primer"><h2><span class="num">◎</span> Start here: the pieces in plain English</h2><p class="sub">Read once, then refer back. Each lab turns one of these into something you measure.</p><div class="grid g2"><div class="box y" style="min-width:0"><h3>Serving: what actually happens</h3><p>An <b>inference server</b> keeps the model loaded in memory and answers HTTP requests. Each request has two phases. <b>Prefill</b> reads your whole prompt at once (like skimming a letter before replying). <b>Decode</b> then writes the answer one <b>token</b> (a word piece, ~¾ of an English word) at a time, each step depending on the last. Prefill is compute-heavy; decode is memory-heavy, because every step re-reads all the model’s weights.</p></div><div class="box" style="min-width:0"><h3>TTFT, TPOT, E2E</h3><p><b>TTFT</b> (time to first token): how long the user stares at a blank bubble, mostly prefill plus queueing. <b>TPOT</b> (time per output token): the gap between later tokens, i.e. reading speed; 100 ms/token = 10 tokens/s. <b>E2E</b> ≈ TTFT + (n−1)·TPOT. A 600-token prompt and 128-token answer at 8 s TTFT and 100 ms TPOT takes about 20.7 s.</p></div><div class="box" style="min-width:0"><h3>Throughput, SLO, goodput</h3><p><b>Throughput</b>: tokens (or requests) per second the whole server produces. An <b>SLO</b> (service-level objective) is the promise, here TTFT ≤ 2 s and TPOT ≤ 100 ms. <b>Goodput</b> counts only requests that kept the promise. A server doing 50 tok/s where every request misses the SLO has a goodput of zero, which is the number your customers feel.</p></div><div class="box" style="min-width:0"><h3>Concurrency, slots and batching</h3><p><b>Concurrency</b> is how many requests are in flight at once. llama-server has <b>slots</b> (<code>-np</code>): each holds one conversation. With <b>continuous batching</b> all busy slots decode together in one pass, sharing one read of the weights, so total throughput rises with concurrency while each user’s TPOT gets a little worse. More users than slots: the rest queue, and TTFT jumps.</p></div><div class="box" style="min-width:0"><h3>KV cache</h3><p>While reading the prompt the model stores a key and a value vector per token per layer: the <b>KV cache</b>, its short-term memory. Size = 2 × layers × KV heads × head size × bytes × tokens. For Qwen2.5-0.5B that is 12 KiB per token, so 4,096 tokens = 48 MiB. Memory for KV, not compute, is what usually caps how many users one GPU can hold.</p></div><div class="box" style="min-width:0"><h3>Prefix (prompt) caching</h3><p>If a new request starts with exactly the same tokens as one already in the KV cache (the same system prompt, or the earlier turns of a chat), the server can skip re-reading them. Like a receptionist who already knows the company handbook. It only works for an <i>identical prefix</i>: change the first token and nothing is reused.</p></div><div class="box" style="min-width:0"><h3>Quantisation and GGUF</h3><p>Models are big tables of numbers. <b>Quantisation</b> stores them in fewer bits: Q8_0 ≈ 8.5 bits per weight, Q4_K_M ≈ 4.5–6 bits. Smaller files load faster and decode faster (less to read per token) at some cost in quality. <b>GGUF</b> is llama.cpp’s single-file format: weights plus metadata such as layer count and chat template.</p></div><div class="box" style="min-width:0"><h3>llama.cpp vs vLLM</h3><p><b>llama.cpp</b> (<code>llama-server</code>) is a C/C++ engine that runs well on CPUs, laptops and modest GPUs, with GGUF models. <b>vLLM</b> is the common choice on data-centre GPUs: PagedAttention KV management, high-concurrency batching, prefix caching on by default. Both speak the OpenAI API, so servekit benchmarks either.</p></div><div class="box y" style="min-width:0"><h3>How every lab is laid out</h3><p><b>Do</b>: what and why in plain words, then exact files and commands, then how to check. <b>Expert notes</b> (click to open) hold production trade-offs, failure modes and an interview question. Then <b>Verify</b> (our real outputs), <b>Why it works</b>, <b>Other options</b>, <b>If it fails</b> (“If you’re stuck” hints) and <b>Stretch</b>.</p></div><div class="box p" style="min-width:0"><h3>Bugs we hit while building this</h3><p>Four threads on a shared 4-vCPU box decoded at 0.24 tok/s (one thread: 8.6); a killed script left orphan servers stealing CPU; a wait loop whose <code>pgrep</code> matched itself; a prompt longer than its slot (HTTP 400); <code>-c</code> is split across slots, not shared; the KV-size log line only appears at <code>-lv 4</code>; <code>--no-mmap</code> renamed to <code>--load-mode none</code>; <code>-n</code> is a default, not a cap; <code>/metrics</code> needs the API key; an httpx timeout that never fired on a steady stream; no container image exists for the exact build we tested. Each is a lesson in the lab where it happened.</p></div></div></section>
+<section class="pg" id="l0" style="overflow-wrap:anywhere">
+  <h2><span class="num">0</span> Set up: binary, models, checksums</h2>
+  <p class="sub">Goal: a pinned llama-server build and four verified model files, so every later number is reproducible. ~30 minutes (mostly download).</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> You need three things: the <b>server binary</b> (the program that loads a model and answers HTTP), the <b>model files</b> (GGUF), and a Python project to drive them. We pin exact versions and check a <b>SHA-256 checksum</b> (a fingerprint of the file’s bytes) for each download: if one byte differs, the fingerprint differs, so you know you are benchmarking exactly what you think you are.</p><p>Create the project and install pinned dependencies (uv writes <code>uv.lock</code>):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">mkdir servekit &amp;&amp; cd servekit &amp;&amp; git init
+uv init --package
+# edit pyproject.toml as below, then
+uv sync</pre><p class="muted" style="margin:6px 0 0"><code>pyproject.toml</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">[project]
+name = &quot;servekit&quot;
+version = &quot;0.1.0&quot;
+description = &quot;Load-testing and capacity-planning kit for Parcelwise&#x27;s support-chat LLM endpoint&quot;
+requires-python = &quot;&gt;=3.12&quot;
+dependencies = [
+    &quot;httpx==0.28.1&quot;,
+    &quot;pydantic==2.14.3&quot;,
+    &quot;gguf==0.19.0&quot;,
+    &quot;psutil==7.2.2&quot;,
+    &quot;jsonschema==4.26.0&quot;,
+]
+
+[dependency-groups]
+dev = [&quot;pytest==9.2.0&quot;]
+
+[build-system]
+requires = [&quot;hatchling&quot;]
+build-backend = &quot;hatchling.build&quot;
+
+[tool.hatch.build.targets.wheel]
+packages = [&quot;src/servekit&quot;]
+
+[tool.uv]
+exclude-newer = &quot;2026-11-11T00:00:00Z&quot;
+
+[tool.pytest.ini_options]
+testpaths = [&quot;tests&quot;]</pre><p>The catalogue: one place for versions, URLs, sizes and checksums. Sizes and SHA-256 come from the Hugging Face API (<code>/api/models/&lt;repo&gt;/tree/main</code>, field <code>lfs.oid</code>); the llama.cpp archive digest we computed on download.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/config.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Single source of truth: binaries, models, the Parcelwise workload and its SLO.&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+MODELS_DIR = ROOT / &quot;models&quot;
+RESULTS_DIR = ROOT / &quot;results&quot;
+
+# llama.cpp CPU build from the official GitHub releases (ggml-org/llama.cpp).
+LLAMA_TAG = &quot;b12728&quot;
+LLAMA_ASSET = f&quot;llama-{LLAMA_TAG}-bin-ubuntu-x64.tar.gz&quot;
+LLAMA_URL = f&quot;https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_TAG}/{LLAMA_ASSET}&quot;
+LLAMA_SHA256 = &quot;7c8d787ff15384423d6742a42fad8e7e453d61b94a9c4cd85296e800d538b178&quot;  # computed on download
+LLAMA_SERVER = ROOT / &quot;vendor&quot; / f&quot;llama-{LLAMA_TAG}&quot; / &quot;llama-server&quot;
+
+
+@dataclass(frozen=True)
+class Model:
+    key: str
+    repo: str
+    file: str
+    size: int      # bytes, from the Hugging Face API
+    sha256: str    # LFS oid from the Hugging Face API
+
+    @property
+    def url(self) -&gt; str:
+        return f&quot;https://huggingface.co/{self.repo}/resolve/main/{self.file}&quot;
+
+    @property
+    def path(self) -&gt; Path:
+        return MODELS_DIR / self.file
+
+
+MODELS = {m.key: m for m in [
+    Model(&quot;0.5b-q4&quot;, &quot;Qwen/Qwen2.5-0.5B-Instruct-GGUF&quot;, &quot;qwen2.5-0.5b-instruct-q4_k_m.gguf&quot;,
+          491400032, &quot;74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db&quot;),
+    Model(&quot;0.5b-q8&quot;, &quot;Qwen/Qwen2.5-0.5B-Instruct-GGUF&quot;, &quot;qwen2.5-0.5b-instruct-q8_0.gguf&quot;,
+          675710816, &quot;ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e&quot;),
+    Model(&quot;1.5b-q4&quot;, &quot;Qwen/Qwen2.5-1.5B-Instruct-GGUF&quot;, &quot;qwen2.5-1.5b-instruct-q4_k_m.gguf&quot;,
+          1117320736, &quot;6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e&quot;),
+    Model(&quot;1.5b-q8&quot;, &quot;Qwen/Qwen2.5-1.5B-Instruct-GGUF&quot;, &quot;qwen2.5-1.5b-instruct-q8_0.gguf&quot;,
+          1894532128, &quot;d7efb072e7724d25048a4fda0a3e10b04bdef5d06b1403a1c93bd9f1240a63c8&quot;),
+]}
+
+
+@dataclass(frozen=True)
+class SLO:
+    &quot;&quot;&quot;What &#x27;good&#x27; means for Parcelwise&#x27;s support chat.&quot;&quot;&quot;
+    ttft_s: float = 2.0     # first token within 2 s (user sees the bot &quot;start typing&quot;)
+    tpot_s: float = 0.10    # &gt;= 10 tokens/s once streaming (faster than people read)
+
+
+@dataclass(frozen=True)
+class Workload:
+    &quot;&quot;&quot;Parcelwise &#x27;Where is my parcel?&#x27; chat, peak season (fictional numbers).&quot;&quot;&quot;
+    requests_per_day: int = 120_000     # chat turns per day
+    peak_to_avg: float = 3.0            # busiest hour vs daily average
+    prompt_tokens: int = 700            # system prompt + order context + history
+    shared_prefix_tokens: int = 450     # identical system prompt + policy for every turn
+    output_tokens: int = 120            # typical answer length
+
+    @property
+    def avg_rps(self) -&gt; float:
+        return self.requests_per_day / 86_400
+
+    @property
+    def peak_rps(self) -&gt; float:
+        return self.avg_rps * self.peak_to_avg</pre><p class="muted" style="margin:6px 0 0"><code>src/servekit/fetch.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Download llama-server and the GGUF models, and verify every byte (size + SHA-256).
+
+    uv run python -m servekit.fetch            # everything
+    uv run python -m servekit.fetch 0.5b-q4    # one model
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import hashlib
+import sys
+import tarfile
+
+import httpx
+
+from .config import LLAMA_ASSET, LLAMA_SERVER, LLAMA_SHA256, LLAMA_URL, MODELS, MODELS_DIR
+
+
+def sha256_of(path) -&gt; str:
+    h = hashlib.sha256()
+    with open(path, &quot;rb&quot;) as f:
+        for chunk in iter(lambda: f.read(1 &lt;&lt; 20), b&quot;&quot;):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def download(url: str, dest) -&gt; None:
+    part = dest.with_suffix(dest.suffix + &quot;.part&quot;)
+    with httpx.stream(&quot;GET&quot;, url, follow_redirects=True, timeout=60) as r:
+        r.raise_for_status()
+        with open(part, &quot;wb&quot;) as f:
+            for chunk in r.iter_bytes(1 &lt;&lt; 20):
+                f.write(chunk)
+    part.rename(dest)  # only a complete file ever gets the real name
+
+
+def fetch_server() -&gt; None:
+    if LLAMA_SERVER.exists():
+        return
+    vendor = LLAMA_SERVER.parent.parent
+    vendor.mkdir(parents=True, exist_ok=True)
+    tgz = vendor / LLAMA_ASSET
+    if not tgz.exists():
+        download(LLAMA_URL, tgz)
+    got = sha256_of(tgz)
+    if got != LLAMA_SHA256:
+        raise SystemExit(f&quot;llama.cpp archive checksum mismatch: {got}&quot;)
+    with tarfile.open(tgz) as t:
+        # strip the top-level folder; &#x27;data&#x27; filter refuses absolute paths and ../ tricks
+        members = []
+        for m in t.getmembers():
+            parts = m.name.split(&quot;/&quot;, 1)
+            if len(parts) == 2 and parts[1]:
+                m.name = parts[1]
+                members.append(m)
+        LLAMA_SERVER.parent.mkdir(exist_ok=True)
+        t.extractall(LLAMA_SERVER.parent, members=members, filter=&quot;data&quot;)
+
+
+def fetch_model(key: str) -&gt; tuple[str, int, bool]:
+    m = MODELS[key]
+    MODELS_DIR.mkdir(exist_ok=True)
+    if not m.path.exists():
+        download(m.url, m.path)
+    size = m.path.stat().st_size
+    ok = size == m.size and sha256_of(m.path) == m.sha256
+    return m.file, size, ok
+
+
+def main(keys: list[str]) -&gt; int:
+    fetch_server()
+    print(f&quot;llama-server: {LLAMA_SERVER}&quot;)
+    bad = 0
+    for k in keys or list(MODELS):
+        name, size, ok = fetch_model(k)
+        print(f&quot;{k:8} {name:38} {size / 2**20:8.1f} MiB  sha256 {&#x27;OK&#x27; if ok else &#x27;MISMATCH&#x27;}&quot;)
+        bad += not ok
+    return 1 if bad else 0
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main(sys.argv[1:]))</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.fetch</pre><p><b>Check it worked:</b> every line ends <code>sha256 OK</code> and <code>llama-server --version</code> prints <code>build 12728</code>.</p><details><summary>Expert notes</summary><ul><li>Pin by build tag (<code>b12728</code>), never “latest”: llama.cpp ships several builds a day and defaults change (for example <code>--kv-unified</code> and <code>--fit</code> both changed behaviour in 2026).</li><li><code>exclude-newer</code> in <code>pyproject.toml</code> makes uv ignore packages published in the last two weeks: a cheap defence against a freshly compromised release.</li><li>The CPU archive ships one backend per micro-architecture (<code>libggml-cpu-sapphirerapids.so</code>, <code>-haswell</code> …) and picks at start-up; the log line <code>load_backend</code> tells you which. Benchmarks from a laptop with AVX2 do not transfer to an AVX-512/AMX server.</li><li>Download to <code>.part</code> and rename only when complete, so a crash never leaves a half-file under the real name.</li></ul><p><b>Interview question:</b> Why verify checksums for model weights at all?<br><b>Short answer:</b> Integrity (truncated or corrupted downloads silently change results) and supply-chain safety (a swapped file is code-adjacent: GGUF carries a chat template that the server executes as Jinja). A digest pinned in config turns both into a hard failure.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px">warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+llama-server: servekit/vendor/llama-b12728/llama-server
+0.5b-q4  qwen2.5-0.5b-instruct-q4_k_m.gguf         468.6 MiB  sha256 OK
+0.5b-q8  qwen2.5-0.5b-instruct-q8_0.gguf           644.4 MiB  sha256 OK
+1.5b-q4  qwen2.5-1.5b-instruct-q4_k_m.gguf        1065.6 MiB  sha256 OK
+1.5b-q8  qwen2.5-1.5b-instruct-q8_0.gguf          1806.8 MiB  sha256 OK
+
+total 4081044
+-rw-r--r-- 1 root root  491400032 Nov 25 19:04 qwen2.5-0.5b-instruct-q4_k_m.gguf
+-rw-r--r-- 1 root root  675710816 Nov 25 19:05 qwen2.5-0.5b-instruct-q8_0.gguf
+-rw-r--r-- 1 root root 1117320736 Nov 25 19:06 qwen2.5-1.5b-instruct-q4_k_m.gguf
+-rw-r--r-- 1 root root 1894532128 Nov 25 19:09 qwen2.5-1.5b-instruct-q8_0.gguf
+
+version: 1.0.0-dev (build 12728, commit ea7229481)
+built with GNU 11.4.0 for Linux x86_64</pre><p>Our four digests matched the Hugging Face values exactly. Sizes on disk: 469, 644, 1,066 and 1,807 MiB.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>GGUF bundles weights and metadata in one file, so the server needs no separate tokenizer or config. The prebuilt CPU archive avoids a 10-minute compile and gives everyone the same binary, which matters when you compare numbers across machines.</p><p>Q4_K_M and Q8_0 of the same model let Lab 6 isolate the effect of quantisation; 0.5B vs 1.5B isolates model size.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>llama-cpp-python[server]</b>: same engine behind a Python server; pip builds from source unless you use its CPU wheel index. <b>Ollama</b> and <b>LM Studio</b> wrap llama.cpp with model management, handy on laptops, less control over flags. <b>vLLM</b>/<b>SGLang</b>/<b>TGI</b> need a GPU for real use (vLLM has a CPU backend, slow). <code>huggingface-cli download</code> or <code>hf download</code> also resume and verify.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li><code>403</code> from GitHub releases through a proxy: try an older tag; the newest tag sometimes has no assets yet (we got 404 for b12732 and b12700, 200 for b12728).</li><li><code>error while loading shared libraries</code>: run the binary from its own folder, or keep the <code>.so</code> files next to it (the archive’s rpath expects that).</li><li>Disk full: the four models need ~4.2 GB; start with <code>0.5b-q4</code> only.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add a fifth model (say Qwen2.5-3B Q4_K_M): fetch its size and SHA-256 from the Hugging Face API and add one line to <code>MODELS</code>. Nothing else should need to change.</div>
+  </div>
+</section><section class="pg" id="l1" style="overflow-wrap:anywhere">
+  <h2><span class="num">1</span> First request through an OpenAI-compatible API</h2>
+  <p class="sub">Goal: start the server, see it become healthy, and get an answer from curl and from Python. ~20 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> An <b>OpenAI-compatible API</b> means the server accepts the same JSON as OpenAI’s <code>/v1/chat/completions</code>. That is the industry’s lingua franca: the same client code, load tester and gateway work against llama.cpp, vLLM, SGLang or a hosted API. <b>/health</b> tells a load balancer whether this copy is ready.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">./vendor/llama-b12728/llama-server -m models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  --host 127.0.0.1 --port 8088 -c 4096 -np 1 -t 1 --metrics --no-webui -a 0.5b-q4
+
+curl -s localhost:8088/health
+curl -s localhost:8088/v1/models | jq &#x27;.data[].id&#x27;
+curl -s localhost:8088/v1/chat/completions -H &#x27;Content-Type: application/json&#x27; -d &#x27;{
+  &quot;messages&quot;: [{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Say hello in five words.&quot;}],
+  &quot;temperature&quot;: 0, &quot;max_tokens&quot;: 20}&#x27; | jq &#x27;{text: .choices[0].message.content, usage, timings}&#x27;</pre><p>The project wraps start/stop so experiments can launch servers with different flags and read what the server reports (resident memory, KV size, <code>/slots</code>, <code>/metrics</code>):</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/server.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Start and stop a llama-server process for an experiment, and read what it reports.
+
+    with LlamaServer(&quot;0.5b-q4&quot;, parallel=4, ctx=8192) as srv:
+        print(srv.base_url, srv.rss_mib(), srv.kv_mib())
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import ctypes
+import os
+import re
+import signal
+import subprocess
+import time
+from pathlib import Path
+
+import httpx
+import psutil
+
+from .config import LLAMA_SERVER, MODELS, RESULTS_DIR
+
+
+def _die_with_parent() -&gt; None:
+    &quot;&quot;&quot;Linux: SIGTERM the server if the Python parent dies (no orphaned servers).&quot;&quot;&quot;
+    ctypes.CDLL(&quot;libc.so.6&quot;).prctl(1, signal.SIGTERM)  # 1 = PR_SET_PDEATHSIG
+
+
+class LlamaServer:
+    def __init__(self, model: str = &quot;0.5b-q4&quot;, *, port: int = 8088, parallel: int = 4,
+                 ctx: int = 8192, threads: int | None = None, extra: list[str] | None = None,
+                 log_name: str | None = None):
+        # Threads: 1 by default. On this shared 4-vCPU VM (load 9-20 from neighbours) one
+        # thread decoded 8.6 tok/s while two managed 1-3 and four 0.24. Set LLAMA_THREADS
+        # to your free physical cores on a dedicated machine.
+        threads = threads or int(os.environ.get(&quot;LLAMA_THREADS&quot;, 1))
+        self.model = MODELS[model]
+        self.port = port
+        self.args = [
+            str(LLAMA_SERVER), &quot;-m&quot;, str(self.model.path),
+            &quot;--host&quot;, &quot;127.0.0.1&quot;, &quot;--port&quot;, str(port),
+            &quot;-c&quot;, str(ctx),            # TOTAL KV-cache tokens; split per slot (c / np)
+            &quot;-np&quot;, str(parallel),      # slots = max requests decoded together
+            &quot;-t&quot;, str(threads),
+            &quot;--metrics&quot;,               # Prometheus /metrics
+            &quot;--no-webui&quot;,
+            &quot;-lv&quot;, &quot;4&quot;,                # info+trace: prints the KV-cache allocation line
+            &quot;-a&quot;, model,               # model id echoed by /v1/models
+            *(extra or []),
+        ]
+        logs = RESULTS_DIR / &quot;logs&quot;
+        logs.mkdir(parents=True, exist_ok=True)
+        self.log_path: Path = logs / (log_name or f&quot;server-{model}-np{parallel}-c{ctx}.log&quot;)
+        self.proc: subprocess.Popen | None = None
+        # with --api-key, /metrics and /slots need the key too (only /health is public)
+        key = (extra or [])[(extra or []).index(&quot;--api-key&quot;) + 1] if &quot;--api-key&quot; in (extra or []) else None
+        self.headers = {&quot;Authorization&quot;: f&quot;Bearer {key}&quot;} if key else {}
+
+    @property
+    def base_url(self) -&gt; str:
+        return f&quot;http://127.0.0.1:{self.port}&quot;
+
+    def start(self, timeout: float = 120) -&gt; &quot;LlamaServer&quot;:
+        self._log = open(self.log_path, &quot;w&quot;)
+        self.proc = subprocess.Popen(self.args, stdout=self._log, stderr=subprocess.STDOUT,
+                                     preexec_fn=_die_with_parent)
+        deadline = time.time() + timeout
+        while time.time() &lt; deadline:
+            if self.proc.poll() is not None:
+                raise RuntimeError(f&quot;llama-server exited; see {self.log_path}&quot;)
+            try:
+                if httpx.get(f&quot;{self.base_url}/health&quot;, timeout=2).status_code == 200:
+                    return self
+            except httpx.HTTPError:
+                pass  # 503 while loading, or not listening yet
+            time.sleep(0.25)
+        self.stop()
+        raise TimeoutError(&quot;llama-server did not become healthy&quot;)
+
+    def stop(self) -&gt; None:
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(10)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+        if getattr(self, &quot;_log&quot;, None):
+            self._log.close()
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *exc):
+        self.stop()
+
+    # --- what the server tells us -------------------------------------------------
+    def rss_mib(self) -&gt; float:
+        &quot;&quot;&quot;Resident memory of the server process (model pages touched + KV + buffers).&quot;&quot;&quot;
+        return psutil.Process(self.proc.pid).memory_info().rss / 2**20
+
+    def log_text(self) -&gt; str:
+        self._log.flush()
+        return self.log_path.read_text(errors=&quot;replace&quot;)
+
+    def kv_mib(self) -&gt; float | None:
+        &quot;&quot;&quot;KV-cache size llama.cpp allocated, parsed from its startup log.&quot;&quot;&quot;
+        m = re.findall(r&quot;KV buffer size\s*=\s*([\d.]+) MiB&quot;, self.log_text())
+        return sum(float(x) for x in m) if m else None
+
+    def props(self) -&gt; dict:
+        return httpx.get(f&quot;{self.base_url}/props&quot;, timeout=5, headers=self.headers).json()
+
+    def slots(self) -&gt; list[dict]:
+        return httpx.get(f&quot;{self.base_url}/slots&quot;, timeout=5, headers=self.headers).json()
+
+    def metrics(self) -&gt; dict[str, float]:
+        out = {}
+        for line in httpx.get(f&quot;{self.base_url}/metrics&quot;, timeout=5, headers=self.headers).text.splitlines():
+            if line and not line.startswith(&quot;#&quot;):
+                k, _, v = line.rpartition(&quot; &quot;)
+                out[k] = float(v)
+        return out</pre><p>Then the same call through the project’s LLM adapter (copied from the library’s shared adapter; its OpenAI-compatible backend needs only a base URL):</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/first.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 1: first request. Health, model list, then one chat call through the project&#x27;s
+LLM adapter (its OpenAI-compatible backend works unchanged against llama-server).&quot;&quot;&quot;
+from __future__ import annotations
+
+import os
+import time
+
+import httpx
+
+from ..server import LlamaServer
+from . import save
+
+
+def main() -&gt; None:
+    with LlamaServer(&quot;0.5b-q4&quot;, parallel=1, ctx=4096) as srv:
+        health = httpx.get(f&quot;{srv.base_url}/health&quot;).json()
+        models = httpx.get(f&quot;{srv.base_url}/v1/models&quot;).json()
+        os.environ.update(LLM_BACKEND=&quot;openai&quot;, LLM_BASE_URL=f&quot;{srv.base_url}/v1&quot;,
+                          LLM_MODEL=&quot;0.5b-q4&quot;)
+        from ..llm_adapter import get_llm
+        llm = get_llm()
+        t0 = time.perf_counter()
+        answer = llm.complete(&quot;My parcel PW1234567890GB says &#x27;out for delivery&#x27; since 7am. &quot;
+                              &quot;Will it still come today?&quot;,
+                              system=&quot;You are Parcelwise Assist. Answer in two sentences.&quot;)
+        secs = time.perf_counter() - t0
+        print(&quot;health:&quot;, health)
+        print(&quot;models:&quot;, [m[&quot;id&quot;] for m in models[&quot;data&quot;]])
+        print(f&quot;answer ({secs:.2f}s, cost $0.00 local):&quot;, answer)
+        save(&quot;first&quot;, {&quot;health&quot;: health, &quot;model_ids&quot;: [m[&quot;id&quot;] for m in models[&quot;data&quot;]],
+                       &quot;answer&quot;: answer, &quot;seconds&quot;: round(secs, 2), &quot;rss_mib&quot;: round(srv.rss_mib())})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.first</pre><p><b>Check it worked:</b> health is <code>{"status":"ok"}</code>, the model id is the alias you set with <code>-a</code>, and the reply arrives with a <code>timings</code> block.</p><details><summary>Expert notes</summary><ul><li><code>/health</code> returns <b>503 while loading</b> and 200 when ready, and needs no API key: exactly what a Kubernetes readiness probe wants (Lab 11 measures it).</li><li>llama-server adds a non-standard <code>timings</code> object (prompt_ms, predicted_ms, cache_n). Use it to separate server time from network and client time.</li><li>The startup log warned <code>no API key is set and CORS allows all origins</code>. Bind to 127.0.0.1 in development; in production put auth and TLS in front (Lab 11).</li><li>The server applies the model’s own Jinja chat template (<code>--jinja</code> is on by default in this build). A wrong template is the commonest cause of “the model is dumb” after self-hosting.</li></ul><p><b>Interview question:</b> A client written for OpenAI points at your llama-server and gets odd answers. What do you check first?<br><b>Short answer:</b> The chat template (does /props show the model’s template?), the model alias and sampling defaults (llama-server’s default temperature is 0.8, top-k 40), and max_tokens/context limits. Then compare one request with temperature 0 against a known-good reference.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px">$ curl -s localhost:8088/health
+{&quot;status&quot;:&quot;ok&quot;}
+$ curl -s localhost:8088/v1/models | jq -c &quot;.data[].id&quot;
+&quot;0.5b-q4&quot;
+$ curl -s localhost:8088/v1/chat/completions ... | jq ...
+{
+  &quot;text&quot;: &quot;Hello, how are you?&quot;,
+  &quot;usage&quot;: {
+    &quot;completion_tokens&quot;: 7,
+    &quot;prompt_tokens&quot;: 35,
+    &quot;total_tokens&quot;: 42,
+    &quot;prompt_tokens_details&quot;: {
+      &quot;cached_tokens&quot;: 0
+    }
+  },
+  &quot;timings&quot;: {
+    &quot;cache_n&quot;: 0,
+    &quot;prompt_n&quot;: 35,
+    &quot;prompt_ms&quot;: 377.487,
+    &quot;prompt_per_token_ms&quot;: 10.785342857142858,
+    &quot;prompt_per_second&quot;: 92.71842474045462,
+    &quot;predicted_n&quot;: 7,
+    &quot;predicted_ms&quot;: 435.448,
+    &quot;predicted_per_token_ms&quot;: 72.57466666666666,
+    &quot;predicted_per_second&quot;: 13.778912751924455
+  }
+}</pre><p>Through the adapter: health <code>{'status': 'ok'}</code>, models <code>['0.5b-q4']</code>, answer in 0.89 s, server resident memory 681 MiB, LLM spend $0.00.</p><p><i>“It&#x27;s possible the parcel could still be delivered today, as it&#x27;s currently out for delivery at 7am.”</i>: fluent, and wrong in a way Parcelwise would care about (the 7 am time is invented). Small models need the evals of Lab 6.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>llama-server loads the GGUF, builds a compute graph once, allocates the KV cache for <code>-c</code> tokens and serves HTTP on a thread pool. The OpenAI routes are thin translations onto its native completion engine, which is why the native <code>timings</code> leak through.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>vLLM</b> (GPU, not run here): <code>vllm serve Qwen/Qwen2.5-0.5B-Instruct --port 8000</code>, same curl. <b>Ollama</b>: <code>ollama serve</code>, OpenAI routes under <code>/v1</code>. <b>Hosted APIs</b> use the same request shape, which is what makes the cost comparison in Lab 10 apples-to-apples.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li><code>Connection refused</code>: the model is still loading; poll /health until 200.</li><li>Port in use: an old server is still running (<code>pgrep -af llama-server</code>). We hit this when a killed script left its server behind; servekit now sets <code>PR_SET_PDEATHSIG</code> so the server dies with its parent.</li><li>Empty <code>content</code> with tokens used: the model may be emitting reasoning into <code>reasoning_content</code>; check the whole message object.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add <code>--api-key</code> and confirm <code>/v1/models</code> now returns 401 while <code>/health</code> still answers (Lab 11 automates this).</div>
+  </div>
+</section><section class="pg" id="l2" style="overflow-wrap:anywhere">
+  <h2><span class="num">2</span> TTFT vs TPOT vs end-to-end, measured with streaming</h2>
+  <p class="sub">Goal: take one request apart and prove the latency formula with your own numbers. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> With <b>streaming</b> the server sends each token as soon as it exists (Server-Sent Events: lines starting <code>data: </code>). Only then can you see TTFT and TPOT separately; a non-streaming call shows only the total. We time on the client, because that is what the user experiences, and cross-check with the server’s own timings.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/client.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;One streaming chat request, timed from the client&#x27;s side of the wire.
+
+TTFT  = time from sending the request to the first content token arriving
+TPOT  = (time of last token - time of first token) / (output tokens - 1)
+E2E   = time from sending to the final byte  (= TTFT + TPOT * (n - 1), roughly)
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+
+import httpx
+
+
+@dataclass
+class Result:
+    ok: bool
+    ttft: float = 0.0          # seconds
+    tpot: float = 0.0          # seconds per output token after the first
+    e2e: float = 0.0           # seconds
+    prompt_tokens: int = 0
+    output_tokens: int = 0
+    cached_tokens: int = 0     # prompt tokens the server reused from its KV cache
+    text: str = &quot;&quot;
+    error: str = &quot;&quot;
+    server: dict = field(default_factory=dict)  # llama.cpp &#x27;timings&#x27; block, if sent
+    start: float = 0.0         # perf_counter at send, for timeline plots
+
+    def as_dict(self) -&gt; dict:
+        return asdict(self)
+
+
+async def stream_chat(http: httpx.AsyncClient, messages: list[dict], *, model: str = &quot;local&quot;,
+                      max_tokens: int = 128, temperature: float = 0.0, seed: int | None = None,
+                      extra: dict | None = None, timeout: float = 120.0) -&gt; Result:
+    body = {&quot;model&quot;: model, &quot;messages&quot;: messages, &quot;max_tokens&quot;: max_tokens,
+            &quot;temperature&quot;: temperature, &quot;stream&quot;: True,
+            &quot;stream_options&quot;: {&quot;include_usage&quot;: True}, **(extra or {})}
+    if seed is not None:
+        body[&quot;seed&quot;] = seed
+    t0 = time.perf_counter()
+    first = last = None
+    pieces: list[str] = []
+    res = Result(ok=False, start=t0)
+    try:
+        async with http.stream(&quot;POST&quot;, &quot;/v1/chat/completions&quot;, json=body, timeout=timeout) as r:
+            if r.status_code != 200:
+                res.error = f&quot;HTTP {r.status_code}: {(await r.aread())[:200]!r}&quot;
+                return res
+            async for line in r.aiter_lines():
+                if not line.startswith(&quot;data: &quot;):
+                    continue          # blank keep-alive lines between SSE events
+                data = line[6:]
+                if data == &quot;[DONE]&quot;:
+                    break
+                chunk = json.loads(data)
+                for ch in chunk.get(&quot;choices&quot;, []):
+                    piece = ch.get(&quot;delta&quot;, {}).get(&quot;content&quot;)
+                    if piece:         # role-only and finish chunks carry no text
+                        now = time.perf_counter()
+                        first = first or now
+                        last = now
+                        pieces.append(piece)
+                if chunk.get(&quot;usage&quot;):
+                    u = chunk[&quot;usage&quot;]
+                    res.prompt_tokens = u.get(&quot;prompt_tokens&quot;, 0)
+                    res.output_tokens = u.get(&quot;completion_tokens&quot;, 0)
+                    res.cached_tokens = (u.get(&quot;prompt_tokens_details&quot;) or {}).get(&quot;cached_tokens&quot;, 0)
+                if chunk.get(&quot;timings&quot;):
+                    res.server = chunk[&quot;timings&quot;]
+    except (httpx.HTTPError, json.JSONDecodeError) as e:
+        res.error = f&quot;{type(e).__name__}: {e}&quot;
+        return res
+    end = time.perf_counter()
+    if first is None:
+        res.error = &quot;no tokens&quot;
+        return res
+    n = res.output_tokens or len(pieces)  # usage is exact; chunk count is a fallback
+    res.ok = True
+    res.ttft = first - t0
+    res.e2e = end - t0
+    res.tpot = (last - first) / (n - 1) if n &gt; 1 else 0.0
+    res.text = &quot;&quot;.join(pieces)
+    return res</pre><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/anatomy.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 2: what a single request&#x27;s latency is made of.
+
+Streams one request at a time (no contention) and compares the client&#x27;s view
+(TTFT, TPOT, E2E) with the server&#x27;s own &#x27;timings&#x27; block (prefill ms, decode ms/token).
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import asyncio
+import time
+
+import httpx
+
+from ..client import stream_chat
+from ..prompts import make_messages
+from ..server import LlamaServer
+from . import save, table, wait_for_quiet
+
+
+async def run(url: str) -&gt; list[dict]:
+    rows = []
+    async with httpx.AsyncClient(base_url=url, timeout=300) as http:
+        await stream_chat(http, make_messages(999), max_tokens=4)  # warm-up
+        for events, max_tokens in [(2, 32), (2, 128), (40, 32), (40, 128)]:
+            msgs = make_messages(events * 1000 + max_tokens, history_events=events,
+                                 shared_prefix=False)            # no cache help
+            r = await stream_chat(http, msgs, max_tokens=max_tokens,
+                                  extra={&quot;ignore_eos&quot;: True, &quot;cache_prompt&quot;: False})
+            s = r.server
+            rows.append({
+                &quot;prompt_tok&quot;: r.prompt_tokens, &quot;out_tok&quot;: r.output_tokens,
+                &quot;ttft_s&quot;: round(r.ttft, 3), &quot;tpot_ms&quot;: round(r.tpot * 1000, 1),
+                &quot;e2e_s&quot;: round(r.e2e, 3),
+                &quot;ttft+(n-1)tpot&quot;: round(r.ttft + (r.output_tokens - 1) * r.tpot, 3),
+                &quot;srv_prefill_ms&quot;: round(s.get(&quot;prompt_ms&quot;, 0)),
+                &quot;srv_decode_ms_tok&quot;: round(s.get(&quot;predicted_per_token_ms&quot;, 0), 1),
+            })
+        # Non-streaming: the client only learns the total; TTFT is invisible.
+        t0 = time.perf_counter()
+        j = (await http.post(&quot;/v1/chat/completions&quot;, json={
+            &quot;messages&quot;: make_messages(7, shared_prefix=False), &quot;max_tokens&quot;: 128,
+            &quot;ignore_eos&quot;: True, &quot;cache_prompt&quot;: False})).json()
+        rows.append({&quot;prompt_tok&quot;: j[&quot;usage&quot;][&quot;prompt_tokens&quot;],
+                     &quot;out_tok&quot;: j[&quot;usage&quot;][&quot;completion_tokens&quot;], &quot;ttft_s&quot;: &quot;hidden&quot;,
+                     &quot;tpot_ms&quot;: &quot;hidden&quot;, &quot;e2e_s&quot;: round(time.perf_counter() - t0, 3)})
+    return rows
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    with LlamaServer(&quot;0.5b-q4&quot;, parallel=1, ctx=4096) as srv:
+        rows = asyncio.run(run(srv.base_url))
+    cols = [&quot;prompt_tok&quot;, &quot;out_tok&quot;, &quot;ttft_s&quot;, &quot;tpot_ms&quot;, &quot;e2e_s&quot;, &quot;ttft+(n-1)tpot&quot;,
+            &quot;srv_prefill_ms&quot;, &quot;srv_decode_ms_tok&quot;]
+    print(table(rows, cols))
+    save(&quot;anatomy&quot;, {&quot;rows&quot;: rows})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.anatomy</pre><p><b>Check it worked:</b> the column <code>ttft+(n-1)tpot</code> equals <code>e2e_s</code> to within a few milliseconds, and client TTFT is server prefill plus ~20–50 ms.</p><details><summary>Expert notes</summary><ul><li>We send <code>ignore_eos: true</code> so every request generates exactly <code>max_tokens</code>. Without it, models stop at different lengths and your TPOT and throughput comparisons are between different workloads.</li><li>The first SSE event carries only <code>role</code>, no text. Timing TTFT on the first <i>event</i> instead of the first <i>content</i> under-reports it.</li><li>Our TPOT uses (last token − first token)/(n−1). vLLM’s <code>bench serve</code> uses (E2E − TTFT)/(n−1) and also reports ITL (inter-token latency, every gap). With speculative decoding several tokens arrive in one event and ITL ≠ TPOT. Compare tools by formula, not by name.</li><li>Always warm up: the first request pays page-faults on the mmapped weights and graph allocation.</li></ul><p><b>Interview question:</b> Users complain the bot “takes ages to start typing” but your dashboard shows healthy average latency. What is going on?<br><b>Short answer:</b> Average E2E hides TTFT. Long prompts (prefill) and queueing both land in TTFT; long answers land in E2E. Track p95 TTFT and p95 TPOT separately, from streamed responses.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>prompt tok</th><th>out tok</th><th>TTFT s</th><th>TPOT ms</th><th>E2E s</th><th>TTFT+(n−1)TPOT</th><th>server prefill ms</th><th>server ms/tok</th></tr></thead><tbody><tr><td>607</td><td>32</td><td>7.86</td><td>129.70</td><td>11.88</td><td>11.88</td><td>7843</td><td>129.90</td></tr><tr><td>607</td><td>128</td><td>7.33</td><td>98.70</td><td>19.88</td><td>19.88</td><td>7317</td><td>98.80</td></tr><tr><td>1826</td><td>32</td><td>23.93</td><td>107.10</td><td>27.25</td><td>27.25</td><td>23911</td><td>107.10</td></tr><tr><td>1842</td><td>128</td><td>23.89</td><td>99.20</td><td>36.49</td><td>36.48</td><td>23861</td><td>99.20</td></tr><tr><td>808</td><td>128</td><td>hidden</td><td>hidden</td><td>21.47</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div><p>Load average while measuring: 12.36 on 4 CPUs (noisy neighbours). Read it like this: tripling the prompt (607 → ~1,830 tokens) tripled TTFT (≈7.5 s → 24 s) and left TPOT unchanged; quadrupling the output (32 → 128) left TTFT unchanged and added ≈96 × TPOT to E2E. The last row is non-streaming: you get the 21 s total and nothing else.</p><p><b>A real bug we hit:</b> our first run used 2 threads and decoded at 900–1,000 ms per token while neighbours loaded the machine (load 15). With 1 thread the same request decoded at ~100 ms per token. See Lab 4.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Prefill processes all prompt tokens in parallel matrix multiplies, so its time scales with prompt length. Decode produces one token per forward pass; each pass re-reads every weight, so its time per token is set by memory bandwidth and barely depends on prompt length (until the KV cache gets large).</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>vllm bench serve</b> reports TTFT/TPOT/ITL percentiles. <b>GuideLLM</b> (vLLM’s recommended production benchmark), <b>NVIDIA AIPerf</b> (successor to genai-perf), <b>LLMPerf</b>, <b>k6</b> with SSE. Use one of these for vendor comparisons; build your own when you need your real prompts, SLO and goodput logic in CI.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li>TTFT ≈ E2E: you are not streaming (check <code>"stream": true</code>) or a proxy is buffering (nginx: <code>proxy_buffering off</code>).</li><li>TPOT is 0: only one token came back; raise <code>max_tokens</code> or use <code>ignore_eos</code>.</li><li>Numbers swing ±50% between runs: look at the load average; a busy shared machine moves everything. Record it with every result (servekit does).</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add <code>timings_per_token: true</code> to the request and plot the server’s per-token times against the client’s gaps: where does network/HTTP jitter appear?</div>
+  </div>
+</section><section class="pg" id="l3" style="overflow-wrap:anywhere">
+  <h2><span class="num">3</span> A benchmark harness: async, configurable, SLO-aware</h2>
+  <p class="sub">Goal: a reusable load generator that reports p50/p95 TTFT and TPOT, throughput and goodput. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> One request tells you little; a service is judged on <b>percentiles</b> under load. <b>p95</b> = 95% of requests were at least this fast (the slow tail users remember). The harness simulates many users at once with <b>asyncio</b> (one Python thread juggling many open connections). Two load shapes: <b>closed loop</b> (C users, each sends the next question when the last answer ends; good for finding capacity) and <b>open loop</b> (requests arrive at R per second whatever happens; how real traffic behaves).</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/prompts.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Synthetic but realistic Parcelwise support-chat prompts, with a controllable length.
+
+Every prompt = shared system prompt (policy, ~450 tokens) + per-customer order history
++ a question. `shared_prefix=False` puts a unique ticket id at the very start, which
+defeats prefix caching (the first token already differs).
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import random
+
+POLICY = &quot;&quot;&quot;You are Parcelwise Assist, the support assistant for Parcelwise, a UK parcel delivery company.
+Answer in plain British English, in at most four short sentences, and never invent tracking events.
+
+Policies you must follow:
+1. Delivery windows. Standard parcels arrive in 2-3 working days, Express in 1 working day if booked
+before 4pm. Saturday delivery is available in mainland postcodes only. Highlands, Islands and
+Northern Ireland add one working day.
+2. Missed deliveries. After a failed attempt the driver leaves a card with a reference starting PW-C.
+The customer may rebook online, choose a safe place, or collect from a Parcelwise Point after 2pm the
+next working day. Parcels are held at the Point for 10 calendar days and then returned to sender.
+3. Damaged or missing items. Ask for the tracking number and photos of the outer packaging. Claims
+must be raised within 28 days of the expected delivery date. Compensation is up to 25 pounds for
+Standard and up to 100 pounds for Express unless the sender bought Extended Cover.
+4. Address changes. The address can be changed only before the parcel reaches the &quot;Out for delivery&quot;
+status. Changes to a different postcode area may add one working day and are not free for Express.
+5. Prohibited items. Lithium batteries not inside a device, aerosols, liquids over 1 litre and
+perishable food are not accepted. If a customer asks, explain and point to the prohibited items page.
+6. Escalation. Escalate to a human agent if the customer mentions a vulnerable person, a medical item,
+a legal threat, or if the parcel has shown no tracking update for more than 5 working days.
+7. Privacy. Never reveal another customer&#x27;s address or phone number. Confirm identity using the
+tracking number and the delivery postcode before discussing any parcel details.
+8. Tone. Be warm and concise. Apologise once when something has gone wrong, not repeatedly. Do not
+promise outcomes that depend on the sender, such as refunds for the item itself.
+
+When you are unsure, say what you can check and offer to escalate. If the question is not about a
+Parcelwise parcel, politely say you can only help with Parcelwise deliveries.&quot;&quot;&quot;
+
+QUESTIONS = [
+    &quot;Where is my parcel? It was meant to come yesterday.&quot;,
+    &quot;The driver left a card but I was in. Can I get it redelivered on Saturday?&quot;,
+    &quot;My parcel arrived with the box crushed and a mug inside is broken. What do I do?&quot;,
+    &quot;Can I change the delivery address to my office in Leeds?&quot;,
+    &quot;Is it safe to send a spare laptop battery with you?&quot;,
+    &quot;Tracking has said &#x27;in transit&#x27; for six days now. Is it lost?&quot;,
+]
+
+DEPOTS = [&quot;Daventry hub&quot;, &quot;Bristol depot&quot;, &quot;Glasgow depot&quot;, &quot;Leeds depot&quot;, &quot;Heathrow sort centre&quot;,
+          &quot;Manchester depot&quot;, &quot;Cardiff depot&quot;, &quot;Belfast depot&quot;]
+EVENTS = [&quot;Received at&quot;, &quot;Departed&quot;, &quot;Arrived at&quot;, &quot;Sorted at&quot;, &quot;Loaded for trunking at&quot;,
+          &quot;Scanned at&quot;, &quot;Held for capacity at&quot;]
+
+
+def order_history(rng: random.Random, n_events: int) -&gt; str:
+    lines = []
+    for i in range(n_events):
+        day, hour = 10 + i // 6, 6 + (i * 3) % 16
+        lines.append(f&quot;- 2026-11-{day:02d} {hour:02d}:{rng.randint(0, 59):02d} &quot;
+                     f&quot;{rng.choice(EVENTS)} {rng.choice(DEPOTS)} (scan {rng.randint(10000, 99999)})&quot;)
+    return &quot;\n&quot;.join(lines)
+
+
+def make_messages(i: int, *, history_events: int = 8, shared_prefix: bool = True,
+                  seed: int = 0) -&gt; list[dict]:
+    &quot;&quot;&quot;Request number i. ~18 tokens per history event; 8 events -&gt; ~700-token prompt.&quot;&quot;&quot;
+    rng = random.Random(seed * 100_003 + i)
+    system = POLICY if shared_prefix else f&quot;Ticket {rng.getrandbits(48):012x}.\n{POLICY}&quot;
+    tracking = f&quot;PW{rng.randint(10**9, 10**10 - 1)}GB&quot;
+    user = (f&quot;Tracking number: {tracking}\nDelivery postcode: LS{rng.randint(1, 28)} &quot;
+            f&quot;{rng.randint(1, 9)}{rng.choice(&#x27;ABDEFGHJLNPQRSTUWXYZ&#x27;)}{rng.choice(&#x27;ABDEFGHJLNPQRSTUWXYZ&#x27;)}\n&quot;
+            f&quot;Tracking history:\n{order_history(rng, history_events)}\n\n&quot;
+            f&quot;Customer: {QUESTIONS[i % len(QUESTIONS)]}&quot;)
+    return [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: system}, {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user}]</pre><p class="muted" style="margin:6px 0 0"><code>src/servekit/metrics.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Turn a list of request Results into the numbers a capacity review asks for.&quot;&quot;&quot;
+from __future__ import annotations
+
+from .client import Result
+from .config import SLO
+
+
+def percentile(xs: list[float], p: float) -&gt; float:
+    &quot;&quot;&quot;Linear-interpolated percentile (same as numpy&#x27;s default). p in [0, 100].&quot;&quot;&quot;
+    if not xs:
+        return float(&quot;nan&quot;)
+    s = sorted(xs)
+    k = (len(s) - 1) * p / 100
+    lo, hi = int(k), min(int(k) + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (k - lo)
+
+
+def meets_slo(r: Result, slo: SLO) -&gt; bool:
+    return r.ok and r.ttft &lt;= slo.ttft_s and r.tpot &lt;= slo.tpot_s
+
+
+def summarise(results: list[Result], wall_s: float, slo: SLO = SLO()) -&gt; dict:
+    ok = [r for r in results if r.ok]
+    good = [r for r in ok if meets_slo(r, slo)]
+    out_tokens = sum(r.output_tokens for r in ok)
+    prompt_tokens = sum(r.prompt_tokens for r in ok)
+
+    def pct(attr, p):
+        return round(percentile([getattr(r, attr) for r in ok], p), 4)
+
+    return {
+        &quot;requests&quot;: len(results),
+        &quot;errors&quot;: len(results) - len(ok),
+        &quot;wall_s&quot;: round(wall_s, 2),
+        &quot;ttft_p50&quot;: pct(&quot;ttft&quot;, 50), &quot;ttft_p95&quot;: pct(&quot;ttft&quot;, 95),
+        &quot;tpot_p50&quot;: pct(&quot;tpot&quot;, 50), &quot;tpot_p95&quot;: pct(&quot;tpot&quot;, 95),
+        &quot;e2e_p50&quot;: pct(&quot;e2e&quot;, 50), &quot;e2e_p95&quot;: pct(&quot;e2e&quot;, 95),
+        &quot;req_per_s&quot;: round(len(ok) / wall_s, 3),
+        &quot;out_tok_per_s&quot;: round(out_tokens / wall_s, 1),       # system throughput
+        &quot;prompt_tok_per_s&quot;: round(prompt_tokens / wall_s, 1),
+        &quot;goodput_req_per_s&quot;: round(len(good) / wall_s, 3),    # only requests inside the SLO
+        &quot;slo_attainment&quot;: round(len(good) / len(results), 3) if results else 0.0,
+        &quot;mean_prompt_tokens&quot;: round(prompt_tokens / len(ok), 1) if ok else 0,
+        &quot;mean_output_tokens&quot;: round(out_tokens / len(ok), 1) if ok else 0,
+        &quot;cached_tokens&quot;: sum(r.cached_tokens for r in ok),
+    }</pre><p class="muted" style="margin:6px 0 0"><code>src/servekit/bench.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Async load generator for any OpenAI-compatible chat endpoint.
+
+Closed loop (default): C virtual users, each sends its next request as soon as the last one ends.
+Open loop (--rate R):  requests arrive as a Poisson process at R req/s, whatever the server does.
+
+    uv run python -m servekit.bench --url http://127.0.0.1:8088 -c 4 -n 24 --max-tokens 64
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import random
+import time
+
+import httpx
+
+from .client import Result, stream_chat
+from .config import SLO
+from .metrics import summarise
+from .prompts import make_messages
+
+
+async def run_bench(url: str, *, concurrency: int = 4, requests: int = 24, max_tokens: int = 64,
+                    history_events: int = 8, shared_prefix: bool = True, rate: float | None = None,
+                    fixed_output: bool = True, temperature: float = 0.0, seed: int = 0,
+                    model: str = &quot;local&quot;, cache_prompt: bool = True,
+                    extra: dict | None = None) -&gt; tuple[list[Result], float]:
+    body_extra = {&quot;cache_prompt&quot;: cache_prompt, **(extra or {})}
+    if fixed_output:
+        body_extra[&quot;ignore_eos&quot;] = True   # llama.cpp/vLLM: always generate max_tokens
+    limits = httpx.Limits(max_connections=concurrency + 8)
+    async with httpx.AsyncClient(base_url=url, limits=limits, timeout=300) as http:
+        # warm-up: first request pays one-off costs (page faults, graph build)
+        await stream_chat(http, make_messages(10**6, seed=seed), max_tokens=8, model=model)
+        results: list[Result] = []
+        t0 = time.perf_counter()
+        if rate is None:
+            counter = iter(range(requests))
+
+            async def user():
+                for i in counter:   # shared iterator: users take the next request id
+                    results.append(await stream_chat(
+                        http, make_messages(i, history_events=history_events,
+                                            shared_prefix=shared_prefix, seed=seed),
+                        max_tokens=max_tokens, temperature=temperature, model=model,
+                        extra=body_extra))
+            await asyncio.gather(*(user() for _ in range(concurrency)))
+        else:
+            rng = random.Random(seed)
+            tasks = []
+            for i in range(requests):
+                tasks.append(asyncio.create_task(stream_chat(
+                    http, make_messages(i, history_events=history_events,
+                                        shared_prefix=shared_prefix, seed=seed),
+                    max_tokens=max_tokens, temperature=temperature, model=model,
+                    extra=body_extra)))
+                await asyncio.sleep(rng.expovariate(rate))
+            results = list(await asyncio.gather(*tasks))
+        return results, time.perf_counter() - t0
+
+
+def main() -&gt; None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument(&quot;--url&quot;, default=&quot;http://127.0.0.1:8088&quot;)
+    ap.add_argument(&quot;--model&quot;, default=&quot;local&quot;)
+    ap.add_argument(&quot;-c&quot;, &quot;--concurrency&quot;, type=int, default=4)
+    ap.add_argument(&quot;-n&quot;, &quot;--requests&quot;, type=int, default=24)
+    ap.add_argument(&quot;--rate&quot;, type=float, default=None, help=&quot;open-loop arrivals per second&quot;)
+    ap.add_argument(&quot;--max-tokens&quot;, type=int, default=64)
+    ap.add_argument(&quot;--history-events&quot;, type=int, default=8, help=&quot;prompt length knob (~18 tok each)&quot;)
+    ap.add_argument(&quot;--unique-prefix&quot;, action=&quot;store_true&quot;, help=&quot;defeat prefix caching&quot;)
+    ap.add_argument(&quot;--natural-length&quot;, action=&quot;store_true&quot;, help=&quot;let the model stop at EOS&quot;)
+    ap.add_argument(&quot;--ttft-slo&quot;, type=float, default=SLO.ttft_s)
+    ap.add_argument(&quot;--tpot-slo&quot;, type=float, default=SLO.tpot_s)
+    ap.add_argument(&quot;--out&quot;, help=&quot;write summary + per-request rows as JSON&quot;)
+    a = ap.parse_args()
+    results, wall = asyncio.run(run_bench(
+        a.url, concurrency=a.concurrency, requests=a.requests, max_tokens=a.max_tokens,
+        history_events=a.history_events, shared_prefix=not a.unique_prefix, rate=a.rate,
+        fixed_output=not a.natural_length, model=a.model))
+    s = summarise(results, wall, SLO(a.ttft_slo, a.tpot_slo))
+    print(json.dumps(s, indent=2))
+    if a.out:
+        with open(a.out, &quot;w&quot;) as f:
+            json.dump({&quot;args&quot;: vars(a), &quot;summary&quot;: s,
+                       &quot;rows&quot;: [r.as_dict() | {&quot;text&quot;: r.text[:80]} for r in results]}, f, indent=1)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p>Tests run offline: a fake SSE server (httpx <code>MockTransport</code>) streams chunks with controlled delays, so parsing and timing logic is checked without a model.</p><p class="muted" style="margin:6px 0 0"><code>tests/test_client.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;stream_chat against a fake SSE server: no model, no network, controlled timing.&quot;&quot;&quot;
+import asyncio
+import json
+
+import httpx
+
+from servekit.client import stream_chat
+
+
+def sse(*chunks):
+    return &quot;&quot;.join(f&quot;data: {json.dumps(c)}\n\n&quot; for c in chunks) + &quot;data: [DONE]\n\n&quot;
+
+
+def fake_server(body: str, status: int = 200, delay_s: float = 0.0):
+    async def handler(request: httpx.Request) -&gt; httpx.Response:
+        sent = json.loads(request.content)
+        assert sent[&quot;stream&quot;] is True and sent[&quot;stream_options&quot;] == {&quot;include_usage&quot;: True}
+
+        async def stream():
+            for part in body.split(&quot;\n\n&quot;):
+                await asyncio.sleep(delay_s)
+                yield (part + &quot;\n\n&quot;).encode()
+        return httpx.Response(status, content=stream())
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url=&quot;http://fake&quot;)
+
+
+def delta(text):
+    return {&quot;choices&quot;: [{&quot;index&quot;: 0, &quot;delta&quot;: {&quot;content&quot;: text}}]}
+
+
+BODY = sse({&quot;choices&quot;: [{&quot;index&quot;: 0, &quot;delta&quot;: {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: None}}]},
+           delta(&quot;Your&quot;), delta(&quot; parcel&quot;), delta(&quot; is&quot;), delta(&quot; at Leeds.&quot;),
+           {&quot;choices&quot;: [{&quot;index&quot;: 0, &quot;delta&quot;: {}, &quot;finish_reason&quot;: &quot;stop&quot;}]},
+           {&quot;choices&quot;: [], &quot;usage&quot;: {&quot;prompt_tokens&quot;: 50, &quot;completion_tokens&quot;: 5,
+                                     &quot;prompt_tokens_details&quot;: {&quot;cached_tokens&quot;: 40}},
+            &quot;timings&quot;: {&quot;prompt_ms&quot;: 12.0}})
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def test_parses_text_usage_and_timings():
+    async def go():
+        async with fake_server(BODY) as http:
+            return await stream_chat(http, [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;hi&quot;}])
+    r = run(go())
+    assert r.ok and r.text == &quot;Your parcel is at Leeds.&quot;
+    assert (r.prompt_tokens, r.output_tokens, r.cached_tokens) == (50, 5, 40)
+    assert r.server == {&quot;prompt_ms&quot;: 12.0}
+
+
+def test_timing_relationships():
+    async def go():
+        async with fake_server(BODY, delay_s=0.02) as http:
+            return await stream_chat(http, [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;hi&quot;}])
+    r = run(go())
+    # role chunk carries no text, so TTFT waits for the 2nd event (~2 x 20 ms)
+    assert 0.03 &lt; r.ttft &lt; 0.5
+    # usage says 5 tokens -&gt; TPOT is spread over 4 gaps
+    assert r.tpot &gt; 0.01
+    assert r.e2e &gt;= r.ttft + (r.output_tokens - 1) * r.tpot - 1e-6
+
+
+def test_http_error_is_reported_not_raised():
+    async def go():
+        async with fake_server(&#x27;{&quot;error&quot;:&quot;busy&quot;}&#x27;, status=503) as http:
+            return await stream_chat(http, [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;hi&quot;}])
+    r = run(go())
+    assert not r.ok and r.error.startswith(&quot;HTTP 503&quot;)</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_metrics.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">import math
+
+from servekit.client import Result
+from servekit.config import SLO
+from servekit.metrics import percentile, summarise
+
+
+def test_percentile_matches_numpy_linear():
+    xs = [1, 2, 3, 4, 10]
+    assert percentile(xs, 50) == 3
+    assert math.isclose(percentile(xs, 95), 8.8)   # numpy.percentile(xs, 95) == 8.8
+    assert math.isnan(percentile([], 50))
+
+
+def test_goodput_counts_only_requests_inside_slo():
+    rs = [Result(ok=True, ttft=0.5, tpot=0.05, e2e=3, prompt_tokens=700, output_tokens=50),
+          Result(ok=True, ttft=2.5, tpot=0.05, e2e=5, prompt_tokens=700, output_tokens=50),  # slow TTFT
+          Result(ok=True, ttft=0.5, tpot=0.2, e2e=9, prompt_tokens=700, output_tokens=50),   # slow TPOT
+          Result(ok=False, error=&quot;timeout&quot;)]
+    s = summarise(rs, wall_s=10.0, slo=SLO(ttft_s=2.0, tpot_s=0.1))
+    assert s[&quot;errors&quot;] == 1
+    assert s[&quot;req_per_s&quot;] == 0.3
+    assert s[&quot;goodput_req_per_s&quot;] == 0.1
+    assert s[&quot;slo_attainment&quot;] == 0.25
+    assert s[&quot;out_tok_per_s&quot;] == 15.0</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run pytest -q
+# against a running server:
+uv run python -m servekit.bench -c 4 -n 12 --max-tokens 32</pre><p><b>Check it worked:</b> 23 tests pass; the bench prints JSON with zero <code>errors</code> and <code>mean_output_tokens</code> equal to <code>--max-tokens</code>.</p><details><summary>Expert notes</summary><ul><li>Closed-loop tests understate tail latency under overload: a slow server slows the users, so the queue never grows (“coordinated omission”). Use <code>--rate</code> (Poisson arrivals) to see what happens when traffic doesn’t wait for you.</li><li>Goodput needs a per-request SLO check (TTFT <i>and</i> TPOT), not percentiles of each metric separately: a request can pass p95 TTFT and still fail TPOT.</li><li>Use realistic prompts. Our synthetic Parcelwise prompts share a 450-token policy prefix exactly like the real system prompt, which matters enormously for caching (Lab 5). Random-token prompts make caching look useless; one repeated prompt makes it look magic.</li><li>Percentiles from 12 requests are rough. p95 of 12 is basically the worst one; report n next to every percentile.</li></ul><p><b>Interview question:</b> Define goodput and say why it, not throughput, belongs in a capacity plan.<br><b>Short answer:</b> Goodput = requests per second that met the SLO. Throughput keeps rising as you overload a server while latency explodes; goodput peaks and falls. You size for the peak of goodput with headroom, not the peak of throughput.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px">warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+.......................                                                  [100%]
+23 passed in 0.31s
+
+$ uv run python -m servekit.bench -c 4 -n 12 --max-tokens 32
+{
+  &quot;requests&quot;: 12,
+  &quot;errors&quot;: 0,
+  &quot;wall_s&quot;: 70.15,
+  &quot;ttft_p50&quot;: 14.5219,
+  &quot;ttft_p95&quot;: 23.8317,
+  &quot;tpot_p50&quot;: 0.1453,
+  &quot;tpot_p95&quot;: 0.4122,
+  &quot;e2e_p50&quot;: 19.0291,
+  &quot;e2e_p95&quot;: 32.7388,
+  &quot;req_per_s&quot;: 0.171,
+  &quot;out_tok_per_s&quot;: 5.5,
+  &quot;prompt_tok_per_s&quot;: 135.5,
+  &quot;goodput_req_per_s&quot;: 0.0,
+  &quot;slo_attainment&quot;: 0.0,
+  &quot;mean_prompt_tokens&quot;: 791.8,
+  &quot;mean_output_tokens&quot;: 32.0,
+  &quot;cached_tokens&quot;: 4383
+}</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>asyncio keeps hundreds of streams open on one thread because each is mostly waiting on the network. A shared iterator hands request ids to virtual users, so a run is deterministic in <i>what</i> is sent even though timing varies. Percentiles use linear interpolation, identical to numpy’s default (tested).</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Locust</b> (Python, web UI, but per-token timing needs custom code), <b>k6</b> (JS, great for HTTP SLOs), <b>vllm bench serve</b>/<b>GuideLLM</b> (LLM-aware, synthetic or ShareGPT datasets, sweeps), <b>AIPerf</b>. Choose a standard tool for comparability; keep a small in-repo harness for regression gates with your own data.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li><code>httpx.PoolTimeout</code>: raise <code>max_connections</code> above concurrency (servekit uses C + 8).</li><li>All requests fail with 400: the prompt plus <code>max_tokens</code> is longer than the slot’s context (<code>-c</code> divided by <code>-np</code>, Lab 7).</li><li>Goodput 0 everywhere: check the SLO units (seconds, not ms).</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add an <code>--arrivals trace.csv</code> mode that replays real timestamps from a log, and a <code>--warmup-s</code> option that discards the first N seconds.</div>
+  </div>
+</section><section class="pg" id="l4" style="overflow-wrap:anywhere">
+  <h2><span class="num">4</span> Concurrency sweep: the latency–throughput curve</h2>
+  <p class="sub">Goal: find how much traffic one server takes before users suffer, with real numbers. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> Run the harness at 1, 2, 4, 8 and 12 simultaneous users against one server with 8 slots. As concurrency rises, batching shares each read of the weights between more users, so <b>total</b> tokens/s rises, but each user waits longer (TTFT, because prompts queue behind each other’s prefill; TPOT, because each decode step now carries more sequences). Plotting p95 latency against throughput gives the curve every capacity decision is read from. At 12 users there are more users than slots, so some wait for a slot to free up.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/sweep.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 4: concurrency sweep -&gt; the latency-throughput curve.
+
+One server with 8 slots; closed-loop load at 1, 2, 4, 8 and 12 concurrent users.
+At 12 there are more users than slots, so requests queue and TTFT jumps.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import argparse
+import asyncio
+
+from ..bench import run_bench
+from ..metrics import summarise
+from ..server import LlamaServer
+from . import env, save, table, wait_for_quiet
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--model&quot;, default=&quot;0.5b-q4&quot;)
+    ap.add_argument(&quot;--levels&quot;, default=&quot;1,2,4,8,12&quot;)
+    ap.add_argument(&quot;--max-tokens&quot;, type=int, default=48)
+    a = ap.parse_args()
+    rows = []
+    with LlamaServer(a.model, parallel=8, ctx=8 * 1536) as srv:
+        for c in [int(x) for x in a.levels.split(&quot;,&quot;)]:
+            results, wall = asyncio.run(run_bench(srv.base_url, concurrency=c,
+                                                  requests=max(2 * c, 6),
+                                                  max_tokens=a.max_tokens))
+            s = summarise(results, wall)
+            rows.append({&quot;concurrency&quot;: c, **s, &quot;loadavg&quot;: env()[&quot;loadavg_1m&quot;],
+                         # per-request timings, so goodput can be recomputed for any SLO
+                         &quot;per_request&quot;: [[round(r.ttft, 3), round(r.tpot, 4), r.ok]
+                                         for r in results],
+                         &quot;busy_slots_per_decode&quot;:
+                             round(srv.metrics().get(&quot;llamacpp:n_busy_slots_per_decode&quot;, 0), 2)})
+            print(table(rows[-1:], [&quot;concurrency&quot;, &quot;ttft_p50&quot;, &quot;ttft_p95&quot;, &quot;tpot_p50&quot;,
+                                    &quot;tpot_p95&quot;, &quot;out_tok_per_s&quot;, &quot;goodput_req_per_s&quot;,
+                                    &quot;slo_attainment&quot;, &quot;loadavg&quot;]), flush=True)
+    print(table(rows, [&quot;concurrency&quot;, &quot;ttft_p50&quot;, &quot;ttft_p95&quot;, &quot;tpot_p50&quot;, &quot;tpot_p95&quot;,
+                       &quot;e2e_p95&quot;, &quot;req_per_s&quot;, &quot;out_tok_per_s&quot;, &quot;goodput_req_per_s&quot;,
+                       &quot;slo_attainment&quot;, &quot;loadavg&quot;]))
+    save(f&quot;sweep-{a.model}&quot;, {&quot;model&quot;: a.model, &quot;rows&quot;: rows})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.sweep          # 0.5b-q4, levels 1,2,4,8,12
+uv run python -m servekit.experiments.sweep --levels 1,4 --model 1.5b-q4</pre><p><b>Check it worked:</b> throughput rises with concurrency while p95 TTFT climbs; <code>busy_slots_per_decode</code> (from /metrics) rises above 1, proving the server really batched (it is a running average since start-up, so it lags the level).</p><details><summary>Expert notes</summary><ul><li>The knee is where the curve bends upwards: past it, each extra user buys little throughput and a lot of latency. Run production just below the knee, and remember throughput is only worth something while requests meet the SLO.</li><li>Little’s law: users in system = arrival rate × time in system. At Parcelwise’s peak of 4.17 req/s and ~10 s per request you need ~42 concurrent streams somewhere in the fleet.</li><li>On GPUs the same shape appears at much larger numbers: decode is memory-bound, so batch 32 costs little more per step than batch 1 until compute or KV memory runs out; vLLM’s <code>--max-num-seqs</code> and <code>--max-num-batched-tokens</code> set where.</li><li>Prefill of new arrivals interrupts decode of everyone else (TPOT spikes). vLLM’s chunked prefill and llama.cpp’s <code>-ub</code>/<code>-b</code> batch sizes trade TTFT against TPOT smoothness; disaggregated prefill/decode (separate pools) is the large-scale answer.</li></ul><p><b>Interview question:</b> Throughput went up only ~2.3× from 1 to 12 users. Why not 12×, and what limits it?<br><b>Short answer:</b> Batching amortises the weight reads of decode, but prefill is compute-bound and serialises; each decode step also grows with the number of sequences (KV reads, sampling). On a single-threaded CPU compute saturates quickly. On a GPU the ceiling is higher and set by compute or KV memory.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>users</th><th>TTFT p50 s</th><th>TTFT p95 s</th><th>TPOT p95 s</th><th>out tok/s</th><th>in strict SLO</th><th>in relaxed SLO</th></tr></thead><tbody><tr><td>1</td><td>3.43</td><td>3.56</td><td>0.077</td><td>6.90</td><td>0</td><td>1.00</td></tr><tr><td>2</td><td>7.26</td><td>11.92</td><td>0.0998</td><td>7.20</td><td>0</td><td>0</td></tr><tr><td>4</td><td>10.71</td><td>14.32</td><td>0.129</td><td>11.50</td><td>0</td><td>0</td></tr><tr><td>8</td><td>18.25</td><td>28.91</td><td>0.293</td><td>13.00</td><td>0</td><td>0</td></tr><tr><td>12</td><td>19.13</td><td>40.74</td><td>0.211</td><td>15.70</td><td>0</td><td>0</td></tr></tbody></table></div><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>users</th><th>E2E p95 s</th><th>req/s</th><th>busy slots per decode</th><th>load avg</th></tr></thead><tbody><tr><td>1</td><td>7.17</td><td>0.144</td><td>1.00</td><td>6.67</td></tr><tr><td>2</td><td>16.52</td><td>0.15</td><td>1.32</td><td>6.83</td></tr><tr><td>4</td><td>20.38</td><td>0.239</td><td>1.78</td><td>7.08</td></tr><tr><td>8</td><td>38.15</td><td>0.271</td><td>2.68</td><td>7.02</td></tr><tr><td>12</td><td>50.68</td><td>0.327</td><td>3.61</td><td>7.00</td></tr></tbody></table></div><svg viewBox="0 0 340 210" role="img" aria-label="p95 TTFT against output throughput for each concurrency level" style="width:100%;max-width:520px;height:auto;color:var(--ink)"><line x1="40" y1="180" x2="330" y2="180" stroke="currentColor" stroke-width="1"/><line x1="40" y1="10" x2="40" y2="180" stroke="currentColor" stroke-width="1"/><line x1="40" y1="172.9" x2="330" y2="172.9" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/><text x="328" y="168.9" font-size="10" text-anchor="end" fill="currentColor">TTFT SLO 2 s</text><polyline points="151.9,167.3 156.7,137.5 226.5,128.9 250.8,76.8 294.5,34.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="151.9" cy="167.3" r="3.5" fill="currentColor"/><text x="156.9" y="161.3" font-size="11" fill="currentColor">c=1</text><circle cx="156.7" cy="137.5" r="3.5" fill="currentColor"/><text x="161.7" y="131.5" font-size="11" fill="currentColor">c=2</text><circle cx="226.5" cy="128.9" r="3.5" fill="currentColor"/><text x="231.5" y="122.9" font-size="11" fill="currentColor">c=4</text><circle cx="250.8" cy="76.8" r="3.5" fill="currentColor"/><text x="255.8" y="70.8" font-size="11" fill="currentColor">c=8</text><circle cx="294.5" cy="34.5" r="3.5" fill="currentColor"/><text x="299.5" y="28.5" font-size="11" fill="currentColor">c=12</text><text x="40" y="192" font-size="10" text-anchor="middle" fill="currentColor">0</text><text x="294.5" y="192" font-size="10" text-anchor="middle" fill="currentColor">15.7</text><text x="36" y="38.5" font-size="10" text-anchor="end" fill="currentColor">41</text><text x="170.0" y="206" font-size="11" text-anchor="middle" fill="currentColor">output tokens/s (whole server)</text><text x="12" y="105.0" font-size="11" text-anchor="middle" fill="currentColor" transform="rotate(-90 12 105.0)">p95 TTFT (s)</text></svg><p>From 1 to 12 users, throughput went 6.9 → 15.7 tok/s (2.3×) while p95 TTFT went 3.5552 → 40.7444 s. <b>No level met the strict SLO</b>: even one user waits 3.4258 s for the first token, because ~300 uncached prompt tokens at ~85 tok/s of prefill already exceed 2 s. That is the honest answer for this CPU: it can serve the workload only if Parcelwise accepts a slower first token. Under a relaxed SLO (TTFT ≤ 6 s, TPOT ≤ 200 ms) the best level was 1 user(s) with 100% of requests inside it. Lab 10 builds the plan from these rows.</p><p><b>A real bug we hit:</b> four threads on this shared 4-vCPU machine decoded at <b>0.24 tok/s</b> (two: 1–3, one: 8.6) while neighbours kept the load average at 9–20. llama.cpp’s threads wait for each other at every step, so one descheduled thread stalls them all. servekit now defaults to <code>LLAMA_THREADS=1</code> here; on a dedicated box set it to the free physical cores.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Each decode step must stream the whole model through the CPU once whatever the batch size, so serving 8 sequences in one step is far cheaper than 8 separate steps. What batching cannot hide is prefill: arrivals queue behind each other’s prompts, which is why TTFT, not TPOT, blew up first here. More slots than cores just queues work inside the server instead of in front of it.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>vllm bench sweep serve</b> automates sweeps and resets caches between runs. <b>GuideLLM</b> has a <i>sweep</i> profile that finds the maximum rate meeting latency constraints. For CPU tuning use <b>llama-batched-bench</b> (ships in the same archive) to measure pure engine throughput at fixed batch sizes without HTTP.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li>Throughput flat as concurrency rises: <code>-np</code> is smaller than your concurrency, or <code>--no-cont-batching</code> is set; check /slots while running.</li><li>TPOT collapses at high concurrency: CPU oversubscription. Lower <code>-t</code>, or pin the server to cores (<code>taskset</code>, Kubernetes Guaranteed QoS).</li><li>Results differ run to run: record load average; repeat each level and take the median.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Run the sweep in open-loop mode (<code>--rate</code>) at 0.1, 0.2, 0.3, 0.4 req/s. Where does TTFT start growing without bound? Compare with the closed-loop knee.</div>
+  </div>
+</section><section class="pg" id="l5" style="overflow-wrap:anywhere">
+  <h2><span class="num">5</span> Prompt length (prefill cost) and prefix caching</h2>
+  <p class="sub">Goal: measure how TTFT grows with prompt length, and how much the prompt cache gives back. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> Every prompt token must be read before the first answer token, so TTFT grows with the prompt. But Parcelwise sends the <i>same</i> 450-token policy first in every chat, and every follow-up turn resends the whole conversation. llama-server’s <code>cache_prompt</code> (on by default) keeps each slot’s KV cache and reuses the longest matching prefix. We measure: (A) TTFT vs prompt length with caching off; (B) the same six requests with caching off, on, defeated by one unique first line, and a real multi-turn follow-up.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/prefill.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 5: prompt length (prefill cost) and prompt caching.
+
+A. TTFT vs prompt length, cache off: prefill time grows with every prompt token.
+B. Same 6 requests four ways on one slot: cache off, cache on with a shared system prompt,
+   cache on but a unique first line (defeats it), and a multi-turn follow-up.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import asyncio
+import statistics as st
+
+import httpx
+
+from ..client import stream_chat
+from ..prompts import make_messages
+from ..server import LlamaServer
+from . import save, table, wait_for_quiet
+
+
+async def part_a(http) -&gt; list[dict]:
+    rows = []
+    for events in [0, 20, 40, 80]:          # ~550 .. ~3100 prompt tokens
+        for rep in range(2):
+            r = await stream_chat(http, make_messages(rep, history_events=events,
+                                                      shared_prefix=False, seed=events),
+                                  max_tokens=4, extra={&quot;cache_prompt&quot;: False})
+            if not r.ok:                        # e.g. HTTP 400: prompt longer than the slot
+                raise RuntimeError(f&quot;{events} events: {r.error}&quot;)
+            rows.append({&quot;history_events&quot;: events, &quot;prompt_tok&quot;: r.prompt_tokens,
+                         &quot;ttft_s&quot;: round(r.ttft, 3),
+                         &quot;prefill_tok_per_s&quot;: round(r.server[&quot;prompt_per_second&quot;], 1)})
+    return rows
+
+
+async def part_b(http) -&gt; list[dict]:
+    rows = []
+
+    async def scenario(name, shared, cache):
+        res = []
+        for i in range(6):
+            res.append(await stream_chat(http, make_messages(i, shared_prefix=shared, seed=7),
+                                         max_tokens=16, extra={&quot;cache_prompt&quot;: cache}))
+        later = res[1:]  # request 0 always pays the full prefill
+        rows.append({&quot;scenario&quot;: name, &quot;prompt_tok&quot;: res[0].prompt_tokens,
+                     &quot;first_ttft_s&quot;: round(res[0].ttft, 3),
+                     &quot;later_ttft_mean_s&quot;: round(st.mean(r.ttft for r in later), 3),
+                     &quot;later_cached_tok_mean&quot;: round(st.mean(r.cached_tokens for r in later))})
+
+    await scenario(&quot;cache off&quot;, True, False)
+    await scenario(&quot;cache on, shared system prompt&quot;, True, True)
+    await scenario(&quot;cache on, unique first line&quot;, False, True)
+
+    # multi-turn: turn 2 resends turn 1 + the answer + a new question
+    msgs = make_messages(42, seed=9)
+    t1 = await stream_chat(http, msgs, max_tokens=48)
+    msgs2 = msgs + [{&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: t1.text},
+                    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Thanks. Can I collect it from a Point instead?&quot;}]
+    t2 = await stream_chat(http, msgs2, max_tokens=16)
+    rows.append({&quot;scenario&quot;: &quot;multi-turn follow-up&quot;, &quot;prompt_tok&quot;: t2.prompt_tokens,
+                 &quot;first_ttft_s&quot;: round(t1.ttft, 3), &quot;later_ttft_mean_s&quot;: round(t2.ttft, 3),
+                 &quot;later_cached_tok_mean&quot;: t2.cached_tokens})
+    return rows
+
+
+async def run(url):
+    async with httpx.AsyncClient(base_url=url, timeout=600) as http:
+        await stream_chat(http, make_messages(999), max_tokens=4)  # warm-up
+        return await part_a(http), await part_b(http)
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    with LlamaServer(&quot;0.5b-q4&quot;, parallel=1, ctx=4096) as srv:
+        a, b = asyncio.run(run(srv.base_url))
+    print(table(a, [&quot;history_events&quot;, &quot;prompt_tok&quot;, &quot;ttft_s&quot;, &quot;prefill_tok_per_s&quot;]))
+    print(table(b, [&quot;scenario&quot;, &quot;prompt_tok&quot;, &quot;first_ttft_s&quot;, &quot;later_ttft_mean_s&quot;,
+                    &quot;later_cached_tok_mean&quot;]))
+    save(&quot;prefill&quot;, {&quot;length&quot;: a, &quot;caching&quot;: b})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.prefill</pre><p><b>Check it worked:</b> in B, <code>later_cached_tok_mean</code> is ~0 with caching off or a unique first line, and close to the shared-prefix length with it on; TTFT falls accordingly.</p><details><summary>Expert notes</summary><ul><li>Prefix caching is exact-match on tokens from position 0. Anything volatile at the top of the prompt (a timestamp, a request id, the user’s name, a shuffled tool list) silently kills it. Put stable content first, volatile content last. The same rule applies to vLLM’s automatic prefix caching and to hosted-API prompt caching.</li><li>llama-server keeps the cache per slot. With many slots, a request lands on a slot chosen by prompt similarity (<code>--slot-prompt-similarity</code>, default 0.10) or least recently used; a host-memory prompt cache (<code>--cache-ram</code>, default 8 GiB) can restore prefixes across slots. vLLM shares cached blocks across all requests via hashing, which is why it wins at many concurrent users with a common system prompt.</li><li>The server docs warn that with <code>cache_prompt</code> logits are not guaranteed bit-identical (batch size differs between prefill and decode), so caching can change temperature-0 outputs. Lab 8 tests it.</li><li>Prefill tokens/s fell from ~92 to ~72 as prompts grew from 550 to 3,150 tokens: attention cost grows with context length, so long prompts cost more than linearly.</li></ul><p><b>Interview question:</b> Your p95 TTFT doubled after a release that “only changed the system prompt”. Hypothesis?<br><b>Short answer:</b> The new prompt puts something volatile (date, user id, A/B flag) before the stable policy text, so the prefix cache stopped hitting. Check cached_tokens / prompt_tokens_details in responses, or the server’s cache-hit metric, before and after.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>history events</th><th>prompt tokens</th><th>TTFT s</th><th>prefill tok/s</th></tr></thead><tbody><tr><td>0</td><td>542</td><td>5.91</td><td>91.90</td></tr><tr><td>0</td><td>552</td><td>5.96</td><td>92.70</td></tr><tr><td>20</td><td>1186</td><td>13.63</td><td>87.10</td></tr><tr><td>20</td><td>1205</td><td>13.57</td><td>88.90</td></tr><tr><td>40</td><td>1828</td><td>22.27</td><td>82.20</td></tr><tr><td>40</td><td>1847</td><td>21.35</td><td>86.60</td></tr><tr><td>80</td><td>3149</td><td>43.77</td><td>72.00</td></tr><tr><td>80</td><td>3148</td><td>43.35</td><td>72.70</td></tr></tbody></table></div><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>scenario</th><th>prompt tok</th><th>1st TTFT s</th><th>later TTFT s (mean)</th><th>cached tok (mean)</th></tr></thead><tbody><tr><td>cache off</td><td>789</td><td>8.59</td><td>8.43</td><td>0</td></tr><tr><td>cache on, shared system prompt</td><td>789</td><td>3.52</td><td>3.78</td><td>486</td></tr><tr><td>cache on, unique first line</td><td>801</td><td>9.04</td><td>8.42</td><td>4</td></tr><tr><td>multi-turn follow-up</td><td>861</td><td>3.30</td><td>0.374</td><td>839</td></tr></tbody></table></div><p>Load average 10.32. The shared 450-word policy is ~486 tokens of the 789-token prompt: caching it cut TTFT from ~8.4 s to ~3.8 s. One unique line at the top (“Ticket 3fa9…”) reused 4 tokens and was as slow as no cache. A follow-up turn reused 839 of 861 tokens and answered in 0.37 s: on this CPU, conversation reuse is the difference between unusable and fine. (The first request of “cache on” was already fast because the slot still held the policy from the previous scenario: cache_prompt=false skips reuse for that request but leaves the cache in place.)</p><p><b>A real bug we hit:</b> the first version sent 120 history events (~4,700 tokens) into a 4,096-token slot. The request failed with HTTP 400 and the script crashed on a missing <code>timings</code> key. Now it checks <code>r.ok</code> and fails loudly.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Reusing a prefix means its K and V vectors are already in memory; only the new suffix goes through prefill. Savings are proportional to the cached share of the prompt: 486/789 ≈ 62% cached predicted TTFT ≈ 0.38 × 8.4 s ≈ 3.2 s; we saw 3.8 s (the suffix includes the unique tracking history and the template’s assistant header).</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>vLLM</b> automatic prefix caching (<code>--enable-prefix-caching</code>, on by default in V1, block-hash based, shared across requests). <b>SGLang</b> RadixAttention (a radix tree of prefixes, strong for agents and few-shot). <b>LMCache</b> / KV offload to CPU or disk for long documents. <b>Hosted APIs</b>: explicit or automatic prompt caching at a discounted input price. llama.cpp extras: <code>--cache-reuse N</code> (reuse chunks after a shifted prefix) and slot save/restore to disk.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li><code>cached_tokens</code> always 0: something at the very start differs per request (print the first 200 characters of two rendered prompts and diff them).</li><li>Cache hits vanish under concurrency: requests land on different slots; give the chat a sticky slot (<code>id_slot</code> in the request) or rely on <code>--cache-ram</code>.</li><li>HTTP 400 on long prompts: the slot is <code>-c/-np</code> tokens; raise <code>-c</code>.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Run part B with <code>-np 4</code> and four interleaved conversations. How often does a follow-up land on its own slot? Then try sending <code>id_slot</code> per conversation.</div>
+  </div>
+</section><section class="pg" id="l6" style="overflow-wrap:anywhere">
+  <h2><span class="num">6</span> Quantisation: Q4_K_M vs Q8_0 on speed, memory and quality</h2>
+  <p class="sub">Goal: decide which file to ship using measurements, including a small task eval. ~40 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> Quantisation trades quality for size and (usually) speed. But “usually” is the trap: the answer depends on the hardware’s kernels. We measure four files (0.5B and 1.5B, each Q4_K_M and Q8_0) on the same prompt for prefill and decode speed, read the server’s resident memory, and score a 36-message intent eval (6 classes × 6, hand-labelled Parcelwise messages, temperature 0). An <b>eval</b> here is simply: known inputs, known right answers, a score.</p><p class="muted" style="margin:6px 0 0"><code>data/intent_eval.jsonl (36 hand-labelled messages)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{&quot;text&quot;: &quot;Where is my parcel? Tracking hasn&#x27;t moved since Monday.&quot;, &quot;intent&quot;: &quot;where_is_parcel&quot;}
+{&quot;text&quot;: &quot;It said delivered today but nothing is on my doorstep.&quot;, &quot;intent&quot;: &quot;where_is_parcel&quot;}
+{&quot;text&quot;: &quot;Can you tell me when PW4417700012GB will arrive?&quot;, &quot;intent&quot;: &quot;where_is_parcel&quot;}
+{&quot;text&quot;: &quot;My order was supposed to arrive by Friday, any update?&quot;, &quot;intent&quot;: &quot;where_is_parcel&quot;}
+{&quot;text&quot;: &quot;Has my package left the Daventry hub yet?&quot;, &quot;intent&quot;: &quot;where_is_parcel&quot;}
+{&quot;text&quot;: &quot;Tracking shows in transit for a week, is it lost?&quot;, &quot;intent&quot;: &quot;where_is_parcel&quot;}
+{&quot;text&quot;: &quot;I got a card saying you tried to deliver. Can you come back tomorrow?&quot;, &quot;intent&quot;: &quot;redelivery&quot;}
+{&quot;text&quot;: &quot;I missed the driver, how do I rebook delivery for Saturday?&quot;, &quot;intent&quot;: &quot;redelivery&quot;}
+{&quot;text&quot;: &quot;Please try again on Thursday, nobody was home.&quot;, &quot;intent&quot;: &quot;redelivery&quot;}
+{&quot;text&quot;: &quot;Can the driver leave it in my safe place next attempt?&quot;, &quot;intent&quot;: &quot;redelivery&quot;}
+{&quot;text&quot;: &quot;Card reference PW-C88123, I&#x27;d like it redelivered please.&quot;, &quot;intent&quot;: &quot;redelivery&quot;}
+{&quot;text&quot;: &quot;Can I collect my missed parcel from a Parcelwise Point instead?&quot;, &quot;intent&quot;: &quot;redelivery&quot;}
+{&quot;text&quot;: &quot;The box arrived crushed and the vase inside is in pieces.&quot;, &quot;intent&quot;: &quot;damaged_item&quot;}
+{&quot;text&quot;: &quot;My parcel was soaking wet and the book is ruined.&quot;, &quot;intent&quot;: &quot;damaged_item&quot;}
+{&quot;text&quot;: &quot;Item arrived broken, how do I claim compensation?&quot;, &quot;intent&quot;: &quot;damaged_item&quot;}
+{&quot;text&quot;: &quot;Half the contents are missing and the tape was cut open.&quot;, &quot;intent&quot;: &quot;damaged_item&quot;}
+{&quot;text&quot;: &quot;The screen on the monitor I was sent is cracked.&quot;, &quot;intent&quot;: &quot;damaged_item&quot;}
+{&quot;text&quot;: &quot;Outer packaging torn and the shoes inside are scuffed.&quot;, &quot;intent&quot;: &quot;damaged_item&quot;}
+{&quot;text&quot;: &quot;I&#x27;ve moved house, can you send it to my new address?&quot;, &quot;intent&quot;: &quot;address_change&quot;}
+{&quot;text&quot;: &quot;Please deliver to my office on Park Row instead of home.&quot;, &quot;intent&quot;: &quot;address_change&quot;}
+{&quot;text&quot;: &quot;I typed the wrong postcode, it should be LS6 2AB.&quot;, &quot;intent&quot;: &quot;address_change&quot;}
+{&quot;text&quot;: &quot;Can I redirect my parcel to my neighbour at number 14?&quot;, &quot;intent&quot;: &quot;address_change&quot;}
+{&quot;text&quot;: &quot;Change delivery address to 3 Mill Lane, Otley please.&quot;, &quot;intent&quot;: &quot;address_change&quot;}
+{&quot;text&quot;: &quot;I need it sent to my mum&#x27;s house in Harrogate instead.&quot;, &quot;intent&quot;: &quot;address_change&quot;}
+{&quot;text&quot;: &quot;Can I send a spare lithium battery through you?&quot;, &quot;intent&quot;: &quot;prohibited_item&quot;}
+{&quot;text&quot;: &quot;Is it OK to post a bottle of olive oil, about 2 litres?&quot;, &quot;intent&quot;: &quot;prohibited_item&quot;}
+{&quot;text&quot;: &quot;Do you accept aerosol deodorant cans in parcels?&quot;, &quot;intent&quot;: &quot;prohibited_item&quot;}
+{&quot;text&quot;: &quot;Can I ship homemade cakes to my sister?&quot;, &quot;intent&quot;: &quot;prohibited_item&quot;}
+{&quot;text&quot;: &quot;Are vape batteries allowed in your parcels?&quot;, &quot;intent&quot;: &quot;prohibited_item&quot;}
+{&quot;text&quot;: &quot;Can I send paint thinner by Express?&quot;, &quot;intent&quot;: &quot;prohibited_item&quot;}
+{&quot;text&quot;: &quot;Do you have any jobs for delivery drivers?&quot;, &quot;intent&quot;: &quot;other&quot;}
+{&quot;text&quot;: &quot;What&#x27;s the weather going to be like in Leeds tomorrow?&quot;, &quot;intent&quot;: &quot;other&quot;}
+{&quot;text&quot;: &quot;How do I open a business account with Parcelwise?&quot;, &quot;intent&quot;: &quot;other&quot;}
+{&quot;text&quot;: &quot;Can you recommend a good pizza place?&quot;, &quot;intent&quot;: &quot;other&quot;}
+{&quot;text&quot;: &quot;I want to complain about how rude your call centre was.&quot;, &quot;intent&quot;: &quot;other&quot;}
+{&quot;text&quot;: &quot;What are your opening hours at head office?&quot;, &quot;intent&quot;: &quot;other&quot;}</pre><p class="muted" style="margin:6px 0 0"><code>src/servekit/evalset.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Tiny task eval: route a Parcelwise chat message to one of six intents.
+
+36 hand-labelled messages (6 per class). Small, but enough to see a quantisation or
+model-size regression of several points; too small to trust a 1-2 point difference.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import json
+import re
+
+from .config import ROOT
+
+LABELS = [&quot;where_is_parcel&quot;, &quot;redelivery&quot;, &quot;damaged_item&quot;, &quot;address_change&quot;,
+          &quot;prohibited_item&quot;, &quot;other&quot;]
+
+SYSTEM = (&quot;You route customer messages for Parcelwise, a parcel delivery company.\n&quot;
+          &quot;Reply with exactly one label and nothing else. Labels:\n&quot;
+          &quot;where_is_parcel: tracking, late or lost parcels\n&quot;
+          &quot;redelivery: missed delivery, rebooking, safe place, collection point\n&quot;
+          &quot;damaged_item: broken, wet, opened or missing contents\n&quot;
+          &quot;address_change: deliver somewhere else, wrong address or postcode\n&quot;
+          &quot;prohibited_item: whether an item is allowed to be sent\n&quot;
+          &quot;other: anything else&quot;)
+
+
+def load() -&gt; list[dict]:
+    with open(ROOT / &quot;data&quot; / &quot;intent_eval.jsonl&quot;) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def messages(text: str) -&gt; list[dict]:
+    return [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: SYSTEM}, {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: text}]
+
+
+def parse(reply: str) -&gt; str | None:
+    &quot;&quot;&quot;First label mentioned in the reply (models add punctuation or quotes).&quot;&quot;&quot;
+    low = reply.lower().replace(&quot; &quot;, &quot;_&quot;)
+    hits = [(m.start(), lab) for lab in LABELS for m in [re.search(lab, low)] if m]
+    return min(hits)[1] if hits else None
+
+
+def score(golds: list[str], preds: list[str | None]) -&gt; dict:
+    correct = sum(g == p for g, p in zip(golds, preds))
+    per = {lab: sum(g == p == lab for g, p in zip(golds, preds)) for lab in LABELS}
+    return {&quot;accuracy&quot;: round(correct / len(golds), 3), &quot;correct&quot;: correct, &quot;n&quot;: len(golds),
+            &quot;unparsed&quot;: sum(p is None for p in preds), &quot;per_label_correct&quot;: per}</pre><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/quant.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 6: quantisation Q4_K_M vs Q8_0 (and 0.5B vs 1.5B): speed, memory, quality.
+
+For each model: file size, resident memory, prefill and decode speed on a ~640-token
+prompt, and accuracy on the 36-message intent eval (temperature 0).
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import argparse
+import asyncio
+import time
+
+import httpx
+
+from .. import evalset
+from ..client import stream_chat
+from ..config import MODELS
+from ..prompts import make_messages
+from ..server import LlamaServer
+from . import env, save, table, wait_for_quiet
+
+
+async def measure(url: str) -&gt; dict:
+    async with httpx.AsyncClient(base_url=url, timeout=600) as http:
+        await stream_chat(http, make_messages(999), max_tokens=4)  # warm-up
+        speed = []
+        for i in range(2):
+            r = await stream_chat(http, make_messages(i, shared_prefix=False, seed=3),
+                                  max_tokens=64, extra={&quot;ignore_eos&quot;: True, &quot;cache_prompt&quot;: False})
+            speed.append(r.server)
+        items = evalset.load()
+        t0 = time.perf_counter()
+        preds, replies = [], []
+        for it in items:
+            r = await stream_chat(http, evalset.messages(it[&quot;text&quot;]), max_tokens=8)
+            replies.append(r.text)
+            preds.append(evalset.parse(r.text))
+        sc = evalset.score([it[&quot;intent&quot;] for it in items], preds)
+        return {
+            &quot;prefill_tok_per_s&quot;: round(max(s[&quot;prompt_per_second&quot;] for s in speed), 1),
+            &quot;decode_tok_per_s&quot;: round(max(s[&quot;predicted_per_second&quot;] for s in speed), 1),
+            &quot;eval_seconds&quot;: round(time.perf_counter() - t0, 1), **sc,
+            &quot;wrong&quot;: [(it[&quot;text&quot;][:50], it[&quot;intent&quot;], p, rep[:30])
+                      for it, p, rep in zip(items, preds, replies) if p != it[&quot;intent&quot;]],
+        }
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--models&quot;, default=&quot;0.5b-q4,0.5b-q8,1.5b-q4,1.5b-q8&quot;)
+    a = ap.parse_args()
+    rows = []
+    for key in a.models.split(&quot;,&quot;):
+        with LlamaServer(key, parallel=1, ctx=2048) as srv:
+            rss_loaded = srv.rss_mib()
+            m = asyncio.run(measure(srv.base_url))
+            rows.append({&quot;model&quot;: key, &quot;file_mib&quot;: round(MODELS[key].size / 2**20),
+                         &quot;rss_loaded_mib&quot;: round(rss_loaded), &quot;rss_after_mib&quot;: round(srv.rss_mib()),
+                         &quot;kv_mib&quot;: srv.kv_mib(), **m, &quot;loadavg&quot;: env()[&quot;loadavg_1m&quot;]})
+        print(table(rows[-1:], [&quot;model&quot;, &quot;file_mib&quot;, &quot;rss_after_mib&quot;, &quot;prefill_tok_per_s&quot;,
+                                &quot;decode_tok_per_s&quot;, &quot;accuracy&quot;, &quot;loadavg&quot;]), flush=True)
+    print(table(rows, [&quot;model&quot;, &quot;file_mib&quot;, &quot;rss_loaded_mib&quot;, &quot;rss_after_mib&quot;,
+                       &quot;prefill_tok_per_s&quot;, &quot;decode_tok_per_s&quot;, &quot;accuracy&quot;, &quot;unparsed&quot;,
+                       &quot;eval_seconds&quot;, &quot;loadavg&quot;]))
+    save(&quot;quant&quot;, {&quot;rows&quot;: rows})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.quant</pre><p><b>Check it worked:</b> four rows; accuracy differences you can explain; memory roughly tracking file size.</p><details><summary>Expert notes</summary><ul><li>Measured, not assumed: on this AVX-512/AMX Xeon with one thread, <b>Q8_0 was faster than Q4_K_M</b> for both prefill and decode. With one thread, decode is limited by arithmetic (unpacking 4-bit K-quant blocks costs instructions), not by memory bandwidth; Q8_0 maps directly onto int8 dot-product (VNNI/AMX) kernels. On a many-core machine or a GPU, where bandwidth is the limit, Q4 usually wins on speed. Always benchmark your target.</li><li>Resident memory was 1.5–2× the file size. The log shows why: on AMX CPUs llama.cpp <b>repacks</b> weights into an AMX-friendly buffer (“AMX model buffer size”) while the mmapped original pages are also resident. <code>--load-mode none</code> (formerly <code>--no-mmap</code>) or a non-repacking backend changes this; budget container memory from measured RSS, not file size.</li><li>Model size dominated quality: 0.5B scored ~36% on our routing task whatever the quantisation, 1.5B ~81–83%. Q4 vs Q8 differed by one message out of 36, which is within noise for n=36 (a 95% interval on 81% is roughly ±13 points). To claim a quantisation regression you need hundreds of items or a perplexity/KL-divergence comparison (<code>llama-perplexity --kl-divergence</code>).</li><li>GPU equivalents: AWQ/GPTQ int4 weights, FP8 (W8A8) on Hopper/Blackwell, NVFP4 on Blackwell, plus KV-cache quantisation (<code>--kv-cache-dtype fp8</code>). Same rule: measure speed, memory <i>and</i> task quality.</li></ul><p><b>Interview question:</b> Your team wants to switch from Q8 to Q4 “to save memory”. What do you ask for before agreeing?<br><b>Short answer:</b> Speed on the target hardware (it may get slower), the memory actually freed (RSS and KV, not file size), and a task eval with enough items to detect the regression you care about, plus a look at the failures, not just the score.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>model</th><th>file MiB</th><th>RSS loaded</th><th>RSS after eval</th><th>KV MiB</th><th>prefill tok/s</th><th>decode tok/s</th><th>eval accuracy</th><th>unparsed</th><th>load</th></tr></thead><tbody><tr><td>0.5b-q4</td><td>469</td><td>653</td><td>719</td><td>24.00</td><td>92.70</td><td>12.60</td><td>0.361</td><td>1</td><td>7.63</td></tr><tr><td>0.5b-q8</td><td>644</td><td>1162</td><td>1228</td><td>24.00</td><td>244.70</td><td>19.50</td><td>0.361</td><td>0</td><td>6.35</td></tr><tr><td>1.5b-q4</td><td>1066</td><td>1962</td><td>2098</td><td>56.00</td><td>59.70</td><td>4.90</td><td>0.806</td><td>0</td><td>7.19</td></tr><tr><td>1.5b-q8</td><td>1807</td><td>3447</td><td>3582</td><td>56.00</td><td>65.60</td><td>6.70</td><td>0.833</td><td>0</td><td>7.14</td></tr></tbody></table></div><p>Accuracy is out of 36: 0.5B-Q4 13, 0.5B-Q8 13, 1.5B-Q4 29, 1.5B-Q8 30. Typical 0.5B misses: “Where is my parcel? Tracking hasn&#x27;t moved since Mo” → redelivery (gold where_is_parcel); “It said delivered today but nothing is on my doors” → address_change (gold where_is_parcel); “Can you tell me when PW4417700012GB will arrive?” → address_change (gold where_is_parcel). Q8 was faster than Q4 here: decode 12.6 vs 19.5 tok/s (0.5B), 4.9 vs 6.7 (1.5B).</p><p>Cross-check without HTTP (llama-bench, 1 thread, same host minutes later):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px">$ llama-bench -p 256 -n 32 -t 1 -r 3 (Q4_K_M vs Q8_0, 0.5B and 1.5B); load 7.08
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| qwen2 1B Q4_K - Medium         | 462.96 MiB |   630.17 M | CPU        |       1 |           pp256 |        92.43 ± 14.03 |
+| qwen2 1B Q4_K - Medium         | 462.96 MiB |   630.17 M | CPU        |       1 |            tg32 |         13.02 ± 0.86 |
+| qwen2 1B Q8_0                  | 638.74 MiB |   630.17 M | CPU        |       1 |           pp256 |       346.08 ± 10.43 |
+| qwen2 1B Q8_0                  | 638.74 MiB |   630.17 M | CPU        |       1 |            tg32 |         21.08 ± 0.76 |
+| qwen2 1.5B Q4_K - Medium       |   1.04 GiB |     1.78 B | CPU        |       1 |           pp256 |         66.32 ± 4.65 |
+| qwen2 1.5B Q4_K - Medium       |   1.04 GiB |     1.78 B | CPU        |       1 |            tg32 |          5.84 ± 0.06 |
+| qwen2 1.5B Q8_0                |   1.76 GiB |     1.78 B | CPU        |       1 |           pp256 |         94.95 ± 6.61 |
+| qwen2 1.5B Q8_0                |   1.76 GiB |     1.78 B | CPU        |       1 |            tg32 |          7.08 ± 0.55 |</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Q4_K_M stores most weights in 4-bit blocks with per-block scales (some layers kept at 6 bits, hence “M”, 6.16 bits per weight overall per the load log); Q8_0 uses 8-bit blocks with one scale per 32 weights. Fewer bits mean less to read but more work to unpack. Which dominates depends on whether the step is bandwidth-bound or compute-bound.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Other GGUF types</b>: Q5_K_M, Q6_K (near-lossless), IQ4_XS (importance-weighted, smaller). <b>Imatrix</b> quantisation (<code>llama-imatrix</code>) improves low-bit quality using calibration text. <b>GPU</b>: AWQ, GPTQ, FP8, NVFP4 in vLLM/TensorRT-LLM. <b>Evals</b>: lm-evaluation-harness for public benchmarks; your own task set for decisions.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li>Accuracy near zero: the reply format, not the model; print raw replies and check the parser (servekit’s <code>parse</code> takes the first label mentioned).</li><li>RSS far above file size: mmap plus repacked buffers (see Expert notes); try <code>--load-mode none</code> and compare.</li><li>Speed ranking flips between runs: neighbours again; re-run with llama-bench, which repeats and reports ±.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add Q6_K and IQ4_XS of the 1.5B model and extend the eval to 120 messages. Is any difference now outside the noise?</div>
+  </div>
+</section><section class="pg" id="l7" style="overflow-wrap:anywhere">
+  <h2><span class="num">7</span> KV-cache sizing maths, checked against the server</h2>
+  <p class="sub">Goal: predict KV memory from the model’s shape and confirm it to the MiB; understand -c and -np. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> The KV cache holds, for every token in every active conversation, a key and a value vector per layer. Its size is pure arithmetic from the model’s shape, which the GGUF file records. <b>GQA</b> (grouped-query attention) lets many query heads share a few KV heads: Qwen2.5-0.5B has 14 query heads but only 2 KV heads, so its cache is 7× smaller than it would otherwise be. In llama-server, <code>-c</code> is the <i>total</i> KV tokens and, by default with a fixed <code>-np</code>, each slot gets <code>-c / -np</code>.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/kvmath.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;KV-cache sizing from first principles, using the model&#x27;s own GGUF metadata.
+
+bytes per token = 2 (K and V) x layers x kv_heads x head_dim x bytes per element
+KV total        = bytes per token x context tokens (all slots together)
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+BYTES = {&quot;f32&quot;: 4.0, &quot;f16&quot;: 2.0, &quot;bf16&quot;: 2.0, &quot;q8_0&quot;: 34 / 32, &quot;q4_0&quot;: 18 / 32}  # per element
+
+
+@dataclass(frozen=True)
+class Arch:
+    name: str
+    layers: int
+    heads: int
+    kv_heads: int
+    head_dim: int
+    max_ctx: int
+
+    def kv_bytes_per_token(self, dtype: str = &quot;f16&quot;) -&gt; float:
+        return 2 * self.layers * self.kv_heads * self.head_dim * BYTES[dtype]
+
+    def kv_mib(self, ctx_tokens: int, dtype: str = &quot;f16&quot;) -&gt; float:
+        return self.kv_bytes_per_token(dtype) * ctx_tokens / 2**20
+
+    def tokens_that_fit(self, budget_mib: float, dtype: str = &quot;f16&quot;) -&gt; int:
+        return int(budget_mib * 2**20 // self.kv_bytes_per_token(dtype))
+
+
+def read_arch(path: str) -&gt; Arch:
+    &quot;&quot;&quot;Read layer/head counts straight from a GGUF file (no model load).&quot;&quot;&quot;
+    from gguf import GGUFReader
+    r = GGUFReader(path)
+
+    def val(key):
+        f = r.fields[key]
+        return f.parts[f.data[0]].tolist()[0] if f.types[0].name != &quot;STRING&quot; else \
+            bytes(f.parts[f.data[0]]).decode()
+
+    arch = val(&quot;general.architecture&quot;)
+    heads = val(f&quot;{arch}.attention.head_count&quot;)
+    emb = val(f&quot;{arch}.embedding_length&quot;)
+    return Arch(name=val(&quot;general.name&quot;), layers=val(f&quot;{arch}.block_count&quot;), heads=heads,
+                kv_heads=val(f&quot;{arch}.attention.head_count_kv&quot;), head_dim=emb // heads,
+                max_ctx=val(f&quot;{arch}.context_length&quot;))
+
+
+# Published configs (Hugging Face config.json) for planning bigger deployments.
+QWEN25_0_5B = Arch(&quot;Qwen2.5-0.5B&quot;, 24, 14, 2, 64, 32768)
+QWEN25_1_5B = Arch(&quot;Qwen2.5-1.5B&quot;, 28, 12, 2, 128, 32768)
+QWEN25_7B = Arch(&quot;Qwen2.5-7B&quot;, 28, 28, 4, 128, 32768)
+LLAMA31_8B = Arch(&quot;Llama-3.1-8B&quot;, 32, 32, 8, 128, 131072)
+LLAMA31_70B = Arch(&quot;Llama-3.1-70B&quot;, 80, 64, 8, 128, 131072)</pre><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/kv.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 7: KV-cache sizing maths checked against what llama-server allocates.
+
+Predict KV MiB from GGUF metadata, start the server with each (-c, -np, cache type),
+read the &#x27;KV buffer size&#x27; it logs and the per-slot context it reports on /slots,
+then show what happens when one prompt is longer than its slot.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import httpx
+
+from ..kvmath import read_arch
+from ..config import MODELS
+from ..prompts import make_messages
+from ..server import LlamaServer
+from . import save, table, wait_for_quiet
+
+CONFIGS = [  # model, ctx, parallel, extra flags, kv dtype for the prediction
+    (&quot;0.5b-q4&quot;, 2048, 1, [], &quot;f16&quot;),
+    (&quot;0.5b-q4&quot;, 8192, 4, [], &quot;f16&quot;),
+    (&quot;0.5b-q4&quot;, 32768, 4, [], &quot;f16&quot;),
+    (&quot;0.5b-q4&quot;, 8192, 4, [&quot;-ctk&quot;, &quot;q8_0&quot;, &quot;-ctv&quot;, &quot;q8_0&quot;], &quot;q8_0&quot;),
+    (&quot;1.5b-q4&quot;, 8192, 4, [], &quot;f16&quot;),
+    (&quot;1.5b-q8&quot;, 8192, 4, [], &quot;f16&quot;),
+]
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    rows = []
+    for key, ctx, np_, extra, dtype in CONFIGS:
+        arch = read_arch(str(MODELS[key].path))
+        with LlamaServer(key, parallel=np_, ctx=ctx, extra=extra,
+                         log_name=f&quot;kv-{key}-c{ctx}-np{np_}-{dtype}.log&quot;) as srv:
+            slots = srv.slots()
+            rows.append({&quot;model&quot;: key, &quot;ctx&quot;: ctx, &quot;np&quot;: np_, &quot;kv_type&quot;: dtype,
+                         &quot;bytes_per_tok&quot;: int(arch.kv_bytes_per_token(dtype)),
+                         &quot;predicted_kv_mib&quot;: round(arch.kv_mib(ctx, dtype), 2),
+                         &quot;server_kv_mib&quot;: srv.kv_mib(),
+                         &quot;n_ctx_per_slot&quot;: slots[0][&quot;n_ctx&quot;], &quot;rss_mib&quot;: round(srv.rss_mib())})
+        print(table(rows[-1:], list(rows[-1])), flush=True)
+
+    # Overflow: 4 slots sharing 2048 tokens -&gt; 512 per slot; send a ~640-token prompt.
+    with LlamaServer(&quot;0.5b-q4&quot;, parallel=4, ctx=2048, log_name=&quot;kv-overflow.log&quot;) as srv:
+        r = httpx.post(f&quot;{srv.base_url}/v1/chat/completions&quot;, timeout=120, json={
+            &quot;messages&quot;: make_messages(1), &quot;max_tokens&quot;: 8})
+        overflow = {&quot;status&quot;: r.status_code, &quot;body&quot;: r.text[:300]}
+        with LlamaServer(&quot;0.5b-q4&quot;, parallel=4, ctx=2048, port=8089, extra=[&quot;-kvu&quot;],
+                         log_name=&quot;kv-overflow-unified.log&quot;) as uni:
+            r2 = httpx.post(f&quot;{uni.base_url}/v1/chat/completions&quot;, timeout=300, json={
+                &quot;messages&quot;: make_messages(1), &quot;max_tokens&quot;: 8})
+            unified = {&quot;status&quot;: r2.status_code, &quot;n_ctx_per_slot&quot;: uni.slots()[0][&quot;n_ctx&quot;],
+                       &quot;server_kv_mib&quot;: uni.kv_mib(),
+                       &quot;prompt_tokens&quot;: r2.json().get(&quot;usage&quot;, {}).get(&quot;prompt_tokens&quot;)}
+    print(table(rows, list(rows[0])))
+    print(&quot;overflow (split KV):&quot;, overflow)
+    print(&quot;same prompt, unified KV (-kvu):&quot;, unified)
+    save(&quot;kv&quot;, {&quot;rows&quot;: rows, &quot;overflow&quot;: overflow, &quot;unified&quot;: unified})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_kvmath.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">from servekit.kvmath import LLAMA31_8B, QWEN25_0_5B, QWEN25_1_5B
+
+
+def test_bytes_per_token():
+    assert QWEN25_0_5B.kv_bytes_per_token() == 12_288        # 2*24*2*64*2
+    assert QWEN25_1_5B.kv_bytes_per_token() == 28_672        # 2*28*2*128*2
+    assert LLAMA31_8B.kv_bytes_per_token() == 131_072        # 128 KiB per token
+
+
+def test_matches_llama_server_log():
+    # llama-server -c 4096 -np 2 logged &quot;KV buffer size = 48.00 MiB&quot; for Qwen2.5-0.5B
+    assert QWEN25_0_5B.kv_mib(4096) == 48.0
+
+
+def test_q8_cache_roughly_halves():
+    assert 0.5 &lt; QWEN25_0_5B.kv_mib(8192, &quot;q8_0&quot;) / QWEN25_0_5B.kv_mib(8192) &lt; 0.54
+
+
+def test_tokens_that_fit():
+    # 16 GiB of KV for Llama-3.1-8B fp16 -&gt; 131072 tokens (e.g. 32 users x 4k context)
+    assert LLAMA31_8B.tokens_that_fit(16 * 1024) == 131_072</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.kv</pre><p><b>Check it worked:</b> <code>predicted_kv_mib</code> equals <code>server_kv_mib</code> in every row; <code>n_ctx_per_slot</code> equals ctx ÷ np.</p><details><summary>Expert notes</summary><ul><li>Planning formula for GPUs: KV bytes/token × average context × concurrent sequences ≤ GPU memory − weights − activation workspace. Llama-3.1-8B in fp16 needs 128 KiB per token, so 32 users × 4k context = 16 GiB of KV on top of 16 GB of weights: an 80 GB card fits it, a 24 GB card does not.</li><li>Split vs unified KV: with split slots a single long chat cannot use the idle slots’ space (we got HTTP 400 at 796 tokens with 512 per slot). A unified pool (<code>-kvu</code>, or vLLM’s PagedAttention, which hands out 16-token blocks on demand) lets one long and many short requests share memory, at the risk of a burst of long ones evicting or pre-empting others.</li><li>KV quantisation (<code>-ctk/-ctv q8_0</code>, vLLM <code>--kv-cache-dtype fp8</code>) halves memory per token (12,288 → 6,528 bytes here: q8_0 is 34 bytes per 32 values). Test quality on long-context tasks before relying on it.</li><li>vLLM sizes KV from what is left after profiling: <code>--gpu-memory-utilization</code> (current docs: an “extensible KV cache” is the default on CUDA) and logs the maximum concurrency it can hold at <code>--max-model-len</code>. Read that line before load-testing.</li></ul><p><b>Interview question:</b> How many concurrent 8k-token conversations fit on one 80 GB GPU serving Llama-3.1-8B in bf16?<br><b>Short answer:</b> KV per token = 2 × 32 layers × 8 KV heads × 128 × 2 bytes = 128 KiB; per 8k chat = 1 GiB. 80 GB ≈ 74.5 GiB, minus ~15 GiB weights and a few GiB workspace ≈ 55–58 GiB, so about 55 such conversations (more if most are shorter than 8k, which paged allocation exploits).</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>model</th><th>-c</th><th>-np</th><th>KV type</th><th>bytes/token</th><th>predicted MiB</th><th>server MiB</th><th>ctx per slot</th><th>RSS MiB</th></tr></thead><tbody><tr><td>0.5b-q4</td><td>2048</td><td>1</td><td>f16</td><td>12288</td><td>24.00</td><td>24.00</td><td>2048</td><td>653</td></tr><tr><td>0.5b-q4</td><td>8192</td><td>4</td><td>f16</td><td>12288</td><td>96.00</td><td>96.00</td><td>2048</td><td>725</td></tr><tr><td>0.5b-q4</td><td>32768</td><td>4</td><td>f16</td><td>12288</td><td>384.00</td><td>384.00</td><td>8192</td><td>1013</td></tr><tr><td>0.5b-q4</td><td>8192</td><td>4</td><td>q8_0</td><td>6528</td><td>51.00</td><td>51.00</td><td>2048</td><td>680</td></tr><tr><td>1.5b-q4</td><td>8192</td><td>4</td><td>f16</td><td>28672</td><td>224.00</td><td>224.00</td><td>2048</td><td>2131</td></tr><tr><td>1.5b-q8</td><td>8192</td><td>4</td><td>f16</td><td>28672</td><td>224.00</td><td>224.00</td><td>2048</td><td>3615</td></tr></tbody></table></div><p>Every prediction matched the server’s <code>KV buffer size</code> log line exactly. Overflow test, 4 slots sharing 2,048 tokens: <code>{&quot;error&quot;:{&quot;code&quot;:400,&quot;message&quot;:&quot;request (796 tokens) exceeds the available context size (512 tokens), try increasing it&quot;,&quot;type&quot;:&quot;exceed_context_size_error&quot;,&quot;n_prompt_toke</code>. The same request with <code>-kvu</code> (unified pool): HTTP 200, 796 prompt tokens accepted, still 24.0 MiB of KV in total.</p><p><b>Real lessons we hit:</b> the <code>KV buffer size</code> line only appears at log verbosity 4 (<code>-lv 4</code>); at the default level you see only <code>n_ctx_slot</code>. And <code>-c 4096 -np 2</code> logged <code>n_ctx_slot = 2048, kv_unified = 'false'</code>: the context is divided, not shared, unless you ask for unification.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Attention needs every earlier token’s key and value at every layer. Storing them avoids recomputing the whole prefix for each new token (that is what makes decode linear rather than quadratic), but costs memory that grows linearly with tokens × layers × KV width.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>vLLM</b>: PagedAttention blocks, prefix-sharing, pre-emption (recompute or swap) when KV runs out. <b>SGLang</b>: RadixAttention. <b>TensorRT-LLM</b>: paged KV with host offload. <b>LMCache</b>/<b>Mooncake</b>: KV offload and transfer for long contexts and disaggregated serving. Architectures cut KV too: GQA, MQA, MLA (DeepSeek), sliding-window.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li><code>exceed_context_size_error</code>: raise <code>-c</code>, lower <code>-np</code>, or use <code>-kvu</code>; and cap prompt length at the gateway.</li><li>No KV line in the log: add <code>-lv 4</code>.</li><li>Predicted ≠ server: check the KV type flags and whether the model uses sliding-window layers (their cache is sized differently).</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Use <code>kvmath</code> to compute how many 4k-token Parcelwise chats Qwen2.5-7B could hold on a 24 GB L4 in bf16 after its ~15 GB of weights. Then repeat with fp8 KV.</div>
+  </div>
+</section><section class="pg" id="l8" style="overflow-wrap:anywhere">
+  <h2><span class="num">8</span> Sampling and determinism: is temperature 0 repeatable?</h2>
+  <p class="sub">Goal: find out when the same request gives the same answer, and why it sometimes does not. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> <b>Sampling</b> picks each next token from the model’s probabilities. <b>Temperature</b> sharpens (low) or flattens (high) them; at 0 the server takes the most likely token every time (<b>greedy</b>), which people assume is perfectly repeatable. A <b>seed</b> fixes the random numbers used at temperature &gt; 0. We send one Parcelwise question 64 tokens long under six conditions and count distinct outputs.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/determinism.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 8: sampling and determinism.
+
+Is temperature 0 repeatable? Same prompt, 64 tokens, compared across:
+sequential runs, identical requests batched together, the same request batched with
+*different* neighbours, and seeded vs unseeded sampling at temperature 0.8.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import asyncio
+
+import httpx
+
+from ..client import stream_chat
+from ..prompts import make_messages
+from ..server import LlamaServer
+from . import save, table, wait_for_quiet
+
+N = 6
+PROMPT = make_messages(3, seed=11)
+
+
+async def run(url: str) -&gt; tuple[list[dict], dict]:
+    async with httpx.AsyncClient(base_url=url, timeout=600) as http:
+        async def one(msgs=PROMPT, **kw):
+            kw.setdefault(&quot;extra&quot;, {&quot;ignore_eos&quot;: True})
+            return (await stream_chat(http, msgs, max_tokens=64, **kw)).text
+
+        ref = await one(extra={&quot;ignore_eos&quot;: True, &quot;cache_prompt&quot;: False})
+        outs = {
+            &quot;t=0 sequential, cache on&quot;: [await one() for _ in range(N)],
+            &quot;t=0 sequential, cache off&quot;: [await one(extra={&quot;ignore_eos&quot;: True,
+                                                           &quot;cache_prompt&quot;: False})
+                                          for _ in range(N)],
+            &quot;t=0 x6 identical, concurrent&quot;: await asyncio.gather(*(one() for _ in range(N))),
+        }
+        # same target request, batched alongside 5 different prompts
+        mixed = []
+        for rnd in range(3):
+            got = await asyncio.gather(one(), *(one(make_messages(100 + rnd * 10 + j, seed=5))
+                                                for j in range(N - 1)))
+            mixed.append(got[0])
+        outs[&quot;t=0 with different neighbours&quot;] = mixed
+        outs[&quot;t=0.8 seed=42 sequential&quot;] = [await one(temperature=0.8, seed=42) for _ in range(4)]
+        outs[&quot;t=0.8 no seed&quot;] = [await one(temperature=0.8) for _ in range(4)]
+
+    rows = []
+    for name, texts in outs.items():
+        rows.append({&quot;condition&quot;: name, &quot;runs&quot;: len(texts), &quot;unique_outputs&quot;: len(set(texts)),
+                     &quot;equal_to_reference&quot;: sum(t == ref for t in texts)})
+    examples = {k: sorted(set(v))[:2] for k, v in outs.items() if len(set(v)) &gt; 1}
+    return rows, {&quot;reference&quot;: ref, &quot;differing_examples&quot;: examples}
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    with LlamaServer(&quot;0.5b-q4&quot;, parallel=8, ctx=8 * 1024) as srv:
+        rows, detail = asyncio.run(run(srv.base_url))
+    print(table(rows, [&quot;condition&quot;, &quot;runs&quot;, &quot;unique_outputs&quot;, &quot;equal_to_reference&quot;]))
+    print(&quot;reference:&quot;, detail[&quot;reference&quot;][:160])
+    for k, v in detail[&quot;differing_examples&quot;].items():
+        print(f&quot;\n[{k}] differing outputs:&quot;)
+        for t in v:
+            print(&quot;  -&quot;, t[:160].replace(&quot;\n&quot;, &quot; &quot;))
+    save(&quot;determinism&quot;, {&quot;rows&quot;: rows, **detail})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.determinism</pre><p><b>Check it worked:</b> you can say which conditions are repeatable and which are not, and point to the mechanism for each.</p><details><summary>Expert notes</summary><ul><li>Greedy is only deterministic if the logits are bit-identical. Batching changes the shape of the matrix multiplies (how many rows, how they are split across threads or GPU blocks), which changes floating-point summation order, which changes the last bits of the logits. When two tokens are nearly tied, one bit flips the choice and the rest of the answer diverges.</li><li>Prompt caching changes it too: a cached prefix was computed in a different batch shape from a fresh prefill. llama.cpp’s docs warn exactly this for <code>cache_prompt</code>; we observed it (cache off: 6/6 equal to the reference; cache on: consistently a <i>different</i> single answer).</li><li>vLLM documents the same: no reproducibility by default; for online serving enable <b>batch invariance</b> (<code>VLLM_BATCH_INVARIANT=1</code>, beta, specific GPUs) and pin hardware and version. The global seed defaults to 0 in vLLM V1.</li><li>What to do in a product: do not promise bit-identical answers. Make correctness robust (structured outputs, validation, retrieval of the policy) and test with several samples. For evals, run with caching off and one slot, or average over seeds.</li></ul><p><b>Interview question:</b> A regulator asks you to reproduce exactly what the bot told a customer last Tuesday. Can you?<br><b>Short answer:</b> Not by re-running it, even at temperature 0, unless you pinned model, engine version, hardware, batch-invariant kernels and caching. The defensible answer is to log the prompt, parameters, model/engine version and the full response at the time.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>condition</th><th>runs</th><th>distinct outputs</th><th>equal to reference (cache off, alone)</th></tr></thead><tbody><tr><td>t=0 sequential, cache on</td><td>6</td><td>1</td><td>0</td></tr><tr><td>t=0 sequential, cache off</td><td>6</td><td>1</td><td>6</td></tr><tr><td>t=0 x6 identical, concurrent</td><td>6</td><td>3</td><td>3</td></tr><tr><td>t=0 with different neighbours</td><td>3</td><td>1</td><td>0</td></tr><tr><td>t=0.8 seed=42 sequential</td><td>4</td><td>1</td><td>0</td></tr><tr><td>t=0.8 no seed</td><td>4</td><td>4</td><td>0</td></tr></tbody></table></div><p>Two of the concurrent temperature-0 outputs, word for word until they split:</p><p><i>“…s and the postcode. The address can be changed only before the parcel reaches the &quot;Out for delivery&quot; status. The change will add one working day and be free for Express. Please let me know the new address …”</i></p><p><i>“…s and the reason for the change. The address can be changed only before the parcel reaches the &quot;Out for delivery&quot; status. The change is not free for Express. Please let me know the new address and the reas…”</i></p><p>One version says the address change will be “free for Express”, the other says “not free for Express”. The policy says not free. Same request, same temperature 0, opposite facts, decided by batching. That is why determinism is a correctness topic, not a curiosity.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>At temperature 0 the sampler is an argmax, so outputs only change if the logits change. They do, in the last bits, whenever the computation is arranged differently: different batch composition, cached vs fresh prefill, different thread split. A seed fixes the random draw at temperature 0.8 (4/4 identical here), but not the logits underneath it.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>vLLM</b>: batch-invariant mode, <code>--seed</code>, per-request <code>seed</code>. <b>SGLang</b>: deterministic inference mode. <b>Hosted APIs</b>: a <code>seed</code> parameter is best-effort at most; some newer models reject sampling parameters entirely. <b>llama.cpp</b>: single slot, <code>cache_prompt: false</code>, fixed threads.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li>Outputs identical in every condition: your prompt may have one dominant answer; use a longer, more open question to see divergence.</li><li>Seeded outputs differ: something else changed (batching neighbours, cache); test the seed alone first, sequentially, cache off.</li><li>Comparing truncated text: compare full outputs, not the first 50 characters.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Measure how often the Lab 6 eval answer changes between cache on and cache off over all 36 items. Is the accuracy difference larger than the noise?</div>
+  </div>
+</section><section class="pg" id="l9" style="overflow-wrap:anywhere">
+  <h2><span class="num">9</span> Structured output with JSON schema and grammars</h2>
+  <p class="sub">Goal: get machine-readable triage records every time, and measure what constraints do and do not fix. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> Parcelwise’s backend wants JSON: <code>{intent, tracking_number, escalate, reply}</code>. Asking nicely in the prompt usually works and sometimes doesn’t. <b>Constrained decoding</b> fixes the shape: the server turns a JSON schema (or a hand-written <b>GBNF grammar</b>, a formal description of allowed text) into rules and, at every step, forbids tokens that would break them. We compare prompt-only, <code>response_format: json_object</code>, <code>json_schema</code>, and a grammar that allows only the six intent labels, on 12 messages with the 1.5B Q4 model, validating every reply with <code>jsonschema</code>.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/structured.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 9: structured output. Ask for a JSON triage record three ways and validate each.
+
+1. prompt only (&quot;reply with JSON&quot;)
+2. response_format json_object (any valid JSON)
+3. response_format json_schema (grammar-constrained to our schema)
+plus 4. a raw GBNF grammar restricting the reply to one intent label.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import asyncio
+import json
+import statistics as st
+
+import httpx
+import jsonschema
+
+from .. import evalset
+from ..client import stream_chat
+from ..server import LlamaServer
+from . import save, table, wait_for_quiet
+
+SCHEMA = {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+        &quot;intent&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: evalset.LABELS},
+        &quot;tracking_number&quot;: {&quot;type&quot;: [&quot;string&quot;, &quot;null&quot;], &quot;pattern&quot;: &quot;^PW[0-9]{10}GB$&quot;},
+        &quot;escalate&quot;: {&quot;type&quot;: &quot;boolean&quot;},
+        &quot;reply&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;maxLength&quot;: 300},
+    },
+    &quot;required&quot;: [&quot;intent&quot;, &quot;tracking_number&quot;, &quot;escalate&quot;, &quot;reply&quot;],
+    &quot;additionalProperties&quot;: False,
+}
+SYSTEM = (evalset.SYSTEM.split(&quot;Reply with&quot;)[0] +
+          &quot;Return a JSON object with keys intent (one of &quot; + &quot;, &quot;.join(evalset.LABELS) +
+          &quot;), tracking_number (PW...GB or null), escalate (true/false) and reply &quot;
+          &quot;(one short sentence to the customer).&quot;)
+GBNF = &quot;root ::= &quot; + &quot; | &quot;.join(f&#x27;&quot;{lab}&quot;&#x27; for lab in evalset.LABELS)
+
+
+def check(text: str) -&gt; tuple[bool, dict | None]:
+    try:
+        obj = json.loads(text)
+        jsonschema.validate(obj, SCHEMA)
+        return True, obj
+    except (json.JSONDecodeError, jsonschema.ValidationError):
+        return False, None
+
+
+async def run(url: str, items: list[dict]) -&gt; list[dict]:
+    modes = {
+        &quot;prompt only&quot;: {},
+        &quot;json_object&quot;: {&quot;response_format&quot;: {&quot;type&quot;: &quot;json_object&quot;}},
+        &quot;json_schema&quot;: {&quot;response_format&quot;: {&quot;type&quot;: &quot;json_schema&quot;, &quot;json_schema&quot;: {
+            &quot;name&quot;: &quot;triage&quot;, &quot;strict&quot;: True, &quot;schema&quot;: SCHEMA}}},
+    }
+    rows = []
+    async with httpx.AsyncClient(base_url=url, timeout=600) as http:
+        await stream_chat(http, evalset.messages(&quot;hello&quot;), max_tokens=2)
+        for name, extra in modes.items():
+            valid = right = 0
+            secs, bad = [], []
+            for it in items:
+                msgs = [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: SYSTEM},
+                        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: it[&quot;text&quot;]}]
+                r = await stream_chat(http, msgs, max_tokens=160, extra=extra)
+                ok, obj = check(r.text)
+                valid += ok
+                right += bool(ok and obj[&quot;intent&quot;] == it[&quot;intent&quot;])
+                secs.append(r.e2e)
+                if not ok and len(bad) &lt; 2:
+                    bad.append(r.text[:120])
+            rows.append({&quot;mode&quot;: name, &quot;n&quot;: len(items), &quot;schema_valid&quot;: valid,
+                         &quot;intent_correct&quot;: right, &quot;mean_e2e_s&quot;: round(st.mean(secs), 2),
+                         &quot;invalid_examples&quot;: bad})
+        # GBNF: the label itself, nothing else is even sampleable
+        preds = []
+        for it in items:
+            r = await stream_chat(http, evalset.messages(it[&quot;text&quot;]), max_tokens=8,
+                                  extra={&quot;grammar&quot;: GBNF})
+            preds.append(r.text)
+        rows.append({&quot;mode&quot;: &quot;GBNF label grammar&quot;, &quot;n&quot;: len(items),
+                     &quot;schema_valid&quot;: sum(p in evalset.LABELS for p in preds),
+                     &quot;intent_correct&quot;: sum(p == it[&quot;intent&quot;] for p, it in zip(preds, items)),
+                     &quot;mean_e2e_s&quot;: None, &quot;invalid_examples&quot;: []})
+    return rows
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    items = evalset.load()[::3]  # 12 messages, 2 per intent
+    with LlamaServer(&quot;1.5b-q4&quot;, parallel=1, ctx=4096) as srv:
+        rows = asyncio.run(run(srv.base_url, items))
+    print(table(rows, [&quot;mode&quot;, &quot;n&quot;, &quot;schema_valid&quot;, &quot;intent_correct&quot;, &quot;mean_e2e_s&quot;]))
+    for r in rows:
+        for b in r[&quot;invalid_examples&quot;]:
+            print(f&quot;  invalid ({r[&#x27;mode&#x27;]}):&quot;, b.replace(&quot;\n&quot;, &quot; &quot;))
+    save(&quot;structured&quot;, {&quot;schema&quot;: SCHEMA, &quot;gbnf&quot;: GBNF, &quot;rows&quot;: rows})
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.structured</pre><p><b>Check it worked:</b> <code>json_schema</code> and the GBNF grammar give 12/12 valid; the intent column shows constraints do not make answers right.</p><details><summary>Expert notes</summary><ul><li>Constraints guarantee syntax, not truth. With a schema every record parsed, but the intent was still wrong for some messages. Keep validation of meaning (allowed values that depend on data, cross-field rules) and an eval.</li><li>Prompt examples get copied: our system prompt said “tracking_number (PW...GB or null)” and the unconstrained model literally returned <code>"PW...GB"</code>, failing the pattern. Under the schema the pattern made that impossible. Prefer schema over prose examples, and never put placeholder values where a model can echo them.</li><li>A strict pattern can also force invention: if a message has no tracking number but the model is not steered to <code>null</code>, a regex such as <code>^PW[0-9]{10}GB$</code> makes it emit a plausible fake one. Allow null and say when to use it.</li><li>Engines: llama.cpp converts schema → GBNF; vLLM uses xgrammar or guidance (<code>structured_outputs</code>; the old <code>guided_json</code> fields were removed in v0.12). Grammar compilation costs time on first use per schema; cache schemas, keep them small, and watch TPOT with large enums.</li></ul><p><b>Interview question:</b> When would you choose a grammar-constrained label over a JSON schema or a classifier head?<br><b>Short answer:</b> For a single closed choice (routing, yes/no) a label grammar is the cheapest, cannot produce anything else, and needs ~3 tokens. Use a schema when you need several fields; use a trained classifier when volume is huge and labels are stable.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>mode</th><th>n</th><th>valid against schema</th><th>intent correct</th><th>mean E2E s</th></tr></thead><tbody><tr><td>prompt only</td><td>12</td><td>5</td><td>4</td><td>8.24</td></tr><tr><td>json_object</td><td>12</td><td>8</td><td>5</td><td>8.67</td></tr><tr><td>json_schema</td><td>12</td><td>12</td><td>8</td><td>9.45</td></tr><tr><td>GBNF label grammar</td><td>12</td><td>12</td><td>9</td><td>—</td></tr></tbody></table></div><p class="muted">invalid (prompt only): <code>{
+  &quot;intent&quot;: &quot;where_is_parcel&quot;,
+  &quot;tracking_number&quot;: &quot;PW...GB&quot;,
+  &quot;escalate&quot;: false,
+  &quot;reply&quot;: &quot;Your parcel </code></p><p class="muted">invalid (json_object): <code>{
+  &quot;intent&quot;: &quot;where_is_parcel&quot;,
+  &quot;tracking_number&quot;: &quot;PW...GB&quot;,
+  &quot;escalate&quot;: false,
+  &quot;reply&quot;: &quot;Your parcel </code></p><p>The schema itself (from the script) and the GBNF grammar it generated for labels:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">root ::= &quot;where_is_parcel&quot; | &quot;redelivery&quot; | &quot;damaged_item&quot; | &quot;address_change&quot; | &quot;prohibited_item&quot; | &quot;other&quot;</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>At each decode step the grammar engine knows which tokens can legally come next and masks the rest to probability zero before sampling. The model still chooses among legal tokens, so content quality is the model’s; shape is the grammar’s.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>vLLM</b> <code>structured_outputs</code> (json, regex, choice, grammar, structural_tag). <b>Outlines</b>, <b>Guidance</b>, <b>XGrammar</b>, <b>llguidance</b> as libraries. <b>Hosted APIs</b>: structured outputs / strict tool schemas. <b>Pydantic</b> models to generate the schema and validate the result in one place.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li>400 on <code>response_format</code>: some features of JSON Schema are not supported by the converter; simplify (no <code>oneOf</code> trees, small enums).</li><li>Valid JSON but truncated: <code>max_tokens</code> too low for the object; the grammar cannot close braces it never reaches.</li><li>Slow first request: grammar compilation; warm up each schema once.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Make <code>escalate</code> depend on policy rule 6 (vulnerable person, medical item, legal threat, >5 days without update) and add 12 escalation cases. How often is the boolean right?</div>
+  </div>
+</section><section class="pg" id="l10" style="overflow-wrap:anywhere">
+  <h2><span class="num">10</span> Capacity plan and cost per 1M tokens</h2>
+  <p class="sub">Goal: turn measurements into “how many of what, at what cost”, with every number’s provenance labelled. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> A capacity plan answers four questions: how much traffic at peak, how much one replica (one server copy) can take <i>within the SLO</i>, how many replicas with headroom and redundancy, and what that costs per month and per million tokens. We compare three options and label each: <b>CPU here (MEASURED)</b> from the Lab 4 sweep; <b>GPU + vLLM (ESTIMATED)</b> from a roofline model, because we have no GPU; <b>hosted API (PRICED)</b> from the list price. A <b>roofline</b> estimate says a step cannot be faster than (bytes it must read ÷ memory bandwidth) or (operations ÷ compute), whichever is larger.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/capacity.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 10: capacity plan and cost per 1M tokens for the Parcelwise workload.
+
+Three options, each labelled with where its numbers come from:
+  CPU here     MEASURED  per-server goodput from results/sweep-&lt;model&gt;.json
+  GPU + vLLM   ESTIMATED roofline model (memory bandwidth + compute), NOT run here
+  Hosted API   PRICED    list price per token, no servers
+
+    uv run python -m servekit.capacity [--model 0.5b-q4]
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import argparse
+import json
+import math
+
+from .config import MODELS, RESULTS_DIR, SLO, Workload
+from .kvmath import QWEN25_1_5B, Arch
+
+HOURS_PER_MONTH = 730
+RELAXED = SLO(ttft_s=6.0, tpot_s=0.2)   # &quot;typing...&quot; for up to 6 s, 5 tokens/s: a product decision
+
+# Every price/spec below is an ASSUMPTION to replace with your provider&#x27;s numbers.
+ASSUME = {
+    &quot;cpu_vm_usd_per_h&quot;: 0.17,     # 4 vCPU / 16 GB general-purpose VM, on-demand (typical list price)
+    &quot;gpu_usd_per_h&quot;: 0.80,        # 1x NVIDIA L4 24 GB cloud instance, on-demand (typical list price)
+    &quot;gpu_mem_bw_gbs&quot;: 300,        # L4 spec sheet memory bandwidth
+    &quot;gpu_bf16_tflops&quot;: 121,       # L4 spec sheet dense BF16 (no sparsity)
+    &quot;gpu_bw_efficiency&quot;: 0.6,     # fraction of peak bandwidth real kernels reach
+    &quot;gpu_flops_efficiency&quot;: 0.4,  # fraction of peak FLOPs real prefill reaches
+    &quot;gpu_batch&quot;: 32,              # concurrent sequences (vLLM --max-num-seqs)
+    &quot;api_in_usd_per_m&quot;: 0.10,     # Claude Haiku 5.5 input, per 1M tokens (Anthropic price list, Nov 2026)
+    &quot;api_out_usd_per_m&quot;: 0.50,    # Claude Haiku 5.5 output, per 1M tokens
+    &quot;headroom&quot;: 0.7,              # plan to run servers at &lt;= 70% of measured capacity
+    &quot;min_replicas&quot;: 2,            # survive one node failure / rolling deploy
+}
+
+
+def monthly_tokens(w: Workload) -&gt; tuple[float, float]:
+    reqs = w.requests_per_day * 30
+    return reqs * w.prompt_tokens, reqs * w.output_tokens
+
+
+def replicas_needed(peak_rps: float, per_replica_rps: float, a=ASSUME) -&gt; int:
+    if per_replica_rps &lt;= 0:
+        return math.inf
+    return max(a[&quot;min_replicas&quot;], math.ceil(peak_rps / (per_replica_rps * a[&quot;headroom&quot;])))
+
+
+def gpu_roofline(arch: Arch, params_b: float, w: Workload, a=ASSUME) -&gt; dict:
+    &quot;&quot;&quot;Decode step = read all weights once + read every sequence&#x27;s KV; prefill = 2*P FLOPs/token.&quot;&quot;&quot;
+    weight_bytes = params_b * 1e9 * 2                      # bf16
+    ctx = w.prompt_tokens + w.output_tokens / 2            # average context during decode
+    kv_bytes = a[&quot;gpu_batch&quot;] * ctx * arch.kv_bytes_per_token()
+    bw = a[&quot;gpu_mem_bw_gbs&quot;] * 1e9 * a[&quot;gpu_bw_efficiency&quot;]
+    step_s = (weight_bytes + kv_bytes) / bw
+    decode_tok_s = a[&quot;gpu_batch&quot;] / step_s
+    uncached = w.prompt_tokens - w.shared_prefix_tokens   # prefix caching on (vLLM default)
+    prefill_s = 2 * params_b * 1e9 * uncached / (a[&quot;gpu_bf16_tflops&quot;] * 1e12 * a[&quot;gpu_flops_efficiency&quot;])
+    # each request needs output_tokens decode slots and a prefill; decode dominates
+    rps = decode_tok_s / w.output_tokens / (1 + prefill_s / (w.output_tokens * step_s))
+    return {&quot;tpot_s&quot;: round(step_s, 4), &quot;decode_tok_s&quot;: round(decode_tok_s),
+            &quot;prefill_s&quot;: round(prefill_s, 4), &quot;rps&quot;: round(rps, 2),
+            &quot;ttft_est_s&quot;: round(prefill_s + step_s, 3)}
+
+
+def rescore(row: dict, slo: SLO) -&gt; dict:
+    &quot;&quot;&quot;Goodput and SLO attainment of one sweep level under a (possibly different) SLO.&quot;&quot;&quot;
+    reqs = row.get(&quot;per_request&quot;)
+    if not reqs:
+        return row
+    good = sum(ok and t &lt;= slo.ttft_s and p &lt;= slo.tpot_s for t, p, ok in reqs)
+    return {**row, &quot;goodput_req_per_s&quot;: round(good / row[&quot;wall_s&quot;], 3),
+            &quot;slo_attainment&quot;: round(good / len(reqs), 3)}
+
+
+def plan(sweep: dict | None, w: Workload = Workload(), a=ASSUME, slo: SLO = SLO()) -&gt; dict:
+    tin, tout = monthly_tokens(w)
+    total_m = (tin + tout) / 1e6
+    rows = []
+
+    # CPU here (measured)
+    if sweep:
+        rows_s = [rescore(r, slo) for r in sweep[&quot;rows&quot;]]
+        ok = [r for r in rows_s if r[&quot;slo_attainment&quot;] &gt;= 0.95]
+        best = max(ok, key=lambda r: r[&quot;goodput_req_per_s&quot;]) if ok else None
+        per = best[&quot;goodput_req_per_s&quot;] if best else 0.0
+        n = replicas_needed(w.peak_rps, per, a)
+        cost = n * a[&quot;cpu_vm_usd_per_h&quot;] * HOURS_PER_MONTH if per else math.inf
+        rows.append({&quot;option&quot;: f&quot;CPU llama.cpp {sweep[&#x27;model&#x27;]} (MEASURED)&quot;,
+                     &quot;per_replica_rps&quot;: per,
+                     &quot;at_concurrency&quot;: best[&quot;concurrency&quot;] if best else None,
+                     &quot;replicas&quot;: n, &quot;usd_month&quot;: round(cost) if per else None,
+                     &quot;usd_per_m_tokens&quot;: round(cost / total_m, 2) if per else None})
+    # GPU + vLLM (estimated)
+    g = gpu_roofline(QWEN25_1_5B, 1.54, w, a)
+    n = replicas_needed(w.peak_rps, g[&quot;rps&quot;], a)
+    cost = n * a[&quot;gpu_usd_per_h&quot;] * HOURS_PER_MONTH
+    rows.append({&quot;option&quot;: &quot;1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)&quot;,
+                 &quot;per_replica_rps&quot;: g[&quot;rps&quot;], &quot;at_concurrency&quot;: a[&quot;gpu_batch&quot;],
+                 &quot;replicas&quot;: n, &quot;usd_month&quot;: round(cost),
+                 &quot;usd_per_m_tokens&quot;: round(cost / total_m, 2), &quot;roofline&quot;: g})
+    # Hosted API (priced)
+    api = tin / 1e6 * a[&quot;api_in_usd_per_m&quot;] + tout / 1e6 * a[&quot;api_out_usd_per_m&quot;]
+    rows.append({&quot;option&quot;: &quot;Hosted API, Claude Haiku 5.5 (PRICED)&quot;, &quot;per_replica_rps&quot;: None,
+                 &quot;at_concurrency&quot;: None, &quot;replicas&quot;: 0, &quot;usd_month&quot;: round(api),
+                 &quot;usd_per_m_tokens&quot;: round(api / total_m, 2)})
+    return {&quot;workload&quot;: {&quot;requests_per_day&quot;: w.requests_per_day, &quot;peak_rps&quot;: round(w.peak_rps, 2),
+                         &quot;prompt_tokens&quot;: w.prompt_tokens, &quot;output_tokens&quot;: w.output_tokens,
+                         &quot;monthly_input_m&quot;: round(tin / 1e6), &quot;monthly_output_m&quot;: round(tout / 1e6)},
+            &quot;slo&quot;: {&quot;ttft_s&quot;: slo.ttft_s, &quot;tpot_s&quot;: slo.tpot_s}, &quot;assumptions&quot;: a, &quot;rows&quot;: rows}
+
+
+def implied_cpu_bandwidth(decode_tok_s: float, model_key: str) -&gt; float:
+    &quot;&quot;&quot;Sanity check of the roofline on hardware we DID measure: GB/s implied by decode speed.&quot;&quot;&quot;
+    return decode_tok_s * MODELS[model_key].size / 1e9
+
+
+def main() -&gt; None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--model&quot;, default=&quot;0.5b-q4&quot;)
+    args = ap.parse_args()
+    path = RESULTS_DIR / f&quot;sweep-{args.model}.json&quot;
+    sweep = json.loads(path.read_text()) if path.exists() else None
+    p = plan(sweep)
+    relaxed = plan(sweep, slo=RELAXED)
+    print(json.dumps(p[&quot;workload&quot;]))
+    for name, q in [(f&quot;strict SLO {SLO()}&quot;, p), (f&quot;relaxed SLO {RELAXED}&quot;, relaxed)]:
+        print(name)
+        for r in q[&quot;rows&quot;]:
+            print(f&quot;  {r[&#x27;option&#x27;]:52} per-replica {r[&#x27;per_replica_rps&#x27;]!s:&gt;6} rps &quot;
+                  f&quot;(c={r[&#x27;at_concurrency&#x27;]})  replicas {r[&#x27;replicas&#x27;]!s:&gt;3}  &quot;
+                  f&quot;${r[&#x27;usd_month&#x27;]!s:&gt;6}/month  ${r[&#x27;usd_per_m_tokens&#x27;]}/1M tokens&quot;)
+    print(&quot;GPU roofline:&quot;, p[&quot;rows&quot;][-2][&quot;roofline&quot;])
+    p[&quot;relaxed&quot;] = relaxed
+    q = RESULTS_DIR / &quot;quant.json&quot;
+    if q.exists():
+        for r in json.loads(q.read_text())[&quot;rows&quot;]:
+            print(f&quot;implied CPU bandwidth {r[&#x27;model&#x27;]}: &quot;
+                  f&quot;{implied_cpu_bandwidth(r[&#x27;decode_tok_per_s&#x27;], r[&#x27;model&#x27;]):.1f} GB/s&quot;)
+    (RESULTS_DIR / &quot;capacity.json&quot;).write_text(json.dumps(p, indent=1))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_capacity.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">import math
+
+from servekit.capacity import ASSUME, gpu_roofline, plan, replicas_needed
+from servekit.config import Workload
+from servekit.kvmath import QWEN25_1_5B
+
+
+def test_workload_maths():
+    w = Workload()
+    assert math.isclose(w.peak_rps, 120_000 / 86_400 * 3)
+
+
+def test_replicas_respect_headroom_and_minimum():
+    assert replicas_needed(4.17, 10.0) == 2          # 1 would do, HA minimum wins
+    assert replicas_needed(4.17, 1.0) == 6           # 4.17 / (1.0 * 0.7) -&gt; 5.96 -&gt; 6
+    assert replicas_needed(4.17, 0.0) == math.inf
+
+
+def test_roofline_is_bandwidth_bound_for_small_model():
+    g = gpu_roofline(QWEN25_1_5B, 1.54, Workload())
+    weights_only = 1.54e9 * 2 / (ASSUME[&quot;gpu_mem_bw_gbs&quot;] * 1e9 * ASSUME[&quot;gpu_bw_efficiency&quot;])
+    assert g[&quot;tpot_s&quot;] &gt;= round(weights_only, 4)     # KV reads only add time
+    assert g[&quot;tpot_s&quot;] &lt; 0.1                         # inside the 100 ms TPOT SLO
+
+
+def test_plan_uses_only_slo_meeting_rows():
+    sweep = {&quot;model&quot;: &quot;fake&quot;, &quot;rows&quot;: [
+        {&quot;concurrency&quot;: 1, &quot;goodput_req_per_s&quot;: 0.3, &quot;slo_attainment&quot;: 1.0},
+        {&quot;concurrency&quot;: 8, &quot;goodput_req_per_s&quot;: 0.9, &quot;slo_attainment&quot;: 0.5}]}  # fast but misses SLO
+    cpu = plan(sweep)[&quot;rows&quot;][0]
+    assert cpu[&quot;per_replica_rps&quot;] == 0.3 and cpu[&quot;at_concurrency&quot;] == 1
+    assert cpu[&quot;replicas&quot;] == math.ceil(4.17 / (0.3 * 0.7))
+
+
+def test_api_cost_matches_hand_calculation():
+    api = plan(None)[&quot;rows&quot;][-1]
+    # 3.6M requests/month: 2520M input x $0.10 + 432M output x $0.50
+    assert api[&quot;usd_month&quot;] == round(2520 * 0.10 + 432 * 0.50)
+
+
+def test_rescore_recomputes_goodput_for_another_slo():
+    from servekit.capacity import rescore
+    from servekit.config import SLO
+    row = {&quot;wall_s&quot;: 10.0, &quot;per_request&quot;: [[1.0, 0.05, True], [3.0, 0.05, True],
+                                           [1.0, 0.15, True], [0.5, 0.01, False]]}
+    strict = rescore(row, SLO(2.0, 0.1))
+    relaxed = rescore(row, SLO(6.0, 0.2))
+    assert (strict[&quot;goodput_req_per_s&quot;], strict[&quot;slo_attainment&quot;]) == (0.1, 0.25)
+    assert (relaxed[&quot;goodput_req_per_s&quot;], relaxed[&quot;slo_attainment&quot;]) == (0.3, 0.75)</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.capacity</pre><p><b>Check it worked:</b> the CPU row uses only sweep levels that met the SLO; the API row equals the hand calculation 2,520M × $0.10 + 432M × $0.50 = $468 per month (tested).</p><details><summary>Expert notes</summary><ul><li>Plan for peak, not average: Parcelwise’s 120k turns/day is 1.39 req/s on average but 4.17 req/s in the busiest hour (×3). Then add headroom (we use 70%) and N+1 redundancy (minimum 2 replicas).</li><li>The GPU number is an <b>estimate</b>: 1.54B params × 2 bytes = 3.1 GB of weights read per decode step at 60% of the L4’s 300 GB/s → ~17 ms, plus KV reads for 32 sequences → ~21 ms per step, ~1,500 tok/s per GPU. Real vLLM numbers on an L4 should be measured with <code>vllm bench serve</code> before you sign anything; treat the estimate as an upper bound sanity check.</li><li>Self-hosting pays when volume is high and steady, data must stay in your network, you need a fine-tuned or specific open model, or latency control matters. The API wins at low or spiky volume: no idle GPUs, no on-call. Break-even here is where $1,168/month of GPUs equals API spend: about 7.4B tokens/month, ~2.5× Parcelwise’s volume.</li><li>Quality is part of cost. A 0.5B model that routes 36% of messages correctly is not a cheaper version of a frontier model; compare options that pass the same eval.</li></ul><p><b>Interview question:</b> Walk me through sizing a GPU fleet for 10 req/s, 1k-token prompts, 200-token answers, p95 TTFT 1 s.<br><b>Short answer:</b> Measure one replica’s goodput (requests/s meeting TTFT and TPOT) with a realistic prompt mix and prefix-cache rate; divide peak rps by goodput × headroom; add N+1; check KV memory supports the concurrency Little’s law implies (10 req/s × ~5 s ≈ 50 streams); then cost = replicas × $/h × 730, and compare $ per 1M tokens with the API.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Workload: 120,000 requests/day, peak 4.17 req/s, 700 prompt + 120 output tokens per request, 2,520M input and 432M output tokens per month.</p><p><b>Strict SLO</b> (TTFT ≤ 2.0 s, TPOT ≤ 0.1 s):</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>option</th><th>req/s per replica (in SLO)</th><th>at users</th><th>replicas</th><th>$/month</th><th>$ per 1M tokens</th></tr></thead><tbody><tr><td>CPU llama.cpp 0.5b-q4 (MEASURED)</td><td>0</td><td>—</td><td>∞ (none meet SLO)</td><td>—</td><td>—</td></tr><tr><td>1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)</td><td>12.63</td><td>32</td><td>2</td><td>1168</td><td>0.4</td></tr><tr><td>Hosted API, Claude Haiku 5.5 (PRICED)</td><td>—</td><td>—</td><td>0</td><td>468</td><td>0.16</td></tr></tbody></table></div><p><b>Relaxed SLO</b> (TTFT ≤ 6.0 s, TPOT ≤ 0.2 s):</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>option</th><th>req/s per replica (in SLO)</th><th>at users</th><th>replicas</th><th>$/month</th><th>$ per 1M tokens</th></tr></thead><tbody><tr><td>CPU llama.cpp 0.5b-q4 (MEASURED)</td><td>0.144</td><td>1</td><td>42</td><td>5212</td><td>1.77</td></tr><tr><td>1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)</td><td>12.63</td><td>32</td><td>2</td><td>1168</td><td>0.4</td></tr><tr><td>Hosted API, Claude Haiku 5.5 (PRICED)</td><td>—</td><td>—</td><td>0</td><td>468</td><td>0.16</td></tr></tbody></table></div><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px">{&quot;requests_per_day&quot;: 120000, &quot;peak_rps&quot;: 4.17, &quot;prompt_tokens&quot;: 700, &quot;output_tokens&quot;: 120, &quot;monthly_input_m&quot;: 2520, &quot;monthly_output_m&quot;: 432}
+strict SLO SLO(ttft_s=2.0, tpot_s=0.1)
+  CPU llama.cpp 0.5b-q4 (MEASURED)                     per-replica    0.0 rps (c=None)  replicas inf  $  None/month  $None/1M tokens
+  1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)    per-replica  12.63 rps (c=32)  replicas   2  $  1168/month  $0.4/1M tokens
+  Hosted API, Claude Haiku 5.5 (PRICED)                per-replica   None rps (c=None)  replicas   0  $   468/month  $0.16/1M tokens
+relaxed SLO SLO(ttft_s=6.0, tpot_s=0.2)
+  CPU llama.cpp 0.5b-q4 (MEASURED)                     per-replica  0.144 rps (c=1)  replicas  42  $  5212/month  $1.77/1M tokens
+  1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)    per-replica  12.63 rps (c=32)  replicas   2  $  1168/month  $0.4/1M tokens
+  Hosted API, Claude Haiku 5.5 (PRICED)                per-replica   None rps (c=None)  replicas   0  $   468/month  $0.16/1M tokens
+GPU roofline: {&#x27;tpot_s&#x27;: 0.021, &#x27;decode_tok_s&#x27;: 1525, &#x27;prefill_s&#x27;: 0.0159, &#x27;rps&#x27;: 12.63, &#x27;ttft_est_s&#x27;: 0.037}
+implied CPU bandwidth 0.5b-q4: 6.2 GB/s
+implied CPU bandwidth 0.5b-q8: 13.2 GB/s
+implied CPU bandwidth 1.5b-q4: 5.5 GB/s
+implied CPU bandwidth 1.5b-q8: 12.7 GB/s</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Every row is cost ÷ capability under the same workload and SLO, so they are comparable. Labelling provenance (measured / estimated / priced) keeps an estimate from quietly becoming a promise, the most common way capacity plans go wrong.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Serving stacks to price</b>: vLLM or SGLang on L4/A10G/L40S/H100; TensorRT-LLM + Triton for maximum NVIDIA throughput; TGI; managed endpoints (Bedrock, Vertex, Azure, Together, Fireworks, Baseten) that host open models per token. <b>Hosted frontier APIs</b> per token with prompt-caching discounts and batch (50% off) for offline work.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li>Infinite replicas: no sweep level met the SLO. Either the hardware cannot meet it (true for this CPU at 2 s TTFT) or the SLO needs a product conversation.</li><li>Cost per 1M tokens looks absurdly low for self-hosting: check you used goodput, not peak throughput, and included redundancy and idle hours.</li><li>Prices drift: keep them in one <code>ASSUME</code> dict with a date and a source.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add an autoscaling scenario: replicas follow the hourly traffic curve (min 2). How much cheaper is the GPU option than a flat peak-sized fleet?</div>
+  </div>
+</section><section class="pg" id="l11" style="overflow-wrap:anywhere">
+  <h2><span class="num">11</span> Production checklist: health, limits, overload, deploy</h2>
+  <p class="sub">Goal: see each production behaviour happen once, then write it into deploy files. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why:</b> Load tests find capacity; production also needs the server to fail politely. We check, on the real server: the <b>health endpoint</b> during model load (what a readiness probe sees), <b>API-key</b> enforcement, whether <code>-n</code> caps output length, <b>overload</b> (more users than slots) and <b>cancellation</b> (a client gives up: does the server stop working on it?). Then the deploy files encode the answers.</p><p class="muted" style="margin:6px 0 0"><code>src/servekit/experiments/prod.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Lab 11: production behaviours you must see once before you rely on them.
+
+1. /health is 503 while the model loads, 200 when ready (readiness probe).
+2. --api-key: /v1 needs the key, /health does not.
+3. -n is only a DEFAULT output length: a client&#x27;s max_tokens overrides it (we measured
+   70 tokens back with -n 64), so hard caps belong in the gateway.
+4. Overload: more concurrent requests than slots -&gt; requests wait (deferred), TTFT grows.
+5. A client that gives up (deadline) frees its slot: the server stops generating.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import asyncio
+import subprocess
+import time
+
+import httpx
+
+from ..client import stream_chat
+from ..config import LLAMA_SERVER, MODELS, RESULTS_DIR
+from ..prompts import make_messages
+from ..server import LlamaServer
+from . import save, wait_for_quiet
+
+KEY = &quot;pw-test-key-123&quot;
+
+
+def health_during_load(port: int = 8090) -&gt; list[tuple[float, int]]:
+    p = subprocess.Popen([str(LLAMA_SERVER), &quot;-m&quot;, str(MODELS[&quot;1.5b-q8&quot;].path), &quot;--port&quot;, str(port),
+                          &quot;-c&quot;, &quot;2048&quot;, &quot;-np&quot;, &quot;1&quot;, &quot;-t&quot;, &quot;1&quot;,
+                          &quot;-lm&quot;, &quot;none&quot;],  # read weights instead of mmap: slower load, visible 503
+                         stdout=open(RESULTS_DIR / &quot;logs&quot; / &quot;prod-health.log&quot;, &quot;w&quot;),
+                         stderr=subprocess.STDOUT)
+    seen, t0 = [], time.time()
+    try:
+        while time.time() - t0 &lt; 120:
+            try:
+                code = httpx.get(f&quot;http://127.0.0.1:{port}/health&quot;, timeout=1).status_code
+            except httpx.HTTPError:
+                code = 0  # not listening yet
+            if not seen or seen[-1][1] != code:
+                seen.append((round(time.time() - t0, 2), code))
+            if code == 200 or p.poll() is not None:   # ready, or the server died
+                break
+            time.sleep(0.1)
+    finally:
+        p.terminate()
+        p.wait()
+    return seen
+
+
+async def overload_and_cancel(url: str, srv: LlamaServer) -&gt; dict:
+    hdr = {&quot;Authorization&quot;: f&quot;Bearer {KEY}&quot;}
+    async with httpx.AsyncClient(base_url=url, headers=hdr, timeout=600) as http:
+        await stream_chat(http, make_messages(999), max_tokens=4)
+        # 6 users, 2 slots: 4 of them wait for a free slot
+        peak_deferred = 0
+
+        async def watch():
+            nonlocal peak_deferred
+            for _ in range(200):
+                m = srv.metrics()
+                peak_deferred = max(peak_deferred, m.get(&quot;llamacpp:requests_deferred&quot;, 0))
+                await asyncio.sleep(0.2)
+
+        w = asyncio.create_task(watch())
+        res = await asyncio.gather(*(stream_chat(http, make_messages(i), max_tokens=32,
+                                                 extra={&quot;ignore_eos&quot;: True}) for i in range(6)))
+        w.cancel()
+        ttfts = sorted(round(r.ttft, 2) for r in res)
+        # cancellation: client gives up after 3 s on a 400-token answer. NB an httpx timeout
+        # is per read (between chunks), so a steady stream never trips it: use a deadline.
+        before = srv.metrics().get(&quot;llamacpp:tokens_predicted_total&quot;, 0)
+        try:
+            await asyncio.wait_for(stream_chat(http, make_messages(5), max_tokens=400,
+                                               extra={&quot;ignore_eos&quot;: True}), timeout=3)
+            cancel_error = &quot;finished before the deadline&quot;
+        except TimeoutError:
+            cancel_error = &quot;client deadline hit at 3 s; connection closed&quot;
+        await asyncio.sleep(4)
+        after = srv.metrics().get(&quot;llamacpp:tokens_predicted_total&quot;, 0)
+        busy = [s[&quot;is_processing&quot;] for s in srv.slots()]
+    return {&quot;ttfts_6_users_2_slots&quot;: ttfts, &quot;peak_requests_deferred&quot;: peak_deferred,
+            &quot;cancel&quot;: cancel_error, &quot;tokens_generated_of_400_requested&quot;: after - before,
+            &quot;slots_busy_after_cancel&quot;: busy}
+
+
+def main() -&gt; None:
+    print(&quot;load before start:&quot;, wait_for_quiet(), flush=True)
+    out = {&quot;health_during_load&quot;: health_during_load()}
+    print(&quot;health status over time (s, code):&quot;, out[&quot;health_during_load&quot;])
+    with LlamaServer(&quot;0.5b-q4&quot;, parallel=2, ctx=4096,
+                     extra=[&quot;--api-key&quot;, KEY, &quot;-n&quot;, &quot;64&quot;]) as srv:
+        u = srv.base_url
+        msg = {&quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Write a long story.&quot;}], &quot;max_tokens&quot;: 500}
+        out[&quot;no_key_status&quot;] = httpx.post(f&quot;{u}/v1/chat/completions&quot;, json=msg, timeout=60).status_code
+        out[&quot;health_no_key_status&quot;] = httpx.get(f&quot;{u}/health&quot;).status_code
+        ok = httpx.post(f&quot;{u}/v1/chat/completions&quot;, json=msg, timeout=120,
+                        headers={&quot;Authorization&quot;: f&quot;Bearer {KEY}&quot;}).json()
+        out[&quot;with_key_completion_tokens_when_asking_500&quot;] = ok[&quot;usage&quot;][&quot;completion_tokens&quot;]
+        out[&quot;finish_reason&quot;] = ok[&quot;choices&quot;][0][&quot;finish_reason&quot;]
+        out.update(asyncio.run(overload_and_cancel(u, srv)))
+    for k, v in out.items():
+        print(f&quot;{k}: {v}&quot;)
+    save(&quot;prod&quot;, out)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m servekit.experiments.prod</pre><p class="muted" style="margin:6px 0 0"><code>deploy/compose.llamacpp.yml</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># CPU serving with the official llama.cpp server image (same build family as the binary we tested).
+# NOT run in the lab environment (no Docker daemon); `docker compose -f ... config` validates it.
+services:
+  chat-llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-b12723   # pin a build tag, never :server alone
+    # (no image was published for b12728, the binary we tested; nearest tag checked 25 Nov 2026)
+    command: &gt;
+      -m /models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      --host 0.0.0.0 --port 8080
+      -c 12288 -np 8 -t 2
+      -n 512
+      --metrics --no-webui
+      --api-key-file /run/secrets/llm_keys
+      --timeout 120
+    # note: -n is only the default when a request omits max_tokens; cap max_tokens at the gateway
+    volumes:
+      - ../models:/models:ro
+    ports: [&quot;8080:8080&quot;]
+    secrets: [llm_keys]
+    cpus: 2.0                 # match -t: oversubscribed threads collapse decode speed
+    mem_limit: 2g             # model (~0.5 GB) + KV (~144 MiB at -c 12288) + buffers, with margin
+    healthcheck:              # /health is 503 while loading, 200 when ready; it needs no API key
+      test: [&quot;CMD&quot;, &quot;curl&quot;, &quot;-f&quot;, &quot;http://localhost:8080/health&quot;]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+secrets:
+  llm_keys:
+    file: ./llm_keys.txt      # one key per line; keep out of git</pre><p class="muted" style="margin:6px 0 0"><code>deploy/compose.vllm.yml  (NOT RUN HERE: needs an NVIDIA GPU)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># GPU serving with vLLM. NOT RUN HERE (no GPU). Written against the vLLM 0.34 docs (Nov 2026).
+services:
+  chat-llm:
+    image: vllm/vllm-openai:v0.34.0          # pin; docs say -ubuntu2404 tags are no longer published
+    runtime: nvidia
+    ipc: host                                 # PyTorch shared memory (or set shm_size)
+    environment:
+      - HF_TOKEN=${HF_TOKEN}
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    ports: [&quot;8000:8000&quot;]
+    command: &gt;
+      --model Qwen/Qwen2.5-1.5B-Instruct
+      --served-model-name parcelwise-chat
+      --max-model-len 4096
+      --max-num-seqs 32
+      --enable-prefix-caching
+      --api-key ${VLLM_API_KEY}
+      --seed 0
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;curl&quot;, &quot;-f&quot;, &quot;http://localhost:8000/health&quot;]
+      interval: 10s
+      start_period: 120s                      # weights download + CUDA graph capture</pre><p class="muted" style="margin:6px 0 0"><code>deploy/k8s-vllm.yaml  (NOT RUN HERE)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># Kubernetes sketch for the GPU option. NOT RUN HERE. Probes, limits and autoscaling signal.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: parcelwise-chat, labels: {app: parcelwise-chat}}
+spec:
+  replicas: 2                                 # survive one node loss / rolling update
+  selector: {matchLabels: {app: parcelwise-chat}}
+  template:
+    metadata: {labels: {app: parcelwise-chat}}
+    spec:
+      terminationGracePeriodSeconds: 120      # let in-flight streams finish
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.34.0
+          args: [&quot;--model&quot;, &quot;Qwen/Qwen2.5-1.5B-Instruct&quot;, &quot;--max-model-len&quot;, &quot;4096&quot;,
+                 &quot;--max-num-seqs&quot;, &quot;32&quot;, &quot;--enable-prefix-caching&quot;]
+          ports: [{containerPort: 8000}]
+          resources:
+            limits: {nvidia.com/gpu: 1, memory: 24Gi}
+          startupProbe:                       # slow start must not trip liveness
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:                     # out of the Service while unhealthy
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 20
+            failureThreshold: 3
+          lifecycle:
+            preStop: {exec: {command: [&quot;sleep&quot;, &quot;15&quot;]}}   # drain from load balancer first
+---
+# Autoscale on queue depth, not CPU/GPU %: GPUs look 100% busy at any useful load.
+# Requires Prometheus Adapter (or KEDA) exposing vllm:num_requests_waiting as a pod metric.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: parcelwise-chat}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: parcelwise-chat}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: vllm_num_requests_waiting}
+        target: {type: AverageValue, averageValue: &quot;4&quot;}
+  behavior:
+    scaleDown: {stabilizationWindowSeconds: 600}  # GPU nodes are slow to come back</pre><p class="muted" style="margin:6px 0 0"><code>deploy/nginx-ratelimit.conf  (NOT RUN HERE)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># Gateway in front of llama-server / vLLM. NOT RUN HERE (nginx not installed).
+# Neither server rate-limits per client; do it at the edge, per API key.
+limit_req_zone $http_authorization zone=per_key:10m rate=2r/s;
+limit_conn_zone $http_authorization zone=conn_per_key:10m;
+
+upstream llm { server 127.0.0.1:8080; keepalive 32; }
+
+server {
+  listen 443 ssl;
+  location /v1/ {
+    limit_req zone=per_key burst=10 nodelay;   # 429 beyond 2 req/s sustained per key
+    limit_conn conn_per_key 4;                 # max 4 concurrent streams per key
+    limit_req_status 429;
+    client_max_body_size 256k;                 # caps prompt size before it reaches the GPU
+    proxy_pass http://llm;
+    proxy_http_version 1.1;
+    proxy_set_header Connection &quot;&quot;;
+    proxy_buffering off;                       # stream tokens as they arrive (SSE)
+    proxy_read_timeout 120s;                   # idle gap between tokens, not whole request
+  }
+  location = /health { proxy_pass http://llm; }
+}</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">touch deploy/llm_keys.txt &amp;&amp; docker compose -f deploy/compose.llamacpp.yml config -q &amp;&amp; echo ok
+HF_TOKEN=x VLLM_API_KEY=y docker compose -f deploy/compose.vllm.yml config -q &amp;&amp; echo ok</pre><p><b>Check it worked:</b> health shows 0 (not listening) → 503 (loading) → 200; no key → 401 (and /metrics needs the key too); deferred requests appear under overload; generation stops after the client disconnects.</p><h3>The checklist</h3><ul><li><b>Health</b>: readiness on <code>/health</code> (503 while loading), a startup probe long enough for weight load, liveness that cannot fire during a long generation.</li><li><b>Timeouts</b>: client and gateway read timeouts are <i>between tokens</i> for streams; server <code>--timeout</code>. Cap <code>max_tokens</code> <b>at the gateway</b>: llama.cpp’s <code>-n</code> is only a default (with <code>-n 16</code> a request asking for 40 got 40), and vLLM’s generation config is also overridable; <code>--max-model-len</code> bounds prompt + output.</li><li><b>Rate limits and admission</b>: neither server rate-limits per client; do it at the gateway per API key (requests/s and concurrent streams), cap prompt size, return 429 with <code>Retry-After</code> rather than queueing forever.</li><li><b>Autoscaling</b>: scale on queue depth (<code>llamacpp:requests_deferred</code>, <code>vllm:num_requests_waiting</code>) or TTFT, not CPU/GPU %. With <code>--api-key</code> llama-server protects <code>/metrics</code> too: give the scraper a key. Keep min replicas ≥ 2; slow scale-down; pre-pull images and cache weights so new replicas start in minutes.</li><li><b>Security</b>: API keys/mTLS at the edge; vLLM’s docs warn <code>--api-key</code> covers only some paths; no public CORS; pin images by tag or digest; verify model checksums.</li><li><b>Observability</b>: scrape <code>/metrics</code>; dashboards for p95 TTFT/TPOT, goodput, queue depth, KV usage, cache hit rate, error and cancellation rates.</li><li><b>Graceful shutdown</b>: preStop delay to drain the load balancer, termination grace longer than your longest stream.</li><li><b>Regression gate</b>: the Lab 6 eval and a short Lab 3 benchmark run in CI on every model, quantisation or engine upgrade.</li></ul><details><summary>Expert notes</summary><ul><li>Overload policy is a product decision: queue (users wait, TTFT grows), shed (fast 429, client retries with backoff), or degrade (shorter <code>max_tokens</code>, smaller model). Decide it before launch day; the default in both servers is an unbounded queue.</li><li>Cancellation matters for cost: a user closing the tab mid-answer should free the slot. Test it through your real gateway; some proxies keep the upstream stream open.</li><li>GPU fleets: separate pools for long-context or batch traffic so one tenant’s 100k-token prompts don’t wreck everyone’s TTFT; consider disaggregated prefill/decode at scale.</li><li>Model and engine upgrades change numbers (defaults, kernels, templates). Re-run the sweep and eval for each upgrade, the way you would run a migration test.</li></ul><p><b>Interview question:</b> Your LLM service is 100% GPU-utilised but p95 TTFT is 20 s. Scale on what, and what else do you check?<br><b>Short answer:</b> GPU utilisation is always high under batching, so scale on queue depth or TTFT. Also check for a few very long prompts starving others (cap or route them), a prefix-cache regression, KV pre-emption (vLLM logs) and whether max-num-seqs is set too high for the KV memory.</p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p><code>health_during_load</code>: [[0.14, 503], [4.06, 200]]</p><p><code>no_key_status</code>: 401</p><p><code>health_no_key_status</code>: 200</p><p><code>with_key_completion_tokens_when_asking_500</code>: 406</p><p><code>finish_reason</code>: stop</p><p><code>ttfts_6_users_2_slots</code>: [3.66, 12.71, 19.77, 23.22, 30.36, 34.09]</p><p><code>peak_requests_deferred</code>: 4.0</p><p><code>cancel</code>: client deadline hit at 3 s; connection closed</p><p><code>tokens_generated_of_400_requested</code>: 1.0</p><p><code>slots_busy_after_cancel</code>: [False, False]</p><p>Load average 6.36. Read it: the 1.5B Q8 server answered 503 from 0.14 s to 4.06 s while reading weights, then 200. With 6 users and 2 slots, TTFT climbed in steps (3.66 → 12.71 → 19.77 → 23.22 → 30.36 → 34.09 s) as requests waited for a slot, and <code>requests_deferred</code> peaked at 4. When the client hit its 3 s deadline the server had produced 1 of the 400 requested tokens and both slots were free again. With <code>-n 64</code> the server still returned 406 tokens because the client asked for 500; a separate check with <code>-n 16</code>:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">server -n 16, client max_tokens=none -&gt; completion_tokens 16
+server -n 16, client max_tokens=40 -&gt; completion_tokens 40</pre><p><b>Bugs we hit here:</b> <code>--no-mmap</code> no longer exists (this build uses <code>--load-mode none</code>), and our server died at start-up silently because stdout went to /dev/null; and our <code>/metrics</code> scrape failed with 401 once <code>--api-key</code> was set; and our first cancellation test never cancelled, because an httpx timeout is per read, not per request: a steadily streaming response never trips it. A total deadline (<code>asyncio.wait_for</code>) fixed it.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>A readiness probe that only checks the process would route traffic to a server still loading weights; <code>/health</code> reflects model state. Server-side caps protect you from clients you do not control. Queue-depth autoscaling reacts to the thing users feel (waiting), and the gateway is the only place that knows which customer a request belongs to.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Gateways</b>: nginx/Envoy (rate limits), LiteLLM proxy (keys, budgets, routing across providers), Kong/Apigee AI gateways. <b>Orchestration</b>: KServe, Ray Serve, llm-d (Kubernetes-native vLLM with KV-aware routing), NVIDIA Dynamo, KEDA for event-driven autoscaling. <b>Managed</b>: SageMaker, Vertex endpoints, Bedrock custom models.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p><b>If you’re stuck:</b></p><ul><li>Pods restart in a loop during start-up: liveness fired while weights loaded; add a startupProbe.</li><li>Streams cut at 60 s: a proxy idle timeout; raise <code>proxy_read_timeout</code> and disable buffering.</li><li>Compose fails on secrets: create <code>deploy/llm_keys.txt</code> (gitignored) first.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Put nginx (or LiteLLM) in front of llama-server with the config here, then rerun the Lab 3 bench with 10 users on one key: do you see 429s, and does goodput for a second key survive?</div>
+  </div>
+</section>
+<section class="pg" id="ledger"><h2><span class="num">✓</span> Verification ledger</h2><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Check</th><th>How</th><th>Result</th></tr></thead><tbody><tr><td>Downloads</td><td><code>servekit.fetch</code></td><td>llama.cpp b12728 archive + 4 GGUF files; all SHA-256 match Hugging Face</td></tr><tr><td>Offline tests</td><td><code>uv run pytest -q</code></td><td>23 passed (fake SSE server, metrics, KV maths, capacity, prompts, eval set, checksums)</td></tr><tr><td>First request</td><td>curl + LLM adapter (OpenAI backend)</td><td>health ok, model alias listed, answer in 0.89 s, $0.00</td></tr><tr><td>Latency anatomy</td><td><code>experiments.anatomy</code></td><td>E2E = TTFT + (n−1)·TPOT to ≤1 ms in all 4 rows; TTFT ∝ prompt length, TPOT flat</td></tr><tr><td>Harness</td><td><code>servekit.bench -c 4 -n 12</code></td><td>0 errors; 32.0 tokens per request; p50/p95/goodput reported</td></tr><tr><td>Concurrency sweep</td><td><code>experiments.sweep</code>, 1–12 users, 8 slots</td><td>throughput 6.9 → 15.7 tok/s; p95 TTFT 3.5552 → 40.7444 s; strict SLO met at no level</td></tr><tr><td>Prefill + caching</td><td><code>experiments.prefill</code></td><td>TTFT 5.9 s @ 550 tok → 43.6 s @ 3,150; shared prefix 8.4 → 3.8 s; follow-up turn 0.37 s</td></tr><tr><td>Quantisation</td><td><code>experiments.quant</code> + llama-bench</td><td>Q8_0 faster than Q4_K_M on this CPU (1 thread); 1.5B 81–83% vs 0.5B 36% on 36-item eval</td></tr><tr><td>KV maths</td><td><code>experiments.kv</code>, 6 configs</td><td>predicted MiB = server MiB in 6/6; per-slot ctx = c/np; overflow 400; -kvu accepts</td></tr><tr><td>Determinism</td><td><code>experiments.determinism</code></td><td>t=0 alone, cache off: 6/6 identical; 6 concurrent identical: 3 distinct; seed 42 @ t=0.8: 1 distinct</td></tr><tr><td>Structured output</td><td><code>experiments.structured</code>, 1.5B Q4</td><td>prompt only: 5/12 valid · json_object: 8/12 valid · json_schema: 12/12 valid · GBNF label grammar: 12/12 valid</td></tr><tr><td>Production checks</td><td><code>experiments.prod</code></td><td>503→200 at 4.06 s; 401 without key; /metrics needs key; 4 deferred; slots free after a 3 s client deadline; -n 64 returned 406 tokens (a default, not a cap)</td></tr><tr><td>Capacity plan</td><td><code>servekit.capacity</code></td><td>strict SLO: CPU impossible; relaxed: 42 CPU replicas $5,212/mo; GPU est. $1,168/mo; API $468/mo</td></tr><tr><td>Deploy files</td><td><code>docker compose config -q</code></td><td>both compose files valid; image tags verified to exist (server-b12723, v0.34.0)</td></tr></tbody></table></div><p class="muted">Machine: shared 4-vCPU Intel Xeon VM (AVX-512, AMX), 15 GB RAM, <b>no GPU</b>, other workloads running: load average during our measurements ranged 6.36–12.36 (recorded in every result file), which is why all runs use one thread and why absolute numbers are lower than a quiet machine would give (first request on a quiet host: 37 tok/s decode with 4 threads). The VM rebooted mid-way; experiments after the sweep were re-run afterwards. <b>Not run here:</b> vLLM (needs an NVIDIA GPU): every vLLM command, flag and the compose/Kubernetes files were checked against the vLLM 0.34 docs and image tags, and the GPU row of the capacity plan is a roofline <b>estimate</b>. Docker containers were not started (no daemon); compose files were validated only. nginx was not installed; its config is unexecuted. No hosted-API calls were made (the API row is a list price). Total LLM API spend: $0.00.</p></section>
+<section class="pg" id="exercises"><h2><span class="num">✎</span> Exercises: think it through</h2>
+<p class="sub">Try first; answers show the reasoning.</p><div class="qa"><details><summary>[Design] Parcelwise wants 32 agents’ worth of 8k-token chats on Llama-3.1-8B (bf16). How much KV memory, and which GPU?</summary><p><b>How to think:</b></p><ol><li>KV bytes/token = 2 × layers × KV heads × head dim × bytes = 2 × 32 × 8 × 128 × 2.</li><li>Multiply by 8,192 tokens × 32 conversations.</li><li>Add ~15 GiB of weights and a few GiB of workspace; compare with 24 / 48 / 80 GB cards.</li></ol><p><b>Answer:</b> 131,072 bytes (128 KiB) per token × 262,144 tokens = <b>32 GiB</b> of KV. With ~15 GiB of weights that is ~50 GiB: an 80 GB H100/A100 (or two 48 GB cards with tensor parallelism), not an L4. With fp8 KV, 16 GiB, and a 48 GB L40S fits.</p><p><b>Common trap:</b> Using query heads (32) instead of KV heads (8) and getting 4× the answer; forgetting that paged allocation means you rarely need the worst case for every user at once.</p></details><details><summary>[Capacity] At peak Parcelwise sends 4.17 req/s and each request takes ~12 s end to end. How many concurrent streams must the fleet hold?</summary><p><b>How to think:</b></p><ol><li>Little’s law: L = λ × W.</li><li>λ = 4.17 req/s, W = 12 s.</li></ol><p><b>Answer:</b> ≈ <b>50</b> concurrent streams. With 8 slots per CPU replica that is at least 7 replicas just to hold them, before asking whether any of them meet the SLO.</p><p><b>Common trap:</b> Sizing slots from requests per second alone and forgetting how long each request lives.</p></details><details><summary>[Prefill] In Lab 5, 486 of 789 prompt tokens were cached. Predict the TTFT from the uncached 8.4 s, then explain the gap to the measured 3.8 s.</summary><p><b>How to think:</b></p><ol><li>Uncached share = 1 − 486/789.</li><li>Predicted TTFT ≈ share × 8.43 s.</li><li>What else is in TTFT besides prefill of new tokens?</li></ol><p><b>Answer:</b> 1 − 486/789 = 38.4%, so ≈ <b>3.2 s</b>. Measured 3.8 s: the cached-prefix lookup, the first decode step (~100 ms), HTTP/scheduling overhead, and attention over the cached 486 tokens still costs compute for each new token.</p><p><b>Common trap:</b> Assuming cached tokens are free: new tokens still attend to all of them.</p></details><details><summary>[Trade-off] At what monthly volume does the estimated 2×L4 vLLM fleet ($1,168/month) break even with Haiku 5.5 at today’s blend?</summary><p><b>How to think:</b></p><ol><li>API blended price = $468 / 2,952M tokens.</li><li>Break-even tokens = $1,168 ÷ that price.</li><li>Check the GPU fleet can actually serve that volume.</li></ol><p><b>Answer:</b> $0.1585 per 1M tokens → <b>~7.4B tokens/month</b>, about 2.5× today’s volume. At 2.5× traffic peak is ~10.4 req/s, which the estimated 2 replicas (12.6 req/s each at 70% headroom) still cover, so beyond that self-hosting gets cheaper per token. Quality must be comparable first.</p><p><b>Common trap:</b> Comparing API cost with GPU cost at 100% utilisation and no redundancy.</p></details><details><summary>[Debug] After raising -np from 8 to 32 on the CPU server, throughput is unchanged and p95 TTFT doubled. Why?</summary><p><b>How to think:</b></p><ol><li>What does a slot give you, and what is the bottleneck on one CPU thread?</li><li>Where do the extra requests wait now?</li></ol><p><b>Answer:</b> Slots only allow more requests to be <i>admitted</i>; compute was already saturated (Lab 4 showed throughput flattening). Now requests queue inside the server, each new prefill interrupts more decodes, and the per-slot context shrank to c/32. Fix: keep slots near the knee, add replicas, and queue or shed at the gateway.</p><p><b>Common trap:</b> Treating -np like a throughput dial.</p></details><details><summary>[Memory] How many 4k-token chats fit on a 24 GB L4 serving Qwen2.5-7B in bf16 (28 layers, 4 KV heads, head dim 128, ~15.2 GB weights, ~1.5 GB workspace)? And with fp8 KV?</summary><p><b>How to think:</b></p><ol><li>Bytes/token = 2 × 28 × 4 × 128 × 2.</li><li>Free memory = 24 − 15.2 − 1.5 GB.</li><li>Divide by bytes per 4k chat.</li></ol><p><b>Answer:</b> 57,344 bytes/token; 7.3 GB free ≈ 127k tokens ≈ <b>31 chats</b>; with fp8 KV ≈ <b>62</b>.</p><p><b>Common trap:</b> Mixing GB and GiB or forgetting the workspace.</p></details><details><summary>[Measurement] Decode on the 0.5B Q8 file ran at 19.5 tok/s with one thread. What memory bandwidth does that imply, and what does it tell you?</summary><p><b>How to think:</b></p><ol><li>Each decode step reads (roughly) the whole weight file once.</li><li>676 MB × 19.5 steps/s.</li></ol><p><b>Answer:</b> ≈ <b>13 GB/s</b> (Q4: 491 MB × 12.6 ≈ 6 GB/s), far below what the memory system can deliver. One thread is compute-bound, which is why Q8’s simpler kernels beat Q4 here. On a GPU the same arithmetic usually lands near the bandwidth limit.</p><p><b>Common trap:</b> Assuming decode is always bandwidth-bound and that smaller files are always faster.</p></details><details><summary>[Correctness] A product manager asks for “exactly the same answer every time” at temperature 0. What do you build?</summary><p><b>How to think:</b></p><ol><li>List the sources of variation you measured in Lab 8.</li><li>Which can you remove cheaply, and which need special kernels?</li></ol><p><b>Answer:</b> Do not promise bit-identity. Make the fact-bearing parts deterministic in code (look up the policy, render it from templates or constrained JSON), log every response, and if reproducibility is a hard requirement run one slot without prompt caching or vLLM batch invariance on pinned hardware, and accept the throughput cost.</p><p><b>Common trap:</b> Believing temperature 0 alone is enough (it was not: 3 distinct answers from 6 identical concurrent requests).</p></details></div></section>
+<footer><h3 style="font-size:26px;color:var(--ink)">Sources</h3><ul><li><b>Read directly (25–26 Nov 2026):</b> llama.cpp <code>tools/server/README.md</code> at commit eb56575 (flags <code>-c</code>, <code>-np</code>, <code>-kvu</code>, <code>-lm</code>, <code>--cache-ram</code>, <code>--metrics</code>, <code>/health</code>, <code>timings</code>, <code>cache_prompt</code>, <code>json_schema</code>, <code>grammar</code>, <code>ignore_eos</code>, <code>id_slot</code>); llama.cpp <code>docs/docker.md</code> and <code>.devops/cpu.Dockerfile</code>; release workflow (asset names).</li><li><b>Read directly:</b> vLLM docs (latest, Nov 2026): CLI <code>vllm serve</code> reference, Using Docker, Structured Outputs (guided_* removed in v0.12), Reproducibility, Batch Invariance, Benchmark CLI (TTFT/TPOT/ITL definitions), Prefix caching design. PyPI: vLLM 0.34.0 (16 Nov 2026).</li><li><b>Read directly:</b> Hugging Face API for Qwen/Qwen2.5-0.5B-Instruct-GGUF and Qwen2.5-1.5B-Instruct-GGUF (file sizes, SHA-256); GitHub releases for llama.cpp b12728; GHCR tag list for ggml-org/llama.cpp (server-b12723 nearest image); Docker Hub vllm/vllm-openai:v0.34.0.</li><li><b>Pricing:</b> Claude Haiku 5.5 $0.10 / $0.50 per 1M input/output tokens (Anthropic model table, cached 3 Nov 2026). GPU and VM hourly prices and L4 specs are labelled assumptions in <code>capacity.py</code>; replace with your provider’s list.</li><li><b>Executed locally:</b> llama-server/llama-bench b12728 (CPU, AVX-512 + AMX backend), Python 3.13, uv 0.11, httpx 0.28.1, pydantic 2.14.3, gguf 0.19.0, jsonschema 4.26.0, pytest 9.2.0, Docker CLI 29.9 (compose config only).</li><li><b>Background:</b> Kwon et al., “Efficient Memory Management for LLM Serving with PagedAttention” (SOSP 2023); Little’s law; the roofline model (Williams, Waterman, Patterson 2009).</li></ul></footer>
+</div>

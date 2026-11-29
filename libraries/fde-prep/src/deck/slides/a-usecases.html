@@ -1,0 +1,17 @@
+<section id="a-usecases">
+<div class="head">
+<p class="eyebrow">AGENTS · DIFFERENT USE CASES</p>
+<h2>Same building blocks, different shapes</h2>
+</div>
+<table>
+<tr class="th"><th style="width:21%">Use case</th><th style="width:22%">Best shape</th><th style="width:20%">Binding constraint</th><th style="width:37%">Key design move</th></tr>
+<tr><td>Customer support</td><td>Router + RAG + a few tools</td><td>Accuracy, escalation</td><td>Ground answers in docs; hand off to a human when unsure</td></tr>
+<tr class="alt"><td>Text-to-SQL analyst</td><td>Agent with a SQL tool</td><td>Correctness</td><td>Read-only DB role; show the query; eval on known answers</td></tr>
+<tr><td>Back-office docs (invoices, claims)</td><td>Chain + extraction</td><td>Accuracy, audit</td><td>Structured output + validation; human review queue</td></tr>
+<tr class="alt"><td>Coding or ops agent</td><td>Autonomous agent</td><td>Blast radius</td><td>Sandbox, step caps, approval for writes</td></tr>
+<tr><td>Voice agent</td><td>Single call or short chain</td><td>Latency</td><td>Small fast model, streaming, minimal tool hops</td></tr>
+<tr class="alt"><td>Deep research</td><td>Multi-agent</td><td>Cost</td><td>Parallel subagents with clear briefs and effort limits</td></tr>
+</table>
+<p class="note nb fade" style="--i:3">find the binding constraint first; the shape follows from it</p>
+<aside>Read across each row: the constraint decides the design move. Harbor Mutual is mostly row 1 with a touch of row 3, because claim documents need extraction. For deep research, Anthropic found vague delegation made subagents duplicate work, so each one needs an objective, an output format and boundaries.</aside>
+</section>

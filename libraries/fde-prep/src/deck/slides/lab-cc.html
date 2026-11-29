@@ -1,0 +1,14 @@
+<section id="lab-cc">
+<div class="head">
+<p class="eyebrow">CHAPTER 7 · HANDS-ON LAB · CLAUDE CODE</p>
+<h2>Build TriageDesk with a pro Claude Code setup</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">YOU BUILD</p><p class="bt">A real triage API</p><p class="sm">FastAPI + LLM classification, business rules in code, output validation and repair, PII redaction, SQLite, offline tests and an eval gate (≥ 90% accuracy, 100% P1 recall).</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">YOU SET UP</p><p class="bt">14 labs, one feature each</p><p class="sm">Plan mode, CLAUDE.md, permissions, 3 hooks, 2 skills, a Sonnet reviewer subagent, your own MCP server, a team plugin + marketplace, headless CI, worktrees, cost control.</p></div>
+<div class="card b pop" style="--i:3"><p class="fhead">YOU VERIFY</p><p class="bt">Every piece, for real</p><p class="sm">Hooks unit-tested with piped JSON; real headless runs: secret read blocked ($0.003), reviewer caught a planted bug ($0.034), ship-check said DO NOT SHIP for 2 real reasons ($0.064).</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px"><p class="fhead">7 BUGS WE HIT, EACH A LESSON</p><p class="sm">Fake LLM matching its own prompt · secrets regex missing <b>cat .env</b> · Stop hook looping (fix: stop_hook_active) · MCP SDK v2 renamed FastMCP → MCPServer · untrusted workspace ignores allow rules · absolute marketplace path · duplicated hook.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/UgaHaP6WrL1Bv2mUMP9CAJ" target="_blank" style="color:inherit;text-decoration:underline">Claude Code lab →</a></p>
+<aside>This is the take-home practice for chapter 7. The lab walks through building TriageDesk with Claude Code, one feature per lab, each with Do, Verify, Why it works, Other tools, If it fails and Stretch. The reference solution is a zip with 37 files, all tests and checks passing. Budget about 8 to 10 hours; model costs were cents per lab using Haiku with a Sonnet reviewer. Do Lab 13 (take-home playbook) as a timed dry run before a real take-home.</aside>
+</section>

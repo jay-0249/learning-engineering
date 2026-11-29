@@ -1,0 +1,25 @@
+{
+ "gflops": {
+  "1": 135.0,
+  "2": 248.2,
+  "4": 4.6
+ },
+ "gflops_quiet": {
+  "1": 135.1,
+  "2": 297.0,
+  "3": 387.5,
+  "4": 393.5
+ },
+ "fwdbwd_fp32_2thr": 10.77,
+ "fwdbwd_bf16_2thr": 7.63,
+ "fwdbwd_fp32_4thr": 32.13,
+ "fwdbwd_fp32_2thr_quiet": 5.41,
+ "fwdbwd_bf16_2thr_quiet": 2.24,
+ "gen_tok_s": 13.4,
+ "sync_tail": " + torch==2.15.0+cpu\n + transformers==5.23.0\n + trl==1.18.2\n + peft==0.21.3 ... (54 packages, 9.9 s)",
+ "pytest": "$ uv run pytest -q\n..............                                                           [100%]\n14 passed in 0.92s",
+ "masking": "=== rendered by the chat template ===\n&lt;|im_start|&gt;system\nExtract the Kestrel Freight request as JSON.&lt;|im_end|&gt;\n&lt;|im_start|&gt;user\nGood morning,\n\nI am writing on behalf of Ashdown Adhesives Ltd to arrange a collection from our site, postcode LE2 1XE, with delivery to CF19 0WH on Thu 19 Mar. The consignment is 2 pallets weighing 363 kg in total and contains flammable adhesive, so please ensure your vehicle and driver are suitable for this load. We would also like to ask for express / next-day service on this movement. Kindly confirm the booking and advise of any documentation you require from us.\n\nRegards,\nDaniel Pryce\nWarehouse Manager, Ashdown Adhesives Ltd&lt;|im_end|&gt;\n&lt;|im_start|&gt;assistant\n{&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-03-19&quot;,&quot;origin_postcode&quot;:&quot;LE2 1XE&quot;,&quot;destination_postcode&quot;:&quot;CF19 0WH&quot;,&quot;pieces&quot;:2,&quot;weight_kg&quot;:363,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}&lt;|im_end|&gt;\n\n=== tokens: 241 total, 77 carry loss, 164 masked (-100) ===\nTRAINED ON: &#x27;{&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-03-19&quot;,&quot;origin_postcode&quot;:&quot;LE2 1XE&quot;,&quot;destination_postcode&quot;:&quot;CF19 0WH&quot;,&quot;pieces&quot;:2,&quot;weight_kg&quot;:363,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}&lt;|im_end|&gt;\\n&#x27;",
+ "adapter_mb": 19.6,
+ "base_examples": "<p>One test message, four answers:</p><pre class=\"mono\" style=\"white-space:pre-wrap;overflow-wrap:anywhere\">MESSAGE: Dear Freight Operations Team,\n\nI am writing to request a collection on 21.09.2026 from our site at L23 5DL, for delivery to LS26 2SD. The consignment comprises 9 pallets weighing 4597 kg in total and contains UN1263 paint tins, which are classified as dangerous goods. Please provide express / next-day service for this movement. Kindly confirm the arrangement and any vehicle requirements in writing.\n\nRegards,\nDaniel Whitfield\nWarehouse Manager, Brookside Coatings Ltd\n\nZERO-SHOT 135M: Dear Freight Operations Team,\n\nI am writing to request a collection of 21.09.2026 from our site at L23 5DL, for delivery to LS26 2SD. The consignment comprises 9 pallets weighing 4597 kg in total and contains UN1263 paint tins, which are classified as dangerous goods. Please provide express / next-d\n\n2-SHOT 135M: {&quot;intent&quot;: &quot;change_address&quot;, &quot;reference&quot;: &quot;KF5550123&quot;, &quot;pickup_date&quot;: null, &quot;origin_postcode&quot;: null, &quot;destination_postcode&quot;: null, &quot;pieces&quot;: null, &quot;weight_kg&quot;: null, &quot;service&quot;: &quot;standard&quot;, &quot;hazardous&quot;: false}\n\nLoRA 135M (5 ep): {&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-09-21&quot;,&quot;origin_postcode&quot;:&quot;L23 5DL&quot;,&quot;destination_postcode&quot;:&quot;LS26 2SD&quot;,&quot;pieces&quot;:9,&quot;weight_kg&quot;:4597,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}\n\nGOLD: {&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-09-21&quot;,&quot;origin_postcode&quot;:&quot;L23 5DL&quot;,&quot;destination_postcode&quot;:&quot;LS26 2SD&quot;,&quot;pieces&quot;:9,&quot;weight_kg&quot;:4597,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}</pre><p>The 2-shot model copied the example\u2019s reference <code>KF5550123</code> into <b>29</b> of 184 answers.</p>",
+ "few_shot_leaks": 29
+}

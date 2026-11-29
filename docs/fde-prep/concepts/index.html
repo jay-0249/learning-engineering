@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="anim.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:18px}
+.hero h1{font-size:clamp(38px,7vw,64px);letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--clay)}
+.hero .lede{font-size:19px}
+.hero .how{display:flex;gap:8px 18px;flex-wrap:wrap;margin:18px 0 0;padding:0;list-style:none;font-family:var(--display);font-size:14px;color:var(--muted)}
+.hero .how b{color:var(--ink);font-weight:600}
+.hero .how i{font-style:normal;font-family:var(--mono);color:var(--clay);margin-right:6px}
+.cta{position:relative;display:block;text-decoration:none;color:var(--ink);background:var(--clay-soft);border-radius:22px;padding:24px 24px 22px;overflow:hidden;transition:transform .2s}
+.cta:hover{transform:translateY(-2px)}
+.cta .tag{background:var(--surface)}
+.cta h2{margin-top:12px;font-size:clamp(24px,3.4vw,30px)}
+.cta p{margin:8px 0 16px;max-width:34ch}
+.cta .go{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:16px;background:var(--clay);color:#fff;border-radius:12px;padding:12px 18px;min-height:48px}
+.cta .count{display:block;margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--muted);min-height:1.5em}
+.cta svg.deck{position:absolute;right:-14px;bottom:-18px;width:150px;height:130px;pointer-events:none}
+.cta svg.deck .p1{fill:var(--surface);stroke:var(--line)} .cta svg.deck .p2{fill:var(--sky-soft);stroke:var(--sky)} .cta svg.deck .ln{stroke:var(--sky);stroke-width:3;stroke-linecap:round}
+@media (max-width:820px){.hero{grid-template-columns:1fr;gap:20px}.cta svg.deck{width:120px;height:104px}}
+@media (max-width:420px){.cta svg.deck{opacity:.55}}
+.sec{margin-top:44px}
+.sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sec-head .n{font-family:var(--mono);font-size:13px;color:var(--clay)}
+.sec-head p{margin:0;color:var(--muted);font-size:16px;flex:1 1 260px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.tiles{grid-template-columns:1fr;gap:10px}.tile{display:grid!important;grid-template-columns:56px minmax(0,1fr);column-gap:14px;row-gap:4px;padding:14px 16px 12px!important}.tile svg.motif{grid-row:1/4;width:56px;height:42px;margin-top:2px}.tile h3,.tile p,.tile .meta{grid-column:2}}
+.tile{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;min-width:0;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--clay);transform:translateY(-2px)}
+.tile h3{font-size:18px}
+.tile p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.45}
+.tile .meta{margin-top:auto;padding-top:8px;font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.tile .meta .arrow{color:var(--clay);font-family:var(--display);font-weight:600}
+svg.motif{width:64px;height:48px;margin-bottom:4px;overflow:visible}
+svg.motif *{vector-effect:non-scaling-stroke}
+.motif .c{fill:var(--clay)} .motif .s{fill:var(--sky)} .motif .o{fill:var(--olive)} .motif .a{fill:var(--amber)} .motif .m{fill:var(--mid)}
+.motif .cs{fill:var(--clay-soft);stroke:var(--clay)} .motif .ss{fill:var(--sky-soft);stroke:var(--sky)} .motif .os{fill:var(--olive-soft);stroke:var(--olive)} .motif .as{fill:var(--amber-soft);stroke:var(--amber)} .motif .ms{fill:var(--surface);stroke:var(--mid)}
+.motif .lc,.motif .ls,.motif .lo,.motif .lm,.motif .la{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.motif .lc{stroke:var(--clay)} .motif .ls{stroke:var(--sky)} .motif .lo{stroke:var(--olive)} .motif .lm{stroke:var(--mid)} .motif .la{stroke:var(--amber)}
+.motif rect,.motif circle,.motif path{stroke-width:1.5}
+.path{margin-top:48px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 22px 20px}
+.path>p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.legs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 22px;margin-top:16px}
+.leg h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.leg ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
+.leg a{display:flex;gap:10px;align-items:baseline;text-decoration:none;color:var(--ink);font-family:var(--display);font-size:15px;padding:7px 8px;margin-inline:-8px;border-radius:8px;min-height:40px}
+.leg a:hover{background:var(--clay-soft)}
+.leg a .k{font-family:var(--mono);font-size:12px;color:var(--clay);min-width:2ch;text-align:right}
+@media (prefers-reduced-motion:reduce){.cta,.tile{transition:none}}
+</style>
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html" target="_blank" rel="noopener">← AI engineering hub</a><span>·</span><span>Animated explainers</span></nav>
+
+  <header class="hero">
+    <div>
+      <h1>Concepts in <em>Motion</em></h1>
+      <p class="lede">Step-through animations for the key ideas of AI engineering. Each one is a teacher at a whiteboard: one idea per step, real numbers, and motion that shows what causes what.</p>
+      <ul class="how">
+        <li><i>1</i><b>Watch</b> a concept, step by step</li>
+        <li><i>2</i><b>Read</b> the “Remember this” panel</li>
+        <li><i>3</i><b>Revise</b> with flash cards</li>
+      </ul>
+    </div>
+    <a class="cta" href="flash.html">
+      <span class="tag">Revise</span>
+      <h2>Flash revision</h2>
+      <p>Every concept’s flash cards in one drill. Flip, grade yourself, and the ones you miss come back sooner.</p>
+      <span class="go">Start a round →</span>
+      <span class="count" id="cardcount"></span>
+      <svg class="deck" viewBox="0 0 150 130" aria-hidden="true"><rect class="p1" x="34" y="30" width="96" height="70" rx="10" transform="rotate(-10 82 65)"/><rect class="p2" x="40" y="36" width="96" height="70" rx="10" transform="rotate(6 88 71)"/><g transform="rotate(6 88 71)"><line class="ln" x1="54" y1="58" x2="112" y2="58"/><line class="ln" x1="54" y1="72" x2="98" y2="72" style="opacity:.5"/></g></svg>
+    </a>
+  </header>
+  <a class="nbrev" href="nbflash.html"><span class="tag">Also</span><span><b>Notebook flash revision</b> · 2,300 cards from the 25 library notebooks: glossary terms, interview questions and exercises</span><span class="go">Open →</span></a>
+  <style>.nbrev{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}.nbrev:hover{border-color:var(--clay)}.nbrev .tag{font-family:Poppins,system-ui,sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--sky-soft);padding:4px 10px;border-radius:999px}.nbrev span:nth-child(2){flex:1 1 260px}.nbrev .go{font-family:Poppins,system-ui,sans-serif;font-weight:600;color:var(--clay)}</style>
+
+  <main id="sections"></main>
+
+  <section class="path" aria-labelledby="path-h">
+    <h2 id="path-h">Suggested path</h2>
+    <p>New to this? Follow the numbers. Each concept leans on the ones before it, and the last leg is safe to leave until the rest feels familiar.</p>
+    <div class="legs" id="legs"></div>
+  </section>
+
+  <div class="foot"><span>Part of the <a href="../index.html" target="_blank" rel="noopener">AI engineering hub</a>, where the deeper notebooks live.</span><span><a href="flash.html">Flash revision →</a></span></div>
+</div>
+<script src="cards.js"></script>
+<script>
+(function(){
+const R=(c,x,y,w,h,r)=>`<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r==null?3:r}"/>`;
+const C=(c,x,y,r)=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r||3.5}"/>`;
+const P=(c,d)=>`<path class="${c}" d="${d}"/>`;
+const net=(a,b)=>{let s='';[10,24,38].forEach(y1=>[17,31].forEach(y2=>s+=P(a,`M8 ${y1}L32 ${y2}`)));[17,31].forEach(y1=>s+=P(b,`M32 ${y1}L56 24`));return s;};
+/* slug → [title, one-line description, motif (64×48, token colours only)] */
+const INFO={
+'tokenization':['Tokenization','How text is cut into the pieces a model actually reads, and why “tokens” aren’t words.',
+  R('ss',1,16,20,16,4)+R('cs',24,16,13,16,4)+R('os',40,16,23,16,4)],
+'embeddings':['Embeddings','Turning each token into a list of numbers, so that similar meanings sit close together.',
+  P('lm','M6 4V42H60')+C('s',18,30)+C('s',24,24)+C('s',16,21)+C('c',44,12)+C('c',50,18)+C('o',40,34)+C('o',47,31)],
+'self-attention':['Self-attention','How every token looks at every other token and decides which ones matter to it.',
+  P('lc','M56 34C56 6 8 6 8 34')+P('lm','M56 34C56 16 24 16 24 34')+P('lc','M56 34C56 24 40 24 40 34')+C('ms',8,38,4)+C('ms',24,38,4)+C('ms',40,38,4)+C('c',56,38,4)],
+'transformer-block':['Transformer block','Attention, then a small network, with shortcuts around both: the unit a model stacks dozens of times.',
+  R('ss',16,30,34,12,4)+R('os',16,6,34,12,4)+P('lm','M33 46V42M33 30V18M33 6V2')+P('lc','M33 44H6V24H33')],
+'sampling':['Sampling','From a list of probabilities to one chosen word: temperature, top-k and top-p.',
+  P('lm','M4 44H60')+R('m',8,30,7,14,2)+R('m',19,22,7,22,2)+R('c',30,6,7,38,2)+R('m',41,26,7,18,2)+R('m',52,36,7,8,2)],
+'moe':['Mixture of experts','A router sends each token to a few specialist sub-networks, so most of the model stays idle.',
+  P('lc','M32 10L10 32M32 10L39 32')+P('lm','M32 10L25 32M32 10L54 32')+C('s',32,8,5)+R('cs',4,32,12,12)+R('ms',19,32,12,12)+R('cs',33,32,12,12)+R('ms',48,32,12,12)],
+'forward-pass':['Forward pass','Numbers flow in one side of a network and a prediction comes out of the other.',
+  net('lm','ls')+C('ss',8,10,4)+C('ss',8,24,4)+C('ss',8,38,4)+C('ms',32,17,4)+C('ms',32,31,4)+C('o',56,24,5)+P('ls','M22 45H44M40 42L44 45L40 48')],
+'backprop':['Backpropagation','How the error at the output is traced backwards to tell every weight which way to move.',
+  net('lm','lc')+C('ms',8,10,4)+C('ms',8,24,4)+C('ms',8,38,4)+C('cs',32,17,4)+C('cs',32,31,4)+C('c',56,24,5)+P('lc','M44 45H22M26 42L22 45L26 48')],
+'gradient-descent':['Gradient descent','Learning as walking downhill on the loss, one small step at a time.',
+  P('lm','M4 6C12 50 44 54 60 12')+C('cs',9,20,3.5)+C('cs',15,32,3.5)+C('cs',23,40,3.5)+C('c',33,44,4.5)],
+'overfitting':['Overfitting','When a model memorises its training data instead of learning the pattern, and how to spot it.',
+  P('lm','M6 4V42H60')+P('ls','M8 10C20 30 40 36 60 38')+P('lc','M8 12C22 30 38 30 60 14')],
+'lora':['LoRA','Fine-tuning a huge model by training two thin matrices instead of the whole thing.',
+  R('ms',4,8,32,32,4)+R('cs',42,8,8,32,3)+R('cs',42,42,18,5,2)],
+'training-pipeline':['Training pipeline','From raw text to a helpful assistant: pre-training, fine-tuning and the stages in between.',
+  R('ss',2,16,16,16,4)+R('cs',24,16,16,16,4)+R('os',46,16,16,16,4)+P('lm','M19 24H23M41 24H45')],
+'llm-inference':['LLM inference','What happens between pressing Enter and the answer: prefill, then decode, token by token.',
+  R('ss',2,14,28,20,4)+R('c',34,18,5,12,2)+R('c',42,18,5,12,2)+R('c',50,18,5,12,2)+R('cs',58,18,5,12,2)],
+'kv-cache':['KV cache','Why a model doesn’t re-read the whole conversation for every word, and what that memory costs.',
+  [6,19,32].map(y=>R('ss',4,y,26,10)+R('os',34,y,26,10)).join('')],
+'batching':['Batching','Serving many users in the same pass through the GPU, and the trade between speed and waiting.',
+  R('ms',4,4,56,40,6)+[10,22,34].map(y=>R('s',10,y,20,7,2)+R('c',34,y,20,7,2)).join('')],
+'speculative-decoding':['Speculative decoding','A small model guesses ahead and the big model checks several tokens at once.',
+  R('ss',2,8,13,13)+R('ss',17,8,13,13)+R('ss',32,8,13,13)+R('ss',47,8,13,13)+P('lo','M5 34l3 4 5-7M20 34l3 4 5-7M35 34l3 4 5-7')+P('lc','M50 31l7 7M57 31l-7 7')],
+'quantization':['Quantization','Storing weights with fewer bits so a model fits in less memory, and what accuracy it costs.',
+  P('lm','M4 40C20 38 40 10 60 6')+P('lc','M4 40H18V30H32V20H46V10H60')],
+'prompt-caching':['Prompt caching','Reusing the work for a prompt prefix you send again and again, to cut cost and delay.',
+  R('ss',2,8,44,12,4)+R('cs',48,8,14,12,4)+R('ss',2,28,44,12,4)+R('os',48,28,14,12,4)+P('ls','M24 20V28')],
+'rag':['RAG','Retrieval-augmented generation: look things up first, then answer with the evidence in the prompt.',
+  R('ms',2,4,14,18)+R('cs',2,26,14,18)+R('ms',20,14,14,18)+P('lc','M16 35H42')+P('lc','M38 31L42 35L38 39')+R('os',44,22,18,22,4)],
+'agent-loop':['Agent loop','Think, call a tool, read the result, repeat: how a model gets real work done.',
+  P('lm','M32 6A18 18 0 1 1 14.5 20')+P('lm','M10 12L14.5 20L22 16')+C('c',32,6,5)+C('s',47.6,33,5)+C('o',16.4,33,5)],
+'pass-k':['pass@k and pass^k','Two ways to count success over several tries, and why they tell opposite stories.',
+  C('o',10,14,5)+C('cs',26,14,5)+C('o',42,14,5)+C('o',58,14,5)+C('o',10,34,5)+C('o',26,34,5)+C('o',42,34,5)+C('o',58,34,5)],
+'llm-judge':['LLM as judge','Using one model to grade another, and how to check that the grader can be trusted.',
+  P('lm','M32 6V42M20 42H44M10 12H54')+P('ls','M10 12L4 28H16Z')+P('lc','M54 12L48 28H60Z')+C('m',32,6,3)],
+'prompt-injection':['Prompt injection','When text the model reads carries hidden instructions, and how systems defend against it.',
+  R('ms',6,4,34,40,4)+P('lm','M12 14H34M12 22H34')+P('lc','M12 30H24')+P('as','M46 22L60 44H32Z')+P('la','M46 31V37')+C('a',46,40.5,1.2)]
+};
+const SECTIONS=window.SECTIONS||[
+ {name:'Model internals',slugs:['tokenization','embeddings','self-attention','transformer-block','sampling','moe']},
+ {name:'How models learn',slugs:['forward-pass','backprop','gradient-descent','overfitting','lora','training-pipeline']},
+ {name:'Inference & serving',slugs:['llm-inference','kv-cache','batching','speculative-decoding','quantization','prompt-caching']},
+ {name:'Building AI systems',slugs:['rag','agent-loop','pass-k','llm-judge','prompt-injection']}];
+const BLURB={'Model internals':'What is inside a language model, from text going in to a word coming out.',
+ 'How models learn':'How a pile of random numbers becomes a model, and how to adapt one cheaply.',
+ 'Inference & serving':'What it takes to run a model quickly and affordably for many people at once.',
+ 'Building AI systems':'Putting models to work: giving them knowledge and tools, measuring them, keeping them safe.'};
+const known=window.CONCEPTS||{};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function meta(slug){const k=known[slug];if(!k)return '';const b=[];
+  if(k.steps)b.push(k.steps+' step'+(k.steps===1?'':'s'));if(k.cards)b.push(k.cards+' card'+(k.cards===1?'':'s'));return b.join(' · ');}
+document.getElementById('sections').innerHTML=SECTIONS.map((sec,i)=>`
+ <section class="sec" aria-labelledby="sec${i}">
+  <div class="sec-head"><span class="n">0${i+1}</span><h2 id="sec${i}">${esc(sec.name)}</h2><p>${BLURB[sec.name]||''}</p></div>
+  <div class="tiles">${sec.slugs.map(s=>{const d=INFO[s]||[(known[s]||{}).title||s,'',''];return `
+   <a class="tile" href="c/${s}.html"><svg class="motif" viewBox="0 0 64 48" aria-hidden="true">${d[2]}</svg>
+    <h3>${esc(d[0])}</h3><p>${d[1]}</p><span class="meta"><span>${meta(s)}</span><span class="arrow">Watch →</span></span></a>`;}).join('')}
+  </div></section>`).join('');
+const LEGS=[['Start here: inside the model',['tokenization','embeddings','self-attention','transformer-block','sampling']],
+ ['Then: how it learns',['forward-pass','backprop','gradient-descent','overfitting','training-pipeline']],
+ ['Next: running it',['llm-inference','kv-cache','batching','prompt-caching','quantization']],
+ ['Then: building with it',['rag','agent-loop','llm-judge','pass-k','prompt-injection']],
+ ['When you’re ready: going deeper',['lora','moe','speculative-decoding']]];
+let k=0;
+document.getElementById('legs').innerHTML=LEGS.map(l=>`<div class="leg"><h3>${l[0]}</h3><ol>${l[1].map(s=>`<li><a href="c/${s}.html"><span class="k">${++k}</span><span>${esc(INFO[s][0])}</span></a></li>`).join('')}</ol></div>`).join('');
+const nc=(window.CARDS||[]).length,ncon=Object.keys(known).filter(s=>known[s].cards).length;
+if(nc)document.getElementById('cardcount').textContent=`${nc} card${nc===1?'':'s'} · ${ncon} concept${ncon===1?'':'s'}`;
+})();
+</script>
+<script id="concept-router">(function(){try{if(/[#?&]go=notebooks/.test(location.hash+'&'+location.search)){location.replace('nbflash.html');return;}var m=(location.hash+'&'+location.search).match(/[#?&]c=([a-z0-9-]+)/);if(m&&/^[a-z0-9-]+$/.test(m[1])){var s=(window.CONCEPTS&&!window.CONCEPTS[m[1]])?null:m[1];if(s)location.replace('c/'+s+'.html');}}catch(e){}})();</script>
+</body></html>

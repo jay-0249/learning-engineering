@@ -1,0 +1,40 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Foundations &amp; cost <span class="pen">deep notes</span></h1>
+    <p class="lede">The companion to chapter 1 and every napkin-maths question: tokens and tokenizers, sampling and determinism, reasoning effort, structured outputs, prompting, the Nov 2026 model landscape with independent rankings, pricing mechanics and the price trend, where to run models, inference economics and break-even, fine-tuning vs RAG vs distillation vs quantisation, AI FinOps, an independent check of vendor claims, 18 interview questions and a cheat sheet.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 1<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#map">0 · Map</a>
+  <a href="#tokens">1 · Tokens</a>
+  <a href="#sampling">2 · Sampling</a>
+  <a href="#reasoning">3 · Reasoning</a>
+  <a href="#structured">4 · Structured outputs</a>
+  <a href="#prompting">5 · Prompting</a>
+  <a href="#models">6 · Models</a>
+  <a href="#pricing">7 · Pricing</a>
+  <a href="#hosting">8 · Where to run</a>
+  <a href="#selfhost">9 · Inference economics</a>
+  <a href="#adapt">10 · Adapting models</a>
+  <a href="#finops">11 · FinOps</a>
+  <a href="#indep">✓ Independent check</a>
+  <a href="#trends">13 · Trends &amp; gaps</a>
+  <a href="#interview">14 · Interview</a>
+  <a href="#gloss">15 · Glossary</a>
+  <a href="#cheat">16 · Cheat sheet</a>
+</nav>
+<section class="pg" id="map">
+  <h2><span class="num">0</span> The map: what drives quality, cost and latency</h2>
+  <div class="stack" aria-label="Cost drivers">
+    <div class="lyr k"><b>Per token<small>the price list</small></b><div><span class="chip">model tier</span> <span class="chip">input vs output price</span> <span class="chip">cache reads</span> <span class="chip">batch</span> <span class="chip">fast tier</span> <span class="chip">residency</span></div></div>
+    <div class="down">×</div>
+    <div class="lyr b"><b>Tokens per task<small>your design</small></b><div><span class="chip">prompt size</span> <span class="chip">history resent</span> <span class="chip">retrieved context</span> <span class="chip">tool definitions</span> <span class="chip">reasoning effort</span> <span class="chip">agent turns</span> <span class="chip">language</span></div></div>
+    <div class="down">÷</div>
+    <div class="lyr p"><b>Tasks that succeed<small>quality</small></b><div><span class="chip">resolution rate</span> <span class="chip">retries</span> <span class="chip">escalations</span> <span class="chip">evals</span></div></div>
+    <div class="down">=</div>
+    <div class="lyr"><b>Cost per resolved task<small>the number to manage</small></b><div><span class="chip">compare with the human or legacy cost</span> <span class="chip">add fixed costs: evals, ops, people</span></div></div>
+  </div>
+  <p class="muted">Latency follows the same shape: time to first token (rises with reasoning effort) + output tokens ÷ speed + tool and retrieval time. Measured numbers are in the <a href="https://claude.ai/artifact/KRTG5SroE9Dvr3WdXFvGft">Observability</a> and <a href="https://claude.ai/artifact/KYbeA8rKTRqwbC4DeBckP9">Memory &amp; RAG flows</a> notes.</p>
+</section>

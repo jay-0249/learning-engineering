@@ -1,0 +1,28 @@
+[project]
+name = "servekit"
+version = "0.1.0"
+description = "Load-testing and capacity-planning kit for Parcelwise's support-chat LLM endpoint"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx==0.28.1",
+    "pydantic==2.14.3",
+    "gguf==0.19.0",
+    "psutil==7.2.2",
+    "jsonschema==4.26.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/servekit"]
+
+[tool.uv]
+exclude-newer = "2026-11-11T00:00:00Z"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

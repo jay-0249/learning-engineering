@@ -1,0 +1,16 @@
+<section id="x-sec">
+<div class="head">
+<p class="eyebrow">SECURITY · IN THE WILD</p>
+<h2>The lethal trifecta, again and again</h2>
+</div>
+<table>
+<tr class="th"><th style="width:24%">Incident</th><th style="width:48%">Attack chain</th><th style="width:28%">Fix that worked</th></tr>
+<tr><td>EchoLeak, M365 Copilot (2025)</td><td>One crafted email slipped past the injection classifier; Copilot mixed it with internal data and could leak it through an auto-loaded image. Zero clicks. CVSS 9.3; patched May 2025, no known exploitation.</td><td>Remove the exfiltration channel</td></tr>
+<tr class="alt"><td>Slack AI (2024) · CamoLeak (2025)</td><td>Injected text made the assistant put secrets into a link or image URLs that sent them to the attacker.</td><td>No rendering of model-made links or images</td></tr>
+<tr><td>GitHub MCP · Supabase MCP (2025)</td><td>A malicious issue or ticket made a broadly-permissioned agent copy private data into a public place.</td><td>Scoped, read-only credentials</td></tr>
+<tr class="alt"><td>Nx “s1ngularity” (2025) · LiteLLM (2026)</td><td>Poisoned packages ran AI CLIs with permission-bypass flags, or stole every key a gateway held.</td><td>Pin dependencies; never bypass permissions</td></tr>
+</table>
+<div class="band o fade" style="--i:3"><x-icon name="Lock" class="ic"></x-icon><p class="sm ink"><b>Reports:</b> 13% of organisations had breaches of AI models or apps, and 97% of those lacked AI access controls; shadow AI adds ~$670K to breach cost (IBM 2025) · Anthropic disrupted an AI-orchestrated espionage campaign where, by its account, AI did 80–90% of the tactical work (Nov 2025); outside researchers questioned it.</p></div>
+<p class="src">Sources: Aim Security; PromptArmor; Legit Security; Invariant Labs; General Analysis; Wiz, Snyk, JFrog; IBM Cost of a Data Breach 2025; Anthropic threat report (Nov 2025).</p>
+<aside>Nearly every LLM data leak has all three legs: private data, untrusted content and a way out. Most vendor fixes removed the way out (image rendering, link filtering), because classifiers alone were bypassed, as in EchoLeak. Supply-chain attacks are the new front: AI tools are both the payload and the target.</aside>
+</section>

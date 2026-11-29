@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Each exercise gives a fictional case-study claim. Try to spot what’s missing or misleading on paper first, then open it. The answers show the thinking trail: who says so, compared with what, measured how, what else changed, and what you’d do instead. All companies and numbers are fictional and illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Retail/e-commerce · Warm-up] A fashion retailer’s press release: “Our AI shopping assistant now handles 70% of customer chats, freeing our team for higher-value work.” What does “handles” probably mean, and what three questions would you ask?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Translate the vague verb into a defined metric: deflection, containment or resolution?</li><li>Ask what happened to the customers in the 70%.</li></ol>
+      <p><b>Answer:</b> “Handles” most likely means <b>deflection</b>: 70% of chats never reached a human. Ask: (1) Of those, how many came back with the same issue within 7 days (true resolution)? (2) What happened to customer satisfaction and refunds or returns in the same period? (3) What is the baseline: did the human team shrink, and did queue times for the remaining 30% change? Klarna’s reversal is the reference case: cost was “a too predominant evaluation factor” and quality fell.</p>
+      <p><b>Common trap:</b> reading deflection as success. A customer who gives up and leaves is also “deflected”.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] Rank these sources about an AI tutoring product from most to least trustworthy for its effect on test scores: (a) the vendor’s blog with three teacher quotes; (b) a randomised trial across 40 schools by a university team not funded by the vendor; (c) a school district’s press release; (d) a survey of 2,000 teachers sponsored by the vendor.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each, ask who wrote it, what incentive they have, and whether there is a control group.</li><li>Separate “what people feel” from “what was measured”.</li></ol>
+      <p><b>Answer:</b> (b) &gt; (c) &gt; (d) &gt; (a). The independent RCT has random assignment and no stake. The district release is a real deployment but has an incentive to look innovative and usually no control. The sponsored survey is large but measures perception, and METR showed perception can point the wrong way (felt 20% faster, measured 19% slower). Teacher quotes chosen by the vendor are illustrations, not evidence.</p>
+      <p><b>Common trap:</b> trusting (d) for its sample size. Two thousand opinions are still opinions, and a sponsor chose the questions.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Warm-up] A vendor case study: “A global staffing firm deployed our CV-screening AI to 300 recruiters and cut time-to-shortlist by 40%. Recruiters love it.” Map it onto the anatomy (problem, data, model, evals, rollout, results). Which parts are missing, and which missing part worries you most?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Fill in each slot from the text; mark the empty ones.</li><li>Ask what could go wrong in this domain specifically.</li></ol>
+      <p><b>Answer:</b> Problem: slow shortlisting (implied). Data: missing (which CVs, which roles, which countries?). Model: missing. Evals: missing. Rollout: “300 recruiters” but no pilot or comparison. Results: 40% faster plus sentiment, with no baseline period stated. The most worrying gap is <b>evals</b>: screening candidates is high-stakes, and nothing says whether quality or fairness was tested, e.g. whether shortlists differ by gender or age compared with human screeners, or whether good candidates were dropped. Faster shortlisting is worthless if it is a worse shortlist.</p>
+      <p><b>Common trap:</b> accepting speed as the outcome. Speed is a proxy; the outcome is the quality of hires.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A telecom claims its chatbot saved £250,000 a quarter. Illustrative figures: 100,000 contacts; a human contact costs £5, a bot contact £0.50; every contact starts with the bot; 60% never reach a human. But 25% of those “contained” customers contact again within 7 days and reach a human. Recompute the saving and the bot’s true resolution rate.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Baseline: all contacts handled by humans.</li><li>Claimed: bot cost for everyone + humans for the 40%.</li><li>Real: add the repeat contacts that reach humans.</li></ol>
+      <p><b>Answer:</b> Baseline = 100,000 × £5 = £500,000. Claimed cost = 100,000 × £0.50 + 40,000 × £5 = £250,000 → saving <b>£250,000</b>. Repeat contacts = 60,000 × 25% = 15,000. Real cost = £50,000 + (40,000 + 15,000) × £5 = £325,000 → saving <b>£175,000</b>. The claim overstates the saving by £75,000, about 43% of the real figure. True resolution by the bot = (60,000 − 15,000) ÷ 100,000 = <b>45%</b>, not 60%. And this still ignores customers who gave up and left, which a churn comparison would reveal.</p>
+      <p><b>Common trap:</b> counting each contact once. Measure per customer issue, not per contact, or repeat contacts disappear.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A hospital reports: “After rolling out an AI scribe, clinicians’ documentation time fell from 16 to 11 minutes per patient.” The pilot ran in volunteer clinics during August. Non-pilot clinics went from 16 to 14 minutes in the same period. How much of the gain is plausibly the AI, and what else could explain it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compare the change in the pilot with the change in a control (difference-in-differences).</li><li>List the confounders: who volunteered, what was different about August.</li></ol>
+      <p><b>Answer:</b> Pilot change: 11 − 16 = −5 min. Control change: 14 − 16 = −2 min. Attributable to the AI: −5 − (−2) = <b>−3 minutes</b>, i.e. 3 ÷ 16 ≈ <b>19%</b>, not the implied 31%. Remaining doubts: volunteers are enthusiasts (selection bias); August may have lighter or different case loads; novelty effect; and was time measured from system logs or self-reported? Also check quality: are notes accurate, and how long do clinicians spend correcting them?</p>
+      <p><b>Common trap:</b> using the before/after number alone. Without the control clinics you would credit the AI with the seasonal 2 minutes too.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A bank’s fintech partner says its new fraud model “halved false positives”. Illustrative figures: 1,000,000 transactions a day; false positives fell from 2% to 1% of transactions. Fraud is 0.1% of transactions, and recall (share of fraud caught) fell from 90% to 80%. What really changed?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Convert percentages to daily counts; percentages of different bases hide trade-offs.</li><li>Look for the metric the claim leaves out.</li></ol>
+      <p><b>Answer:</b> False positives: 20,000 → 10,000 a day, a real win for customer friction. Fraud cases: 1,000 a day. Missed fraud: 10% of 1,000 = 100 → 20% of 1,000 = <b>200 a day</b>, so missed fraud <b>doubled</b>. The model probably just raised its threshold: flag less, catch less. The honest comparison is at equal recall, or a cost model that weighs a missed fraud (losses) against a false positive (a blocked card, a support call). Ask for the full precision–recall curve.</p>
+      <p><b>Common trap:</b> celebrating one side of a trade-off. Any classifier can halve false positives by flagging less.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A route-planning AI vendor claims it “saves each dispatcher 2 hours a day”. Illustrative: 40 dispatchers, £30 per hour loaded cost, 220 working days, total first-year cost £210,000 (licence + integration). The 2 hours came from a dispatcher survey. Compute the claimed ROI and the ROI if the real net saving is 30 minutes.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Benefit = people × hours × rate × days.</li><li>ROI = (benefit − cost) ÷ cost.</li><li>Ask whether the saved time turns into anything: fewer overtime hours, more loads per dispatcher?</li></ol>
+      <p><b>Answer:</b> Claimed benefit = 40 × 2 × £30 × 220 = £528,000; ROI = (528,000 − 210,000) ÷ 210,000 ≈ <b>151%</b>. At 0.5 h: benefit £132,000; ROI = (132,000 − 210,000) ÷ 210,000 ≈ <b>−37%</b>. The verdict hinges on one self-reported number. Propose instead: measure from system logs (time from order to route published) on a randomised half of shifts with and without the tool, net of time spent correcting routes, and track an outcome such as on-time delivery or fuel per stop.</p>
+      <p><b>Common trap:</b> treating survey time savings as cash. Unless headcount, overtime or throughput change, the saving may not reach the P&amp;L.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] A predictive-maintenance vendor writes: “Plants using our AI have 30% less unplanned downtime.” Fine print: 12 adopter plants average 8.0% downtime vs 11.4% for 40 non-adopters. Before adopting, the 12 plants averaged 8.5%. What is the better estimate of the effect?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check the headline: 8.0 ÷ 11.4 ≈ 0.70, so “30% less” compares different plants.</li><li>Ask why those plants adopted. Selection: newer, better-run plants adopt first.</li><li>Use each plant as its own baseline.</li></ol>
+      <p><b>Answer:</b> The 30% is mostly a difference between plants, not an effect of the AI: adopters were already at 8.5% before, vs 11.4%. Within the adopters, downtime went from 8.5% to 8.0%: a relative drop of 0.5 ÷ 8.5 ≈ <b>5.9%</b>. Even that needs a control: did non-adopters also improve in the same period? The fair estimate is likely a few percent, not 30%. Still possibly worth it, but the business case changes completely.</p>
+      <p><b>Common trap:</b> comparing adopters with non-adopters. That measures who chose to buy, a textbook case of selection bias.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A council’s case study says its AI letter classifier is “95% accurate” at routing residents’ letters. You learn 95% of letters are routine and go to the general queue; the other 5% are urgent (safeguarding, eviction). The council’s CIO asks if they should expand it. What do you say?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute the trivial baseline: always predicting “routine”.</li><li>Identify the class that matters and its error cost.</li><li>Recommend the metric and a rollout plan.</li></ol>
+      <p><b>Answer:</b> “A classifier that always says ‘routine’ would also be 95% accurate and would miss every urgent letter. So 95% accuracy tells us nothing yet. I’d ask for recall on urgent letters (what share of safeguarding and eviction letters are routed as urgent) and how long missed ones waited. For this risk I’d target very high recall on urgent, accept more false alarms, and keep a human check on anything the model is unsure about. Before expanding, I’d test on a fresh labelled sample of recent letters, by category, and monitor the urgent-recall number weekly in production.”</p>
+      <p><b>Common trap:</b> accepting accuracy on imbalanced data. Always compare with the “always predict the majority” baseline.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Interview] An energy retailer’s CFO forwards a vendor case study: “300% ROI in six months from our AI call-centre assistant at another utility.” She asks whether to sign. How do you respond, and what pilot would you design?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Don’t dismiss it; interrogate it: who measured, which costs, which baseline, which metric?</li><li>Note transferability: different customers, systems and call mix.</li><li>Design your own controlled measurement.</li></ol>
+      <p><b>Answer:</b> “It’s a vendor-reported, single-source number, so I’d treat it as an illustration. I’d ask the vendor for the definition of benefit (deflection or resolution?), the full cost base, the baseline period and any repeat-contact or complaint data. Then I’d run our own pilot: randomise calls (or days) between assistant and current process for 6–8 weeks; measure resolution within 7 days, handle time from system logs, complaints and customer satisfaction, plus full cost including integration and oversight. Keep an easy human path. We sign at scale only if our numbers clear an agreed threshold.” This is the curriculum’s line: before claiming ROI, run a controlled comparison.</p>
+      <p><b>Common trap:</b> either signing on the headline or rejecting all vendor evidence. The FDE’s job is to turn a claim into a test.</p>
+    </details>
+
+    <details><summary>[Legal · Interview] A legal-research startup claims “zero hallucinations across 10,000 queries.” On questioning, they hand-checked a random 200 of those answers and found no errors. What can you actually conclude, and how would you evaluate the tool for a law firm?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate how many queries were run from how many were checked.</li><li>Apply the rule of three: 0 errors in n checks allows up to about 3/n.</li><li>Define what counts as a hallucination: wrong law, or right law with a wrong citation (misgrounded)?</li></ol>
+      <p><b>Answer:</b> Only 200 were checked, so the evidence is “0 of 200”. The 95% upper bound is about 3 ÷ 200 = <b>1.5%</b> (exactly 1 − 0.05<sup>1/200</sup> ≈ 1.49%), not 0%. Had all 10,000 been checked with zero errors, the bound would be ~0.03%. Also ask who checked (in-house or independent lawyers?) and whether misgrounded citations counted. Stanford RegLab found commercial tools marketed as “hallucination-free” wrong on roughly 1 in 6 queries or more. Plan: build a benchmark of the firm’s own real research questions with gold answers and citations, have the firm’s lawyers grade incorrect and misgrounded separately, and compare against the current workflow.</p>
+      <p><b>Common trap:</b> reading “zero errors seen” as “zero errors”. Absence of evidence in a small sample still leaves room for a meaningful error rate.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Interview] A streaming platform’s engineering blog: “Our new AI recommender increased average watch time by 12% in a two-week A/B test.” As an FDE advising a different streaming client, what would you want to know before recommending a similar approach?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Respect the method (an A/B test is good); then probe duration, metric and side effects.</li><li>Recall the sycophancy postmortem: engagement metrics can reward bad behaviour.</li></ol>
+      <p><b>Answer:</b> Questions: (1) Duration: two weeks can capture a novelty effect; did the lift hold at 8–12 weeks? (2) Metric choice: watch time can rise from autoplay or binge-bait without satisfaction; what happened to cancellations, ratings and “not interested” clicks? (3) Was the test randomised by user, and was the lift significant across segments, or driven by heavy viewers? (4) Guardrail metrics: diversity of content, complaints. (5) Transfer: catalogue size and audience differ for my client. I’d recommend a longer A/B test with retention as the primary metric and watch time as secondary, plus qualitative review, letting red flags block launch, as OpenAI added after the sycophancy rollback.</p>
+      <p><b>Common trap:</b> treating a good method as a good conclusion. A clean A/B test on the wrong metric still misleads.</p>
+    </details>
+  </div>
+</section>

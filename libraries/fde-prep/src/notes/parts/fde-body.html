@@ -1,0 +1,220 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>The FDE interview <span class="pen">deep notes</span></h1>
+    <p class="lede">The capstone volume: what a forward deployed engineer is and why AI labs hire them, what the job measures, real postings and pay, the interview loops, the decomposition, system-design, role-play and behavioural rounds with frameworks and a worked Harbor Mutual example, the deployment playbook, an honest look at the role’s critics, a two-week prep plan and a map from every question type to the library.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 7<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#role">1 · The role</a>
+  <a href="#work">2 · The work</a>
+  <a href="#jobs">3 · Postings &amp; loops</a>
+  <a href="#decomp">4 · Decomposition</a>
+  <a href="#sysdesign">5 · System design</a>
+  <a href="#roleplay">6 · Role-play</a>
+  <a href="#playbook">7 · Deployment</a>
+  <a href="#behavioural">8 · Behavioural</a>
+  <a href="#indep">✓ Reality check</a>
+  <a href="#prep">10 · Prep plan</a>
+  <a href="#cheat">11 · Cheat sheet</a>
+</nav>
+
+<section class="pg" id="role">
+  <h2><span class="num">1</span> The role: where it came from and why AI labs want it</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Origin</h3><p>Palantir, early 2010s: engineers embedded with customers (“Delta”: one customer, many capabilities) alongside product engineers (“Dev”: one capability, many customers), plus deployment strategists (“Echo”) owning stakeholders and adoption. Pragmatic Engineer’s definition: “a software engineer who alternates between being embedded with customer teams and core product engineering teams.”</p></div>
+    <div class="box"><h3>Why AI labs adopted it</h3><p>OpenAI’s head of FDE founded the team in early 2025 to close “the deployment gap” between what models can do and what customers reliably use, aiming to “make ourselves obsolete every couple of months” by turning field work into product. Anthropic hires FDEs and many Applied AI engineers; Sierra calls them agent engineers; Decagon pairs FDEs with deployment strategists; Salesforce is adding thousands of roles including FDEs.</p></div>
+    <div class="box"><h3>Demand (secondary, small base)</h3><ul><li>Indeed via FT: postings up 800%+ Jan–Sep 2025</li><li>Indeed via Business Insider: 5,330 in Apr 2026 vs 643 a year earlier, “only in the thousands”</li><li>Lightcast via Fortune: up 1,000%+ in 2026 vs 13% for tech overall</li><li>Low estimate: ~350% (Paraform)</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Role</th><th>How the FDE differs</th></tr></thead>
+    <tbody>
+      <tr><td>Sales / solutions engineer</td><td>Pre-sale demos; the FDE writes production code in the customer’s environment after the sale</td></tr>
+      <tr><td>Solutions architect</td><td>Advises; the FDE builds and owns delivery (many practitioners say the lines blur)</td></tr>
+      <tr><td>Consultant</td><td>Bills hours and leaves; the FDE feeds learning back into product (“if billed, it’s consulting”)</td></tr>
+      <tr><td>Customer success</td><td>Adoption and retention with little engineering</td></tr>
+      <tr><td>ML engineer</td><td>Builds models and platforms for many; the FDE builds per-customer systems on top, with evals</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="work">
+  <h2><span class="num">2</span> The work and how it’s measured</h2>
+  <div class="grid g2">
+    <div class="box"><h3>OpenAI’s own account (Oct 2026)</h3><ul><li>“Start with the outcome, do what it takes to succeed, then follow with scale”</li><li><b>Semiconductors:</b> ~15 FDEs, 10+ use cases; studied chip design; built evals with customer engineers; all in production in 3–6 months; ~48% time saved on test generation; moving to a shared harness removed ~90% of custom code; second team onboarded in 1 day</li><li><b>Telco voice:</b> key evals ~60% at scoping → 90%+ in six months with Research</li><li><b>Product feedback:</b> FDE work became the Agents API and OpenAI Presence</li></ul></div>
+    <div class="box y"><h3>What the postings say you’re judged on</h3><ul><li><b>Impact:</b> measurable value vs customer goals, adoption, becoming critical to workflows</li><li><b>Delivery reliability:</b> milestones hit</li><li><b>Operating leverage:</b> patterns reused across deployments</li><li><b>Judgment under pressure</b></li><li><b>Product impact:</b> field signal that shifts roadmaps</li><li>Own ROI: baselines, KPIs, pre/post measurement reported to executives</li></ul></div>
+  </div>
+  <p class="muted">Time split: no rigorous data. One community account: ~2 hours internal meetings, ~2 hours customer calls, the rest coding in a 10-hour day; some on-site days have no coding at all. Travel: 25–50% at OpenAI and Anthropic; 20–40% at Cohere.</p>
+</section>
+
+<section class="pg" id="jobs">
+  <h2><span class="num">3</span> Real postings, pay and interview loops</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Company · role</th><th>Asks for</th><th>US base pay (posted)</th></tr></thead>
+    <tbody>
+      <tr><td>OpenAI · Forward Deployed SWE (SF)</td><td>7+ years full-stack; customer-facing a plus; founder/early-startup a plus; write scopes of work; code on customer infrastructure; up to 50% travel</td><td>$185K–$325K + equity</td></tr>
+      <tr><td>OpenAI · FDE (NYC)</td><td>5+ years; own discovery to production rollout</td><td>$185K–$300K</td></tr>
+      <tr><td>Anthropic · FDE / Applied AI</td><td>4+ years customer-facing technical or SWE with consulting; production Claude apps, MCP servers, sub-agents; 25–50% travel</td><td>$200K–$300K; custom agents $280K–$400K (secondary)</td></tr>
+      <tr><td>Palantir · FDSE</td><td>Commercial, government, edge variants</td><td>$135K–$200K (secondary)</td></tr>
+      <tr><td>Scale AI · FDE GenAI</td><td>Enterprise, cloud, K8s, vector DBs</td><td>$179K–$270K by level (secondary)</td></tr>
+      <tr><td>Sierra · Agent engineer</td><td>Design and ship agents end to end with customer leaders</td><td>$180K–$390K (secondary)</td></tr>
+      <tr><td>Decagon · Harvey · Glean · Cohere</td><td>Agent building, 0→1 ownership, customer work</td><td>~$120K–$360K by role and level (secondary)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Company</th><th>Reported loop (candidate reports via prep sites; no lab publishes it)</th></tr></thead>
+    <tbody>
+      <tr><td>Palantir</td><td>Recruiter → decomposition (~60 min, little code) → onsite: coding, a “learning” round (integrate an unfamiliar library live), decomposition, behavioural</td></tr>
+      <tr><td>OpenAI</td><td>Recruiter → coding → decomposition/case → project deep dive (present and defend a system you built) → hiring manager → mission; 4–6 interviews; reportedly a build-and-defend take-home</td></tr>
+      <tr><td>Anthropic</td><td>5–8 rounds over ~4–6 weeks: practical Claude build, system design, customer scenario, values interview weighted as heavily as technical</td></tr>
+      <tr><td>Sierra</td><td>Official (Apr 2026): algorithm rounds removed; system-design screen; onsite Plan → Build (~2 h with coding agents) → Review; piloting a feature build on an existing codebase and a debugging round</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<!-- decomposition -->
+<section class="pg" id="decomp">
+  <h2><span class="num">4</span> The decomposition (case) round</h2>
+  <p class="sub">About 60 minutes, little or no code: a vague real-world problem, scored on structure and trade-offs, not the final answer. Candidates report it as the round that eliminates most otherwise-qualified people at Palantir, increasingly at AI labs too (often called “solution design” there, with model, retrieval and eval follow-ups). Prep-site and candidate sources only: no lab publishes its question bank.</p>
+  <div class="grid g2">
+    <div class="box"><h3>Reported prompts (community)</h3><ul><li>Halve emergency dispatch times in a city: which part of the timeline, what data?</li><li>Faster ambulance response using call, traffic and GPS data</li><li>“You are CEO of a pharma company with a drug in trials, coming to Palantir — what questions do you ask?” (Glassdoor, 2025)</li><li>“Walk through how you turn a vague customer problem into a shippable solution”</li><li><b>Practice prompts</b> (not verified as asked): hospital wait times; a bank’s disputes agent; Harbor Mutual claims triage</li></ul></div>
+    <div class="box y"><h3>Answer framework (from OpenAI’s posting, its use-case guide and Chip Huyen’s pitfalls)</h3><ol><li><b>Clarify:</b> user, decision or workflow, baseline metric, constraints (data, compliance, latency)</li><li><b>Decompose</b> the workflow; find the bottleneck step</li><li><b>Classify each step:</b> rules, ML, LLM workflow, agent, or no AI at all</li><li><b>Prioritise</b> on an impact/effort grid</li><li><b>MVP:</b> one step, human-in-the-loop design, data needed</li><li><b>Measure:</b> eval set, business KPI vs baseline, guardrail metrics</li><li><b>Roll out:</b> shadow → assisted → partial automation; name the risks</li></ol></div>
+  </div>
+  <div class="box b"><h3>Worked example: “Harbor Mutual wants AI to speed up claims”</h3><p><b>Clarify:</b> which lines (home, auto)? Today’s cycle time (say 14 days median)? Where does time go? What can’t be automated (coverage decisions, regulated letters)? <b>Decompose:</b> intake → document collection → coverage check → assessment → decision → payment. Bottleneck: waiting for documents and manual data entry. <b>Classify:</b> extraction = LLM workflow; coverage lookup = RAG with citations; decision = human. <b>MVP:</b> document extraction + missing-document chaser for home claims, adjuster approves. <b>Measure:</b> field accuracy ≥ 98% on 200 labelled claims; cycle time 14 → 9 days; zero unreviewed decisions. <b>Roll out:</b> shadow two weeks, then assisted for one region, expand by evidence.</p></div>
+</section>
+
+<!-- system design -->
+<section class="pg" id="sysdesign">
+  <h2><span class="num">5</span> AI system design round</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Prompts seen in prep and candidate reports</h3><ul><li>RAG for customer support: “the answer is wrong even though the right document exists”</li><li>Customer-service agent with guardrails, cost control and human fallback</li><li>Insurance-claims extraction and decision agent (attributed to Scale AI)</li><li>How would you evaluate an agent beyond its final answer?</li><li>Evaluate retrieval separately from generation</li></ul><p class="muted">No lab publishes an official rubric.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Cover</th><th>Say</th></tr></thead>
+      <tbody>
+        <tr><td>Requirements</td><td>Users, KPIs, SLAs, risk tier</td></tr>
+        <tr><td>Data</td><td>Sources, access, PII, freshness</td></tr>
+        <tr><td>Architecture</td><td>Simplest workflow before an agent (Anthropic); single agent before multi-agent (OpenAI)</td></tr>
+        <tr><td>Evals</td><td>20–50 tasks from real failures; retrieval vs generation; judges validated on humans</td></tr>
+        <tr><td>Guardrails</td><td>Layered; rate tools by write access, reversibility, money; human approval for high-risk actions</td></tr>
+        <tr><td>Cost/latency</td><td>Baseline on a strong model, then route down; caching; effort</td></tr>
+        <tr><td>Rollout</td><td>Shadow → canary → expand, with absolute SLOs</td></tr>
+        <tr><td>Monitoring</td><td>Traces, drift, recurring error analysis</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Chip Huyen’s platform order</h3><p>Context (RAG, tools) → guardrails → router and gateway → caches → write actions → observability and orchestration (“Building a Generative AI Platform”, 2024).</p></div>
+    <div class="box p"><h3>Six pitfalls to name (Huyen, 2025)</h3><p>GenAI where it isn’t needed · bad product mistaken for bad AI · starting too complex · over-indexing on early success · skipping human evaluation · crowdsourcing use cases without strategy.</p></div>
+    <div class="box"><h3>Where the depth is</h3><p>Each part of the rubric maps to a notebook: <a href="https://claude.ai/artifact/KYbeA8rKTRqwbC4DeBckP9">Memory &amp; RAG flows</a>, <a href="https://claude.ai/artifact/R5oQ9x1PAxbLHmjwAE25wb">Evals</a>, <a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security</a>, <a href="https://claude.ai/artifact/RD1snww8LCawQDGBLJFMXp">Reliability</a>, <a href="https://claude.ai/artifact/YNymCgcEuvktntEMUSgBbp">Foundations &amp; cost</a>.</p></div>
+  </div>
+</section>
+
+<!-- role play -->
+<section class="pg" id="roleplay">
+  <h2><span class="num">6</span> Customer scenario and role-play</h2>
+  <p class="sub">Reported format (Cognition’s loop, via a prep site): a fake company brief, prep time, then a call with an interviewer playing a difficult or less-technical customer. The biggest reported tell: jumping to a solution before asking a clarifying question. “The stated problem is almost never the real one.”</p>
+  <div class="box y"><h3>Structure: Acknowledge → Diagnose → Options → Commit → Follow up</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Scenario</th><th>Answer anchors</th></tr></thead>
+    <tbody>
+      <tr><td>The model hallucinated in front of an executive</td><td>Own it; turn the failure into an eval case (Anthropic: build evals from real failures); ship a grounding fix or guardrail and human review for that output class; report the fix against a metric.</td></tr>
+      <tr><td>Scope creep</td><td>Go back to the phased proposal: “what phase one must prove, and when to expand” (OpenAI Deployment Lead posting); make the scope/speed/quality trade-off explicit.</td></tr>
+      <tr><td>Security blocks data access</td><td>Bring GRC and security in early; unblock evals with synthetic data (Hamel Husain: useful “even with zero users”); show PII guardrails and least-privilege tools.</td></tr>
+      <tr><td>Conflicting stakeholders</td><td>Find the single accountable owner (Anthropic/Accenture: 42% of organisations share AI accountability across IT and finance with no single owner); tie decisions to the agreed KPI.</td></tr>
+      <tr><td>“Can’t you just make it 100% accurate?”</td><td>Explain error rates against the human baseline, the oversight tier for each output class, and the cost of each extra point.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- playbook -->
+<section class="pg" id="playbook">
+  <h2><span class="num">7</span> The deployment playbook</h2>
+  <div class="flow" aria-label="Deployment flow">
+    <div class="st"><b>Discover</b>workflows, baselines</div><span class="ar">→</span>
+    <div class="st"><b>Prioritise</b>impact × effort</div><span class="ar">→</span>
+    <div class="st"><b>Specify</b>user, task, output, threshold</div><span class="ar">→</span>
+    <div class="st"><b>Prototype + evals</b>from real failures</div><span class="ar">→</span>
+    <div class="st"><b>Shadow → assisted</b>humans decide</div><span class="ar">→</span>
+    <div class="st"><b>Sampled → automated</b>low-risk tiers</div><span class="ar">→</span>
+    <div class="st k"><b>Measure &amp; codify</b>pre/post KPIs, reusable patterns</div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="box"><h3>OpenAI guides (2025)</h3><p><b>Identifying and scaling use cases</b> (600+ customer cases): look for repetitive low-value tasks, skill bottlenecks and ambiguity; six primitives (content, research, coding, data analysis, ideation, automation); impact/effort grid, re-scored quarterly. <b>AI in the Enterprise:</b> start with evals; embed AI in products; put AI in experts’ hands; set bold automation goals. Morgan Stanley ran evals before production (98% advisor use, vendor-reported).</p></div>
+    <div class="box y"><h3>Anthropic + Accenture: pilot to production (Sep 2026)</h3><p>“Pilots are designed for success” (handpicked teams, protected budgets), so they mislead. Define each job as user + task + output + <b>measurable quality threshold</b>; build a light TCO model before the pilot; use a four-tier oversight model: automated, sampled, reviewed, advisory. Only 23% of C-suite leaders report sustained enterprise-wide AI impact (Accenture).</p></div>
+    <div class="box"><h3>Evals-first (Hamel Husain)</h3><p>The most common mistake is skipping error analysis; the best investment is a simple data viewer; let domain experts write prompts; bootstrap with synthetic data; binary pass/fail; “count experiments, not features”. His team spends 60–80% of development time on error analysis and evaluation.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Why pilots fail</th><th>Finding</th><th>Caveat</th></tr></thead>
+    <tbody>
+      <tr><td>MIT NANDA (Aug 2025)</td><td>“95%” of GenAI pilots show no P&amp;L return; tools that don’t learn or retain context</td><td>~150 interviews; narrow failure definition; widely criticised</td></tr>
+      <tr><td>McKinsey State of AI</td><td>~39% (2025) and 37% (2026) see any EBIT impact; ~6% high performers, ~3× more likely to redesign workflows</td><td>Self-reported survey</td></tr>
+      <tr><td>BCG (2024)</td><td>10-20-70: algorithms 10%, tech and data 20%, people and process 70%</td><td>A framework, not a measured split</td></tr>
+      <tr><td>Gartner (Jun 2025)</td><td>40%+ of agentic projects cancelled by 2027</td><td>A forecast</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">The FDE’s job in one line: turn a pilot designed to succeed into a production system measured against a baseline, and leave behind patterns the next customer can reuse.</p>
+</section>
+
+<!-- behavioural -->
+<section class="pg" id="behavioural">
+  <h2><span class="num">8</span> Behavioural round and story bank</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Traits the postings name</h3><ul><li>Extreme ownership of outcomes</li><li>Comfort with ambiguity; calm judgment under pressure</li><li>Spotting risks early</li><li>Explaining trade-offs to executives</li><li>Customer empathy; mapping workflows</li><li>Hands-on code</li><li>Turning field work into reusable patterns</li></ul></div>
+    <div class="box y"><h3>Story bank (prepare six, STAR + “what I codified”)</h3><ol><li>A prototype you took to production</li><li>An eval that changed a decision</li><li>A scope vs quality trade-off</li><li>A security or compliance blocker you resolved</li><li>A failure in front of a customer</li><li>Field feedback that changed a roadmap</li></ol><p>Quantify each result against a baseline.</p></div>
+    <div class="box"><h3>Reported prompts (prep sites)</h3><ul><li>Tell me about a challenging deployment</li><li>When did you push back on a client or partner?</li><li>A customer is pushing the SOW</li><li>Present your own past technical work (bring-your-own decomposition)</li><li>OpenAI’s loop reportedly includes a build-and-defend take-home</li></ul></div>
+  </div>
+  <div class="box b"><h3>First 90 days (community sources; no lab publishes one)</h3><p><b>30:</b> learn the platform, shadow customer calls, ship one small fix. <b>60:</b> own a customer workstream. <b>90:</b> take one item to production. Anthropic’s guidance favours pilots that show value in 30–60 days.</p></div>
+</section>
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check: the role’s critics and the evidence</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th><th>Takeaway for interviews</th></tr></thead>
+    <tbody>
+      <tr><td>FDE demand is exploding</td><td>Mixed</td><td>Growth of 350% to 1,000%+ depending on the counter; Indeed’s economist notes totals are “only in the thousands”</td><td>Real trend from a small base.</td></tr>
+      <tr><td>FDEs build product, not services</td><td>Mixed</td><td>OpenAI shows reuse (90% custom code removed); a16z warns many “Palantir for X” startups become “consulting firms in SaaS clothing”; CRV names the professional-services trap; Flybridge: often a crutch for weak product-market fit</td><td>Talk about what you codified and fed back to product.</td></tr>
+      <tr><td>It’s a great engineering job</td><td>Mixed</td><td>Pragmatic Engineer (2026): a recruiter estimates ~10% of engineers want it; some hires disappointed; travel drives burnout (LeadDev); Blind reports 50–60 h weeks on deployment (community)</td><td>Show you want the customer side, not just the title.</td></tr>
+      <tr><td>Customer case-study metrics</td><td>Unverified</td><td>Mostly vendor or customer self-reports (see the independent checks across the library)</td><td>Quote with source; prefer your own measured results.</td></tr>
+      <tr><td>Pilots mostly fail</td><td>Mixed</td><td>MIT’s 95% is widely criticised; McKinsey ~37–39% see EBIT impact; Accenture 23% sustained impact</td><td>Use these to explain the gap the role exists to close, with caveats.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="prep">
+  <h2><span class="num">10</span> Two-week prep plan and library map</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Two weeks</h3><ol><li><b>Days 1–2:</b> the deck end to end; recap slides out loud</li><li><b>Day 3:</b> Foundations &amp; cost: do the napkin maths without notes</li><li><b>Days 4–5:</b> Building Agents + Orchestration; one framework (LangGraph or your target company’s SDK)</li><li><b>Day 6:</b> Memory &amp; RAG concepts; skim the flows playbook</li><li><b>Day 7:</b> Evals; write 20 eval cases for a mock product</li><li><b>Day 8:</b> Observability + Reliability</li><li><b>Day 9:</b> Security; draw the trifecta and Rule of Two for a design</li><li><b>Day 10:</b> three decomposition prompts out loud, timed</li><li><b>Day 11:</b> two system designs end to end with the rubric</li><li><b>Day 12:</b> role-play the four scenarios with a friend</li><li><b>Day 13:</b> six STAR stories; a project deep dive with numbers</li><li><b>Day 14:</b> build something small with a coding agent; review the case curriculum top 5</li></ol></div>
+    <div class="tbl"><table>
+      <thead><tr><th>If they ask about…</th><th>Go to</th></tr></thead>
+      <tbody>
+        <tr><td>Tokens, cost, model choice</td><td><a href="https://claude.ai/artifact/YNymCgcEuvktntEMUSgBbp">Foundations &amp; cost</a></td></tr>
+        <tr><td>Agents, tools, harnesses</td><td><a href="https://claude.ai/artifact/NfVPu38VeXnrRnYJ9uU2vC">Building Agents</a> · <a href="https://claude.ai/artifact/DfoaTbn2N6Q2D8pSCSt7ex">Orchestration</a></td></tr>
+        <tr><td>Frameworks</td><td><a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a> · <a href="https://claude.ai/artifact/C4zPWPFNZCHtUTj13vTWxY">LangChain</a> · <a href="https://claude.ai/artifact/VwsyVXf79KL3wqNRD5w5CE">ADK</a></td></tr>
+        <tr><td>Memory, RAG, context</td><td><a href="https://claude.ai/artifact/YDWFWk4p5fETAWGhN7SLSs">Concepts</a> · <a href="https://claude.ai/artifact/KYbeA8rKTRqwbC4DeBckP9">Flows</a></td></tr>
+        <tr><td>Evals and judges</td><td><a href="https://claude.ai/artifact/R5oQ9x1PAxbLHmjwAE25wb">Evals</a></td></tr>
+        <tr><td>Monitoring, incidents, SLOs</td><td><a href="https://claude.ai/artifact/KRTG5SroE9Dvr3WdXFvGft">Observability</a> · <a href="https://claude.ai/artifact/RD1snww8LCawQDGBLJFMXp">Reliability</a></td></tr>
+        <tr><td>Prompt injection, compliance</td><td><a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security</a> · governance flow in Flows</td></tr>
+        <tr><td>Voice, image, video, code products</td><td><a href="https://claude.ai/artifact/QaY6CKnoxykHY9JGaVEk1Z">Field Guide</a></td></tr>
+        <tr><td>“Tell me about a case you studied”</td><td><a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="pg" id="cheat">
+  <h2><span class="num">11</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Every round</h3><ul><li>Clarify before solving</li><li>Baseline → KPI → eval set</li><li>Simplest thing that works; no AI if not needed</li><li>Human in the loop by risk tier</li><li>Shadow → assisted → sampled → automated</li></ul></div>
+    <div><h3>Numbers to have ready</h3><ul><li>Support bot: ~$0.03/conversation on Sonnet with caching</li><li>20–50 eval tasks from real failures to start</li><li>pass^k: 75% per try → 42% for three in a row</li><li>Vendor quality = upper bound; vendor security = lower bound on risk</li></ul></div>
+    <div><h3>Say it</h3><ul><li>“What does phase one have to prove?”</li><li>“I’d measure cost per resolved task against the human baseline.”</li><li>“What did we codify for the next customer?”</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read on primary pages (25 Nov 2026):</b> OpenAI “What forward deployed engineering means at OpenAI” (Oct 2026) and FDE, FDSWE and Deployment Lead postings · OpenAI “Identifying and scaling AI use cases”, “AI in the Enterprise”, “A practical guide to building agents” · Anthropic careers listings, “Building effective agents”, “Demystifying evals for AI agents”; Anthropic + Accenture “Deploying AI from pilot to production” (Sep 2026) · Chip Huyen “Building a Generative AI Platform”, “Common pitfalls” · Hamel Husain field guide, evals FAQ, LLM-judge posts · Eugene Yan LLM patterns · Google SRE Workbook (canarying)</li>
+    <li><b>Secondary / community (hosts blocked or community sources):</b> Pragmatic Engineer FDE articles · a16z (Andrusko, Schmidt, job-titles piece) · First Round Review · CRV, Flybridge, Thomas Otter · Insight Partners · LeadDev · job-posting growth figures (Indeed via FT/Fast Company/Business Insider, Lightcast via Fortune, Bloomberry, Paraform) · Anthropic, Palantir, Scale, Sierra, Decagon, Harvey, Glean, Cohere postings via aggregators · Sierra “The AI-native interview” · interview-loop reports from Exponent, IGotAnOffer, DesignGurus, Glassdoor, Blind, Taro · MIT NANDA, McKinsey, BCG, Gartner coverage</li>
+  </ul>
+  <p style="margin-top:10px">No lab publishes its interview questions or rubrics; prompts here are candidate-reported or practice prompts and are labelled as such.</p>
+</footer>
+</div>

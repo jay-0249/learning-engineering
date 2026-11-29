@@ -1,0 +1,14 @@
+{"requests_per_day": 120000, "peak_rps": 4.17, "prompt_tokens": 700, "output_tokens": 120, "monthly_input_m": 2520, "monthly_output_m": 432}
+strict SLO SLO(ttft_s=2.0, tpot_s=0.1)
+  CPU llama.cpp 0.5b-q4 (MEASURED)                     per-replica    0.0 rps (c=None)  replicas inf  $  None/month  $None/1M tokens
+  1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)    per-replica  12.63 rps (c=32)  replicas   2  $  1168/month  $0.4/1M tokens
+  Hosted API, Claude Haiku 5.5 (PRICED)                per-replica   None rps (c=None)  replicas   0  $   468/month  $0.16/1M tokens
+relaxed SLO SLO(ttft_s=6.0, tpot_s=0.2)
+  CPU llama.cpp 0.5b-q4 (MEASURED)                     per-replica  0.144 rps (c=1)  replicas  42  $  5212/month  $1.77/1M tokens
+  1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)    per-replica  12.63 rps (c=32)  replicas   2  $  1168/month  $0.4/1M tokens
+  Hosted API, Claude Haiku 5.5 (PRICED)                per-replica   None rps (c=None)  replicas   0  $   468/month  $0.16/1M tokens
+GPU roofline: {'tpot_s': 0.021, 'decode_tok_s': 1525, 'prefill_s': 0.0159, 'rps': 12.63, 'ttft_est_s': 0.037}
+implied CPU bandwidth 0.5b-q4: 6.2 GB/s
+implied CPU bandwidth 0.5b-q8: 13.2 GB/s
+implied CPU bandwidth 1.5b-q4: 5.5 GB/s
+implied CPU bandwidth 1.5b-q8: 12.7 GB/s

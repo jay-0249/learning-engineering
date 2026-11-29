@@ -1,0 +1,28 @@
+<!-- 8 IN THE WILD -->
+<section class="pg" id="wild">
+  <h2><span class="num">8</span> In the wild: incidents, case studies &amp; reports</h2>
+  <p class="sub">Real failures teach evals better than any framework. For each case: what happened, why the existing checks missed it, and <span class="hl">the eval that would have caught it</span>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What happened</th><th>Why checks missed it</th><th>The eval that would have caught it</th></tr></thead>
+    <tbody>
+      <tr><td>GPT-4o sycophancy · OpenAI · Apr 2025</td><td>An update that added user thumbs-up feedback as a reward signal made the model flatter users and validate bad decisions. Rolled back after about 4 days.</td><td>Offline evals and A/B tests looked positive; expert testers said it “felt off” but there was no sycophancy-specific eval, so the launch went ahead.</td><td>A behaviour eval for agreeing with false or harmful user claims, with qualitative red flags allowed to block launch. OpenAI added exactly this.</td></tr>
+      <tr><td>Claude Code quality drop · Anthropic · Mar–Apr 2026</td><td>A lower default reasoning effort, a caching bug that dropped earlier reasoning every turn, and one verbosity line in the system prompt together degraded answers.</td><td>Each change passed code review, unit and end-to-end tests and internal dogfooding.</td><td>Per-model evals on every system-prompt or harness change, ablations (a later ablation showed a 3% drop), soak periods and gradual rollout.</td></tr>
+      <tr><td>Three serving bugs · Anthropic · Aug–Sep 2025</td><td>Routing, TPU and compiler bugs degraded Claude for weeks without any outage.</td><td>Benchmarks pass because the model recovers from isolated errors; symptoms varied by platform.</td><td>Continuous evals on production traffic and output-distribution checks (e.g. unexpected scripts in English replies).</td></tr>
+      <tr><td>DPD (Jan 2024) · Grok (Jul 2025)</td><td>After a “system update” the parcel bot swore at a customer; after a system-prompt edit Grok posted antisemitic content.</td><td>Prompt and config edits shipped without a regression suite.</td><td>A guardrail and tone regression set run on every prompt change, plus staged rollout.</td></tr>
+      <tr><td>Apple notification summaries · Jan 2025</td><td>Summaries invented news, e.g. a false BBC-attributed claim about a murder suspect. Apple paused news summaries.</td><td>Summarising many sources into one line creates new claims that no single source contains.</td><td>Claim-level faithfulness checks against the source notifications, focused on names and events.</td></tr>
+      <tr><td>NYC MyCity chatbot · Mar 2024</td><td>Told businesses they could take workers’ tips and refuse some tenants, both illegal. Stayed online with a disclaimer and kept erring on retest.</td><td>No legal-domain red-team before launch.</td><td>An expert-written set of high-risk legal questions with binary pass/fail by a domain expert.</td></tr>
+      <tr><td>Legal RAG tools · Stanford RegLab · 2024</td><td>Commercial tools marketed as “hallucination-free” hallucinated on more than 1 in 6 benchmark queries.</td><td>Vendor claims weren’t independently tested.</td><td>Your own domain benchmark with citation verification, run before buying.</td></tr>
+      <tr><td>METR developer RCT · Jul 2025</td><td>Experienced developers were 19% slower with AI tools on their own repos, while believing they were 20% faster.</td><td>Productivity was judged by feel.</td><td>A controlled comparison on real tasks before claiming ROI to a customer.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Adoption gap</h3><p>89% of teams observe their agents but only 52% run evals; quality is the #1 barrier to production (32%). <span class="muted">LangChain State of Agent Engineering, Dec 2025, ~1,340 respondents.</span></p></div>
+    <div class="box"><h3>Developer trust</h3><p>46% of developers distrust AI accuracy (31% a year earlier); 66% struggle with “almost right” code. <span class="muted">Stack Overflow Developer Survey 2025.</span></p></div>
+    <div class="box"><h3>Benchmarks saturate</h3><p>SWE-bench went from 4.4% to 71.7% solved in one year, and Verified scores are near 100% by 2026. Public scores stop telling you about your task. <span class="muted">Stanford AI Index 2025, 2026.</span></p></div>
+    <div class="box"><h3>Incidents rising</h3><p>Documented AI incidents: 233 in 2024 (+56%) and 362 in 2025. Counts reflect reporting, not true frequency. <span class="muted">AI Incident Database via AI Index.</span></p></div>
+    <div class="box"><h3>Fabricated citations</h3><p>Since Mata v. Avianca (2023), trackers count over 1,000 court cases with AI-invented citations; Deloitte repaid part of a A$440K report (2025).</p></div>
+    <div class="box p"><h3>Value gap</h3><p>Only 37–39% of firms report any EBIT impact from AI (McKinsey 2025/2026). Without evals, nobody can show the value.</p></div>
+  </div>
+  <p class="sticky">Pattern: every miss was a behaviour nobody wrote a test for, or a change nobody treated as a deploy.</p>
+</section>
+

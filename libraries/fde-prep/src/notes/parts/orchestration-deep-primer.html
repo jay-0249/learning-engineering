@@ -1,0 +1,115 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who knows what an LLM call and a tool call are (see the Building Agents primer if not) but has never wired several steps or agents together. Read the boxes in order; then the expert sections below will read as choices you can reason about.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What orchestration means</h3><p><b>Orchestration</b> is deciding which step runs next, with what information, and what happens when a step fails or needs a person. The steps might be LLM calls, tool calls, plain code or whole agents.</p><p>Analogy: a conductor. The musicians (models, tools) play the notes; the conductor decides who comes in when, keeps time and recovers when someone misses an entry. Example: “read the invoice → check it against the order → pay or flag” is three steps plus one decision. <b>Why it matters:</b> most production failures are orchestration failures (lost context, loops, no verification), not a weak model.</p></div>
+
+    <div class="box"><h3>2 · Orchestration vs choreography</h3><p>In <b>orchestration</b> one coordinator directs everyone (a <b>supervisor</b> or manager agent). In <b>choreography</b> there is no centre: each participant reacts to events or hands control to the next (a <b>swarm</b>, an event-driven flow).</p><p>Analogy: an orchestra with a conductor vs a dance troupe where each dancer moves on a cue from the one beside them. Example: a support desk where a triage agent passes you to billing, which passes you to refunds, is choreography. <b>Why it matters:</b> with no centre, guardrails get scattered and ping-pong loops (A → B → A) appear, so you need hand-off limits.</p></div>
+
+    <div class="box y"><h3>3 · Who owns the control flow</h3><p><b>Control flow</b> is the order steps run in. In a <b>workflow</b>, your code fixes it. In an <b>agent</b>, the model decides it each turn. The notebook’s <b>autonomy ladder</b> runs: single call → augmented LLM (with retrieval or tools) → fixed workflow → orchestrator–workers → agent loop → multi-agent → long-running durable agents.</p><p>Example: a refund request with known steps belongs on rung 3; an open-ended “research our competitors” on rung 4 or 5. <b>Why it matters:</b> every rung up adds cost and unpredictability. Climb only when an eval shows the higher rung does better.</p></div>
+
+    <div class="box y"><h3>4 · Framework vs runtime vs harness</h3><p>Three different jobs, often confused. A <b>framework</b> gives you building blocks (agent, tool, handoff classes). A <b>runtime</b> keeps runs alive: saves state, retries, pauses, resumes. A <b>harness</b> is a ready-made agent with tools and context management that you customise.</p><p>Analogy: a framework is a Lego set; a runtime is the electricity and plumbing that keep the house running; a harness is a furnished flat you move into and rearrange. Examples from the notebook: OpenAI Agents SDK (framework), Temporal or LangGraph’s checkpointers (runtime), Claude Agent SDK (harness). <b>Why it matters:</b> comparing tools across these layers is the main source of confusion; real stacks combine several.</p></div>
+
+    <div class="box"><h3>5 · State</h3><p><b>State</b> is everything a run knows so far, kept as data: inputs, intermediate results, messages, decisions, flags like “awaiting approval”.</p>
+<pre>{"claim_id": "C-77", "step": "assess",
+ "docs": ["photo.jpg", "receipt.pdf"],
+ "approved": null}</pre>
+<p>Analogy: the patient chart that travels with a patient between departments. <b>Why it matters:</b> if state is <b>serialisable</b> (can be saved as plain data), you can pause, resume, inspect and replay a run. If two parallel steps write the same field, one overwrites the other, which is why frameworks use <b>reducers</b>: rules for merging updates (e.g. “append to the list”).</p></div>
+
+    <div class="box"><h3>6 · Graphs: nodes and edges</h3><p>Many runtimes describe a process as a <b>graph</b>. A <b>node</b> is a step (an LLM call, a tool, a function). An <b>edge</b> says which node runs next. A <b>conditional edge</b> picks the next node based on state.</p><p>Analogy: a flowchart on the wall. Example: <code>extract → validate</code>; then if <code>valid</code> go to <code>pay</code>, else go to <code>ask_human</code>. An edge pointing back (<code>validate → extract</code>) makes a loop, which needs a maximum count. <b>Why it matters:</b> a graph makes the control flow visible and testable, and gives natural places to save state and pause.</p></div>
+
+    <div class="box y"><h3>7 · Checkpoints and resuming</h3><p>A <b>checkpoint</b> saves the state after a step. If a later step crashes, you <b>resume</b> from the last checkpoint instead of starting again. A <b>checkpointer</b> does this per conversation or run (a <b>thread</b>).</p><p>Worked: a 6-step run where each step costs $0.05 and 40 seconds fails at step 6. Without checkpoints you redo 5 steps: $0.25 and 200 seconds wasted, and any emails from steps 1–5 are sent again. With checkpoints you redo only step 6. Analogy: saving a video game before the boss fight. <b>Why it matters:</b> long runs fail somewhere; restarting from zero wastes money and repeats side effects.</p></div>
+
+    <div class="box y"><h3>8 · Human-in-the-loop interrupts</h3><p>An <b>interrupt</b> pauses a run at a chosen point, typically before a risky tool call, saves state, and waits for a person to approve, edit or reject. Then the run resumes from exactly that point.</p><p>Analogy: a cheque that needs a second signature; the paperwork sits in a tray until the manager signs. Example: an agent drafts a £4,000 payout; the graph interrupts; the adjuster approves next morning; the run continues and pays. <b>Why it matters:</b> the wait can be hours or days, so the run cannot sit in memory. It must be persisted and resumable, and resuming must not re-run steps that already had side effects.</p></div>
+
+    <div class="box"><h3>9 · Durable execution</h3><p><b>Durable execution</b> means a run survives crashes, deploys and long waits, and picks up where it stopped. Tools like Temporal record each step’s result; on restart they replay the record instead of redoing the work. Model and tool calls become <b>activities</b> that are retried with <b>backoff</b> (waiting longer between tries).</p><p>Worked: a payment tool times out on 0.5% of 200,000 monthly payments, i.e. 1,000 retries. If half of those had actually gone through, a naive retry pays 500 people twice. An <b>idempotency key</b> (a unique ID per payment that the bank rejects if seen twice) makes retries safe. <b>Why it matters:</b> retries are certain at scale; duplicate side effects are not acceptable.</p></div>
+
+    <div class="box"><h3>10 · Single agent vs multi-agent</h3><p>A <b>multi-agent</b> system splits work across several agents, each with its own context and tools. Common shapes: <b>orchestrator–worker</b> (a lead splits the task and delegates), <b>router</b> (classify once, dispatch), <b>pipeline</b>, <b>handoff</b>.</p><p>Worked: the notebook says agents use ~4× chat tokens and multi-agent ~15×, so multi-agent costs about 15 ÷ 4 ≈ 3.75× a single agent. A single agent at 40K tokens per task becomes ~150K. Anthropic found it worth it for broad research (+90.2%); Cognition found parallel writers make conflicting choices. <b>Why it matters:</b> split for breadth (many independent lookups), not for tightly coupled work. Keep writes in one place.</p></div>
+
+    <div class="box"><h3>11 · Passing context between agents</h3><p><b>Context engineering</b> is choosing exactly what goes into each model call. Between agents, give each one the minimum it needs: a clear brief (objective, output format, tools, boundaries) and <b>references</b> (a file path, a record ID) rather than whole documents.</p><p>Analogy: handing a colleague a one-page brief and a folder location, not your entire inbox. Example: a research subagent reads 30 pages but returns a 1–2K-token summary and the path to its notes. <b>Why it matters:</b> vague briefs make workers duplicate each other; dumping everything overflows contexts and costs tokens.</p></div>
+
+    <div class="box"><h3>12 · Budgets and stop conditions</h3><p>A <b>budget</b> caps turns, tokens, money and time, per run and per subagent. Each turn re-sends the growing history, so cost grows faster than the number of turns.</p><p>Worked: context starts at 5K tokens and grows 2K per turn. Total input over 30 turns = 30 × 5K + 2K × (1 + 2 + … + 30) = 150K + 930K = 1.08M tokens. Over 60 turns it is 3.96M: double the turns, ~3.7× the tokens. <b>Why it matters:</b> without caps and loop detection, a stuck agent quietly burns money. Step repetition is the single largest failure mode in the MAST study.</p></div>
+
+    <div class="box"><h3>13 · MCP vs A2A</h3><p><b>Function calling</b> is the basic act of a model asking for a tool. <b>MCP</b> (Model Context Protocol) standardises how an agent connects to tools and data. <b>A2A</b> (Agent2Agent) standardises how one agent talks to another agent it cannot see inside, discovered through an <b>Agent Card</b> (a description of what it can do).</p><p>Analogy: MCP is plugging appliances into sockets; A2A is two companies’ receptionists passing a job between them. Example: your claims agent uses MCP to read the policy database, and A2A to ask a partner’s repair-shop agent for a quote. <b>Why it matters:</b> MCP is vertical (agent → capabilities), A2A horizontal (agent → agent).</p></div>
+
+    <div class="box y"><h3>14 · When NOT to use a framework</h3><p>Frameworks add layers that can hide the exact prompt and context the model sees. Anthropic’s advice: start with the model API directly. 12-Factor Agents: own your prompts, context and control flow.</p><p>Example: a nightly job that summarises 500 support tickets into a report is a loop of LLM calls in 40 lines of code; a framework adds upgrades to track (several thousand releases a year across major frameworks) and little else. Reach for a runtime when you need durability, approvals that wait hours, streaming or checkpoints. <b>Why it matters:</b> keep prompts, tools and business logic in your own modules so the framework stays a thin, swappable shell.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Design</b>workflow or agent? one agent or several?</div><span class="ar">→</span>
+    <div class="st"><b>State + graph</b>define the data and the steps</div><span class="ar">→</span>
+    <div class="st"><b>Run</b>nodes execute; checkpoint after each</div><span class="ar">→</span>
+    <div class="st"><b>Interrupt</b>pause for a human on risky steps</div><span class="ar">→</span>
+    <div class="st"><b>Resume</b>durable runtime continues, retries safely</div><span class="ar">→</span>
+    <div class="st k"><b>Observe &amp; evaluate</b>traces, budgets, end-state checks</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>12-Factor Agents</b> Dex Horthy’s principles: own your prompts, context and control flow; treat the agent as a stateless reducer.</p>
+    <p><b>A2A</b> Agent2Agent protocol: a standard for agents to discover and send tasks to other, opaque agents.</p>
+    <p><b>Activity</b> In Temporal, a step with side effects (e.g. a model or tool call) that is retried on failure.</p>
+    <p><b>Agent</b> A system where the model directs its own steps and tool use in a loop.</p>
+    <p><b>Agent Card</b> A2A metadata describing an agent’s skills, interfaces and endpoints; can be signed.</p>
+    <p><b>Agent loop</b> Reason, call tools, observe results, repeat until a stop condition.</p>
+    <p><b>Agent washing</b> Relabelling ordinary automation as “agentic” (Gartner’s term).</p>
+    <p><b>Agents-as-tools</b> Exposing a subagent as a callable tool so the manager keeps control.</p>
+    <p><b>AG-UI</b> A protocol for communication between agents and user interfaces.</p>
+    <p><b>Autonomy ladder</b> The sequence from a single call up to long-running multi-agent systems; climb only on evidence.</p>
+    <p><b>Backoff</b> Waiting progressively longer between retries so a struggling service can recover.</p>
+    <p><b>Blackboard</b> A pattern where agents read and write a shared store instead of messaging directly.</p>
+    <p><b>Budget</b> A cap on turns, tokens, money or time for a run or subagent.</p>
+    <p><b>Checkpoint / checkpointer</b> A saved snapshot of state after a step / the component that saves them per thread.</p>
+    <p><b>Choreography</b> Coordination without a centre: participants react to events or hand off to each other.</p>
+    <p><b>Compaction</b> Summarising older context so a long run fits the window.</p>
+    <p><b>Conditional edge</b> A graph edge whose target depends on the current state.</p>
+    <p><b>Context engineering</b> Choosing exactly what information enters the context at each step.</p>
+    <p><b>Context rot</b> Recall decaying as the context grows.</p>
+    <p><b>Control flow</b> The order in which steps run and the rules for choosing the next one.</p>
+    <p><b>Durable execution</b> Running processes so they survive crashes and long waits and resume where they stopped.</p>
+    <p><b>Edge</b> A link in a graph saying which node runs after another.</p>
+    <p><b>Evaluator–optimizer</b> A loop where one model generates and another critiques until criteria pass.</p>
+    <p><b>Fan-out / fan-in</b> Running independent subtasks in parallel, then combining their results.</p>
+    <p><b>Framework</b> A library of building blocks for agents (classes for agents, tools, handoffs).</p>
+    <p><b>Function calling</b> A model emitting structured JSON naming a function and its arguments for your code to run.</p>
+    <p><b>Graph</b> A set of nodes (steps) and edges (transitions) describing a process.</p>
+    <p><b>Group chat</b> Agents sharing one transcript with a manager choosing who speaks next.</p>
+    <p><b>Guardrail / tripwire</b> A check on inputs, outputs or tool calls / one that halts the run when triggered.</p>
+    <p><b>Handoff</b> Transferring control of the conversation from one agent to another.</p>
+    <p><b>Harness</b> A ready-made agent with tools, loop and context management, customised rather than built.</p>
+    <p><b>HITL</b> Human-in-the-loop: a person approves, edits or rejects at chosen points.</p>
+    <p><b>Idempotency key</b> A unique ID sent with a write so that repeating it has no extra effect.</p>
+    <p><b>Interrupt</b> A deliberate pause in a run, with state saved, awaiting human input.</p>
+    <p><b>KV-cache hit rate</b> The share of input the provider serves from cache; higher means cheaper and faster.</p>
+    <p><b>LLMCompiler</b> A planning method that builds a dependency graph of tool calls and runs independent ones in parallel.</p>
+    <p><b>Magentic-One</b> A Microsoft multi-agent design with an orchestrator keeping task and progress ledgers.</p>
+    <p><b>Managed runtime</b> A hosted service that runs agents for you (e.g. Bedrock AgentCore, Claude Managed Agents).</p>
+    <p><b>MAST</b> A taxonomy of 14 multi-agent failure modes in three categories: design, misalignment, verification.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for connecting agents to tools, resources and prompts.</p>
+    <p><b>Multi-agent system</b> Several agents with separate contexts working on one task.</p>
+    <p><b>Node</b> One step in a graph: an LLM call, a tool, or a function.</p>
+    <p><b>Orchestration</b> Central coordination of which step or agent runs next, with what input.</p>
+    <p><b>Orchestrator–worker</b> A lead agent decomposes a task and delegates parts to workers.</p>
+    <p><b>OTel</b> OpenTelemetry: an open standard for traces and metrics; GenAI spans cover agent and tool calls.</p>
+    <p><b>pass^k</b> A task passes only if all k trials succeed; a reliability measure.</p>
+    <p><b>Pipeline</b> A fixed sequence of stages, each feeding the next.</p>
+    <p><b>Plan-and-execute</b> Write a plan first, then carry out its steps, re-planning when needed.</p>
+    <p><b>ReAct</b> Reason–act–observe: the basic agent loop.</p>
+    <p><b>Reducer</b> A rule for merging state updates, e.g. append to a list or keep the latest value.</p>
+    <p><b>Reflexion</b> A method where the agent writes self-critiques and reuses them on later attempts.</p>
+    <p><b>ReWOO</b> Plan the whole tool sequence with placeholders up front, then execute without re-planning.</p>
+    <p><b>Router</b> A one-shot classifier that sends a request to the right specialist.</p>
+    <p><b>Rule of Two</b> Give an agent at most two of: untrusted input, sensitive data, power to act.</p>
+    <p><b>Runtime</b> The layer that keeps runs alive: persistence, retries, pausing, resuming, streaming.</p>
+    <p><b>Serialisable</b> Able to be saved as plain data (e.g. JSON) and restored exactly.</p>
+    <p><b>State</b> Everything a run knows so far, kept as data.</p>
+    <p><b>Subagent</b> A helper agent with a clean context that returns a short result.</p>
+    <p><b>Supervisor</b> An agent that repeatedly delegates to others and combines their results.</p>
+    <p><b>Swarm</b> A decentralised network of agents that hand off to one another.</p>
+    <p><b>Thread</b> One conversation or run, identified by an ID, whose state is checkpointed.</p>
+    <p><b>Time travel</b> Re-opening a run at an earlier checkpoint to inspect or branch from it.</p>
+    <p><b>Workflow</b> LLM calls and tools run along predefined code paths.</p>
+  </div>
+</section>

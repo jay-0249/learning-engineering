@@ -1,0 +1,26 @@
+<section id="journey">
+<div class="head">
+<p class="eyebrow">BIRD’S-EYE VIEW</p>
+<h2>Follow one request through the system</h2>
+</div>
+<p class="lead">A customer asks Harbor Mutual: “What’s the status of claim 4417, and can I switch my payout to a new bank account?”</p>
+<div class="row" style="gap:10px;align-items:stretch">
+<div class="box pop" style="--i:1;flex:1"><p class="bt">Ask</p><p class="sm">customer message arrives</p><p class="tag chap">Ch 6</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:2;flex:1"><p class="bt">Guard in</p><p class="sm">auth, rate limit, input checks</p><p class="tag chap">Ch 6</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box b pop" style="--i:3;flex:1"><p class="bt">Build context</p><p class="sm">prompt + memory + retrieved docs</p><p class="tag chap">Ch 3</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box y pop" style="--i:4;flex:1.3"><p class="bt">LLM ⇄ tools</p><p class="sm">get_claim(4417), then update_bank with approval</p><p class="tag chap">Ch 2</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:5;flex:1"><p class="bt">Guard out</p><p class="sm">schema, policy, PII checks</p><p class="tag chap">Ch 6</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:6;flex:1"><p class="bt">Answer</p><p class="sm">streamed back to the user</p><p class="tag chap">Ch 1</p></div>
+</div>
+<div class="col" style="gap:12px">
+<div class="band b fade" style="--i:7"><x-icon name="Activity" class="ic"></x-icon><p class="txt ink"><b>Ch 5 · Observability:</b> every box emits a span with latency, tokens and cost, so you can see where time and money go.</p></div>
+<div class="band o fade" style="--i:8"><x-icon name="CheckCircle" class="ic"></x-icon><p class="txt ink"><b>Ch 4 · Evals:</b> run on a test set before deploy, then on sampled live traffic after.</p></div>
+<div class="band k fade" style="--i:9"><x-icon name="Lock" class="ic"></x-icon><p class="txt ink"><b>Ch 6 · Security:</b> every arrow is a trust boundary. Retrieved docs and tool results are untrusted text.</p></div>
+</div>
+<aside>This is the slide to redraw from memory in an interview. Each chapter of the deck owns one or more boxes or bands. Notice that the write action, changing a bank account, goes through approval. That one detail signals production judgment.</aside>
+</section>

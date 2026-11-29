@@ -1,0 +1,15 @@
+load before start: 10.51
+history_events  prompt_tok  ttft_s  prefill_tok_per_s
+             0         542   5.912               91.9
+             0         552   5.961               92.7
+            20        1186  13.627               87.1
+            20        1205  13.566               88.9
+            40        1828  22.265               82.2
+            40        1847  21.351               86.6
+            80        3149  43.768               72.0
+            80        3148  43.349               72.7
+                      scenario  prompt_tok  first_ttft_s  later_ttft_mean_s  later_cached_tok_mean
+                     cache off         789         8.594              8.434                      0
+cache on, shared system prompt         789         3.525              3.776                    486
+   cache on, unique first line         801         9.042              8.417                      4
+          multi-turn follow-up         861           3.3              0.374                    839

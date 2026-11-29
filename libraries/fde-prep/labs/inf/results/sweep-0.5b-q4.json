@@ -1,0 +1,432 @@
+{
+ "env": {
+  "when": "2026-11-26 01:57",
+  "llama_cpp": "b12728",
+  "cpus": 4,
+  "loadavg_1m": 7.0,
+  "python": "3.13.18"
+ },
+ "model": "0.5b-q4",
+ "rows": [
+  {
+   "concurrency": 1,
+   "requests": 6,
+   "errors": 0,
+   "wall_s": 41.61,
+   "ttft_p50": 3.4258,
+   "ttft_p95": 3.5552,
+   "tpot_p50": 0.0758,
+   "tpot_p95": 0.077,
+   "e2e_p50": 6.9597,
+   "e2e_p95": 7.1726,
+   "req_per_s": 0.144,
+   "out_tok_per_s": 6.9,
+   "prompt_tok_per_s": 114.3,
+   "goodput_req_per_s": 0.0,
+   "slo_attainment": 0.0,
+   "mean_prompt_tokens": 792.3,
+   "mean_output_tokens": 48.0,
+   "cached_tokens": 2916,
+   "loadavg": 6.67,
+   "per_request": [
+    [
+     3.39,
+     0.0761,
+     true
+    ],
+    [
+     3.075,
+     0.0726,
+     true
+    ],
+    [
+     3.449,
+     0.0765,
+     true
+    ],
+    [
+     3.403,
+     0.0754,
+     true
+    ],
+    [
+     3.585,
+     0.0772,
+     true
+    ],
+    [
+     3.465,
+     0.074,
+     true
+    ]
+   ],
+   "busy_slots_per_decode": 1.0
+  },
+  {
+   "concurrency": 2,
+   "requests": 6,
+   "errors": 0,
+   "wall_s": 39.95,
+   "ttft_p50": 7.2606,
+   "ttft_p95": 11.9153,
+   "tpot_p50": 0.0977,
+   "tpot_p95": 0.0998,
+   "e2e_p50": 11.7225,
+   "e2e_p95": 16.5175,
+   "req_per_s": 0.15,
+   "out_tok_per_s": 7.2,
+   "prompt_tok_per_s": 119.0,
+   "goodput_req_per_s": 0.0,
+   "slo_attainment": 0.0,
+   "mean_prompt_tokens": 792.3,
+   "mean_output_tokens": 48.0,
+   "cached_tokens": 2430,
+   "loadavg": 6.83,
+   "per_request": [
+    [
+     11.914,
+     0.0977,
+     true
+    ],
+    [
+     11.916,
+     0.0977,
+     true
+    ],
+    [
+     7.265,
+     0.0949,
+     true
+    ],
+    [
+     7.256,
+     0.0949,
+     true
+    ],
+    [
+     7.025,
+     0.0998,
+     true
+    ],
+    [
+     7.024,
+     0.0998,
+     true
+    ]
+   ],
+   "busy_slots_per_decode": 1.32
+  },
+  {
+   "concurrency": 4,
+   "requests": 8,
+   "errors": 0,
+   "wall_s": 33.48,
+   "ttft_p50": 10.7081,
+   "ttft_p95": 14.3233,
+   "tpot_p50": 0.1282,
+   "tpot_p95": 0.1289,
+   "e2e_p50": 16.7365,
+   "e2e_p95": 20.3795,
+   "req_per_s": 0.239,
+   "out_tok_per_s": 11.5,
+   "prompt_tok_per_s": 189.5,
+   "goodput_req_per_s": 0.0,
+   "slo_attainment": 0.0,
+   "mean_prompt_tokens": 793.0,
+   "mean_output_tokens": 48.0,
+   "cached_tokens": 4502,
+   "loadavg": 7.08,
+   "per_request": [
+    [
+     7.092,
+     0.1275,
+     true
+    ],
+    [
+     7.094,
+     0.1275,
+     true
+    ],
+    [
+     7.096,
+     0.1276,
+     true
+    ],
+    [
+     7.094,
+     0.1276,
+     true
+    ],
+    [
+     14.324,
+     0.1288,
+     true
+    ],
+    [
+     14.321,
+     0.1288,
+     true
+    ],
+    [
+     14.32,
+     0.1289,
+     true
+    ],
+    [
+     14.321,
+     0.1289,
+     true
+    ]
+   ],
+   "busy_slots_per_decode": 1.78
+  },
+  {
+   "concurrency": 8,
+   "requests": 16,
+   "errors": 0,
+   "wall_s": 59.1,
+   "ttft_p50": 18.252,
+   "ttft_p95": 28.9055,
+   "tpot_p50": 0.1908,
+   "tpot_p95": 0.2935,
+   "e2e_p50": 29.5003,
+   "e2e_p95": 38.1491,
+   "req_per_s": 0.271,
+   "out_tok_per_s": 13.0,
+   "prompt_tok_per_s": 214.5,
+   "goodput_req_per_s": 0.0,
+   "slo_attainment": 0.0,
+   "mean_prompt_tokens": 792.3,
+   "mean_output_tokens": 48.0,
+   "cached_tokens": 9126,
+   "loadavg": 7.02,
+   "per_request": [
+    [
+     12.234,
+     0.1847,
+     true
+    ],
+    [
+     12.235,
+     0.1847,
+     true
+    ],
+    [
+     12.236,
+     0.1847,
+     true
+    ],
+    [
+     12.239,
+     0.1848,
+     true
+    ],
+    [
+     12.241,
+     0.1848,
+     true
+    ],
+    [
+     12.238,
+     0.1848,
+     true
+    ],
+    [
+     12.244,
+     0.1849,
+     true
+    ],
+    [
+     12.243,
+     0.185,
+     true
+    ],
+    [
+     24.27,
+     0.2933,
+     true
+    ],
+    [
+     24.264,
+     0.2934,
+     true
+    ],
+    [
+     24.278,
+     0.2934,
+     true
+    ],
+    [
+     24.263,
+     0.2934,
+     true
+    ],
+    [
+     24.26,
+     0.2934,
+     true
+    ],
+    [
+     24.276,
+     0.2935,
+     true
+    ],
+    [
+     28.909,
+     0.1966,
+     true
+    ],
+    [
+     28.904,
+     0.1967,
+     true
+    ]
+   ],
+   "busy_slots_per_decode": 2.68
+  },
+  {
+   "concurrency": 12,
+   "requests": 24,
+   "errors": 0,
+   "wall_s": 73.45,
+   "ttft_p50": 19.1304,
+   "ttft_p95": 40.7444,
+   "tpot_p50": 0.1903,
+   "tpot_p95": 0.2115,
+   "e2e_p50": 28.554,
+   "e2e_p95": 50.6839,
+   "req_per_s": 0.327,
+   "out_tok_per_s": 15.7,
+   "prompt_tok_per_s": 258.5,
+   "goodput_req_per_s": 0.0,
+   "slo_attainment": 0.0,
+   "mean_prompt_tokens": 791.2,
+   "mean_output_tokens": 48.0,
+   "cached_tokens": 15043,
+   "loadavg": 7.0,
+   "per_request": [
+    [
+     13.783,
+     0.1891,
+     true
+    ],
+    [
+     13.785,
+     0.1892,
+     true
+    ],
+    [
+     13.782,
+     0.1893,
+     true
+    ],
+    [
+     13.782,
+     0.1893,
+     true
+    ],
+    [
+     13.783,
+     0.1893,
+     true
+    ],
+    [
+     13.785,
+     0.1893,
+     true
+    ],
+    [
+     13.784,
+     0.1895,
+     true
+    ],
+    [
+     13.786,
+     0.1895,
+     true
+    ],
+    [
+     30.005,
+     0.1902,
+     true
+    ],
+    [
+     30.007,
+     0.1903,
+     true
+    ],
+    [
+     7.32,
+     0.1903,
+     true
+    ],
+    [
+     7.325,
+     0.1902,
+     true
+    ],
+    [
+     7.329,
+     0.1904,
+     true
+    ],
+    [
+     30.01,
+     0.1903,
+     true
+    ],
+    [
+     30.009,
+     0.1904,
+     true
+    ],
+    [
+     7.332,
+     0.1905,
+     true
+    ],
+    [
+     40.735,
+     0.2115,
+     true
+    ],
+    [
+     24.475,
+     0.2115,
+     true
+    ],
+    [
+     40.745,
+     0.2115,
+     true
+    ],
+    [
+     24.485,
+     0.2115,
+     true
+    ],
+    [
+     24.482,
+     0.2115,
+     true
+    ],
+    [
+     40.741,
+     0.2115,
+     true
+    ],
+    [
+     40.75,
+     0.2115,
+     true
+    ],
+    [
+     25.651,
+     0.1881,
+     true
+    ]
+   ],
+   "busy_slots_per_decode": 3.61
+  }
+ ]
+}

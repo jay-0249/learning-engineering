@@ -1,0 +1,15 @@
+split=all  n=122 paired items
+
+metric                 v1               v2   b(v1 only) c(v2 only)  McNemar p   paired diff 95% CI
+code        25% [19%,34%]    93% [88%,97%]            0         83    2.1e-25   [+60%, +76%]
+judge       70% [61%,77%]   99% [96%,100%]            1         37    2.8e-10   [+21%, +38%]
+overall     21% [15%,29%]    93% [87%,96%]            0         87    1.3e-26   [+63%, +79%]
+
+v2 overall bootstrap 95% CI: [88%, 97%]
+v1 judge pass rate 70% -> corrected for judge error (TPR 67%, TNR 100%): 55%
+v2 judge pass rate 99% -> corrected for judge error (TPR 67%, TNR 100%): 99%
+
+items for a +/-5 pt CI at p=0.93: 105; at +/-3 pt: 292
+paired items for 80% power to detect a 5-pt regression with 6% discordance (p01=.055, p10=.005): 186
+... and a 10-pt one (p01=.11, p10=.01): 92
+[llm:judge] cache hits=244 new calls=0 new cost=$0.0000

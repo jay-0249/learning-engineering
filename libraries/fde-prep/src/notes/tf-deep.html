@@ -1,0 +1,725 @@
+<title>Transformers Deep Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Language models &amp; transformers <span class="pen">deep notes</span></h1>
+    <p class="lede">How an LLM is built and trained: tokenization, embeddings and position, the transformer block with attention maths worked by hand, parameter counting, Mixture of Experts, alternatives to attention, pretraining and scaling laws, training infrastructure and cost, post-training from SFT to RL for reasoning, interpretability and known failure modes. Architecture numbers checked against the published model configs.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 0b<br>as of 25 Nov 2026</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#tok">1 · Tokenization</a><a href="#pos">2 · Embeddings &amp; position</a><a href="#block">3 · The block</a><a href="#worked">4 · Worked numbers</a><a href="#moe">5 · MoE</a><a href="#alt">6 · Beyond attention</a><a href="#pre">7 · Pretraining</a><a href="#infra">8 · Infra &amp; cost</a><a href="#post">9 · Post-training</a><a href="#interp">10 · Interpretability</a><a href="#limits">11 · Failure modes</a><a href="#qa">12 · Interview Qs</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>An LLM predicts the next token,</b> p(xₜ | x₍&lt;t₎), trained with cross-entropy on trillions of tokens; everything else is built on that by post-training.</li>
+    <li><b>The model sees tokens, not characters.</b> Byte-level BPE with 128K–262K vocabularies explains letter-counting, arithmetic and non-English cost problems.</li>
+    <li><b>The block has barely changed since 2017:</b> RMSNorm → attention (RoPE, GQA or MLA) → SwiGLU MLP, each with a residual. Progress came from scale, data and efficiency.</li>
+    <li><b>Attention = softmax(QKᵀ/√dₖ)·V.</b> Compute grows O(n²) with context; the KV cache grows O(n) in memory.</li>
+    <li><b>Napkin maths:</b> dense params ≈ 12·L·d²; training ≈ 6·N·D FLOPs; inference ≈ 2·N FLOPs per token.</li>
+    <li><b>MoE separates total from active parameters:</b> memory scales with total, compute with active (DeepSeek-V3: 671B / 37B).</li>
+    <li><b>Scaling laws:</b> Chinchilla’s ~20 tokens per parameter is compute-optimal for training; production models over-train far past it because inference dominates.</li>
+    <li><b>Post-training makes an assistant:</b> SFT → RLHF → DPO → RL with verifiable rewards (GRPO), which produces long reasoning.</li>
+    <li><b>Test-time compute is a second scaling axis:</b> thinking longer or sampling more.</li>
+    <li><b>Long context comes from RoPE tricks plus training</b>; an advertised window is not reliable use of it.</li>
+    <li><b>Attention alternatives survive as hybrids</b> (~3 linear layers : 1 full attention), not replacements.</li>
+    <li><b>Failure modes have explanations:</b> hallucination (incentives to guess), reversal curse, lost-in-the-middle, sycophancy.</li>
+  </ol>
+  <div class="flow" aria-label="LLM lifecycle">
+    <div class="st"><b>Data</b>crawl, filter, dedupe</div><span class="ar">→</span>
+    <div class="st"><b>Tokenize</b>BPE, 128K–262K</div><span class="ar">→</span>
+    <div class="st"><b>Pretrain</b>next token, 6ND</div><span class="ar">→</span>
+    <div class="st"><b>SFT</b>instructions</div><span class="ar">→</span>
+    <div class="st"><b>Preference &amp; RL</b>RLHF, DPO, GRPO</div><span class="ar">→</span>
+    <div class="st k"><b>Serve</b>see Inference notes</div>
+  </div>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code and remembers school maths but has never trained a model. Read these boxes in order once, then use the deep notes below; come back to the glossary whenever a term stops you.</p>
+
+  <h3 class="lh">What the model reads and writes</h3>
+  <div class="grid g2">
+    <div class="box y">
+      <h3>1 · A token is a chunk of text</h3>
+      <p>A language model never sees letters or whole words. It sees <b>tokens</b>: frequent chunks of text, each turned into a number (an ID). Analogy: Lego bricks. Common words are one big brick; rare words are built from several small ones.</p>
+      <p>Example (an illustrative split; every tokenizer cuts slightly differently): “Unbelievable prices in Zürich!” → <span class="mono">Un | believ | able | ␣prices | ␣in | ␣Z | ür | ich | !</span> = 9 tokens. Note the space is part of the token: “␣in” and “in” are different tokens.</p>
+      <p>Why it matters: you pay per token, the context window is measured in tokens, and the model can’t easily count letters inside a token. English averages about 0.75 words (≈4 characters) per token.</p>
+    </div>
+    <div class="box">
+      <h3>2 · The vocabulary is the list of all tokens</h3>
+      <p>The <b>vocabulary</b> is the fixed dictionary of tokens a model knows, built once before training by an algorithm called BPE, which keeps merging the most common neighbouring pair of pieces. Analogy: a phrasebook with a fixed number of entries.</p>
+      <p>Sizes: Llama 2 has 32,000 entries; Llama 3 has 128,256; Gemma 3 has 262,144. Byte-level BPE starts from all 256 possible bytes, so any text, emoji or code can be spelled out, even if clumsily.</p>
+      <p>Trade-off: a bigger vocabulary means fewer tokens per sentence (shorter, cheaper sequences) but bigger input and output tables inside the model. Languages under-represented in the vocabulary get chopped into many more tokens, so they cost more.</p>
+    </div>
+    <div class="box">
+      <h3>3 · An embedding is a coordinate of meaning</h3>
+      <p>Each token ID is looked up in a table and replaced by a list of numbers called an <b>embedding</b> (a vector). Analogy: a map where every word has a position, and similar words sit near each other.</p>
+      <p>Toy example with 2 numbers instead of 4,096: “cat” = [0.9, 0.1], “dog” = [0.8, 0.2], “invoice” = [−0.7, 0.9]. Cat and dog are close; invoice is far away. Real models use thousands of dimensions (Llama 3 8B: d = 4,096), so they can encode tense, topic, tone and much more at once.</p>
+      <p>Why it matters: the model never does maths on words, only on these vectors. The same idea powers “embedding models” used for search and RAG.</p>
+    </div>
+    <div class="box y">
+      <h3>4 · “Predict the next token”</h3>
+      <p>An LLM does one job: given the tokens so far, it outputs a <b>probability</b> for every token in the vocabulary being next. Analogy: your phone’s autocomplete, scaled up enormously.</p>
+      <p>Example: after “The cat sat on the”, the model might give ␣mat 0.69, ␣sofa 0.25, ␣moon 0.06 (plus tiny numbers for the other 128,000 tokens). Pick one, append it, and repeat. Writing a 300-token answer means 300 rounds of this.</p>
+      <p>Why it matters: everything (chat, code, reasoning) is built on this one trick. The model is not looking facts up; it produces the text that is likely given its training. That explains both its fluency and its confident mistakes.</p>
+    </div>
+    <div class="box">
+      <h3>5 · Softmax turns scores into probabilities</h3>
+      <p>The model first produces raw scores called <b>logits</b> (any real number). <b>Softmax</b> turns them into probabilities that are positive and add up to 1: raise e to each score, then divide by the total.</p>
+      <p>Worked: logits mat 3.0, sofa 2.0, moon 0.5. e³ = 20.09, e² = 7.39, e⁰·⁵ = 1.65. Total = 29.12. Probabilities: 20.09/29.12 = <b>0.69</b>, 7.39/29.12 = <b>0.25</b>, 1.65/29.12 = <b>0.06</b>.</p>
+      <p>Analogy: a vote where louder voices get exponentially more weight. A gap of 1 in logits means about 2.7× more probability. Softmax also appears inside attention (box 7).</p>
+    </div>
+    <div class="box y">
+      <h3>6 · Loss: how wrong was the guess?</h3>
+      <p>To learn, the model needs a number that says how wrong it was: the <b>loss</b>. LLMs use <b>cross-entropy</b>: −ln(probability given to the token that really came next).</p>
+      <p>Worked: if the true next word was “mat” and the model gave it 0.69, loss = −ln 0.69 = 0.37. If the true word was “moon” (0.057), loss = 2.86. Confident-and-wrong is punished hard. A random guess over 128,256 tokens gives ln 128,256 = 11.76, the loss at the start of training. <b>Perplexity</b> = e^loss: loss 2.0 → 7.4, “as unsure as choosing among ~7 options”.</p>
+      <p>The <b>gradient</b> says which way to nudge each parameter to make the loss smaller: “which way is downhill”. Training is millions of small downhill steps. How you define wrongness shapes what the model learns.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">Inside the model</h3>
+  <div class="grid g2">
+    <div class="box y">
+      <h3>7 · Attention: which earlier words to look at</h3>
+      <p><b>Attention</b> lets each token gather information from earlier tokens, weighted by relevance. Analogy: reading “it” and glancing back to find what “it” refers to.</p>
+      <p>Tiny example: “The parcel was late because it …”. For “it”, the model scores earlier words (via query·key dot products): The 0.5, parcel 2.0, late 1.0. Softmax → weights 0.14, 0.63, 0.23. The new representation of “it” is mostly “parcel”, blended with a bit of the others (a weighted average of their value vectors).</p>
+      <p>A <b>causal mask</b> stops a token looking at future tokens. Cost: every token compares with every earlier token, so compute grows with the square of the length (O(n²)). The worked example in section 4 does this with real vectors.</p>
+    </div>
+    <div class="box">
+      <h3>8 · Why position must be added</h3>
+      <p>Attention on its own treats its input like a bag: it doesn’t know which token came first. “Dog bites man” and “man bites dog” contain the same tokens and would look identical. So we inject <b>position information</b>.</p>
+      <p>Analogy: seat numbers on concert tickets. Same people, but the seat tells you who is where. Modern models use <b>RoPE</b>: each query and key vector is rotated by an angle that depends on its position, so the attention score depends on how far apart two tokens are.</p>
+      <p>What goes wrong: a model trained only up to 8K positions behaves badly at 100K. Extending context (Llama 3: 8K → 128K) needs position tricks such as YaRN plus extra training.</p>
+    </div>
+    <div class="box y">
+      <h3>9 · Parameters, and how big 8B is</h3>
+      <p>A <b>parameter</b> (weight) is one adjustable number inside the model; training sets them all. Analogy: knobs on a giant mixing desk. “8B” means about 8 billion knobs (Llama 3.1 8B: 8.03B, counted in section 4).</p>
+      <p>Memory = parameters × bytes per number. 8B × 4 bytes (FP32) = <b>32 GB</b>; × 2 bytes (BF16, the usual format) = <b>16 GB</b>; × 1 byte (FP8) = 8 GB; × 0.5 byte (4-bit) = 4 GB. A typical laptop GPU has 8–16 GB, a data-centre H100 80 GB.</p>
+      <p>Why it matters: parameter count decides what hardware you need, and roughly how much computation each token costs (≈ 2 × parameters FLOPs, so 16 billion operations per token for 8B).</p>
+    </div>
+    <div class="box">
+      <h3>10 · Training vs inference</h3>
+      <p><b>Training</b> means changing the parameters using loss and gradients, over huge data. <b>Inference</b> means using the frozen model to answer. Analogy: years at medical school vs seeing one patient.</p>
+      <p>Numbers: training costs ≈ 6 × N × D operations (N parameters, D training tokens). An 8B model on 15T tokens = 7.2×10²³ operations, roughly 500K GPU-hours. Inference costs ≈ 2 × N per token: 16 billion operations, a few milliseconds.</p>
+      <p>Training can process all positions of a text at once (we already know every “next token”). Generation must go one token at a time, because the next token doesn’t exist yet. That asymmetry drives most of the inference notes.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">From text predictor to assistant</h3>
+  <div class="grid g2">
+    <div class="box y">
+      <h3>11 · Pretraining, fine-tuning, RLHF</h3>
+      <p><b>Pretraining</b>: predict the next token on trillions of tokens of web, books and code. Result: a “document completer” that knows a lot but doesn’t follow instructions. Like a student who has read the whole library.</p>
+      <p><b>Fine-tuning (SFT)</b>: keep training on example (prompt, good answer) pairs, so it learns the assistant format. Like an apprenticeship with worked examples. LIMA showed ~1K curated examples go far.</p>
+      <p><b>RLHF</b>: people compare two answers; a model learns their preferences; the LLM is then tuned to produce preferred answers. Like a coach saying “that one was better”. <b>DPO</b> does the same from the comparisons directly. Side effect: models can learn to please (sycophancy).</p>
+    </div>
+    <div class="box">
+      <h3>12 · A reward is a score for behaviour</h3>
+      <p>In reinforcement learning (RL), the model tries something and gets a <b>reward</b>, a number saying how good the result was; training makes high-reward behaviour more likely. Analogy: a dog trainer’s treat.</p>
+      <p>Two kinds: a <b>reward model</b> trained on human preferences (RLHF), or a <b>verifiable reward</b>: 1 if the maths answer or code test is correct, 0 if not (RLVR). GRPO compares each answer with the group average: rewards 1, 0, 1, 0 → mean 0.5, so correct answers get pushed up and wrong ones down.</p>
+      <p>Trap: the model optimises exactly what you score. Reward only accuracy and it learns to guess rather than say “I don’t know”.</p>
+    </div>
+    <div class="box">
+      <h3>13 · Mixture of Experts (MoE)</h3>
+      <p>An <b>MoE</b> model replaces one big feed-forward layer with many smaller “experts” and a <b>router</b> that sends each token to only a few. Analogy: a hospital with 256 specialists and a receptionist who sends each patient to the 8 most relevant.</p>
+      <p>Numbers: DeepSeek-V3 has 671B parameters in total but only 37B are <b>active</b> per token. So each token costs about as much compute as a 37B model, but all 671B must be stored (~671 GB in FP8).</p>
+      <p>Why it matters: “total” decides memory and how much the model can know; “active” decides speed and cost per token. Don’t confuse them when sizing hardware.</p>
+    </div>
+    <div class="box">
+      <h3>14 · Scaling laws</h3>
+      <p><b>Scaling laws</b> say loss falls smoothly and predictably as you increase parameters, data and compute: a power law, not magic jumps. Analogy: diminishing but reliable returns from more study time.</p>
+      <p>Chinchilla (2022): for a fixed training budget, use about <b>20 tokens per parameter</b>. For 8B that is 8B × 20 = 160B tokens. Yet Llama 3 8B was trained on ~15T tokens, ≈1,900 per parameter. Why? A small, over-trained model is cheaper to <i>serve</i> for years, and serving usually costs more than training.</p>
+      <p>A second axis is <b>test-time compute</b>: letting a model think longer or sample several answers also raises accuracy.</p>
+    </div>
+    <div class="box y">
+      <h3>15 · Hallucination: fluent, confident, wrong</h3>
+      <p>A <b>hallucination</b> is a plausible-sounding statement that is false: a made-up citation, date or product feature. Analogy: a student bluffing an exam answer rather than leaving it blank.</p>
+      <p>Why it happens: (1) the model generates likely text, not checked facts; (2) rare facts appear too few times in training to be pinned down; (3) benchmarks that score only accuracy reward guessing over “I don’t know”. OpenAI’s 2025 analysis found a model that abstained on 52% of SimpleQA questions made far fewer errors than one with slightly higher accuracy that rarely abstained.</p>
+      <p>Fixes: give it sources (retrieval) and ask for citations, let it use tools, reward abstention, and measure with evals.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Tokenize</b>text → token IDs</div><span class="ar">→</span>
+    <div class="st"><b>Embed</b>IDs → vectors, plus position</div><span class="ar">→</span>
+    <div class="st"><b>Blocks</b>attention + MLP, repeated L times</div><span class="ar">→</span>
+    <div class="st"><b>Softmax</b>logits → next-token probabilities</div><span class="ar">→</span>
+    <div class="st"><b>Train</b>loss → gradient → nudge parameters</div><span class="ar">→</span>
+    <div class="st k"><b>Post-train</b>SFT, RLHF, RL → assistant</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Active parameters</b> In an MoE, the parameters actually used for one token; they set compute cost per token.</p>
+    <p><b>Adam</b> The usual optimiser: adjusts each parameter’s step size using running averages of its gradients; stores extra state per parameter.</p>
+    <p><b>ALiBi</b> A position method that subtracts a penalty from attention scores in proportion to distance (used in BLOOM, MPT).</p>
+    <p><b>Attention</b> Mechanism letting each token take a weighted average of earlier tokens’ information, weighted by query–key similarity.</p>
+    <p><b>Attention sink</b> Extra learned bias or token that soaks up attention weight nothing else needs (gpt-oss uses sink biases).</p>
+    <p><b>BERT</b> An encoder-only model (2018) that reads text in both directions; used for classification and embeddings, not generation.</p>
+    <p><b>BF16</b> 16-bit number format with FP32’s range but less precision; 2 bytes per parameter; the standard for training and serving.</p>
+    <p><b>BPE</b> Byte-pair encoding: build a vocabulary by repeatedly merging the most frequent adjacent pair of pieces.</p>
+    <p><b>Byte-level BPE</b> BPE starting from the 256 possible bytes, so any input can be represented; the 2026 standard.</p>
+    <p><b>Causal mask</b> Rule that stops a token attending to later tokens, by setting their scores to −∞ before softmax.</p>
+    <p><b>Chain of thought</b> The model writing out intermediate reasoning steps before its answer.</p>
+    <p><b>Chinchilla</b> 2022 DeepMind study: for a fixed training budget, scale parameters and data together, ~20 tokens per parameter.</p>
+    <p><b>Circuit</b> A group of model components that together implement a recognisable behaviour, such as copying.</p>
+    <p><b>Constitutional AI</b> Training the model to critique and revise its answers against written principles; AI-generated preference labels (RLAIF).</p>
+    <p><b>Context window</b> The maximum number of tokens the model can take in at once.</p>
+    <p><b>Contamination</b> Benchmark questions leaking into training data, inflating scores.</p>
+    <p><b>Cross-entropy</b> The training loss: −ln of the probability the model gave to the true next token, averaged.</p>
+    <p><b>Decoder-only</b> Architecture that reads left to right and generates (GPT, Llama, Qwen, DeepSeek).</p>
+    <p><b>Dedup / MinHash</b> Removing duplicate documents from training data; MinHash finds near-duplicates cheaply.</p>
+    <p><b>Dense model</b> A model that uses all its parameters for every token (the opposite of MoE).</p>
+    <p><b>Distillation</b> Training a small model on a bigger model’s outputs so it inherits some of its ability.</p>
+    <p><b>DPO</b> Direct Preference Optimisation: learn from pairs of preferred/rejected answers with a simple classification-style loss; no reward model.</p>
+    <p><b>Embedding</b> The vector of numbers that represents a token (or a whole text) inside the model.</p>
+    <p><b>Emergence</b> Abilities that seem to appear suddenly at scale; often an artefact of all-or-nothing metrics.</p>
+    <p><b>Encoder–decoder</b> Two-part architecture: one reads the input, one writes the output (T5, Whisper).</p>
+    <p><b>Expert parallelism</b> Placing different MoE experts on different GPUs and shuttling tokens between them.</p>
+    <p><b>Fine-tuning</b> Further training of a pretrained model on a smaller, targeted dataset.</p>
+    <p><b>FlashAttention</b> A way of computing exact attention in small on-chip tiles, avoiding huge memory traffic; faster, same result.</p>
+    <p><b>FLOP</b> One floating-point operation (an add or multiply); FLOP/s measures speed.</p>
+    <p><b>FP8 / FP4 / MXFP4</b> 8-bit and 4-bit number formats; MXFP4 shares one scale per block of 32 numbers.</p>
+    <p><b>FSDP / ZeRO</b> Splitting parameters, gradients and optimiser state across GPUs so big models fit during training.</p>
+    <p><b>Glitch token</b> A token in the vocabulary that was barely seen in training, so the model behaves oddly on it.</p>
+    <p><b>GPU-hour</b> One GPU running for one hour; the unit for training cost.</p>
+    <p><b>GQA</b> Grouped-query attention: several query heads share one key/value head, shrinking the KV cache.</p>
+    <p><b>Gradient</b> For each parameter, the direction and size of change that most increases the loss; we step the opposite way.</p>
+    <p><b>GRPO</b> RL method scoring each answer against its group’s average reward; no separate critic network.</p>
+    <p><b>Hallucination</b> A fluent, confident statement that is false or unsupported.</p>
+    <p><b>Head (attention)</b> One of several parallel attention computations in a layer, each with its own Q, K, V projections.</p>
+    <p><b>Induction head</b> An attention circuit that spots a repeated pattern and copies what came after it last time.</p>
+    <p><b>Inference</b> Using a trained model to produce outputs; parameters don’t change.</p>
+    <p><b>KL penalty</b> A cost for drifting too far from a reference model during RL, keeping outputs sensible.</p>
+    <p><b>KV cache</b> Stored keys and values of earlier tokens so generation doesn’t recompute them.</p>
+    <p><b>Linear attention</b> Attention variants with a fixed-size state and cost linear in length; weaker at exact recall.</p>
+    <p><b>Logit</b> A raw score before softmax; higher means more likely.</p>
+    <p><b>Loss</b> A single number measuring how wrong the model is; training lowers it.</p>
+    <p><b>Lost in the middle</b> Models use the start and end of long context better than the middle.</p>
+    <p><b>Mamba / SSM</b> State-space models: process sequences with a fixed-size running state instead of attention.</p>
+    <p><b>MHA / MQA</b> Multi-head attention (every head has its own K/V) and multi-query attention (all heads share one K/V).</p>
+    <p><b>MLA</b> DeepSeek’s multi-head latent attention: caches a compressed vector instead of full keys and values.</p>
+    <p><b>MLP / FFN</b> The feed-forward part of each block, applied to each token separately; about two-thirds of a dense model’s parameters.</p>
+    <p><b>MoE</b> Mixture of Experts: many expert MLPs, a router picks a few per token.</p>
+    <p><b>NoPE</b> Layers with no position encoding at all (Llama 4 interleaves them).</p>
+    <p><b>Over-training</b> Training on far more than ~20 tokens per parameter to get a smaller model that is cheaper to serve.</p>
+    <p><b>Parameter</b> One learned number (weight) in the model.</p>
+    <p><b>pass@k</b> Chance at least one of k sampled answers is correct; pass@1 is the single-try score.</p>
+    <p><b>Perplexity</b> e^loss; roughly how many options the model is choosing among. Compare only with the same tokenizer.</p>
+    <p><b>Pipeline / tensor / data parallel</b> Splitting training by layers, by individual matrix multiplications, or by giving each GPU different data.</p>
+    <p><b>Position interpolation</b> Squeezing positions so a longer text fits the trained range, then briefly fine-tuning.</p>
+    <p><b>PPO</b> The classic RLHF algorithm: sample, score with a reward model, update with a KL penalty; powerful but costly.</p>
+    <p><b>Pretraining</b> The first, largest training stage: next-token prediction on trillions of tokens.</p>
+    <p><b>Residual stream</b> The running vector for each token that every layer reads from and adds to.</p>
+    <p><b>Reversal curse</b> Trained on “A is B”, a model often fails to answer “B is …?” with A.</p>
+    <p><b>Reward / reward model</b> A score for an output; a reward model is a network trained to predict human preference scores.</p>
+    <p><b>RLHF</b> Reinforcement learning from human feedback: tune the model to produce answers people prefer.</p>
+    <p><b>RLVR</b> RL with verifiable rewards: reward = an automatic correctness check (maths answer, unit tests).</p>
+    <p><b>RMSNorm</b> Rescales each vector to a standard size before attention and MLP; keeps training stable.</p>
+    <p><b>RoPE</b> Rotary position embedding: rotates queries and keys by position so scores depend on relative distance.</p>
+    <p><b>Router</b> The small network in an MoE that picks which experts handle each token.</p>
+    <p><b>Scaling laws</b> Empirical power laws linking loss to parameters, data and compute.</p>
+    <p><b>SentencePiece</b> A tokenizer library (marks spaces as “▁”); not an algorithm itself.</p>
+    <p><b>SFT</b> Supervised fine-tuning on (prompt, ideal response) pairs; loss on the response only.</p>
+    <p><b>Softmax</b> Turns logits into probabilities: exponentiate, then divide by the total.</p>
+    <p><b>Sparse autoencoder</b> A tool that splits a model’s activations into many interpretable features.</p>
+    <p><b>Superposition</b> Models storing more features than they have dimensions, so single neurons mean several things.</p>
+    <p><b>SwiGLU</b> The gated activation used in modern MLPs: W₂(SiLU(W₁x) ⊙ W₃x).</p>
+    <p><b>Sycophancy</b> Telling users what they want to hear; learned from preference data that rewards agreement.</p>
+    <p><b>Teacher forcing</b> Training on all positions at once using the true previous tokens, not the model’s own guesses.</p>
+    <p><b>Test-time compute</b> Spending more computation at answer time (thinking longer, sampling more) to raise accuracy.</p>
+    <p><b>Tied embeddings</b> Using the same matrix for input embeddings and the output head, saving parameters.</p>
+    <p><b>Token</b> A chunk of text (word, piece of word, byte) the model reads and writes as one unit.</p>
+    <p><b>Transformer block</b> One layer: normalise → attention → add back; normalise → MLP → add back.</p>
+    <p><b>Unembedding / output head</b> The final matrix turning a token’s vector into one logit per vocabulary entry.</p>
+    <p><b>Unigram / WordPiece</b> Alternative tokenizer algorithms: Unigram prunes a big vocabulary; WordPiece (BERT) merges by likelihood gain.</p>
+    <p><b>Vocabulary</b> The fixed set of tokens a model knows (e.g. 128,256 for Llama 3).</p>
+    <p><b>YaRN</b> A context-extension method that rescales RoPE frequencies by band so models work beyond trained length.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="tok">
+  <h2><span class="num">1</span> Tokenization</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=tokenization" target="_blank" rel="noopener">Tokenisation (BPE)</a></p><!--/anim-->
+
+
+  <div class="grid g3">
+    <div class="box"><h3>Algorithms</h3><ul><li><b>BPE</b> (Sennrich 2016): merge the most frequent adjacent pair, repeatedly</li><li><b>Byte-level BPE</b> (GPT-2): base alphabet is 256 bytes, so nothing is unknown; the 2026 standard (tiktoken, Llama 3, Qwen, DeepSeek)</li><li><b>WordPiece</b> (BERT, 30,522 vocab): merges by likelihood gain</li><li><b>Unigram</b> (Kudo 2018): prune a big vocabulary</li><li><b>SentencePiece</b> is a library (whitespace as “▁”), not an algorithm</li></ul></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Model</th><th>Vocab (config)</th></tr></thead>
+      <tbody>
+        <tr><td>Llama 2</td><td>32,000</td></tr>
+        <tr><td>Llama 3 / 3.1</td><td>128,256</td></tr>
+        <tr><td>DeepSeek-V3</td><td>129,280</td></tr>
+        <tr><td>Qwen3</td><td>151,936 (padded)</td></tr>
+        <tr><td>gpt-oss</td><td>201,088</td></tr>
+        <tr><td>Gemma 3</td><td>262,144</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box y"><h3>Why it causes failures</h3><ul><li><b>Spelling and counting:</b> “strawberry” is one or two tokens, so letters aren’t visible</li><li><b>Arithmetic:</b> numbers split inconsistently (Llama 3 and cl100k chunk up to 3 digits)</li><li><b>Glitch tokens:</b> in the tokenizer’s data but untrained in the model</li><li><b>Whitespace:</b> “ Hello” ≠ “Hello”</li><li><b>Cost by language:</b> the same text can take up to <b>15×</b> more tokens in some languages (Petrov et al., NeurIPS 2023)</li></ul></div>
+  </div>
+  <p class="muted">Rule of thumb for English: ~0.75 words or ~4 characters per token. Bigger vocabularies shorten sequences but enlarge the embedding and output matrices (V·d each).</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Pre-tokenisation decides more than the merges.</b> GPT-2-style tokenizers split text with a regex (words, leading spaces, punctuation, digit runs) before BPE, so merges never cross those boundaries. Number chunking (1–3 digits in cl100k and Llama 3) is a regex decision, not something BPE learned.</li><li><b>Vocabulary size has its own scaling law.</b> Tao et al. (NeurIPS 2024) estimate the compute-optimal vocabulary grows with model size and that Llama 2 70B’s should have been at least ~216K rather than 32K. The cost is V·d parameters in both the embedding and the output head, and a softmax over V at every position.</li><li><b>Segmentation is not unique.</b> A string has many valid token sequences, but training only shows the canonical one. A prompt ending in a stray space or half a word puts the model off-distribution; token healing (back up one token and constrain the next to match the text) fixes it. BPE-dropout (Provilkov et al., 2020) deliberately trains on varied segmentations for robustness.</li><li><b>Glitch tokens</b> such as “SolidGoldMagikarp” (2023) came from strings frequent in the tokenizer’s training data but nearly absent from the model’s, leaving embeddings that were barely trained. Teams now train tokenizer and model on matched data and audit rarely used IDs.</li><li><b>Tokenizer-free models are a live research line:</b> Meta’s Byte Latent Transformer (Dec 2024) groups bytes into patches sized by next-byte entropy and reported matching a tokenised Llama 3 at 8B scale in FLOP-controlled tests. Production frontier models still use byte-level BPE.</li></ul><div class="iq"><b>Interview question:</b> “Why does a prompt that ends in a trailing space often get worse completions?”<br><b>Answer:</b> In byte-level BPE the space normally attaches to the following word (“ hello”), so a standalone trailing space is rare in training and the model is conditioned on an odd segmentation. Strip it, or use token healing.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="pos">
+  <h2><span class="num">2</span> Embeddings and position</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Embedding and output head</h3><p>Lookup table E ∈ ℝ^(V×d) in, unembedding W_U ∈ ℝ^(d×V) out to logits; tied in GPT-2 and small Gemma/Qwen, untied in Llama 3 8B+. Attention is permutation-invariant, so position must be injected.</p></div>
+    <div class="box y"><h3>Position schemes</h3><ul><li><b>Sinusoidal</b> (2017): fixed sin/cos added to embeddings</li><li><b>Learned absolute</b> (GPT-2: 1,024 positions): can’t exceed trained length</li><li><b>RoPE</b> (Su et al. 2021): rotate each pair of q and k dimensions by m·θᵢ, so the dot product depends only on relative position. The standard: base 500,000 in Llama 3, 1,000,000 in Qwen3, 150,000 in gpt-oss</li><li><b>ALiBi:</b> linear distance penalty on logits (BLOOM, MPT)</li><li><b>NoPE layers:</b> Llama 4 interleaves them</li></ul></div>
+  </div>
+  <div class="box b"><h3>Context extension</h3><p><b>Position interpolation</b> (rescale positions, brief fine-tune) → <b>NTK-aware</b> (raise the base) → <b>YaRN</b> (per-frequency-band interpolation plus temperature; ~10× fewer tokens than PI). gpt-oss reaches 131,072 tokens with YaRN; Llama 3 went 8K → 128K in staged continued pretraining.</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>RoPE frequencies:</b> pair i rotates at θᵢ = base^(−2i/d), so its wavelength is 2π·base^(2i/d). With a large base, the lowest-frequency pairs never complete a rotation inside the training context; those are the dimensions that misbehave beyond it, which is why NTK-aware scaling and YaRN treat frequency bands differently instead of stretching all of them.</li><li><b>Claimed versus effective context:</b> passing a single needle test is easy. RULER (Hsieh et al., 2024) found most models’ effective context, at a fixed quality bar on harder tasks such as multi-hop tracing and aggregation, well below the advertised window.</li><li><b>Long context needs data, not just positions.</b> Fu et al. (2024, “Data Engineering for Scaling Language Models to 128K Context”) showed a few billion tokens of continued pretraining on length-upsampled, domain-balanced data is enough to unlock long-context retrieval; position tricks without long data only make the model not crash.</li><li><b>Subtle point:</b> RoPE gives relative position only in the q·k dot product; values carry no position, and the causal mask itself leaks absolute position, which is why NoPE layers can still work in decoders.</li><li><b>Partial RoPE in practice:</b> some models rotate only part of each head, and DeepSeek’s MLA carries position in a separate small key, because rotation is incompatible with its low-rank KV trick (see the interview question).</li></ul><div class="iq"><b>Interview question:</b> “Why does DeepSeek’s MLA need a separate “decoupled” RoPE key?”<br><b>Answer:</b> MLA absorbs the up-projection of the compressed KV latent into the query and output weights at inference so it never materialises full keys. A position-dependent rotation between those matrices breaks that associativity, so position rides in a small extra key (64 dims, shared across heads) next to the 512-dim latent.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="block">
+  <h2><span class="num">3</span> The transformer block</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=transformer-block" target="_blank" rel="noopener">Inside a transformer block</a> · <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=self-attention" target="_blank" rel="noopener">Self-attention (Q, K, V)</a></p><!--/anim-->
+
+
+  <div class="grid g2">
+    <div class="box y"><h3>Self-attention</h3><p class="mono">Q = XW_Q, K = XW_K, V = XW_V<br>Attn = softmax(QKᵀ/√dₖ + M)·V</p><p>M is the causal mask (0 for past, −∞ for future). Divide by √dₖ because q·k has variance dₖ; otherwise softmax saturates. <b>Multi-head:</b> h heads of size d/h, concatenated, then W_O.</p></div>
+    <div class="box"><h3>The rest of the block</h3><p class="mono">x ← x + Attn(Norm(x))<br>x ← x + MLP(Norm(x))</p><ul><li><b>SwiGLU MLP:</b> W₂(SiLU(W₁x) ⊙ W₃x); about two-thirds of a dense model’s parameters</li><li><b>RMSNorm</b> (x/RMS(x)·γ): cheaper than LayerNorm, same quality; <b>pre-norm</b> trains more stably</li><li>Variations: QK-norm (Qwen3, OLMo 2), attention-sink biases (gpt-oss)</li><li>The residual stream is the shared channel every layer reads and writes</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Attention variant</th><th>KV heads</th><th>Example (from configs)</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>MHA</td><td>= query heads</td><td>GPT-2</td><td>Original</td></tr>
+      <tr><td>MQA (Shazeer 2019)</td><td>1</td><td>PaLM</td><td>Smallest KV cache</td></tr>
+      <tr><td>GQA (Ainslie 2023)</td><td>Groups</td><td>Llama 3.1 8B 32:8, 70B 64:8; Qwen3-235B 64:4; gpt-oss 64:8</td><td>Near-MHA quality, small cache</td></tr>
+      <tr><td>MLA (DeepSeek)</td><td>Compressed latent (rank 512 + 64 RoPE dims)</td><td>DeepSeek-V3</td><td>Even smaller cache</td></tr>
+      <tr><td>Sliding window / sparse</td><td>—</td><td>gpt-oss alternates 128-token windows; DeepSeek sparse attention</td><td>Long-context cost</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>FlashAttention</h3><p>Exact attention computed in on-chip tiles with an online softmax; never writes the n×n matrix to memory. Memory O(n) instead of O(n²); FLOPs unchanged, speed from IO. FA1 (2022): 3× on GPT-2; FA3 (2024): 740 TFLOP/s, 75% of an H100; FA4 (2026) for Blackwell.</p></div>
+    <div class="box"><h3>Architecture families</h3><p><b>Encoder-only</b> (BERT): bidirectional; classification, embeddings, rerankers. <b>Encoder–decoder</b> (T5, Whisper): seq2seq. <b>Decoder-only</b> (GPT, Llama, Qwen, DeepSeek): causal; one objective for every task; dominates generation.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Pre-norm’s trade-off:</b> post-norm (the 2017 layout) needs careful warmup and becomes unstable with depth (Xiong et al., 2020), so everyone moved to pre-norm. The price is that the residual stream’s norm grows with depth and late layers contribute less, which is one reason Gemma 2 and 3 add a norm after each sublayer as well (“sandwich” norm).</li><li><b>SwiGLU sizing:</b> a gated MLP has three matrices, so d_ff ≈ 8d/3 keeps parameters equal to a 4d two-matrix MLP (Shazeer, 2020, “GLU Variants Improve Transformer”). Llama 3 8B’s 14,336 is 3.5d, slightly larger and rounded for hardware.</li><li><b>Attention sinks and massive activations:</b> softmax must put its mass somewhere, so heads learn to dump attention on the first token or a delimiter (Xiao et al., 2023), and a few hidden dimensions take huge values (Sun et al., 2024). These outliers are what make activation quantisation hard; gpt-oss’s learned sink logit gives heads an explicit “attend to nothing” option.</li><li><b>QK-norm</b> stops attention logits growing without bound, a failure seen first in very large ViTs (Dehghani et al., 2023, ViT-22B) and reproduced in small proxies (Wortsman et al., 2023). It lets teams use higher learning rates with fewer loss spikes.</li><li><b>FlashAttention’s IO bound</b> (Dao et al., 2022): HBM traffic falls from Θ(nd + n²) to Θ(n²d²/M), where M is on-chip SRAM. The backward pass recomputes attention tiles instead of storing them: more FLOPs, fewer bytes, faster overall.</li></ul><div class="iq"><b>Interview question:</b> “If FlashAttention does the same or even more FLOPs, why is it faster?”<br><b>Answer:</b> Standard attention is limited by writing and reading the n×n score matrix in HBM. FlashAttention keeps tiles in SRAM and fuses the softmax with an online rescaling, so it moves far fewer bytes; recomputing in the backward pass is cheaper than reloading.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="worked">
+  <h2><span class="num">4</span> Worked numbers</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Attention by hand (dₖ = 2, causal)</h3><p>k₁=[1,0], k₂=[0,1], k₃=[1,1]; v₁=[1,0], v₂=[0,2], v₃=[3,1]</p><p><b>Token 3</b>, q=[1,0]: scores [1,0,1] ÷ √2 = [0.707, 0, 0.707] → exp [2.028, 1, 2.028] → weights [0.401, 0.198, 0.401] → output <b>[1.604, 0.797]</b></p><p><b>Token 2</b>, q=[0,1]: k₃ masked → scores [0, 0.707, −∞] → weights [0.330, 0.670, 0] → output <b>[0.330, 1.340]</b></p><p>Mask before softmax; output is a weighted average of value vectors.</p></div>
+    <div class="box"><h3>Llama 3.1 8B parameter count</h3><p>L = 32, d = 4,096, FFN 14,336, 32 query / 8 KV heads × 128, V = 128,256, untied.</p><ul><li>Attention per layer: W_Q 16.78M + W_K 4.19M + W_V 4.19M + W_O 16.78M = 41.9M</li><li>MLP: 3 × 4,096 × 14,336 = 176.2M</li><li>Per layer 218.1M × 32 = 6.98B</li><li>Embedding + head: 2 × 128,256 × 4,096 = 1.05B</li><li><b>Total ≈ 8.03B</b> ✓</li></ul><p><b>Memory:</b> BF16 weights 16 GB; KV cache 2·32·8·128·2 B = <b>128 KiB per token</b>, so 1 GiB at 8K tokens, 16 GiB at 128K. Without GQA it would be 4×.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Rule of thumb</h3><p>Dense MHA, 4× MLP: 4d² (attention) + 8d² (MLP) = <b>12d² per layer</b>. GPT-3: 12 × 96 × 12,288² ≈ 174B ✓.</p></div>
+    <div class="box"><h3>Llama 3.1 70B</h3><p>L = 80, d = 8,192, FFN 28,672: ~856M per layer × 80 ≈ 68.5B, + 2.1B embeddings ≈ 70.6B ✓. KV: 320 KiB per token.</p></div>
+    <div class="box"><h3>Loss and perplexity</h3><p>Perplexity = e^loss: loss 2.0 → 7.4; loss 2.3 → ~10. At initialisation loss ≈ ln V (11.76 for 128,256). Compare perplexity only with the same tokenizer.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="moe">
+  <h2><span class="num">5</span> Mixture of Experts</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=moe" target="_blank" rel="noopener">Mixture of experts</a></p><!--/anim-->
+
+
+  <div class="grid g2">
+    <div class="box y"><h3>How it works</h3><p>Replace the MLP with E expert MLPs and a router; keep the top-k scores; output Σ gᵢ·Expertᵢ(x). Balance load with an auxiliary loss, or DeepSeek-V3’s loss-free per-expert bias. Fine-grained experts plus always-on shared experts (DeepSeekMoE). Expert parallelism spreads experts across GPUs with all-to-all communication.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Model</th><th>Total / active</th><th>Experts (config)</th></tr></thead>
+      <tbody>
+        <tr><td>Mixtral 8x7B</td><td>46.7B / 12.9B</td><td>8, top-2</td></tr>
+        <tr><td>DeepSeek-V3</td><td>671B / 37B</td><td>256 routed + 1 shared, top-8; 61 layers</td></tr>
+        <tr><td>Qwen3-235B-A22B</td><td>235B / 22B</td><td>128, top-8; 94 layers</td></tr>
+        <tr><td>gpt-oss-120b</td><td>117B / 5.1B</td><td>128, top-4; 36 layers; MXFP4 experts fit one 80 GB GPU</td></tr>
+        <tr><td>Llama 4 Maverick</td><td>400B / 17B</td><td>128 routed + shared</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="qa"><details><summary>“Is a 671B MoE as expensive to serve as a 671B dense model?”</summary><p>Per token it computes like ~37B dense (2 × 37B FLOPs). But all 671B weights must sit in memory (~671 GB in FP8), expert parallelism adds communication, and small batches load experts unevenly. MoE wins on throughput at scale and is awkward on a single GPU. Capacity tracks total parameters; cost tracks active ones.</p></details></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Router and balance maths:</b> Switch Transformer’s auxiliary loss is α·E·Σᵢ fᵢ·Pᵢ (fᵢ the fraction of tokens sent to expert i, Pᵢ its mean router probability), minimised by uniform routing. ST-MoE (Zoph et al., 2022) adds a router z-loss on logit size for stability. Capacity-factor designs drop overflow tokens to the residual path; DeepSeek-V3 avoids drops with its bias-adjusted routing.</li><li><b>Batch efficiency is the hidden cost.</b> With 256 experts and top-8, each expert sees about 1/32 of the tokens, so to amortise its weight read as well as a dense layer does you need roughly 32× the batch. That is why MoE serving uses wide expert parallelism over many GPUs with large aggregate batches.</li><li><b>Misconception: experts are topic specialists.</b> The Mixtral paper found no obvious domain-based routing; assignments correlated more with syntax and token type. Do not expect to prune “the legal expert” for a legal deployment.</li><li><b>Fine-grained experts buy combinatorics:</b> splitting each expert into smaller ones and routing to more of them multiplies the number of possible expert combinations (DeepSeekMoE, 2024), while shared experts absorb common knowledge so routed ones need not duplicate it.</li><li><b>Training-time traps:</b> router collapse early in training, all-to-all traffic that dominates step time if experts span slow links, and load imbalance that leaves some GPUs idle. Upcycling (initialising experts from a dense checkpoint) is a common cheap start.</li></ul><div class="iq"><b>Interview question:</b> “Why do MoE models need much larger batches than dense models to be efficient at decode?”<br><b>Answer:</b> Each expert only processes its routed share of tokens, so its weights are read once for many fewer tokens. With 256 experts and top-8 that is about 1/32 of the batch, so you need around 32× the tokens per step, hence wide expert parallelism.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="alt">
+  <h2><span class="num">6</span> Beyond attention: SSMs, linear attention, hybrids</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Mamba (Gu &amp; Dao, 2023)</h3><p>Selective state-space model: linear in sequence length, constant-size state, no KV cache. The paper reports 5× generation throughput and Mamba-3B matching transformers twice its size (at ≤3B scale, 2023 baselines).</p></div>
+    <div class="box"><h3>Linear attention</h3><p>Kernel feature maps instead of softmax give an RNN form; modern variants add gating and the delta rule (RetNet, GLA, DeltaNet, Gated DeltaNet). Weakness: a fixed-size state struggles with exact recall from long context.</p></div>
+    <div class="box y"><h3>Where it landed (2025–26)</h3><p>Hybrids: Qwen3-Next interleaves 3 Gated DeltaNet layers per full-attention layer; Kimi Linear ~3:1; Jamba, Nemotron-H and Granite 4 mix in Mamba. Counter-signal: MiniMax went back to full attention for M2. Verdict: a real option for long-context efficiency; not shown to beat attention at the frontier.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="pre">
+  <h2><span class="num">7</span> Pretraining and scaling laws</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=training-pipeline" target="_blank" rel="noopener">Pretraining → SFT → preference tuning</a></p><!--/anim-->
+
+
+  <div class="grid g2">
+    <div class="box"><h3>Objective and data</h3><p class="mono">L = −(1/T) Σ log p(xₜ | x₍&lt;t₎)</p><p>Common Crawl → text extraction → language ID → quality classifiers → dedup (exact + MinHash) → PII and toxicity filters → benchmark decontamination. FineWeb ~15T tokens; FineWeb-Edu ~1.3T after an educational-quality classifier. Totals: Llama 2 1.8T; Llama 3 405B <b>15.6T</b>; DeepSeek-V3 <b>14.8T</b>; Qwen3 ~36T (reported). Synthetic data is now a large share.</p></div>
+    <div class="box y"><h3>Scaling laws</h3><ul><li><b>Kaplan (2020):</b> loss is a power law in N, D, C; favoured bigger models</li><li><b>Chinchilla (2022):</b> scale N and D equally, ~20 tokens/param; 70B on 1.4T beat 280B Gopher</li><li><b>Llama 3:</b> its fit suggested 402B on 16.55T for 3.8×10²⁵ FLOPs; Meta trained 405B on 15.6T (“approximately compute-optimal”) and its small models “much longer than is compute-optimal”</li><li><b>Over-training:</b> Llama 3 8B on ~15T ≈ 1,900 tokens/param. Lifetime cost = training + inference</li></ul></div>
+  </div>
+  <div class="box b"><h3>Compute check: C ≈ 6·N·D</h3><p>Llama 3 405B: 6 × 405e9 × 15.6e12 ≈ <b>3.8×10²⁵ FLOPs</b>, exactly the paper’s figure. DeepSeek-V3 (active params): 6 × 37e9 × 14.8e12 ≈ 3.3×10²⁴.</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Chinchilla’s parametric fit:</b> L(N, D) = E + A/N^α + B/D^β with E ≈ 1.69, α ≈ 0.34, β ≈ 0.28 (approach 3). Epoch AI (Besiroglu et al., 2024) showed that fit did not match the paper’s own data; their corrected fit agrees with the ~20 tokens/parameter of the other two approaches.</li><li><b>Data runs out before compute.</b> Muennighoff et al. (NeurIPS 2023) found up to ~4 epochs of repeated data is nearly as good as fresh data, after which the value of more compute decays towards zero. That is one reason synthetic data and better filtering now matter as much as raw crawl size.</li><li><b>Schedules shape the data story:</b> warmup–stable–decay (WSD, used by MiniCPM, 2024) lets you branch from the stable phase and decay at any point, which suits continued training. Llama 3 “annealed” on upweighted high-quality data at the end of training and used that phase to judge small datasets cheaply.</li><li><b>Inference-aware scaling:</b> Sardana et al. (2023, “Beyond Chinchilla-Optimal”) add expected inference tokens to the objective; for high-traffic models the optimum moves to much smaller N and much larger D, which is what Llama 3 8B’s ~1,900 tokens/parameter reflects.</li><li><b>Misconception:</b> scaling laws predict downstream accuracy. They predict pretraining loss; task metrics are noisier and can look discontinuous (see the emergence note in section 11).</li></ul><div class="iq"><b>Interview question:</b> “You get 4× the compute of your last run. How do you split it?”<br><b>Answer:</b> Compute-optimally N and D each grow about as C^0.5, so roughly 2× parameters and 2× tokens. If the model will be served heavily, shift towards a smaller N and more D, accepting slightly worse loss per FLOP for cheaper inference.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="infra">
+  <h2><span class="num">8</span> Training infrastructure and cost</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Parallelism</h3><ul><li><b>Data parallel</b> + ZeRO/FSDP sharding of optimizer states, gradients, params</li><li><b>Tensor parallel</b>: split matmuls within a node</li><li><b>Pipeline parallel</b>: layer groups, micro-batches</li><li><b>Context/sequence parallel</b> for long sequences</li><li><b>Expert parallel</b> for MoE</li></ul><p>Llama 3 405B used 4D parallelism on 16K H100s.</p></div>
+    <div class="box"><h3>Precision</h3><p>BF16 has FP32’s range; master weights and Adam states stay FP32 → ~<b>16 bytes/param</b> before activations. DeepSeek-V3 trained in FP8 with fine-grained scaling. FP4 (MXFP4) is now used for inference weights.</p></div>
+    <div class="box y"><h3>DeepSeek-V3’s “$5.6M”</h3><p>Read in the report: 2.788M H800 GPU-hours (2,664K pretraining, 119K context extension, 5K post-training) × $2 = <b>$5.576M</b>, and it “include[s] only the official training … excluding the costs associated with prior research and ablation experiments”. SemiAnalysis estimated ~$1.6B in fleet capex: a different quantity. Both can be true.</p></div>
+  </div>
+  <div class="qa"><details><summary>“Estimate the cost to pretrain an 8B model on 15T tokens.”</summary><p>6 × 8e9 × 15e12 = 7.2×10²³ FLOPs. H100 ≈ 989 TFLOP/s dense BF16; at 40% utilisation ≈ 4×10¹⁴ FLOP/s → 1.8×10⁹ GPU-seconds ≈ 500K GPU-hours ≈ $1–1.5M at $2–3/hour. Call it a floor: restarts, long-context stages and lower real utilisation push it up.</p></details></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>ZeRO in bytes</b> (Rajbhandari et al., 2020): with 16 bytes per parameter, stage 1 shards the 12 bytes of FP32 master weights and Adam states across N_d data-parallel GPUs, stage 2 also shards gradients, stage 3 also shards weights, reaching ~16/N_d bytes per parameter per GPU at the cost of gathering weights each layer.</li><li><b>Activation memory</b> per layer is about s·b·h·(34 + 5·a·s/h) bytes in 16-bit without recomputation (Korthikanti et al., 2022), with s sequence, b micro-batch, h hidden size, a heads. Selective recomputation of the attention scores removes the quadratic 5as/h term for a few percent more compute.</li><li><b>Pipeline bubble:</b> with p stages and m micro-batches the idle fraction is about (p − 1)/m (Narayanan et al., 2021), so you need many micro-batches per step, which pushes up the global batch; interleaved schedules shrink the bubble further at the cost of more communication.</li><li><b>Reliability is a first-class cost.</b> Llama 3 405B reported 38–43% BF16 MFU and, over a 54-day snapshot, 466 job interruptions (419 unexpected, mostly hardware, with GPU faults the largest single cause). Checkpoint interval is a trade-off: Young/Daly’s rule puts the optimum near √(2 × checkpoint time × mean time between failures).</li><li><b>Low precision in practice:</b> FP8 training needs fine-grained scaling (DeepSeek-V3 used 1×128 tiles for activations and 128×128 blocks for weights) and higher-precision accumulation, because per-tensor scaling lets outliers wipe out small values.</li></ul><div class="iq"><b>Interview question:</b> “Why is tensor parallelism normally kept inside one node?”<br><b>Answer:</b> Tensor parallelism does two all-reduces of activations per layer in the forward pass and two in the backward, on the critical path. NVLink gives an H100 about 900 GB/s; a 400 Gb/s NIC gives about 50 GB/s, roughly 18× less. Across nodes, use pipeline or data parallelism, which communicate less often.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="post">
+  <h2><span class="num">9</span> Post-training: from document completer to reasoning assistant</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=training-pipeline" target="_blank" rel="noopener">Pretraining → SFT → preference tuning</a> · <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=lora" target="_blank" rel="noopener">LoRA fine-tuning</a></p><!--/anim-->
+
+
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>How</th><th>What it changes</th></tr></thead>
+    <tbody>
+      <tr><td><b>SFT</b></td><td>Cross-entropy on (prompt, response), loss on response tokens only</td><td>Chat format, instruction-following (LIMA: ~1K curated examples go far)</td></tr>
+      <tr><td><b>RLHF</b> (InstructGPT 2022)</td><td>Reward model from pairwise rankings, −log σ(r_w − r_l); PPO maximising r − β·KL to the SFT model</td><td>Helpfulness, refusals; labellers preferred <b>1.3B InstructGPT over 175B GPT-3</b></td></tr>
+      <tr><td><b>DPO</b> (2023)</td><td>Closed-form: classification-style loss on preference pairs, no reward model or sampling loop</td><td>Cheap, stable, offline</td></tr>
+      <tr><td><b>Constitutional AI / RLAIF</b></td><td>Critique and revise against written principles; AI-generated preference labels</td><td>Harmlessness at scale</td></tr>
+      <tr><td><b>RLVR + GRPO</b> (DeepSeekMath 2024, R1 2025)</td><td>Reward = programmatic correctness; advantage = (r − group mean)/group std; no critic network</td><td>Long chains of thought, backtracking, big maths/code gains</td></tr>
+      <tr><td><b>Distillation</b></td><td>SFT small models on a strong model’s outputs or reasoning traces</td><td>R1-distilled small models beat RL on small models directly</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>Test-time compute</h3><p>Accuracy rises with thinking tokens and samples: long chain of thought, self-consistency voting, best-of-N with verifiers, effort controls. Since 2024 most visible gains came from RL and inference-time scaling rather than bigger pretraining runs.</p></div>
+    <div class="box p"><h3>Side effects</h3><p>Preference tuning: verbosity, sycophancy, worse calibration (noted in the GPT-4 report). RLVR: more cost and latency; can raise hallucination on unanswerable questions. Debated: whether RL teaches new abilities or sharpens existing ones (base-model pass@k at large k is often similar).</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Where DPO comes from:</b> the KL-regularised RL objective has the closed-form optimum π* ∝ π_ref·exp(r/β). Inverting it writes reward as β·log(π/π_ref), and plugging that into the Bradley–Terry likelihood gives the DPO loss −log σ(β[log π(y_w)/π_ref(y_w) − log π(y_l)/π_ref(y_l)]). Known failure: the likelihood of the <i>chosen</i> answer often falls too, as long as the rejected falls faster (“likelihood displacement”, Razin et al., 2024).</li><li><b>GRPO’s biases:</b> Liu et al. (2025, “Understanding R1-Zero-Like Training”, Dr. GRPO) showed that normalising by response length and by group standard deviation biases training, notably towards longer wrong answers. DAPO (ByteDance, 2025) adds asymmetric “clip-higher”, token-level loss and dynamic sampling that drops all-correct or all-wrong groups.</li><li><b>Reward over-optimisation is predictable:</b> Gao et al. (2022) found gold reward rises then falls as the policy’s KL from the start grows, with a functional form that scales with reward-model size. The KL penalty and early stopping are what keep you before the peak.</li><li><b>The pass@k debate, precisely:</b> Yue et al. (2025) found RL-trained models win at pass@1 but base models catch up and overtake at large k, suggesting RLVR mostly reweights reasoning paths the base model can already sample. Longer RL runs and new data have been argued to push past this; treat it as open.</li><li><b>What recipes look like:</b> SFT on a small cold-start set → RLVR on maths and code → rejection-sampled SFT → general preference RL (the DeepSeek-R1 pattern). On-policy distillation, where the student samples and a teacher scores each token (Agarwal et al., 2024, GKD), is a cheaper alternative to RL for small models.</li></ul><div class="iq"><b>Interview question:</b> “Why does GRPO need no value network, and what does that cost?”<br><b>Answer:</b> The baseline is the mean reward of G samples for the same prompt, a Monte Carlo estimate of the value. The cost is G rollouts per prompt and wasted signal: if every sample is right, or every one wrong, all advantages are zero and the prompt teaches nothing.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="interp">
+  <h2><span class="num">10</span> Interpretability, briefly</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Superposition</h3><p>Models represent more features than dimensions using nearly orthogonal directions, so neurons are polysemantic (Elhage et al. 2022).</p></div>
+    <div class="box"><h3>Sparse autoencoders</h3><p>Decompose activations into millions of interpretable features (Anthropic 2023–24); steering a feature changes behaviour (“Golden Gate Claude”).</p></div>
+    <div class="box"><h3>Circuits</h3><p>Induction heads explain in-context copying; attribution graphs (2025) show multi-step reasoning and planning ahead. Not yet a safety guarantee.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="limits">
+  <h2><span class="num">11</span> Known failure modes and their causes</h2>
+  <div class="grid g2">
+    <div class="box p"><h3>Hallucination</h3><p>Rare facts can’t be pinned down by pretraining, and accuracy-only scoring rewards guessing over “I don’t know”. OpenAI (Sep 2025): a model that abstained on 52% of SimpleQA made far fewer errors than one with slightly higher accuracy that rarely abstained. Mitigate with retrieval and citations, abstention-aware rewards, tools, evals.</p></div>
+    <div class="box"><h3>Others</h3><ul><li><b>Reversal curse</b> (Berglund 2023): trained on “A is B”, fails on “B is A”</li><li><b>Lost in the middle</b> (Liu 2023): U-shaped use of context; needle tests pass but multi-hop long-context tests still degrade early</li><li><b>Sycophancy</b> (Sharma 2023): preference data rewards agreement; OpenAI rolled back a sycophantic GPT-4o update (Apr 2025)</li><li>Prompt sensitivity, contamination, compounding errors in long agent runs</li></ul></div>
+  </div>
+  <div class="box b"><h3>Emergence: real or a measuring artefact?</h3><p>Wei et al. (2022): abilities appear suddenly at scale. Schaeffer et al. (NeurIPS 2023): sharp jumps come from discontinuous metrics like exact match; continuous metrics show smooth gains, and they induced fake “emergence” in vision models by changing the metric. Users can still feel thresholds: 95% per step is useless over 50 steps.</p></div>
+</section>
+
+<section class="pg" id="qa">
+  <h2><span class="num">12</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>Why does GQA speed up inference but not training much?</summary><p>Decoding is limited by reading the KV cache from memory; GQA shrinks it by query/KV heads (4× in Llama 3 8B), allowing bigger batches and more tokens per second. Training is compute-bound, so the FLOP saving is small.</p></details>
+    <details><summary>Why can GPT-style models be trained in parallel but generate one token at a time?</summary><p>Causal masking means each position depends only on its prefix, so all positions train at once (teacher forcing). At generation the next token doesn’t exist yet; cached K/V for earlier tokens never change, so each step only computes the new token.</p></details>
+    <details><summary>Explain DPO vs PPO in a minute.</summary><p>PPO: reward model + value model + on-policy sampling + KL penalty; online, expensive, flexible. DPO: rewrites the same objective as a classification loss on fixed preference pairs; offline, cheap, stable, limited to the data you have.</p></details>
+    <details><summary>Chinchilla says 20 tokens/param. Why train 8B on 15T?</summary><p>Chinchilla minimises training compute for a target loss. Production minimises training plus serving cost over the model’s life, and loss keeps improving with more data, so a smaller over-trained model is cheaper overall.</p></details>
+    <details><summary>Why do LLMs miscount letters in “strawberry”?</summary><p>They see one or two tokens, not ten letters; the spelling must be memorised per token. Reasoning models partly fix it by spelling the word out first.</p></details>
+    <details><summary>What is the KV cache and how do you shrink it?</summary><p>Stored keys and values for past tokens: 2·L·n_kv·d_head·bytes per token. Shrink with GQA/MQA, MLA, FP8 or INT4 KV, sliding windows, cross-layer sharing, sparse attention; manage it with paging (vLLM). Details in the Inference notes.</p></details>
+  </div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open the answer. The answers show the thinking trail an expert follows (clarify, find the key quantity, estimate, compare, decide, name the risk), not just the result. All numbers are illustrative unless they come from the notes above.</p>
+  <div class="qa">
+
+    <details><summary>[Education · Warm-up] A school wants an AI tutor to give feedback on 1,500-word essays. Roughly how many tokens is one essay, and why does the answer depend on the language?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall the English rule of thumb: ~0.75 words per token.</li><li>Divide: tokens ≈ words ÷ 0.75.</li><li>Ask which language the essays are in, because tokenizers are tuned mostly on English.</li></ol>
+      <p><b>Answer:</b> 1,500 ÷ 0.75 = <b>2,000 tokens</b> for an English essay, before the prompt and the feedback. In a language the tokenizer handles poorly, the same essay can take several times more tokens (up to 15× in some languages, Petrov et al. 2023), so cost and context use rise with it.</p>
+      <p><b>Common trap:</b> treating “tokens” as “words”. Budgeting 1,500 tokens would undercount by a third, and badly undercount non-English text.</p>
+    </details>
+
+    <details><summary>[Legal · Warm-up] A paralegal asks a chat model for case law supporting an argument. It returns three convincing citations; one case does not exist. Explain in plain words why this happens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Remember what the model does: predict likely next tokens, not look up a database.</li><li>Case names and citation formats are highly patterned, so a plausible-looking one is easy to generate.</li><li>Any specific obscure case appears rarely in training, so the model can’t pin it down.</li><li>Consider incentives: training and benchmarks that score only accuracy reward a guess over “I don’t know”.</li></ol>
+      <p><b>Answer:</b> The model produced text that <i>looks like</i> a citation because that pattern is likely in context. It has no built-in check that the case exists, rare facts are weakly learned, and it was rewarded for answering rather than abstaining. Fix: retrieve from a real case-law database, require each citation to link to a retrieved document, and verify automatically before a human sees it.</p>
+      <p><b>Common trap:</b> “use a bigger model” or “tell it not to lie”. Bigger models hallucinate less, not never; the fix is grounding plus verification.</p>
+    </details>
+
+    <details><summary>[Gaming · Warm-up] A studio is choosing a model for in-game NPC dialogue. A vendor says their MoE model has “120B parameters but runs as fast as a 5B model”. Is that a contradiction?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate total parameters from active parameters.</li><li>Ask which one sets speed and which sets memory.</li></ol>
+      <p><b>Answer:</b> No contradiction. In an MoE, a router sends each token to a few experts, so only a small slice of the weights does work per token (gpt-oss-120b: 117B total, 5.1B active). Compute per token tracks the active count, so it is fast. But all 117B must still sit in memory; gpt-oss-120b only fits one 80 GB GPU because its experts are stored in 4-bit MXFP4. Speed ≈ a 5B model; hardware ≈ a 120B model.</p>
+      <p><b>Common trap:</b> sizing the GPUs from the active count and finding the model doesn’t load.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A clinic wants an 8B model on one 24 GB GPU to summarise notes of up to 8K tokens. Assume ~2 GB for runtime overhead and the Llama 3 8B KV cache of 128 KiB per token (BF16). How many notes can it summarise at once with BF16 weights, and with 4-bit weights?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Memory = weights + KV cache + overhead. Compute each.</li><li>Weights: 8B × 2 bytes = 16 GB (BF16); 8B × 0.5 bytes = 4 GB (4-bit).</li><li>KV per 8K note: 128 KiB × 8,192 = 1 GiB ≈ 1.07 GB.</li><li>Concurrency = free memory ÷ KV per note, rounded down.</li></ol>
+      <p><b>Answer:</b> BF16: 24 − 16 − 2 = 6 GB free → 6 ÷ 1.07 = 5.6 → <b>5 notes at once</b>. 4-bit: 24 − 4 − 2 = 18 GB → 18 ÷ 1.07 = 16.8 → <b>16 notes</b>. Quantising tripled capacity. Before shipping, check summary quality on real notes (missed medications, wrong doses), because 4-bit can lose accuracy.</p>
+      <p><b>Common trap:</b> “16 GB of weights fits in 24 GB, done.” The KV cache for each concurrent request is what runs out first.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] A product-tagging model outputs logits for the next token: “shoes” 2.5, “boots” 1.5, “sandals” 1.0, “socks” −0.5. Compute the softmax probabilities. If you always take the top token, how often is “shoes” chosen?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Exponentiate each logit.</li><li>Sum them; divide each by the sum.</li><li>Distinguish “probability” from “what greedy picking does”.</li></ol>
+      <p><b>Answer:</b> e^2.5 = 12.18, e^1.5 = 4.48, e^1.0 = 2.72, e^−0.5 = 0.61; total = 19.99. Probabilities: shoes <b>0.61</b>, boots <b>0.22</b>, sandals <b>0.14</b>, socks <b>0.03</b> (sum 1.00). Always taking the top token (greedy) picks “shoes” <b>100%</b> of the time; sampling would pick it 61% of the time.</p>
+      <p><b>Common trap:</b> reading 0.61 as “61% sure it’s right”. These are the model’s probabilities, not a calibrated accuracy; post-training often makes them worse calibrated.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] An equipment maker considers a small in-house dense model: L = 24 layers, d = 2,048, vocabulary 50,000, untied embeddings. Use the 12·L·d² rule to estimate parameters and BF16 memory.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Blocks: 12 × L × d² (4d² attention + 8d² MLP per layer).</li><li>Embedding + output head: 2 × V × d (untied means two separate tables).</li><li>Memory = params × 2 bytes.</li></ol>
+      <p><b>Answer:</b> Blocks: 12 × 24 × 2,048² = 12 × 24 × 4,194,304 = 1.208B. Embeddings: 2 × 50,000 × 2,048 = 0.205B. Total ≈ <b>1.41B parameters</b>, ≈ <b>2.8 GB</b> in BF16. The vocabulary tables are ~15% of the model here, a much bigger share than in large models.</p>
+      <p><b>Common trap:</b> forgetting the embedding and output tables. At small sizes they are a large slice; with a 200K vocabulary they would be ~0.8B on their own.</p>
+    </details>
+
+    <details><summary>[Energy · Applied] A utility’s data team wants to pretrain a 1B-parameter model on grid-operations text. Using C ≈ 6·N·D and an effective 4×10¹⁴ FLOP/s per GPU at $2 per GPU-hour, compare the cost of a Chinchilla-optimal run with a 1T-token over-trained run.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Chinchilla-optimal D ≈ 20 × N = 20B tokens.</li><li>Compute C, divide by FLOP/s to get GPU-seconds, then hours, then dollars.</li><li>Then ask the real question: do they even have that many tokens of their own text?</li></ol>
+      <p><b>Answer:</b> Chinchilla: 6 × 1e9 × 20e9 = 1.2×10²⁰ FLOPs → 3×10⁵ GPU-seconds ≈ <b>83 GPU-hours ≈ $167</b>. Over-trained: 6 × 1e9 × 1e12 = 6×10²¹ → ≈ <b>4,167 GPU-hours ≈ $8,333</b>. Compute is cheap at this scale; the bottleneck is data. A utility will not have 1T tokens of its own text, so it would mix in public data, and the result would still trail open models trained on ~15T. Fine-tuning an open model is usually the better path.</p>
+      <p><b>Common trap:</b> treating the compute bill as the whole cost. Data collection, cleaning, failed runs and evaluation dominate, and the 40% utilisation figure is optimistic for a first run.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] A bank’s support assistant handles 2M messages a month, averaging 400 tokens in English. A new market’s language takes 3× as many tokens for the same text. At an illustrative $1 per 1M input tokens, what is the monthly input cost in each case, and what else changes?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total tokens = messages × tokens per message.</li><li>Multiply by price per token.</li><li>Think beyond price: context window and latency are also in tokens.</li></ol>
+      <p><b>Answer:</b> English: 2M × 400 = 800M tokens → <b>$800</b>. New language: 2M × 1,200 = 2.4B tokens → <b>$2,400</b>. Also: an 8K-token window holds a third as much conversation (~2,667 English-equivalent tokens), prefill takes longer, and output tokens (usually pricier) grow too. Compare tokenizers: models with bigger multilingual vocabularies may cut the multiplier.</p>
+      <p><b>Common trap:</b> pricing a multilingual rollout from English test traffic.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A freight client wants to paste whole 300-page shipping manifests (~500 words per page) into a model with a 128K context window and ask “which containers hold hazardous goods?”. What do you tell them?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Size it: 300 × 500 = 150,000 words ÷ 0.75 ≈ 200,000 tokens.</li><li>Compare with the window, then with what the model can reliably use.</li><li>Look at the task shape: it is exhaustive extraction, not a summary.</li><li>Propose an architecture and how to measure it.</li></ol>
+      <p><b>Answer:</b> ~200K tokens doesn’t fit 128K. Even if it did, models use the middle of long contexts poorly (“lost in the middle”), and an advertised window is not reliable use of it; missing one hazardous container is the worst error here. Better: split the manifest into page chunks, run extraction on each with a fixed JSON schema (container ID, UN hazard class), then merge and de-duplicate in code. Measure recall on hazardous items against a labelled set, and route low-confidence pages to a human.</p>
+      <p><b>Common trap:</b> “buy a 1M-token model”. It removes the size error but not the recall problem, and it costs more per question.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom wants its support bot to “know” its price plans, which change every month. The client proposes fine-tuning the model on the plan documents. How do you respond?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the goal: correct, current prices with no invented offers.</li><li>Ask what fine-tuning changes: style and format reliably; exact facts unreliably, and frozen at training time.</li><li>Compare with retrieval: facts fetched at answer time.</li><li>Decide, then name what fine-tuning is good for.</li></ol>
+      <p><b>Answer:</b> Use retrieval for the facts: fetch the current plan table at answer time and require answers to quote it. Fine-tuning bakes in last month’s prices, needs retraining every change, and rare details (a regional add-on) are exactly what models hallucinate. Fine-tune later, if at all, for tone, escalation behaviour or output format. Evaluate on a fixed set of plan questions after every plan update.</p>
+      <p><b>Common trap:</b> assuming “trained on it” means “remembers it exactly”. The reversal curse and rare-fact errors show it doesn’t.</p>
+    </details>
+
+    <details><summary>[Government · Interview] A ministry wants a “sovereign” 7B model trained from scratch on its 50B tokens of public documents. Estimate the compute cost (6·N·D, 4×10¹⁴ FLOP/s effective, $2 per GPU-hour) and advise.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute: 6 × 7e9 × 50e9.</li><li>Compare data with what good models use: Chinchilla wants ~140B tokens for 7B; Llama 3 8B saw ~15T.</li><li>Separate the real goal (control, data residency, local-language quality, auditability) from the method (from scratch).</li></ol>
+      <p><b>Answer:</b> 6 × 7e9 × 50e9 = 2.1×10²¹ FLOPs → ≈ 1,458 GPU-hours ≈ <b>$2,900</b> of raw compute. So money isn’t the obstacle; data is. 50B tokens is ~1/3 of Chinchilla-optimal and ~1/300 of what Llama 3 8B saw, so the model would be weak at general language and reasoning. Recommend an open-weight model self-hosted in-country, continued pretraining on the 50B tokens if domain language matters, SFT for format, and retrieval over the documents. That meets the sovereignty goal at far higher quality.</p>
+      <p><b>Common trap:</b> quoting only the compute bill. Add data cleaning, evaluation, red-teaming, safety post-training and the people to run it.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Interview] A streaming service will generate millions of short episode summaries per day. Option A: a 70B dense model. Option B: an MoE with 117B total, 5.1B active. Compare compute per token and say when you would pick each.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute per token ≈ 2 × active parameters.</li><li>Memory tracks total parameters.</li><li>Think workload: high volume, batchable, latency-tolerant.</li><li>Quality must be checked, not assumed.</li></ol>
+      <p><b>Answer:</b> A: 2 × 70B = 140 GFLOPs per token. B: 2 × 5.1B = 10.2 GFLOPs, about <b>14× less compute per token</b>. B needs all its weights resident, but in 4-bit it fits one 80 GB GPU. For a high-volume, batchable job, B’s throughput advantage is large. Pick A if its summaries are measurably better on your eval (spoilers avoided, characters correct) and the volume is low enough that cost doesn’t matter. Run both on 200 labelled episodes before deciding.</p>
+      <p><b>Common trap:</b> assuming fewer active parameters means lower quality. Capacity tracks total parameters; only an eval on your task settles it.</p>
+    </details>
+
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>DeepSeek-V3 cost $5.6M to train</td><td>Mixed</td><td>The GPU-hour figure is real and the report says it excludes research and ablations; fleet capex is a different, far larger number</td></tr>
+      <tr><td>R1 cost $294K</td><td>Mixed</td><td>The RL stage only, on top of V3 (Nature paper, reported)</td></tr>
+      <tr><td>~20 tokens/param is optimal</td><td>Supported for training compute</td><td>Chinchilla; Epoch replication broadly agrees; not a deployment optimum</td></tr>
+      <tr><td>“Scaling has hit a wall”</td><td>Mixed / Unverified</td><td>Reports of diminishing pretraining returns; RL and test-time scaling keep improving results; no public controlled data</td></tr>
+      <tr><td>Emergent abilities are sudden jumps</td><td>Disputed</td><td>Largely a metric artefact (Schaeffer 2023); loss-threshold counter-arguments exist</td></tr>
+      <tr><td>Mamba will replace transformers</td><td>Mixed</td><td>5× is at ≤3B scale; the frontier uses hybrids</td></tr>
+      <tr><td>Hybrids match full attention</td><td>Mixed</td><td>Vendor reports (Qwen3-Next, Kimi Linear); not independently verified at frontier scale</td></tr>
+      <tr><td>Advertised 1M–10M contexts are usable</td><td>Unverified</td><td>Vendor claims; harder long-context tests degrade well before the limit</td></tr>
+      <tr><td>Non-English text costs more tokens</td><td>Supported</td><td>Up to 15× (Petrov et al. 2023)</td></tr>
+      <tr><td>RL teaches genuinely new reasoning</td><td>Disputed</td><td>Large R1-Zero gains vs evidence RL mostly sharpens base-model ability</td></tr>
+      <tr><td>Any new model’s benchmark claims</td><td>Unverified by default</td><td>Contamination, settings, pass@k vs pass@1; prefer independent boards and your own evals</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read directly (25 Nov 2026):</b> Hugging Face config.json for DeepSeek-V3, gpt-oss-120b, Qwen3-235B-A22B, Llama 3.1 8B and 70B · Llama 3 Herd of Models (arXiv 2407.21783: 3.8×10²⁵ FLOPs, 15.6T tokens, 402B/16.55T fit, compute-optimal quotes) · DeepSeek-V3 report (2412.19437: Table 1 costs and caveat) · arXiv abstracts for Chinchilla, InstructGPT, GQA, Mamba, Petrov et al., Schaeffer et al., FlashAttention 1–4 · OpenAI, “Why language models hallucinate”</li>
+    <li><b>From the papers, not re-read this session:</b> Vaswani et al. 2017; Kaplan 2020; RoFormer; ALiBi; YaRN; Position Interpolation; SwiGLU; RMSNorm; DPO; Constitutional AI; DeepSeekMath/GRPO; DeepSeek-R1; LIMA; Berglund; Liu; Sharma; Anthropic interpretability papers</li>
+    <li><b>Explainers worth reading:</b> Karpathy, “Let’s build GPT” and nanoGPT · Jay Alammar, “The Illustrated Transformer” · Sebastian Raschka’s architecture posts and gallery · Lilian Weng · Stanford CS336 · Hugging Face LLM course</li>
+    <li><b>Secondary:</b> SemiAnalysis cost estimates (via Tom’s Hardware); hybrid-architecture commentary (Raschka, Kaitchup); DeepSeek V4 and Llama 4 vendor claims</li>
+  </ul>
+</footer>
+</div>

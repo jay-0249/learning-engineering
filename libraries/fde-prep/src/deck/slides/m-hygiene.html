@@ -1,0 +1,15 @@
+<section id="m-hygiene">
+<div class="head">
+<p class="eyebrow">MEMORY · DEEP DIVE</p>
+<h2>Keep the window healthy: lightest fix first</h2>
+</div>
+<div class="col" style="gap:10px">
+<div class="lbar pop" style="--i:1"><p class="num">1</p><p class="lbname">Trim the thread</p><p class="lbtext">Keep the last N turns. Simple and cheap, but early details are lost.</p><p class="tag def">★ DEFAULT</p></div>
+<div class="lbar pop" style="--i:2"><p class="num">2</p><p class="lbname">Structured state</p><p class="lbtext">Hold the key facts in one JSON object you update and always include. The most reliable fix.</p><p class="tag def">★ DEFAULT</p></div>
+<div class="lbar pop" style="--i:3"><p class="num">3</p><p class="lbname">Clear tool results</p><p class="lbtext">Once a raw result has been used, replace it with a one-line summary. Anthropic calls this the lightest touch.</p><p class="tag com">◐ COMMON</p></div>
+<div class="lbar pop" style="--i:4"><p class="num">4</p><p class="lbname">Compaction</p><p class="lbtext">Summarise the conversation and restart with the summary. Keeps the gist, loses specifics.</p><p class="tag com">◐ COMMON</p></div>
+<div class="lbar pop" style="--i:5"><p class="num">5</p><p class="lbname">Subagents</p><p class="lbtext">Give a subtask a clean window; it returns a condensed result, often 1,000–2,000 tokens.</p><p class="tag adv">○ LATER</p></div>
+</div>
+<div class="card y fade" style="--i:6"><p class="quote" style="font-size:38px">“Find the smallest set of high-signal tokens that maximize the likelihood of your desired outcome.”</p><p class="who">Anthropic, Effective context engineering for AI agents</p></div>
+<aside>For Harbor Mutual: keep a state object with policy_id, claim_id and verified identity, always in context. Clear raw claim records once the agent has read them. That fixes the problem from the chapter opener without any fancy memory system. 12-Factor Agents adds a related rule: keep execution state and business state in one serializable thread so you can pause and resume.</aside>
+</section>

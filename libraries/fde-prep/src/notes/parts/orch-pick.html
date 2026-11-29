@@ -1,0 +1,38 @@
+<!-- pick -->
+<section class="pg" id="pick">
+  <h2><span class="num">13</span> Choosing a framework: the FDE playbook</h2>
+  <p class="sub">Design first (previous section), framework second. At a customer, the deciding constraints are usually their cloud, language, team skills and compliance rules, not benchmark features.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Situation</th><th>Reasonable default</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Single agent, one provider, small team</td><td>Provider SDK (Claude Agent SDK, OpenAI Agents SDK) or the raw API</td><td>Least abstraction; fastest debugging</td></tr>
+      <tr><td>Explicit branching, approvals, long runs, Python</td><td>LangGraph (+ Postgres checkpointer)</td><td>Checkpoints, interrupts and time travel built in</td></tr>
+      <tr><td>Standard agent with production guardrails fast</td><td>LangChain <code>create_agent</code> + middleware</td><td>Retries, HITL, PII, summarisation as config</td></tr>
+      <tr><td>Google Cloud / Gemini Enterprise shop</td><td>ADK 2.x + Agent Runtime</td><td>Native identity, A2A, eval tooling</td></tr>
+      <tr><td>Azure / .NET shop</td><td>Microsoft Agent Framework + Foundry Agent Service</td><td>Successor to SK/AutoGen; enterprise support</td></tr>
+      <tr><td>AWS shop</td><td>Strands, or any framework, on Bedrock AgentCore</td><td>AgentCore is framework-agnostic</td></tr>
+      <tr><td>TypeScript product team</td><td>Vercel AI SDK, Mastra for workflows and memory</td><td>Same language as the app; streaming UI</td></tr>
+      <tr><td>Business workflows that wait days, any language</td><td>Temporal (or Restate, Inngest) with a thin agent loop</td><td>Proven durability, retries, versioning</td></tr>
+      <tr><td>Strict typing and validation</td><td>Pydantic AI + Logfire</td><td>Typed tools and outputs; good tracing</td></tr>
+      <tr><td>Prompt quality is the bottleneck, with a metric</td><td>DSPy alongside whatever runs the agent</td><td>Optimises prompts against evals</td></tr>
+      <tr><td>Ops team wants to own simple automations</td><td>n8n or Copilot Studio, with engineering guardrails</td><td>Fast for them; review the tools they get</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box y"><h3>Evaluation checklist before committing</h3><ul>
+      <li><b>Control:</b> can you see and change every prompt and the exact context sent?</li>
+      <li><b>State:</b> where does state live, and can a run resume after a crash or deploy?</li>
+      <li><b>HITL:</b> pause for approval for hours, then resume without re-running side effects?</li>
+      <li><b>Observability:</b> OTel export, or locked to one vendor’s tracer?</li>
+      <li><b>Models:</b> can you switch providers and add fallbacks?</li>
+      <li><b>Churn:</b> 1.0 yet? Releases per month? Breaking-change policy?</li>
+      <li><b>Exit cost:</b> if it’s deprecated (AutoGen, Agent Builder), how much is rewritten?</li>
+      <li><b>Security:</b> per-tool permissions, secret handling, sandboxing</li></ul></div>
+    <div class="box p"><h3>Lessons from 2025–26 reversals</h3><ul>
+      <li><b>OpenAI Agent Builder</b> (visual canvas, launched Oct 2025) and the Evals product are being wound down; shutdown reported for 30 Nov 2026, with the Agents SDK as the migration path. The <b>Assistants API</b> shut down in Aug 2026.</li>
+      <li><b>AutoGen</b> and <b>Semantic Kernel</b> went into maintenance mode within a year of the merger announcement.</li>
+      <li><b>ADK 2.0</b> and <b>LangChain v1</b> both deprecated familiar APIs (SequentialAgent, create_react_agent).</li>
+      <li>Defence: keep business logic, prompts and tools in your own modules; let the framework be a thin, swappable shell. Eval suites make migrations safe.</li></ul></div>
+  </div>
+  <p class="sticky">Interview line: “I pick the thinnest layer that gives me the runtime guarantees I need: durability, approvals, observability. Then I keep prompts, tools and business logic in our code so we can swap the framework.”</p>
+</section>

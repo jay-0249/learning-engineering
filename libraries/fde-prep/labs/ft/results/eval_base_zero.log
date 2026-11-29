@@ -1,0 +1,30 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  61%|██████▏   | 167/272 [00:00<00:00, 1628.03it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 1425.98it/s]
+8/184 done, 144s
+16/184 done, 245s
+24/184 done, 416s
+32/184 done, 527s
+40/184 done, 580s
+48/184 done, 708s
+56/184 done, 809s
+64/184 done, 884s
+72/184 done, 955s
+80/184 done, 1038s
+88/184 done, 1133s
+96/184 done, 1287s
+104/184 done, 1420s
+112/184 done, 1548s
+120/184 done, 1682s
+128/184 done, 1718s
+136/184 done, 1879s
+144/184 done, 2104s
+152/184 done, 2132s
+160/184 done, 2156s
+168/184 done, 2181s
+176/184 done, 2208s
+184/184 done, 2233s
+timing {'seconds': 2233.0000000000005, 'n': 184, 'new_tokens': 17856, 'per_example_s': 12.14}
+base_zero      test_iid  n= 64 F1=0.000 (0.0, 0.0) exact=0.000 json_valid=0.000
+base_zero      test_ood  n=120 F1=0.000 (0.0, 0.0) exact=0.000 json_valid=0.000
+base_zero      all       n=184 F1=0.000 (0.0, 0.0) exact=0.000 json_valid=0.000
+per-field F1 (all): {'intent': 0.0, 'reference': 0.0, 'pickup_date': 0.0, 'origin_postcode': 0.0, 'destination_postcode': 0.0, 'pieces': 0.0, 'weight_kg': 0.0, 'service': 0.0, 'hazardous': 0.0}

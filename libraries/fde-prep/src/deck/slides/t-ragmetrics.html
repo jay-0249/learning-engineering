@@ -1,0 +1,29 @@
+<section id="t-ragmetrics">
+<div class="head">
+<p class="eyebrow">TOOLBOX · RAGAS, TRULENS, ARES</p>
+<h2>How RAG metrics are actually computed</h2>
+</div>
+<div class="row" style="gap:36px;align-items:flex-start">
+<div class="g2" style="flex:1;gap:18px">
+<div class="card pop" style="--i:1"><p class="tag def">NO REFERENCE NEEDED</p><p class="bt">Faithfulness</p><p class="sm">An LLM splits the answer into claims and checks each against the retrieved context. Score = supported ÷ total; 1 of 2 supported = 0.5.</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">NO REFERENCE NEEDED</p><p class="bt">Answer relevancy</p><p class="sm">An LLM writes 3 questions the answer would fit, then compares them with the real question by embedding similarity.</p></div>
+<div class="card pop" style="--i:3"><p class="tag com">NEEDS A REFERENCE</p><p class="bt">Context precision</p><p class="sm">Are the relevant chunks ranked near the top? [relevant, irrelevant] ≈ 1.0; flipped, it drops to 0.5.</p></div>
+<div class="card pop" style="--i:4"><p class="tag com">NEEDS A REFERENCE</p><p class="bt">Context recall</p><p class="sm">Split the reference answer into claims; score the share that the retrieved context supports.</p></div>
+</div>
+<div class="col" style="width:520px;gap:16px">
+<div class="fade" style="--i:5;position:relative;width:520px;height:330px">
+<svg aria-label="TruLens RAG triad: a triangle linking query, context and answer, with context relevance, groundedness and answer relevance on its three sides" width="520" height="330" viewBox="0 0 520 330"><polygon points="260,40 470,290 50,290" fill="#FBF0C4" stroke="#1D2740" stroke-width="4"/><circle cx="260" cy="40" r="26" fill="#DCE7F3" stroke="#1D2740" stroke-width="3"/><circle cx="50" cy="290" r="26" fill="#DCE7F3" stroke="#1D2740" stroke-width="3"/><circle cx="470" cy="290" r="26" fill="#F6DFC9" stroke="#1D2740" stroke-width="3"/></svg>
+<p class="bt" style="position:absolute;left:300px;top:20px;width:200px">Query</p>
+<p class="bt" style="position:absolute;left:0px;top:196px;width:160px">Context</p>
+<p class="bt" style="position:absolute;left:380px;top:196px;width:140px;text-align:right">Answer</p>
+<p class="sm ink" style="position:absolute;left:20px;top:90px;width:170px">context relevance</p>
+<p class="sm ink" style="position:absolute;left:350px;top:90px;width:170px;text-align:right">answer relevance</p>
+<p class="sm ink" style="position:absolute;left:160px;top:296px;width:200px;text-align:center">groundedness</p>
+</div>
+<p class="sm"><b class="ink">TruLens “RAG triad”:</b> check all three sides and you’ve covered the main hallucination paths.</p>
+<p class="sm"><b class="ink">ARES (Stanford):</b> trains small judges, then uses 50+ human labels to give a confidence interval, e.g. [0.55, 0.66].</p>
+</div>
+</div>
+<p class="src">Sources: Ragas metric docs; TruLens RAG triad docs; ARES README (Saad-Falcon et al., NAACL 2024). Each LLM-based metric costs one or more judge calls.</p>
+<aside>Ragas’s idea for answer relevancy, in its own words: if the answer addresses the question, the original question can probably be reconstructed from the answer alone. Note the split: faithfulness and answer relevancy need no gold answer, so they also work on live traffic, while context precision and recall need a labelled reference. Ragas also has agent metrics: tool-call accuracy, topic adherence and goal accuracy.</aside>
+</section>

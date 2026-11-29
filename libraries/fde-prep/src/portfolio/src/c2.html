@@ -1,0 +1,129 @@
+<section class="pg" id="choose">
+  <h2><span class="num">2</span> Choosing your 2–3 projects</h2>
+  <p class="sub">Bouchard’s advice is “one to three polished projects across the AI lifecycle”. Three half-finished ones are worth less than one at the Credible rung. Pick a mix, not three of the same thing.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>Depth project</h3><p>Your hardest, most rigorous one: a real benchmark, a baseline, pass^k, a failure taxonomy, a CI eval gate. It carries the technical deep-dive. <b>Good picks:</b> p1, p2, p5, p10, p13.</p></div>
+    <div class="box y"><h3>Domain project</h3><p>A business workflow with money, time or risk attached, where you show the deterministic-plus-agent split and the approval gate. It carries the hiring-manager call. <b>Good picks:</b> p3, p8, p9, p11, p12, p6.</p></div>
+    <div class="box y"><h3>Breadth or “shipped” project</h3><p>Something real people used, or a different modality or stack: an MCP server others installed, a live demo with users, an open-source contribution. It carries the “can you ship?” question. <b>Good picks:</b> p7 (MCP wrappers), p4 (a real ask-user loop), or any card taken to its production rung with real users.</p></div>
+    <div class="box b"><h3>Avoid</h3><ul><li>Three projects in one genre (three coding agents)</li><li>Three heavy setups at once (p1 needs ~120 GB of Docker images; OpenRCA in p5 wants 80 GB disk and 32 GB RAM)</li><li>A domain you can’t explain to its users</li><li>Any project with no verifiable outcome</li></ul></div>
+  </div>
+  <h3 class="lh">Mix by target role</h3>
+  <div class="tbl" style="min-width:0;max-width:100%"><table>
+    <thead><tr><th>Target</th><th>Depth</th><th>Domain</th><th>Breadth / shipped</th><th>Why (our read)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Startup AI engineer</b></td><td>p10 or p3</td><td>p8, p12 or p9</td><td>p7 with a live demo, or real users of any card</td><td>Startups ask “what did you build?”; show speed and a product someone could use.</td></tr>
+      <tr><td><b>Big tech applied AI / platform</b></td><td>p1 (with the SWE-bench-Live split) or p2</td><td>p5 or p9</td><td>A CI eval gate and an open-source contribution</td><td>Google’s Agent Quality post screens for regression gates and evaluation pipelines.</td></tr>
+      <tr><td><b>AI-lab FDE / agent-platform FDE</b></td><td>p10 or p4</td><td>p11, p8 or p6 (pick your customers’ industry)</td><td>p7 with MCP servers and skills</td><td>Anthropic’s FDE post names MCP servers, sub-agents and agent skills; OpenAI’s names scoping-to-rollout.</td></tr>
+      <tr><td><b>AI-lab evals / research engineering</b></td><td>p13 or p1</td><td>p6 (or the CTF alternative) or p5</td><td>A public reproduction write-up</td><td>Bouchard’s lab path: “a controlled agent experiment with a real benchmark”.</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Mix by background</h3>
+  <div class="tbl" style="min-width:0;max-width:100%"><table>
+    <thead><tr><th>You come from</th><th>Lean on</th><th>Stretch into</th></tr></thead>
+    <tbody>
+      <tr><td>Backend / general software</td><td>p1, p2, p7</td><td>p10 (reliability) or p5 (production)</td></tr>
+      <tr><td>Data analyst / analytics</td><td>p3, p4</td><td>p9 or p8</td></tr>
+      <tr><td>SRE / IT / DevOps</td><td>p5</td><td>p6 or p2</td></tr>
+      <tr><td>Security</td><td>p6</td><td>p5 or p7 (injection-aware integration)</td></tr>
+      <tr><td>Finance, accounting, ops</td><td>p8, p9</td><td>p3 or p10</td></tr>
+      <tr><td>Healthcare or insurance admin</td><td>p11</td><td>p10 or p8</td></tr>
+      <tr><td>Legal, compliance, procurement</td><td>p12</td><td>p8 or p9</td></tr>
+      <tr><td>Research / PhD / student</td><td>p13</td><td>p1 or p3</td></tr>
+      <tr><td>Customer support / success</td><td>p10</td><td>p7 or p4</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Mix by hours per week</h3>
+  <div class="tbl" style="min-width:0;max-width:100%"><table>
+    <thead><tr><th>Hours a week</th><th>Realistic portfolio in ~12 weeks (our estimate)</th><th>Prefer</th></tr></thead>
+    <tbody>
+      <tr><td>5–8</td><td>One project to Credible, a strong write-up and a demo video. Add a second only after the first is public.</td><td>Light setups: p3 (no Docker), p7 (pip), p4 (SQLite), p10</td></tr>
+      <tr><td>10–15</td><td>Two projects to Credible; one pushed towards Production-grade.</td><td>One light + one medium (p8, p9, p12, p6)</td></tr>
+      <tr><td>20+</td><td>Three projects; the depth one at Production-grade with a CI eval gate.</td><td>Any, including heavy ones (p1, p5 with AIOpsLab, p11)</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Three worked example portfolios</h3>
+  <div class="grid g2">
+    <div class="box"><h3>A · Data analyst switching to a startup or FDE role, 10 h/week</h3><ul><li><b>Depth:</b> <a href="#p3">p3</a> DABstep agent, easy/hard × baseline/agent table, a verification step that recomputes answers.</li><li><b>Domain:</b> <a href="#p8">p8</a> AP exception agent: rules matcher first, agent only on exceptions, $ wrongly released as the safety metric.</li><li><b>Breadth:</b> a small MCP server exposing the p8 tools, used from a desktop client in the demo.</li><li><b>Plan:</b> weeks 1–5 p3 to Credible; weeks 6–11 p8; week 12 write-ups and mock interviews.</li><li><b>Story:</b> “I know which part of finance work needs judgement and which needs code.”</li></ul></div>
+    <div class="box"><h3>B · Backend engineer (3 years) targeting big tech, 15 h/week</h3><ul><li><b>Depth:</b> <a href="#p1">p1</a> issue-to-patch agent run on cloud evaluation; Agentless-style baseline vs agent; pass^k over seeds; old-vs-new gap on SWE-bench-Live.</li><li><b>Domain:</b> <a href="#p5">p5</a> RCA on RCAEval vs the BARO statistical baseline, extended to AIOpsLab mitigation with an approval gate.</li><li><b>Breadth:</b> a CI job that fails a pull request when the p1 eval regresses, plus one upstream fix to a tool used.</li><li><b>Story:</b> “I don’t trust a number until I’ve checked it’s not contamination or flakiness.”</li></ul></div>
+    <div class="box"><h3>C · Clinic administrator turned developer, aiming at health-tech, 8 h/week</h3><ul><li><b>Domain (lead):</b> <a href="#p11">p11</a> prior-authorisation packet agent on Synthea + FHIR, with a written HIPAA threat model and a human approval step. Never framed as clinical decision-making.</li><li><b>Depth:</b> <a href="#p10">p10</a> τ²-bench with a cheap open model and one intervention (a pre-action policy checker), reporting pass^1 → pass^4.</li><li><b>Plan:</b> one project per ~6 weeks; ship p11 first because the domain knowledge is the rare asset (the research calls FHIR fluency rare).</li><li><b>Story:</b> “I’ve done this job by hand; here is where an agent helps and where it must stop.”</li></ul></div>
+    <div class="box p"><h3>How a coach checks the choice</h3><ol><li>Can the candidate name the user and the cost of the problem in one sentence?</li><li>Is there a verifiable outcome and a baseline?</li><li>Does the setup fit their hardware and hours?</li><li>Do the 2–3 projects cover depth, domain and breadth?</li><li>Does each map to bullets in a real target job post?</li></ol></div>
+  </div>
+</section>
+
+<section class="pg" id="coach">
+  <h2><span class="num">3</span> The coach’s playbook</h2>
+  <p class="sub">An operating rhythm that keeps the candidate measuring, not just building. Everything here is a template to copy.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>Weekly check-in (30 minutes)</h3><ol><li><b>Show me a trace</b> (5 min): one success, one failure, opened live.</li><li><b>The eval number</b> (5 min): this week vs last, n, the interval, against the baseline.</li><li><b>The cost</b> (5 min): $ per solved task, p95 latency, anything that ran away.</li><li><b>What broke</b> (10 min): the top failure category and the candidate’s hypothesis about it.</li><li><b>Next experiment</b> (5 min): one change, its expected effect, how it will be measured. Written down.</li></ol><p class="muted">Rule: no new feature until the last one has a number.</p></div>
+    <div class="box"><h3>Stage gates</h3><div class="tbl" style="min-width:0;max-width:100%"><table>
+      <thead><tr><th>Gate</th><th>Candidate brings</th><th>Passes when</th></tr></thead>
+      <tbody>
+        <tr><td>1 · Scoping doc</td><td>One page (template below)</td><td>User, metric, baseline, data and risks are concrete</td></tr>
+        <tr><td>2 · MVP demo</td><td>End-to-end slice on ~20–50 cases</td><td>Runs from a fresh clone; baseline number exists</td></tr>
+        <tr><td>3 · Eval review</td><td>Eval table, pass^k, cost table, taxonomy</td><td>Rubric ≥ 3 on evals and reliability</td></tr>
+        <tr><td>4 · Write-up review</td><td>README, write-up, demo video</td><td>A stranger understands the result in 3 minutes</td></tr>
+        <tr><td>5 · Mock interview</td><td>Pitch + defence</td><td>Rubric ≥ 3 on communication; survives the 3 hard questions</td></tr>
+      </tbody>
+    </table></div></div>
+  </div>
+  <h3 class="lh">Template: one-page scoping doc</h3>
+<pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">PROJECT: [name that says user + job]          TARGET ROLE: [startup / big tech / FDE]
+1. User and problem: who does this today, how often, what it costs (time, money, risk). Evidence: [links]
+2. Success metric: the business outcome, and the eval metric that stands in for it.
+3. Baseline: the simplest thing that could work (rules, one prompt, a fixed pipeline).
+4. Why an agent: which decisions vary per case; which parts stay deterministic code.
+5. Data / environment: link, licence, size, setup cost, what is scored. Held-out split: [how].
+6. Actions and risk: every tool that writes; which need human approval; blast radius.
+7. Budget: $ cap for the whole project, step cap and $ cap per task.
+8. Ladder: MVP done when ___ ; Credible done when ___ ; Production done when ___ .
+9. Risks: contamination, simulator noise, licence limits, hardware.
+10. Out of scope (this round): ___</pre>
+  <h3 class="lh">Template: weekly update (the candidate sends this before the check-in)</h3>
+<pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">WEEK [n] · [project]
+Numbers: score [x]% (n=[N], 95% CI [a–b]) vs baseline [y]% · pass^k [k=…] · $/solved [c] · p95 [s]s · HITL [h]%
+Changed: [one experiment] → expected [effect] → got [effect]
+Top failure: [category], [count]/[N]; trace links: [..]
+Hypothesis: [why]
+Next: [one experiment], measured by [..]
+Blocked on: [..]          Hours this week: [..]</pre>
+  <h3 class="lh">Review rubric: 1–4 on six dimensions</h3>
+  <div class="grid g2">
+    <div class="box"><h3>Problem framing</h3><ol><li>Generic (“an AI assistant for X”), no user.</li><li>A user is named, but cost and evidence are vague.</li><li>User, frequency and cost evidenced with links; metric tied to the business outcome.</li><li>As 3, plus a sharp out-of-scope list and a falsifiable claim about value.</li></ol></div>
+    <div class="box"><h3>Agent design</h3><ol><li>An LLM in a loop with no rationale, or agency where code would do.</li><li>Sensible tools, but no baseline; the split between code and model is unclear.</li><li>Workflow baseline built; agency used only where steps vary; tools well-scoped with caps.</li><li>As 3, plus ablations show which design choices earn their cost.</li></ol></div>
+    <div class="box"><h3>Evals</h3><ol><li>None, or anecdotes.</li><li>A score on a small set; no baseline or held-out split.</li><li>Baseline vs agent on the same cases, n stated, intervals, held-out split, a failure taxonomy from read traces.</li><li>As 3, plus contamination or judge-agreement checks and a CI regression gate.</li></ol></div>
+    <div class="box"><h3>Reliability and safety</h3><ol><li>Unbounded loops, keys in repo, writes without approval.</li><li>Step caps and retries, but no pass^k; approval is ad hoc.</li><li>pass^k reported; approval gates on risky writes; idempotent actions; injection tested.</li><li>As 3, plus a threat model, rollback demonstrated and monitoring in place.</li></ol></div>
+    <div class="box"><h3>Cost and latency</h3><ol><li>Unknown.</li><li>A total bill, but not per task.</li><li>$ per solved task and p95 latency, by configuration, with a cheaper-model comparison.</li><li>As 3, plus a cost-quality frontier and a clear recommendation of which to ship.</li></ol></div>
+    <div class="box"><h3>Communication</h3><ol><li>README doesn’t run; no story.</li><li>Runs, but results are buried; pitch over 2 minutes.</li><li>Eval table above the fold; 60-second pitch; honest failures; demo video.</li><li>As 3, plus a public write-up a practitioner would share, and decisions defended under pushback.</li></ol></div>
+  </div>
+  <div class="grid g2">
+    <div class="box y"><h3>Giving hints without doing the work</h3><p>A hint ladder (our practice). Climb one rung at a time and stop as soon as the candidate moves.</p><ol><li><b>Question:</b> “What does the trace show the agent saw just before it went wrong?”</li><li><b>Pointer:</b> “Look at the size of the tool output in step 4.”</li><li><b>Analogy:</b> “How would a human analyst avoid reading the whole log?”</li><li><b>Worked example on a different problem:</b> show summarise-then-drill-down on a toy case, not their code.</li><li><b>Pair for 10 minutes,</b> candidate driving. Never take the keyboard.</li></ol><p class="muted">The candidate must be able to explain every line in the interview. Anything the coach wrote, they can’t.</p></div>
+    <div class="box"><h3>Mock interview script (45 minutes)</h3><ol><li><b>0–2</b> 60-second pitch, uninterrupted. Time it.</li><li><b>2–12</b> HM questions: why this problem, why an agent, what you’d do differently, cost vs the human alternative.</li><li><b>12–27</b> Deep-dive: open the repo; walk one failed trace; “your gain: model, scaffold or noise?”; the card’s three hardest questions.</li><li><b>27–40</b> System-design extension: “now 100× the volume / multi-tenant / regulated”. Expect a diagram, numbers and an approval design.</li><li><b>40–45</b> Feedback: score communication on the rubric; name the one answer to rewrite.</li></ol></div>
+    <div class="box b"><h3>Red flags the coach should catch before a reviewer does</h3><ul><li>A chatbot wrapper or an “agent” in name only</li><li>No evals, or vanity metrics</li><li>A demo that only works on one cherry-picked input (ask for a random case live)</li><li>Leaked keys (scan the git history, not just the current tree), unbounded loops, no cost numbers</li><li>Tuning on the test split (AppWorld’s licence also forbids posting its data in plain text)</li></ul></div>
+  </div>
+  <details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+    <li><b>Calibrate the rubric.</b> Before using it with several candidates, two coaches score the same three projects independently and discuss any dimension that differs by 2+. Keep anchor examples (a “2” and a “3” write-up) for each dimension; descriptors drift without anchors.</li>
+    <li><b>Goodhart’s law applies to coaching too.</b> If the gate is “pass^k reported”, candidates will report it on 10 easy tasks. Gate on the decision the number supports (“which configuration would you ship, and why?”), and spot-check by running a random held-out case live.</li>
+    <li><b>One change per experiment.</b> The weekly update asks for one experiment because two simultaneous changes make the delta uninterpretable. With n ≈ 50, also insist on paired comparison over the same tasks; see the Go deeper panel in <a href="#primer">◎ Start here</a>.</li>
+    <li><b>Hints and ownership.</b> Yan notes ownership and resourcefulness are hard to coach. The hint ladder protects them: the evidence that matters to an interviewer is the candidate’s own debugging path, which should be visible in commits and the weekly log.</li>
+    <li><b>Budget gates.</b> Agree a total $ cap at Gate 1 (simulator-based benchmarks such as τ²-bench charge for both agent and user calls; k trials multiply it). A candidate who hits the cap and explains the trade-off has shown more than one who never measured it.</li>
+    <li>Library for the coach: {nb:evals#cases|Evals notebook · worked cases}, {nb:obs#debug|Observability · the debugging loop}, {nb:soft#scope|Soft skills · scoping}.</li>
+  </ul></div></details>
+</section>
+
+<section class="pg" id="story">
+  <h2><span class="num">4</span> From project to story</h2>
+  <p class="sub">The interview is about decisions. Your code shows what you did; the story shows why, what you gave up, and what you learned.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>STAR with decisions (STAR-D)</h3><ul><li><b>Situation:</b> who has the problem and what it costs. One sentence, with a number.</li><li><b>Task:</b> what “done” meant, and the metric.</li><li><b>Action, as decisions:</b> 2–3 forks in the road. For each: the options, what you measured or argued, what you chose, what it cost you.</li><li><b>Result:</b> the number against the baseline, with n, pass^k and $ per task.</li><li><b>Decision you’d revisit:</b> what you’d do differently and why.</li></ul></div>
+    <div class="box y"><h3>Answering “why not just a workflow?”</h3><ol><li><b>Agree first:</b> “For most of it, a workflow is right, and I built one.”</li><li><b>Locate the variance:</b> name the part where steps vary per case (which evidence to pull, when to ask, when to backtrack).</li><li><b>Show the numbers:</b> baseline vs agent on the same cases: score, $ per task, steps, latency.</li><li><b>State the ship rule:</b> “If the gain on hard cases didn’t justify the cost, I’d ship the workflow, and here is the threshold.”</li></ol><p class="muted">Saying where you did <i>not</i> use an agent is itself a signal (research B’s point for p8, p12 and the insurance alternative).</p></div>
+    <div class="box"><h3>Talking about failures</h3><ul><li>Lead with the taxonomy: “Of 50 failures, 22 were wrong file localised, 15 the tests never ran, 13 overfitted patches.”</li><li>Pick one, show the trace, say what you changed and the measured effect.</li><li>Name an unfixed failure and why you left it (cost, scope).</li><li>Never hide a regression; explain the trade.</li></ul></div>
+    <div class="box"><h3>The 60-second pitch formula</h3><ol><li><b>Problem</b> (10 s): who, how often, what it costs.</li><li><b>Build</b> (10 s): one sentence; deterministic parts vs agent.</li><li><b>Measure</b> (15 s): baseline, n, pass^k, $ per task.</li><li><b>Decision</b> (15 s): the most interesting trade-off.</li><li><b>Next</b> (10 s): what production would need.</li></ol></div>
+  </div>
+  <div class="box b"><h3>Example pitch (p8, with placeholders)</h3><p>“Accounts-payable clerks spend their days chasing invoices that don’t match the purchase order and goods receipt. I used BPI Challenge 2019, a real purchase-to-pay log with 1.6 million events, and built a plain-code 3-way matcher first. The agent only handles the exceptions: it pulls other receipts and vendor history, picks an explanation, and proposes post, hold or short-pay for a human to approve. On [N] labelled exceptions it resolved [x]% correctly against [y]% for rules alone, at $[c] per invoice, and my key safety metric, dollars wrongly released, was $[d]. The biggest decision was segregation of duties: the agent can never approve its own proposal. Next I’d add prompt-injection tests on invoice text and a duplicate-payment guard.”</p></div>
+  <div class="grid g2">
+    <div class="box"><h3>README structure</h3><ol><li>One-line problem + who has it</li><li><b>Results table</b> (baseline vs agent: score, n, pass^k, $/task, p95, HITL) above the fold</li><li>Architecture diagram: tools, loop, approval points</li><li>Quick start that works from a fresh clone (test this)</li><li>Eval method: data, split, scoring, caveats (licence, contamination)</li><li>Failure taxonomy with 3 annotated trace links</li><li>Safety: caps, sandbox, approvals, threat model</li><li>“What I’d do next”</li></ol></div>
+    <div class="box"><h3>Write-up structure (blog post, 1,200–2,000 words)</h3><ol><li>The problem, in the user’s words</li><li>Why it is hard (and what a workflow already solves)</li><li>Setup and baseline</li><li>Three decisions, each with a number</li><li>What failed, with traces</li><li>Cost and the ship recommendation</li><li>Limits of the evidence</li></ol></div>
+    <div class="box"><h3>Demo video script (3 minutes)</h3><ol><li><b>0:00–0:20</b> The problem and the user</li><li><b>0:20–1:20</b> A <i>random</i> held-out case end to end, including the approval prompt</li><li><b>1:20–1:50</b> The trace viewer on that run</li><li><b>1:50–2:30</b> The eval table and the cost table</li><li><b>2:30–2:50</b> One failure and what it taught you</li><li><b>2:50–3:00</b> What’s next, and the repo link</li></ol></div>
+    <div class="box p"><h3>Library for story practice</h3><ul><li>{nb:fde#behavioural|FDE · behavioural round and story bank}</li><li>{nb:soft#exec|Soft skills · executive communication and writing}</li><li>{nb:soft#workshop|Soft skills · workshops and demos}</li><li>{nb:ux#metrics|AI product &amp; UX · metrics and their traps}</li></ul></div>
+  </div>
+</section>

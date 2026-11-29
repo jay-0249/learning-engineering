@@ -1,0 +1,117 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who has called an LLM API but never used an agent framework. Read the boxes in order; each one builds on the last. After that, the expert sections below read as a reference you understand rather than a wall of names.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Why a framework at all?</h3><p>One LLM API call is simple: you send messages, you get a reply. An <b>agent</b> is a loop around that call: the model asks for a tool (a function you wrote, such as “look up parcel”), your code runs it, sends the result back, and repeats until the model answers.</p><p>Example: a parcel-refund helper needs 4 model calls and 3 tool runs. Now add “survive a server restart at step 5”, “wait two days for a manager’s approval”, “retry when the API times out” and “show progress to the user”. You would be hand-writing saving, pausing, retrying and streaming. <b>LangGraph</b> is a runtime that does those parts for you, so your code is just the steps and the rules between them.</p></div>
+
+    <div class="box y"><h3>2 · The one picture: a flowchart with memory</h3><p>LangGraph has three core ideas. <b>State</b> is a shared whiteboard (a dictionary of named fields). <b>Nodes</b> are workers: plain Python functions that read the whiteboard and return the fields they want to change. <b>Edges</b> are the arrows saying who works next.</p><p>Example: state <code>{"order": 81, "total": 0}</code>. Node <code>price</code> returns <code>{"total": 42}</code>; node <code>tax</code> reads 42 and returns <code>{"total": 50.4}</code> (20% tax). The edges say START → price → tax → END. Add a <b>checkpointer</b> and the runtime photographs the whiteboard after every step. That is the whole mental model; everything else is a refinement of it.</p></div>
+
+    <div class="box"><h3>3 · State and partial updates</h3><p>The <b>state schema</b> declares the fields, usually as a <code>TypedDict</code> (a Python dictionary with named, typed keys). A node returns only the keys it changes, not the whole state. It must never edit the state object in place.</p><p>Example: state has <code>ticket</code>, <code>category</code>, <code>reply</code>. Node <code>classify</code> returns <code>{"category": "billing"}</code>; <code>ticket</code> and <code>reply</code> are untouched. <code>MessagesState</code> is a ready-made state with one <code>messages</code> list, which almost every chat agent needs. <b>Why it matters:</b> nodes never call each other; they only talk through state. That is what lets the runtime save, replay and resume a run at any step.</p></div>
+
+    <div class="box y"><h3>4 · Reducers: how updates are merged</h3><p>A <b>reducer</b> is a rule that decides how a new value combines with the old one. With no reducer, the new value <b>overwrites</b>. With <code>operator.add</code> on a list, values <b>append</b>.</p><p>Example: <code>results</code> holds <code>["a"]</code>. A node returns <code>{"results": ["b"]}</code>. No reducer: <code>["b"]</code>. With <code>Annotated[list[str], operator.add]</code>: <code>["a", "b"]</code>. <b>What goes wrong:</b> two nodes running in parallel write the same key with no reducer, so LangGraph cannot choose a winner and raises <code>InvalidUpdateError</code>. Also, returning <code>[]</code> to an appending list adds nothing; it does not clear it (use <code>RemoveMessage</code> or <code>Overwrite</code>).</p></div>
+
+    <div class="box"><h3>5 · Edges, branches and the tool loop</h3><p>A normal <b>edge</b> is fixed: after A, run B. A <b>conditional edge</b> calls a small routing function that reads state and returns the next node’s name (or <code>END</code>). START and END are virtual entry and exit points.</p><p>The classic agent loop (<b>ReAct</b>: reason, then act) is two prebuilt parts. <code>ToolNode</code> runs every tool call the model asked for; <code>tools_condition</code> routes to “tools” if the model asked for one, otherwise to the end. Example: agent → tools → agent → tools → agent → END is 2 tool rounds. <b>Trap:</b> give a node either fixed edges or a router, not both, or both paths run.</p></div>
+
+    <div class="box"><h3>6 · Super-steps: how time moves</h3><p>LangGraph runs in ticks called <b>super-steps</b> (the Pregel / BSP model: everyone works, then everyone syncs). All nodes triggered in the same tick run in parallel; their writes are merged through reducers; a checkpoint is saved; then the next tick starts.</p><p>Example: plan → 3 workers in parallel → review takes 3 super-steps, not 5. The <b>recursion limit</b> caps the number of super-steps so a runaway loop stops: 10,007 by default in Python today, 25 in JS (many blogs still say 25). Each tool round in a ReAct loop costs about 2 super-steps, so a limit of 25 allows roughly 12 rounds.</p></div>
+
+    <div class="box y"><h3>7 · Checkpointers and threads: memory</h3><p>A <b>checkpointer</b> saves the state after every super-step. A <b>thread</b> (named by <code>thread_id</code>) is one conversation’s history of checkpoints. Same <code>thread_id</code> next time = the agent remembers; new id = fresh start.</p><p>Choices: <code>InMemorySaver</code> (tests; lost on restart), <code>SqliteSaver</code> (local), <code>PostgresSaver</code> (production). <b>Durability</b> says when saves happen: <code>"exit"</code> (only at the end), <code>"async"</code> (default, tiny loss window), <code>"sync"</code> (before the next step; safest). <b>What goes wrong without one:</b> no multi-turn memory, no pausing for humans, no crash recovery and no “time travel” (rewinding to an old checkpoint to inspect or fork it).</p></div>
+
+    <div class="box y"><h3>8 · Interrupts: pausing for a human</h3><p><code>interrupt(value)</code> inside a node pauses the run, saves state, and hands <code>value</code> (e.g. “Approve £300 refund?”) to your app. Hours later you call <code>invoke(Command(resume=True), cfg)</code> with the same thread and the run continues.</p><p>The big rule: on resume, <b>the whole node re-runs from its first line</b>, and this time <code>interrupt()</code> returns the human’s answer. Example: a node that sends an email, then interrupts, will send the email twice. Put side effects <i>after</i> the interrupt, in a later node, or make them <b>idempotent</b> (safe to repeat, e.g. keyed by an ID). Interrupts need a checkpointer and a <code>thread_id</code>.</p></div>
+
+    <div class="box"><h3>9 · Command and Send: steering from inside</h3><p><b>Command</b> is a return value that updates state <i>and</i> picks the next node in one move: <code>Command(update={"refund": 300}, goto="pay")</code>. Use it when the decision is made inside the node or a tool. A conditional edge is enough when you only route.</p><p><b>Send</b> means “run this node with this private input”. Return a list of them to fan out a variable number of workers (map-reduce). Example: 3 contracts → <code>[Send("read", {"doc": d}) for d in docs]</code> → 3 parallel <code>read</code> runs in one super-step, each appending one summary to a list that <b>must</b> have a reducer.</p></div>
+
+    <div class="box"><h3>10 · Streaming: showing progress</h3><p><b>Streaming</b> sends results as they happen instead of after the whole run. You pick a <code>stream_mode</code>: <code>"values"</code> (the full state after each step), <code>"updates"</code> (just what each node changed), <code>"messages"</code> (the LLM’s <b>tokens</b>, the word-pieces a model writes, one by one), <code>"custom"</code> (your own events from <code>get_stream_writer()</code>), and a few debugging modes. You can ask for several at once.</p><p>Example: a 20-second research run feels broken if the screen is blank. Streaming “reading source 3 of 8” via custom and the answer via messages makes it feel fast. <b>Trap:</b> “updates” per node is not the same as tokens; for typing-style output you need “messages”.</p></div>
+
+    <div class="box"><h3>11 · Surviving errors: retry, timeout, fallback</h3><p>Real APIs fail. A <code>RetryPolicy</code> on a node re-tries it with <b>exponential backoff</b> (each wait doubles) and <b>jitter</b> (a little randomness so many clients don’t retry at the same instant). Defaults: 3 attempts, first wait 0.5 s, ×2, capped at 128 s.</p><p>Example: with defaults the waits are 0.5 s then 1.0 s, so about 1.5 s of waiting before the third and final failure. <code>timeout</code>/<code>TimeoutPolicy</code> caps each attempt (async nodes only). An <code>error_handler</code> node runs after retries are exhausted, e.g. to undo earlier work or route to END. <code>CachePolicy</code> skips re-running a node on identical input.</p></div>
+
+    <div class="box"><h3>12 · Store: memory across conversations</h3><p>The checkpointer remembers <i>this</i> conversation. The <b>Store</b> remembers things across all of a user’s conversations, filed under namespaces such as <code>("user_1", "prefs")</code>, optionally with <b>semantic search</b> (finding entries by meaning using embeddings, number lists that place similar texts close together).</p><p>Example: in thread 1 a student says “I’m dyslexic, please use short sentences”. You save that to the Store. In thread 2, weeks later, a node reads it and the tutor adapts from the first reply. <b>What goes wrong:</b> putting long-term facts only in thread state means they vanish when the user starts a new chat.</p></div>
+
+    <div class="box"><h3>13 · Bigger shapes: subgraphs, Functional API, create_agent, deployment</h3><p>A <b>subgraph</b> is a compiled graph used as a node, so teams can own separate modules. The <b>Functional API</b> (<code>@entrypoint</code>, <code>@task</code>) lets you write ordinary Python loops and ifs and still get checkpoints per task. LangChain’s <code>create_agent</code> is a one-call agent that compiles to a LangGraph graph.</p><p>To ship, <code>langgraph.json</code> names your graphs; <code>langgraph dev</code> runs a local server with Studio (a visual debugger); <b>Agent Server</b> is the production API with threads, runs, crons and a task queue. <b>LangSmith</b> traces every node, model and tool call.</p></div>
+
+    <div class="box"><h3>14 · When you would NOT use LangGraph</h3><p>A framework costs learning time and debugging distance. Skip LangGraph when:</p><ul><li>One tool-calling loop is enough: a plain SDK loop or <code>create_agent</code> is clearer.</li><li>You need months-long timers and business workflows across many languages: a general workflow engine such as Temporal fits better.</li><li>The team won’t invest in state, reducers and super-steps; reducer and parallel-write errors are notoriously hard to debug.</li></ul><p>Rule of thumb: reach for it when you need branches, loops, parallel steps, pausing for people, or crash-safe long runs.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Describe</b>state schema, reducers, nodes, edges</div><span class="ar">→</span>
+    <div class="st"><b>Compile</b>attach checkpointer, store, cache</div><span class="ar">→</span>
+    <div class="st"><b>Run on a thread</b>invoke or stream with thread_id</div><span class="ar">→</span>
+    <div class="st"><b>Steer</b>Command, Send, interrupt and resume</div><span class="ar">→</span>
+    <div class="st"><b>Harden</b>retry, timeout, error_handler, durability</div><span class="ar">→</span>
+    <div class="st k"><b>Ship</b>Agent Server, Studio, LangSmith tracing</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A2A</b> Agent-to-Agent protocol: a standard way for agents from different systems to discover and call each other.</p>
+    <p><b>Agent</b> An LLM in a loop that can call tools and decide what to do next until the task is done.</p>
+    <p><b>Agent Server</b> LangSmith’s production runtime for graphs: threads, runs, crons, task queue. Formerly LangGraph Server / Platform.</p>
+    <p><b>Assistant</b> On Agent Server, a graph plus a versioned configuration you can call.</p>
+    <p><b>Backoff (exponential)</b> Waiting longer after each failed attempt, typically doubling: 0.5 s, 1 s, 2 s…</p>
+    <p><b>Breakpoint</b> A static pause set with interrupt_before/after at compile time; meant for debugging.</p>
+    <p><b>BSP</b> Bulk synchronous parallel: all active workers compute, then everyone syncs, then the next round begins.</p>
+    <p><b>CachePolicy</b> A per-node setting that reuses a stored result when the node gets identical input.</p>
+    <p><b>Channel</b> The internal slot behind each state key, with its own update (reducer) rule.</p>
+    <p><b>Checkpoint</b> A saved snapshot of the state at a super-step boundary.</p>
+    <p><b>Checkpointer</b> The component that writes and reads checkpoints (InMemorySaver, SqliteSaver, PostgresSaver).</p>
+    <p><b>Command</b> A node return value that can update state and choose the next node, resume an interrupt, or jump to a parent graph.</p>
+    <p><b>Compile</b> Turning the StateGraph builder into a runnable graph, validating its structure and attaching persistence.</p>
+    <p><b>Conditional edge</b> An edge whose destination is chosen at run time by a routing function.</p>
+    <p><b>Config</b> Per-call settings: thread_id under configurable, recursion_limit at the top level.</p>
+    <p><b>Context (runtime)</b> Run-scoped dependencies such as a user ID or DB client, kept out of state and checkpoints.</p>
+    <p><b>create_agent</b> LangChain’s one-call agent factory; it builds a LangGraph graph. Replaces create_react_agent.</p>
+    <p><b>Deep Agents</b> A harness built on LangGraph adding planning, subagents and file tools.</p>
+    <p><b>DeltaChannel</b> A beta channel (1.2) that stores only each step’s increment, with periodic full snapshots.</p>
+    <p><b>Double-texting</b> A second user message arriving while a run is still going on the same thread.</p>
+    <p><b>Durability</b> When checkpoints are written: exit, async (default) or sync.</p>
+    <p><b>Edge</b> A fixed “after A, run B” arrow between nodes.</p>
+    <p><b>Embedding</b> A list of numbers representing text meaning, so similar texts sit close together; used for semantic search.</p>
+    <p><b>END / START</b> Virtual nodes marking where a graph finishes and where it begins.</p>
+    <p><b>error_handler</b> A fallback node that runs after a node fails all retries; receives a NodeError.</p>
+    <p><b>Fan-in / fan-out</b> Several branches joining into one node / one node launching several parallel branches.</p>
+    <p><b>Functional API</b> @entrypoint and @task: ordinary Python control flow with per-task checkpointing.</p>
+    <p><b>get_stream_writer</b> Function that lets a node emit custom progress events to stream_mode="custom".</p>
+    <p><b>GraphRecursionError</b> Raised when a run exceeds its recursion limit of super-steps.</p>
+    <p><b>HITL</b> Human-in-the-loop: a person approves, edits or answers before the run continues.</p>
+    <p><b>Idempotent</b> Safe to repeat: running it twice has the same effect as once.</p>
+    <p><b>interrupt()</b> Pauses a run inside a node and surfaces a value to the caller; resumed with Command(resume=…).</p>
+    <p><b>InvalidUpdateError</b> Raised when parallel nodes write the same key and it has no reducer.</p>
+    <p><b>Jitter</b> Random variation added to retry waits so many clients don’t retry in lockstep.</p>
+    <p><b>LangChain</b> The higher-level agent framework whose agents run on LangGraph.</p>
+    <p><b>LangSmith</b> Commercial tracing, evaluation, prompt and deployment platform from LangChain Inc.</p>
+    <p><b>LLM</b> Large language model: a model that reads and writes text, called via an API.</p>
+    <p><b>Map-reduce</b> Split work into many parallel pieces (map), then combine the results (reduce).</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for exposing tools and data to LLM apps.</p>
+    <p><b>MessagesState</b> Ready-made state with a messages list that appends, replaces by ID and deletes via RemoveMessage.</p>
+    <p><b>Node</b> A Python function that takes state and returns a partial update; one unit of work, checkpointing and retry.</p>
+    <p><b>OpenTelemetry (OTel)</b> An open standard for traces and metrics that many monitoring tools accept.</p>
+    <p><b>Pending writes</b> Each node’s outputs saved before the step commits, so successful parallel nodes don’t re-run.</p>
+    <p><b>PostgresSaver</b> The production checkpointer backed by PostgreSQL; call .setup() once.</p>
+    <p><b>Pregel</b> Google’s message-passing graph model that LangGraph’s execution follows.</p>
+    <p><b>ReAct</b> Reason + act: the loop where the model thinks, calls a tool, reads the result, repeats.</p>
+    <p><b>Recursion limit</b> Maximum super-steps per run: 10,007 in Python (≥1.1.4), 25 in JS.</p>
+    <p><b>Reducer</b> A function (old, new) → merged value that decides how a state key is updated.</p>
+    <p><b>RemoteGraph</b> Uses a deployed graph as if it were local, even as a subgraph.</p>
+    <p><b>RetryPolicy</b> Per-node retries: 3 attempts, 0.5 s first wait, ×2, max 128 s, jitter by default.</p>
+    <p><b>Run</b> One execution of the graph on a thread.</p>
+    <p><b>Saga</b> A pattern where each completed step has an undo step, run if a later step fails.</p>
+    <p><b>Send</b> “Run this node with this private input”; a list of Sends fans out parallel workers.</p>
+    <p><b>StateGraph</b> The builder you add nodes and edges to before compiling.</p>
+    <p><b>StateSnapshot</b> What get_state returns: values, next nodes, pending interrupts, config.</p>
+    <p><b>Store</b> Cross-thread long-term memory organised by namespaces, with optional semantic search.</p>
+    <p><b>Studio</b> LangSmith’s visual debugger for stepping, editing state and forking runs.</p>
+    <p><b>Subgraph</b> A compiled graph used as a node inside another graph.</p>
+    <p><b>Super-step</b> One tick of execution in which all triggered nodes run in parallel.</p>
+    <p><b>Supervisor / handoff</b> Multi-agent patterns: a boss agent calls others as tools / agents pass control to each other.</p>
+    <p><b>Temporal</b> A general durable-workflow engine with deterministic replay and long timers.</p>
+    <p><b>Thread</b> One conversation’s history of checkpoints, identified by thread_id.</p>
+    <p><b>Time travel</b> Inspecting, replaying or forking a run from an earlier checkpoint.</p>
+    <p><b>TimeoutPolicy</b> Caps a node attempt by total run time or idle time; raises a retryable NodeTimeoutError.</p>
+    <p><b>Token</b> A word-piece the model reads or writes; prices and limits are counted in tokens.</p>
+    <p><b>Tool / tool call</b> A function the model may ask to run; the request it emits is a tool call.</p>
+    <p><b>ToolNode / tools_condition</b> Prebuilt node that runs requested tools / router that sends to tools or END.</p>
+    <p><b>Tracing</b> Recording every step of a run (inputs, outputs, timings) for debugging and evaluation.</p>
+    <p><b>TypedDict</b> A Python dictionary type with declared keys and value types; the preferred state schema.</p>
+  </div>
+</section>

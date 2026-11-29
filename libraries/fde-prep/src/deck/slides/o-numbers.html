@@ -1,0 +1,23 @@
+<section id="o-numbers">
+<div class="head">
+<p class="eyebrow">OBSERVABILITY · NUMBERS TO KNOW (LATE NOV 2026)</p>
+<h2>What “good” latency looks like</h2>
+</div>
+<div class="row" style="gap:32px;align-items:flex-start">
+<table style="width:1060px">
+<tr class="th"><th style="width:34%">Model tier</th><th style="width:33%">First token</th><th style="width:33%">Output speed</th></tr>
+<tr><td>Non-reasoning / instant</td><td>≈ 1–2 s</td><td>95–180 t/s</td></tr>
+<tr class="alt"><td>Reasoning, low–medium</td><td>≈ 4–14 s (thinking)</td><td>105–150 t/s</td></tr>
+<tr><td>Reasoning, xhigh–max</td><td>~0.5–5 min</td><td>110–260 t/s</td></tr>
+<tr class="alt"><td>Small &amp; fast (Flash-Lite/Haiku)</td><td>≈ 5–7 s (reasoning on)</td><td>220–300 t/s</td></tr>
+<tr><td>Open models, special chips</td><td>1.6–5 s</td><td>450–1,800 t/s</td></tr>
+</table>
+<div class="col" style="flex:1;gap:14px">
+<div class="card y pop" style="--i:1"><p class="bt">Latency ≈ TTFT + tokens ÷ speed</p><p class="sm">At 80 t/s, a 500-token answer takes ~6 s after the first token.</p></div>
+<div class="card pop" style="--i:2"><p class="bt">Targets</p><p class="sm">0.1 s instant · 1 s flow · 10 s attention (Nielsen) · reading ≈ 4–7 t/s · autocomplete &lt; 200 ms · voice ≈ 0.8–1.1 s</p></div>
+</div>
+</div>
+<div class="band b fade" style="--i:3"><x-icon name="Clock" class="ic"></x-icon><p class="sm ink"><b>Worked budgets:</b> RAG chat turn ≈ 1.6 s to first token, ~6.6 s to full answer · agent with 5 tool calls ≈ 25 s non-reasoning, ~84 s with a reasoning model. <b>Levers:</b> prompt caching up to −85% latency on long prompts (vendor; independent agent tests: 13–31% faster first token), batch −50% price, fast modes up to 2.5× output speed.</p></div>
+<p class="src">Sources: Artificial Analysis, read 24 Nov 2026 (volatile); Anthropic pricing, fast-mode and batch docs; Nielsen Norman Group; Twilio, ElevenLabs; GitHub Copilot talk (InfoQ). Full tables in the Observability deep notes.</p>
+<aside>These numbers move monthly, so memorise the ranges and the formula, not exact figures. The biggest practical insight: reasoning models trade seconds of thinking for quality, so you route easy requests to fast non-reasoning models and show progress for slow steps. Vendor and independent latency figures often differ (model-only vs client-side, one region); always measure from the customer’s region.</aside>
+</section>

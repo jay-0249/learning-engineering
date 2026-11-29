@@ -1,0 +1,621 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>FDE soft skills <span class="pen">deep notes</span></h1>
+    <p class="lede">The half of the job that isn’t code: discovery, trust, stakeholders, scoping, negotiation, executive writing, incidents, workshops, feeding back to product and managing yourself. Each part has its frameworks, steps, phrases to use, mistakes to avoid and how it shows up in interviews, plus a full Harbor Mutual scenario and a check on which frameworks have evidence behind them.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 8<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a>
+  <a href="#discovery">1 · Discovery</a>
+  <a href="#trust">2 · Trust</a>
+  <a href="#stake">3 · Stakeholders</a>
+  <a href="#scope">4 · Scoping</a>
+  <a href="#nego">5 · Negotiation</a>
+  <a href="#exec">6 · Exec writing</a>
+  <a href="#hard">7 · Hard conversations</a>
+  <a href="#workshop">8 · Workshops &amp; demos</a>
+  <a href="#advocacy">9 · Product feedback</a>
+  <a href="#self">10 · Self-management</a>
+  <a href="#harbor">11 · Harbor Mutual</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+  <a href="#cheat">Cheat sheet</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>It’s soft skills done with engineering rigour.</b> OpenAI’s FDE posting: own “discovery, technical scoping, system design, build, and production rollout”; turn goals into “measurable outcomes, and clear acceptance criteria”.</li>
+    <li><b>Discovery asks about the past, not the future.</b> Compliments, hypotheticals and feature requests are bad data; commitment (time, reputation, money) is the signal.</li>
+    <li><b>Implication beats description.</b> Tie each pain to its cost and to the person who feels it before proposing anything.</li>
+    <li><b>Map stakeholders deliberately.</b> Economic buyer, champion, users, blockers. One contact is a single point of failure.</li>
+    <li><b>The scope document is a trust tool.</b> Outcomes, acceptance criteria, assumptions, out-of-scope list, change process.</li>
+    <li><b>Negotiate interests, not positions.</b> Know both BATNAs; trade, don’t concede (“yes, if…”).</li>
+    <li><b>Listening tactics help; manipulation backfires.</b> Labelling and calibrated questions are useful; hardball tricks don’t survive an 18-month relationship.</li>
+    <li><b>Executives get the answer first.</b> Status, decision needed, risks, then detail.</li>
+    <li><b>Trust is built by small kept promises</b> and bad news delivered early.</li>
+    <li><b>In incidents: own it, explain, repair.</b> Responsibility is the strongest part of an apology.</li>
+    <li><b>Field patterns become product.</b> The same workaround three times is a product signal.</li>
+    <li><b>Manage your energy.</b> 25–50% travel is common; burnout follows mismatches in workload, control, reward, community, fairness and values.</li>
+  </ol>
+  <div class="flow" aria-label="Engagement arc">
+    <div class="st"><b>Discover</b>workflow, numbers, constraints</div><span class="ar">→</span>
+    <div class="st"><b>Map</b>buyer, champion, blockers</div><span class="ar">→</span>
+    <div class="st"><b>Scope</b>outcomes, acceptance</div><span class="ar">→</span>
+    <div class="st"><b>Deliver</b>updates, incidents</div><span class="ar">→</span>
+    <div class="st"><b>Negotiate</b>change, trade-offs</div><span class="ar">→</span>
+    <div class="st k"><b>Expand &amp; codify</b>phase 2, product feedback</div>
+  </div>
+  <p class="muted">Sourcing note: most of this area is practitioner wisdom from books. Where research exists (anchoring, BATNAs, apologies, burnout, psychological safety) it is cited; where it doesn’t, the reality check says so. Several pages were read through search summaries because their hosts were blocked; those are marked secondary.</p>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For strong engineers who have never worked with customers. Read the boxes in order: each explains one idea from zero, with a short story or example, and what goes wrong if you skip it. Then the deep notes below will read as practical detail rather than jargon. All names and numbers are illustrative.</p>
+
+  <div class="grid g2">
+    <div class="box y">
+      <h3>1 · What an FDE actually does</h3>
+      <p>A <b>forward deployed engineer</b> (FDE) is an engineer who works inside a customer’s organisation to turn a vague goal (“use AI for claims”) into a working system in production. Job postings list the arc: discovery, scoping, design, build and rollout.</p>
+      <p><i>A typical week:</i> Monday, a workflow walkthrough with the people who do the job. Tuesday–Wednesday, building and running evals on their data. Thursday, a call with their security team about data access. Friday, a written status update to the sponsor and a note to your own product team about a recurring gap.</p>
+      <p><i>Why it matters:</i> roughly half the work is people and writing. Great code that the customer doesn’t trust, adopt or sign off is a failed project.</p>
+    </div>
+    <div class="box y">
+      <h3>2 · Who’s who in a customer organisation</h3>
+      <p><b>Sponsor</b> (or economic buyer): the senior person who owns the budget and the outcome. <b>Champion</b>: an insider who wants you to succeed and spends their own reputation to help. <b>End users</b>: the people whose daily work changes. <b>Blocker</b>: someone who can stop or slow the project, often for good reasons (security, compliance, a team that feels threatened).</p>
+      <p><i>Story:</i> Priya, a hospital’s COO, funds a scheduling assistant (sponsor). Tom, the outpatient manager, pushes it internally (champion). Forty receptionists will use it (users). The information-governance lead hasn’t been consulted and pauses everything in week six over patient data (blocker).</p>
+      <p><i>Lesson:</i> meet the blocker in week one, ask what they need, and build it in. Talk to users, not just the sponsor.</p>
+    </div>
+    <div class="box y">
+      <h3>3 · Discovery: learn before you build</h3>
+      <p><b>Discovery</b> is the structured process of finding out how work really happens today, what it costs, and what success would look like, before proposing a solution.</p>
+      <p><i>Key rule:</i> ask about <b>past behaviour</b>, not opinions or hypotheticals. People are kind and optimistic about the future; what they actually did last week is evidence.</p>
+      <p><i>Bad:</i> “Would an AI that drafts replies be useful to you?” (Everyone says yes. You learn nothing.)</p>
+      <p><i>Good:</i> “Walk me through the last complaint you answered. How long did it take? Where did you get stuck? What did you try before?”</p>
+      <p><i>Signal of real interest:</i> commitment, such as their time, their reputation or money, not compliments.</p>
+    </div>
+    <div class="box">
+      <h3>4 · Implication: put a number on the pain</h3>
+      <p>An <b>implication question</b> links a problem to its cost and to who feels it. It turns “this is annoying” into a business case.</p>
+      <p><i>Worked:</i> support agents re-key order details for 12 minutes per ticket. 3,000 tickets a month × 12 min = 36,000 min = 600 hours. At £40 an hour, that is £24,000 a month, about £288,000 a year.</p>
+      <p><i>Ask:</i> “When that goes wrong, what happens next? Who notices?” Maybe late refunds trigger complaints to the regulator. That is the real pain, and it changes who cares.</p>
+      <p><i>If you skip it:</i> you build something clever with no agreed value, and the budget goes elsewhere.</p>
+    </div>
+    <div class="box y">
+      <h3>5 · Scope, SOW and acceptance criteria</h3>
+      <p>The <b>scope</b> is what you will and won’t deliver. A <b>statement of work</b> (SOW) is the signed document that writes it down: objectives, deliverables, assumptions, milestones, roles and how changes are handled. <b>Acceptance criteria</b> are the testable conditions that say a deliverable is done.</p>
+      <p><i>Mini example:</i></p>
+      <ul>
+        <li>Deliverable: invoice-field extraction for supplier PDFs.</li>
+        <li>Acceptance: ≥ 0.90 F1 on the agreed 1,000-invoice test set; p95 latency under 5 s; low-confidence cases routed to a person.</li>
+        <li>Assumption: read access to the invoice archive by 10 March.</li>
+        <li>Out of scope: handwritten invoices, payment approval.</li>
+      </ul>
+      <p><i>If you skip it:</i> “accurate” means different things to everyone, and sign-off becomes an argument.</p>
+    </div>
+    <div class="box">
+      <h3>6 · Scope creep and change requests</h3>
+      <p><b>Scope creep</b> is the slow pile-up of “small” extra asks until the schedule breaks. A <b>change request</b> (signed as a <b>change order</b>) is the formal way to add work: write it down, size the impact, agree a trade, then do it.</p>
+      <p><i>Example:</i> mid-project, the client asks “can it also handle credit notes?” Instead of “sure”: “Good idea. It isn’t in what we agreed. It’s about a week. We can swap it for the reporting dashboard, add a week, or make it phase 2. Which do you prefer?”</p>
+      <p><i>Why it matters:</i> each silent yes borrows against your deadline, and the client never sees the cost until you miss it.</p>
+    </div>
+    <div class="box y">
+      <h3>7 · Interests vs positions</h3>
+      <p>A <b>position</b> is what someone says they want. An <b>interest</b> is why they want it. Negotiating on interests opens up options that positions hide.</p>
+      <p><i>Timeline example:</i> the client’s VP says “It must be live by 1 March” (position). You ask “What’s driving that date?” It turns out the board meets on 3 March and she needs a visible, measured result (interest). Now there are options: launch one region instead of all five, or present a shadow-mode pilot with real numbers.</p>
+      <p><i>Useful phrase:</i> “Help me understand what matters most about the date.”</p>
+      <p><i>If you skip it:</i> you either cave (and miss quality) or refuse (and lose trust), when a third option existed.</p>
+    </div>
+    <div class="box">
+      <h3>8 · BATNA and anchoring</h3>
+      <p>Your <b>BATNA</b> is your best alternative to a negotiated agreement: what you will do if this deal falls through. Accept only deals better than it. <b>Anchoring</b> is the pull the first number has on where a negotiation ends up.</p>
+      <p><i>Salary example:</i> you’re offered £95k. Your BATNA is another written offer at £100k, so anything below £100k loses. Market data for the role says £100–120k. You anchor first, with reasons: “Based on the market range and my other offer, I’m looking for £118k.” A plausible anchor pulls the final number up; an absurd one (£200k) costs credibility.</p>
+      <p><i>FDE version:</i> know your company’s BATNA too: “hold the original scope” is a real alternative to agreeing a bad change.</p>
+    </div>
+    <div class="box y">
+      <h3>9 · Executive updates: answer first</h3>
+      <p>Executives read the first two lines. Put the <b>answer</b> (status and any decision needed) first, then the support. This is the <b>Pyramid Principle</b>, also called <b>BLUF</b>: bottom line up front.</p>
+      <p><i>Bad:</i> “On Monday we met IT, then we worked on the parser, then on Wednesday we found the PDFs vary…” (The ask is in paragraph four.)</p>
+      <p><i>Good:</i> “AMBER: on track for the 14 April launch if we get archive access by Friday. Decision needed: approve the access request (attached). Progress: extraction at 0.88 F1 vs 0.90 target. Risk: scanned PDFs (8%) go to human review.”</p>
+      <p><i>Rule:</i> one screen, numbers everywhere, a recommendation, and risks with owners.</p>
+    </div>
+    <div class="box y">
+      <h3>10 · Handling a mistake: own, explain, repair</h3>
+      <p>Everyone ships a bug eventually. How you handle it decides whether trust grows or breaks. Research on apologies found <b>taking responsibility</b> was the most effective element, an <b>offer of repair</b> next.</p>
+      <p><i>Script:</i> “This morning’s summaries left out medication changes for 14 patients. That’s on us: a filter we added on Tuesday was too aggressive. We’ve turned it off, re-run the affected notes, and your team has the corrected list. We’re adding a test for exactly this case and I’ll send the full write-up by Thursday.”</p>
+      <p><i>Avoid:</i> minimising (“only a few”), blaming their data, guessing the cause in public, going quiet, or apologising with no fix.</p>
+      <p><i>Tell them early</i>, even before you know the cause, with a time for the next update.</p>
+    </div>
+    <div class="box">
+      <h3>11 · Why trust compounds</h3>
+      <p>Trust is built from many small, visible, kept promises. Each one makes the next ask easier, like interest on savings. The <b>trust equation</b> is a handy lens: (credibility + reliability + intimacy) ÷ self-orientation. Seeming to serve your own interests divides everything else.</p>
+      <p><i>Example:</i> week 1, you promise “the data schema by Thursday” and send it Wednesday. Week 3, you say “I don’t know; I’ll find out by Friday” and do. Week 6, you flag a risk before it hits. By week 8, when you say “this change needs two more weeks”, they believe you without a fight.</p>
+      <p><i>The reverse also compounds:</i> one overpromise in week 1 makes every later estimate suspect.</p>
+    </div>
+    <div class="box">
+      <h3>12 · Saying no and escalating well</h3>
+      <p>Saying <b>no</b> to a request is not saying no to the person. Pair every no with what you <i>can</i> do. <b>Escalating</b> means taking a blocked decision to someone more senior; done well, it is joint and early, not a complaint.</p>
+      <p><i>Script for no:</i> “I can’t switch on automatic sending by Friday without risking wrong messages to customers. What I can do is have drafts ready for one-click approval by Friday, and we review the error rate together next week.”</p>
+      <p><i>Script for escalation:</i> “We’re stuck on data access and it now threatens the date. Shall we take it to our sponsors together, with the two options?” Tell your counterpart before going over their head.</p>
+    </div>
+    <div class="box">
+      <h3>13 · Workshops, demos and feeding back</h3>
+      <p>A <b>workshop</b> is a structured session to map the current workflow, rank pains and agree next steps, with the decision-maker in the room. A good <b>demo</b> uses their data and their workflow, shows one failure case honestly, and ends with a specific ask.</p>
+      <p><i>Feeding back:</i> you see patterns your product team can’t. If three customers need the same workaround, write it up with evidence (customer, workaround, frequency, revenue at stake) and send it home. That is how field work becomes product.</p>
+      <p><i>If you skip it:</i> demos on cherry-picked examples set expectations you can’t meet.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Map people</b>sponsor, champion, users, blockers</div><span class="ar">→</span>
+    <div class="st"><b>Discover</b>past behaviour, numbers, constraints</div><span class="ar">→</span>
+    <div class="st"><b>Scope</b>outcomes, acceptance criteria, out-of-scope</div><span class="ar">→</span>
+    <div class="st"><b>Deliver</b>answer-first updates, own mistakes</div><span class="ar">→</span>
+    <div class="st"><b>Negotiate</b>changes on interests, with trades</div><span class="ar">→</span>
+    <div class="st k"><b>Expand</b>trust earned, phase 2, product feedback</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Acceptance criteria</b> Testable conditions a deliverable must meet to count as done, agreed in advance.</p>
+    <p><b>Accusation audit</b> Naming the other side’s likely objections before they do (“You probably think we’re stalling…”).</p>
+    <p><b>Amazon six-page memo</b> A narrative document read silently at the start of a meeting, used instead of slides.</p>
+    <p><b>Amber / RAG status</b> Red, amber, green: a traffic-light summary of project health. Amber means at risk but recoverable.</p>
+    <p><b>Anchoring</b> The tendency for the first number mentioned to pull the final outcome towards it.</p>
+    <p><b>BATNA</b> Best alternative to a negotiated agreement: what you’ll do if no deal is reached. Your walk-away benchmark.</p>
+    <p><b>Blameless postmortem</b> A written incident review focused on causes and fixes in the system, not on blaming individuals.</p>
+    <p><b>Blocker</b> A stakeholder who can stop or slow the project, such as security, compliance or a threatened team.</p>
+    <p><b>BLUF</b> Bottom line up front: start with the conclusion or request.</p>
+    <p><b>Brag document</b> Your running record of wins and impact, for reviews and morale.</p>
+    <p><b>Burnout</b> Chronic exhaustion and cynicism from work; linked to mismatches in workload, control, reward, community, fairness and values.</p>
+    <p><b>Calibrated question</b> An open “how” or “what” question that invites the other side to solve your problem (“How am I supposed to do that?”).</p>
+    <p><b>Champion</b> An insider who actively wants the project to succeed and spends their own credibility on it.</p>
+    <p><b>Change order</b> A signed amendment to the scope, with its impact on time and cost agreed.</p>
+    <p><b>Continuous Discovery</b> Teresa Torres’s practice of frequent, story-based customer interviews feeding an opportunity solution tree.</p>
+    <p><b>Crucial Conversations</b> A method for high-stakes talks: make it safe, then share facts and your view tentatively (STATE).</p>
+    <p><b>CSAT</b> Customer satisfaction score, usually from a short survey after an interaction.</p>
+    <p><b>Decider</b> The person in a workshop who has authority to make the final call.</p>
+    <p><b>Deflection</b> The share of customer contacts resolved without reaching a human agent.</p>
+    <p><b>Design sprint</b> A short structured process: map, sketch, decide, prototype, test with about five users.</p>
+    <p><b>Discovery</b> Structured investigation of how work happens today, what it costs and what success means, before proposing a solution.</p>
+    <p><b>Dot-vote</b> Participants place a limited number of votes on options to show priorities quickly.</p>
+    <p><b>Economic buyer</b> The person who controls the budget and can sign off the spend.</p>
+    <p><b>End user</b> The person whose daily work actually uses or is changed by the system.</p>
+    <p><b>Escalation</b> Taking a blocked decision or risk to more senior people, ideally jointly and early.</p>
+    <p><b>Eval set / golden set</b> An agreed collection of real examples with correct answers, used to measure the system.</p>
+    <p><b>F1</b> A single accuracy score that balances precision (few false alarms) and recall (few misses).</p>
+    <p><b>FDE</b> Forward deployed engineer: an engineer embedded with customers to scope, build and roll out solutions.</p>
+    <p><b>Go-to-market</b> The sales, marketing and partnership teams that bring a product to customers.</p>
+    <p><b>Going native</b> Siding with the customer against your own company without saying so openly.</p>
+    <p><b>Human-in-the-loop</b> A person reviews or approves the system’s output before it takes effect.</p>
+    <p><b>Implication question</b> A question linking a problem to its cost and consequences (“What does that delay cost? Who notices?”).</p>
+    <p><b>Integrative negotiation</b> Negotiating across several issues to create value for both sides, rather than splitting one number.</p>
+    <p><b>Interests</b> The underlying needs or reasons behind what someone asks for.</p>
+    <p><b>Labelling</b> Naming the other person’s feeling or situation (“It sounds like the board date is the real pressure”).</p>
+    <p><b>MEDDPICC</b> Deal checklist: metrics, economic buyer, decision criteria, decision process, paper process, identified pain, champion, competition.</p>
+    <p><b>Mirroring</b> Repeating someone’s last few words to invite them to say more.</p>
+    <p><b>Model Risk</b> A team (common in banks and insurers) that validates models before they are used for decisions.</p>
+    <p><b>Mom Test</b> Rob Fitzpatrick’s rules for customer interviews: ask about their life and specific past events, not your idea.</p>
+    <p><b>Multi-threading</b> Building relationships with several people at each level so the project doesn’t depend on one contact.</p>
+    <p><b>Opportunity solution tree</b> A map from an outcome, to opportunities (needs, pains), to solutions, to tests of assumptions.</p>
+    <p><b>Out-of-scope list</b> An explicit list of likely requests that are not included, written into the scope document.</p>
+    <p><b>Paper process</b> The procurement, legal and security steps needed before a contract is signed.</p>
+    <p><b>PII</b> Personally identifiable information: data that can identify a person, often regulated.</p>
+    <p><b>Pilot exit criteria</b> What a first phase must prove, in numbers, before the project expands.</p>
+    <p><b>Positions</b> The stated demands in a negotiation, as opposed to the interests behind them.</p>
+    <p><b>Power/interest grid</b> A stakeholder map plotting influence against interest to choose how closely to manage each person.</p>
+    <p><b>PR/FAQ</b> Amazon’s “working backwards” document: an imagined launch press release plus answers to hard questions.</p>
+    <p><b>Principled negotiation</b> Fisher and Ury’s method: separate people from the problem, focus on interests, invent options, use objective criteria.</p>
+    <p><b>Psychological safety</b> A shared belief that it’s safe to admit mistakes and raise problems in the team.</p>
+    <p><b>Pyramid Principle</b> Barbara Minto’s structure: answer first, then grouped supporting points.</p>
+    <p><b>Scope creep</b> Gradual growth of work through small unpriced additions.</p>
+    <p><b>SCQA</b> Situation, complication, question, answer: a way to open a document or briefing.</p>
+    <p><b>Self-orientation</b> In the trust equation, how much you seem focused on your own interests; it divides trust.</p>
+    <p><b>Service recovery paradox</b> The claim that a well-fixed failure leaves customers happier than no failure; evidence is weak.</p>
+    <p><b>Shadow mode</b> Running the system alongside humans without acting on its output, to measure it safely.</p>
+    <p><b>SOW</b> Statement of work: the signed document defining objectives, deliverables, acceptance, assumptions and change process.</p>
+    <p><b>SPIN</b> Neil Rackham’s question sequence: situation, problem, implication, need-payoff.</p>
+    <p><b>Sponsor</b> The senior person who funds the project and owns its outcome.</p>
+    <p><b>Stakeholder</b> Anyone affected by or able to affect the project.</p>
+    <p><b>STATE</b> Share facts, tell your story, ask for theirs, talk tentatively, encourage testing.</p>
+    <p><b>Tactical empathy</b> Chris Voss’s term for showing you understand the other side’s view to make agreement easier.</p>
+    <p><b>Three Cs</b> In incident management: coordinate, communicate, control.</p>
+    <p><b>TL;DR</b> “Too long; didn’t read”: a two- or three-line summary at the top.</p>
+    <p><b>Trust equation</b> Trust = (credibility + reliability + intimacy) ÷ self-orientation. A useful lens, not a validated model.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="discovery">
+  <h2><span class="num">1</span> Customer discovery</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>The Mom Test (Fitzpatrick)</h3><ol><li>Talk about their life, not your idea</li><li>Ask about specifics in the past, not generalities or the future</li><li>Talk less, listen more</li></ol><p>Bad data: <b>compliments</b>, <b>fluff</b> (“I would…”, “we usually…”), <b>ideas</b> (feature requests; dig with “why do you want that?”). A meeting worked only if it <b>advances</b>: the next step costs them time, reputation or money.</p></div>
+    <div class="box"><h3>Continuous Discovery (Torres)</h3><p>Story-based interviews: “Tell me about a specific time when…”. Opportunity solution tree: <b>outcome</b> → opportunities (needs, pains) → solutions → assumption tests. Update it every few interviews.</p></div>
+    <div class="box"><h3>SPIN (Rackham)</h3><p><b>S</b>ituation (keep short: do your homework) → <b>P</b>roblem → <b>I</b>mplication (what does it cost, who feels it) → <b>N</b>eed-payoff (what would fixing it be worth). Implication questions build the case in large deals.</p></div>
+  </div>
+  <h3 class="lh">A discovery session, step by step</h3>
+  <ol class="ladder">
+    <li>Read up first: annual report, org chart, current tools</li>
+    <li>Agree purpose and time box</li>
+    <li>Ask for a live walkthrough of the workflow on real artefacts</li>
+    <li>Quantify: volume, cycle time, error rate, cost</li>
+    <li>Implication: who is affected downstream</li>
+    <li>Define success and how it’s measured</li>
+    <li>Constraints: data access, security, regulation, change management</li>
+    <li>Decision process: who signs</li>
+    <li>Close on a concrete next step with an owner</li>
+  </ol>
+  <div class="grid g2">
+    <div class="box b"><h3>Questions that work</h3><ul><li>“Walk me through the last claim you handled end to end.”</li><li>“When did this last go wrong? What did it cost?”</li><li>“What have you already tried? Why did it stall?”</li><li>“If this worked perfectly, which number moves, and who notices?”</li><li>“Who else has to say yes?”</li><li>“What would make this fail even if the tech works?”</li></ul></div>
+    <div class="box p"><h3>Mistakes</h3><ul><li>Pitching too early</li><li>Leading questions (“Wouldn’t it be great if…”)</li><li>Treating enthusiasm as commitment</li><li>Interviewing the sponsor but never the users</li><li>Discovering data-access problems in week three</li></ul></div>
+  </div>
+  <div class="qa">
+    <details><summary>Interview: “A bank says ‘we want AI for customer service’. Go.”</summary><p>Clarify the goal and its metric (handle time? deflection? CSAT?) → users and the workflow today → data available and constraints (PII, regulators, systems) → risks → a phased plan starting with one thin slice. Say assumptions out loud. Prep guides report that diving straight into architecture signals you haven’t made the customer-facing shift (secondary).</p></details>
+  </div>
+</section>
+
+<section class="pg" id="trust">
+  <h2><span class="num">2</span> Client handling and trust</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>The trust equation (Maister, Green, Galford)</h3><p style="font-family:var(--display);font-size:26px">Trust = (Credibility + Reliability + Intimacy) ÷ Self-orientation</p><p>Credibility: your words. Reliability: your actions. Intimacy: safety to be candid. Self-orientation divides everything, so looking self-interested costs the most. A useful lens; not empirically validated.</p></div>
+    <div class="box"><h3>What builds it</h3><ul><li>Small promises, kept visibly (“schema by Thursday”, sent Wednesday)</li><li>A written recap within 24 hours of every meeting</li><li>“I don’t know; I’ll find out by Friday.”</li><li>Bad news early</li><li>Recommending what’s right for them, even when it’s less of your product</li><li>Psychological safety in the joint team: candour about mistakes and data problems (Edmondson; Google’s Project Aristotle ranked it first of five team dynamics)</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box b"><h3>Phrases</h3><ul><li>“Here’s what I’m confident about, and here’s what I’m not.”</li><li>“I’d rather tell you now than surprise you in three weeks.”</li><li>“Honestly, you don’t need a model for that part; a rules engine will do it.”</li></ul></div>
+    <div class="box p"><h3>Mistakes</h3><ul><li>Overpromising in week one</li><li>Hyping model capabilities</li><li>“Going native”: siding with the customer against your company without saying so</li><li>Going quiet between milestones</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="stake">
+  <h2><span class="num">3</span> Stakeholder mapping</h2>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Power / interest</th><th>Strategy</th><th>Harbor Mutual example</th></tr></thead>
+      <tbody>
+        <tr><td>High / high</td><td>Manage closely</td><td>COO (sponsor), Director of Claims Ops (champion)</td></tr>
+        <tr><td>High / low</td><td>Keep satisfied</td><td>CFO, Model Risk, CISO</td></tr>
+        <tr><td>Low / high</td><td>Keep informed</td><td>120 adjusters whose work changes</td></tr>
+        <tr><td>Low / low</td><td>Monitor</td><td>Adjacent teams</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box"><h3>MEDDPICC, translated for FDEs</h3><p><b>M</b>etrics (who owns the outcome number) · <b>E</b>conomic buyer (who controls budget) · <b>D</b>ecision criteria and <b>D</b>ecision process · <b>P</b>aper process (procurement, legal) · <b>I</b>dentified pain · <b>C</b>hampion (will they spend reputation for you?) · <b>C</b>ompetition (including “do nothing” and an internal build).</p></div>
+  </div>
+  <ol class="ladder">
+    <li>List everyone the change touches, including front-line users and IT operations</li>
+    <li>Plot them; note what each wants</li>
+    <li>Test your champion</li>
+    <li>Multi-thread: two relationships at each level</li>
+    <li>Set a communication cadence per quadrant</li>
+    <li>Revisit monthly; people move</li>
+  </ol>
+  <div class="qa">
+    <details><summary>Interview: “Your champion leaves mid-project.”</summary><p>Lock in what’s been delivered and document its value; ask the departing champion for an introduction to the successor; run a short discovery with them; re-confirm success metrics; widen your contacts so one person never again holds the project. Questions to ask early so this hurts less: “Who would be upset if this succeeded?” “What did your CISO ask for last time?”</p></details>
+  </div>
+</section>
+
+<section class="pg" id="scope">
+  <h2><span class="num">4</span> Scoping, statements of work and change requests</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>A good scope document</h3><ul><li>Objectives and outcome metrics</li><li>Deliverables, each with <b>acceptance criteria</b> (without them, closeout “can become contentious”, per Salesforce’s SOW guidance)</li><li>Assumptions: data access by date X, expert availability, environments</li><li>An <b>out-of-scope</b> list naming the likely asks</li><li>Milestones; roles on both sides</li><li>Change process: written request → impact sized → signed change order before work</li></ul></div>
+    <div class="box b"><h3>Add for AI work</h3><ul><li>The eval set and thresholds (“≥ 0.90 F1 on the agreed 1,500-claim golden set”)</li><li>Acceptance is statistical: outputs are probabilistic</li><li>Human-in-the-loop requirements by risk tier</li><li>Model and version assumptions; what happens when the provider updates</li><li>Pilot exit criteria: what phase one must prove to expand</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Handling scope creep</h3><ol><li>Acknowledge the value behind the request</li><li>Check it against the scope</li><li>Size it before committing</li><li>Offer options: swap, add time or money, or phase 2</li><li>Get the decision in writing</li></ol><p>“Great idea. It’s outside what we agreed, so let’s look at the trade: swap it for X, or make it phase 2.”</p></div>
+    <div class="box p"><h3>Mistakes</h3><ul><li>Absorbing “small” asks until the schedule breaks</li><li>Vague criteria like “accurate”</li><li>No pilot exit criteria</li><li>Sales promising what delivery can’t do</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="nego">
+  <h2><span class="num">5</span> Negotiation</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Principled negotiation (Fisher &amp; Ury)</h3><ul><li>Separate people from the problem</li><li>Interests, not positions</li><li>Invent options for mutual gain</li><li>Objective criteria</li><li><b>BATNA</b>: best alternative to a negotiated agreement. Know yours, estimate theirs; accept only deals better than your BATNA</li></ul></div>
+    <div class="box"><h3>Anchoring (research)</h3><p>First offers strongly predict outcomes (Galinsky &amp; Mussweiler, 2001). The pull weakens when the receiver focuses on the other side’s alternatives or on their own target. A 2025 meta-analysis of 90 studies covers both the “power and peril” of first offers: implausible anchors cost credibility and goodwill (secondary).</p></div>
+    <div class="box"><h3>Tactical empathy (Voss)</h3><ul><li><b>Label:</b> “It sounds like the board date is the real constraint.”</li><li><b>Mirror:</b> repeat their last few words</li><li><b>Calibrated questions:</b> “How am I supposed to do that?” “What about this matters most?”</li><li><b>Accusation audit:</b> name their objections first</li><li>Aim for “that’s right”, not “you’re right”</li></ul><p class="muted">Evidence is anecdotal; see the reality check.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box b"><h3>FDE negotiations are mostly integrative</h3><p>Scope vs timeline, data access, customer staff time, success criteria. Trade across issues: “We’ll hit the date if we get read access to the claims warehouse by the 5th and two adjusters half a day a week.”</p><p>Phrases: “Help me understand what’s driving the date.” · “What would have to be true to drop document type C from v1?” · “Yes, if…” · “Let’s agree how we’ll judge it: what do the eval results say?”</p></div>
+    <div class="box p"><h3>Mistakes</h3><ul><li>Splitting the difference by reflex</li><li>Conceding without getting something back</li><li>Negotiating against yourself</li><li>Hostage-negotiation tricks on someone you’ll work with daily</li><li>Forgetting your company’s own BATNA</li></ul></div>
+  </div>
+  <div class="qa">
+    <details><summary>Role-play: a VP demands launch four weeks earlier</summary><p>Label the pressure → calibrated questions about what’s driving it → restate until they say “that’s right” → options (smaller scope, phased launch, more of their resources) → anchor on objective data (eval results, integration estimates) → close with a written next step. The full version is in the Harbor Mutual scenario below.</p></details>
+  </div>
+</section>
+
+<section class="pg" id="exec">
+  <h2><span class="num">6</span> Executive communication and writing</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Pyramid Principle (Minto)</h3><p>Answer first, then grouped support. Open with <b>SCQA</b>: Situation (what they know) → Complication (what changed) → Question → Answer.</p></div>
+    <div class="box"><h3>Amazon narratives</h3><p>Amazon dropped slides internally in 2004 (Jassy’s 2024 shareholder letter): six-page memos read silently at the start of meetings; PR/FAQs work backwards from a customer press release. Also <b>BLUF</b>: bottom line up front.</p></div>
+    <div class="box"><h3>Trade-offs for non-technical people</h3><p>Use their currency: cost, risk, time, customer experience. Two or three options with a recommendation; uncertainty as ranges. “A: live in 6 weeks, auto-processes ~40% of claims. B: 12 weeks, ~65%, needs the policy-system integration.”</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box b"><h3>Status update template</h3><ol><li>Subject: status colour + the ask</li><li>TL;DR: status, what changed, decision needed</li><li>Progress against the outcome metric</li><li>Risks, each with mitigation and owner</li><li>Decisions, with options and your recommendation</li><li>Next milestones; appendix links</li></ol><p>One screen; numbers everywhere. Design docs: context, goals and non-goals, options with trade-offs, recommendation, risks, open questions.</p></div>
+    <div class="box p"><h3>Mistakes</h3><ul><li>Chronological storytelling</li><li>Burying the ask</li><li>Jargon without the “so what”</li><li>Green until the day it’s Red</li><li>No recommendation</li></ul></div>
+  </div>
+  <div class="qa">
+    <details><summary>Interview: “Explain hallucination risk to a CFO in two minutes.”</summary><p>One-sentence answer (“the model sometimes states wrong things confidently, so we design so that a wrong answer is caught or cheap”) → why it matters to them (claims paid wrongly, regulatory exposure) → options with costs (citations and checks, human review on high-value claims, narrower scope) → recommendation → what you’ll measure and report.</p></details>
+  </div>
+</section>
+
+<section class="pg" id="hard">
+  <h2><span class="num">7</span> Difficult conversations, incidents, saying no, escalation</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Crucial Conversations</h3><p>Make it safe first: mutual purpose and respect; contrast (“I don’t want X; I do want Y”). Then <b>STATE</b>: Share facts, Tell your story, Ask for theirs, Talk tentatively, Encourage testing.</p></div>
+    <div class="box"><h3>Apologies that work (Lewicki et al., 2016)</h3><p>Six elements: regret, explanation, acknowledging responsibility, repentance, offer of repair, request for forgiveness. <b>Responsibility</b> was most effective, <b>repair</b> next, asking forgiveness least; more elements rated better (written-scenario studies).</p></div>
+    <div class="box"><h3>Incidents (Google SRE)</h3><p>Blameless postmortems; the “3Cs”: coordinate, communicate, control. Share postmortems with affected customers, jointly for the biggest impacts.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box b"><h3>An incident with a client, in order</h3><ol><li>Tell them fast, before you know the cause: “We’ve detected X. Impact Y. Next update 14:00.”</li><li>Updates on a fixed cadence</li><li>Own it; don’t blame individuals or their data</li><li>Mitigate first, root-cause second</li><li>Postmortem: timeline, contributing factors, actions with owners</li><li>Offer a repair: added evals, monitoring</li></ol></div>
+    <div class="box"><h3>Saying no and escalating</h3><p><b>No to the request, yes to the relationship:</b> “I can’t do X by Friday without risking Y; what I can do is Z.”</p><p><b>Escalate early and jointly</b> (“let’s take this to our sponsors together”), with facts and options. Tell your counterpart before going over their head. Anything that commits the company goes through your deployment lead or account executive.</p><p class="muted">Don’t: minimise (“only a few claims”), guess the root cause in public, go silent, apologise with no repair. The “service recovery paradox” (a fixed failure beats no failure) is unreliable: see the reality check.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="workshop">
+  <h2><span class="num">8</span> Workshops and demos</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Compressed design sprint (GV, Knapp et al.)</h3><p>Map → Sketch → Decide → Prototype → Test with ~5 users. FDEs usually run 1–2 days: map the workflow, “work alone together”, dot-vote, decider session with the sponsor.</p><ol><li>Pre-read with the goal</li><li>Agree outcomes and agenda</li><li>Map the current state</li><li>Rank pains by frequency × cost</li><li>Generate options; prioritise value vs effort</li><li>Owners and next steps; recap within 24 hours</li></ol></div>
+    <div class="box"><h3>Demos</h3><ul><li>Their data, their workflow</li><li>Start from the user’s problem, not a feature tour</li><li>Show one failure case honestly, with the guardrail that catches it</li><li>Short; leave time for questions; have a recorded backup</li><li>End with a specific ask: “two adjusters for a pilot week?”</li></ul><p class="muted">Don’t: cherry-pick data that sets expectations you can’t meet; let the most senior voice dominate; run a workshop with no decider in the room.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="advocacy">
+  <h2><span class="num">9</span> Feeding back to product</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Why it’s the job</h3><p>OpenAI describes FDEs sitting between product, engineering, research and go-to-market; its FDE work became the Agents API (see the FDE interview notes). Common heuristic: the same workaround for three customers should become a product feature (secondary).</p></div>
+    <div class="box"><h3>How</h3><ol><li>Log field friction in a structured way: customer, workflow, workaround, frequency, revenue at stake</li><li>Look for patterns across accounts</li><li>Write a short evidence-backed memo (PR/FAQ or problem statement)</li><li>Bring a prototype; propose an owner</li><li>Close the loop with the customer</li></ol><p>“Three of our five insurers hand-rolled the same PDF table extractor. Here’s the cost and a general version.”</p></div>
+  </div>
+</section>
+
+<section class="pg" id="self">
+  <h2><span class="num">10</span> Managing yourself: time, travel, burnout</h2>
+  <div class="grid g3">
+    <div class="box"><h3>The facts</h3><p>Travel 25–50% at OpenAI and Anthropic; Palantir postings range from “up to 25%” to 4–5 days a week on site for some government roles. Gergely Orosz reports some hires find it closer to solutions engineering than they expected; an Insight Partners panel called burnout the role’s real risk (secondary).</p></div>
+    <div class="box y"><h3>Six areas of worklife (Maslach &amp; Leiter)</h3><p>Burnout follows mismatches in <b>workload, control, reward, community, fairness, values</b>. In Maslach’s consulting example, unfairness mattered more than workload.</p></div>
+    <div class="box b"><h3>Practices</h3><ul><li>Protected deep-work blocks; batched customer meetings</li><li>Weekly plan and Friday recap (doubles as the status update)</li><li>Response-hour boundaries; travel in sprints</li><li>A brag document (reward) and headquarters relationships (community)</li><li>Ask for rotation between field and core teams</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="harbor">
+  <h2><span class="num">11</span> Harbor Mutual: one engagement, end to end</h2>
+  <p class="sub">Fictional. Harbor wants LLM triage and document extraction for property claims. Sponsor: COO. Champion: Director of Claims Operations. Blocker: Model Risk and Compliance. Users: ~120 adjusters. IT owns the core claims system.</p>
+  <div class="grid g2">
+    <div class="box"><h3>A · Discovery questions</h3><ul><li><b>Workflow:</b> “Walk me through the last water-damage claim from first notice to payment. Where did it wait?”</li><li><b>Numbers:</b> “Claims per month? Median cycle time? Share re-opened or litigated? What does a day of cycle time cost?”</li><li><b>Implication:</b> “When triage is wrong, what happens to reserves, fraud referrals, complaints?”</li><li><b>History:</b> “What made the 2024 OCR vendor stall?”</li><li><b>Success:</b> “Which metric will the COO report to the board in six months?”</li><li><b>Constraints:</b> “What data can leave your network? What does Model Risk need before production? Any state rules on automated claim decisions?”</li><li><b>Close:</b> “Can we get 2,000 anonymised closed claims and an hour with two senior adjusters next week to build the golden set?”</li></ul></div>
+    <div class="box y"><h3>B · The negotiation (week 5)</h3><p>The COO wants auto-approval under $5K, plus auto and commercial lines, by the board meeting in 8 weeks. The scope is property triage and extraction, human-reviewed, 12 weeks.</p><ul><li><b>Label:</b> “It sounds like the board meeting is the real deadline, and you need a visible win.”</li><li><b>Calibrated question:</b> “What would the board need to see to call this a success?” (Answer: a measured cycle-time drop and a credible roadmap, not auto-approval itself.)</li><li><b>Objective criteria:</b> extraction F1 0.91 on the golden set; Model Risk’s validation lead time; integration estimate.</li><li><b>BATNAs:</b> ours, hold the original scope; theirs, a slower legacy vendor or nothing.</li><li><b>Package:</b> week 8, triage live for 40% of new claims in two regions with a board dashboard; auto-approval becomes phase 2, gated on Model Risk sign-off and a shadow-mode threshold; auto lines phase 3, separate SOW. <b>Their side:</b> data access by 5 Dec, two adjusters at 20%, a Model Risk reviewer booked within 7 days.</li><li><b>Close:</b> “If we lock those three, I’m confident about week 8. Shall I write it up as change order #2 for sign-off by Friday?”</li></ul></div>
+  </div>
+  <div class="box b" style="margin-top:12px"><h3>C · The executive update</h3>
+<pre class="mono" style="white-space:pre-wrap;font-size:15px;line-height:1.45;margin:0">Subject: Harbor claims AI: AMBER, on track for 23 Jan board demo, 1 decision needed by Fri
+
+TL;DR: Property triage goes live for 40% of new claims in two regions by 23 Jan.
+Amber because of one dependency: Model Risk review time.
+Decision needed: approve change order #2 (auto-approval moves to phase 2) by Fri 28 Nov.
+
+Progress (week 5 of 12)
+- Extraction: 0.91 F1 on the 1,500-claim golden set (target 0.90)
+- Triage agrees with senior adjusters 87% in shadow mode (target 85%)
+- Pilot handling time down 18% (early: 212 claims)
+
+Risks
+1. Model Risk slot not booked: up to 3 weeks' delay. Docs ready; slot requested by 2 Dec. Owner: Dir. Claims Ops
+2. Handwritten estimates (6% of documents): routed to human review. No schedule impact
+
+Decision: change order #2 (attached) protects 23 Jan. Recommendation: approve.
+Next 2 weeks: integration in the test environment, adjuster training plan, board dashboard draft.</pre></div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Role-plays and scenarios. Decide what you would do and say before opening the answer. Each answer shows the thinking trail, gives example phrases you could actually use, and names the common trap. Organisations and numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Hospital IT · Warm-up] You have 30 minutes with a ward manager about AI for shift handovers. Your draft questions: “Would AI handover notes save you time?”, “What features would you want?”, “Do you think nurses would use it?” Rewrite them.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Spot the pattern: all three are hypotheticals or opinions. Polite people say yes, which tells you nothing.</li>
+        <li>Swap each for a question about a specific past event.</li>
+        <li>Add a number question (time, frequency, errors) and an implication question (who is affected).</li>
+        <li>End by asking for a small commitment, which tests real interest.</li>
+      </ol>
+      <p><b>Answer:</b> Replace them with past-behaviour questions and a close.</p>
+      <p><b>Say it like this:</b> “Walk me through last night’s handover, from the first patient to the last.” · “How long did it take? Where did information get lost?” · “When did a missed detail last cause a problem? What happened next, and who had to fix it?” · “What have you already tried, like templates or whiteboards? Why didn’t it stick?” · “Could I sit in on two handovers next week?”</p>
+      <p><b>Common trap:</b> leaving encouraged by “that would be amazing!” Enthusiasm is not commitment; a yes to the shadowing visit is.</p>
+    </details>
+
+    <details><summary>[Retailer · Warm-up] A fashion retailer wants an AI stock-replenishment assistant. Who is who: the Chief Operating Officer who approved the budget; a regional manager who keeps emailing you useful data; 300 store managers; the data-protection officer, who hasn’t replied to two emails; the merchandising team, whose spreadsheets the tool replaces.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Ask of each person: who owns the money and the outcome? Who spends effort helping? Whose work changes? Who can stop it?</li>
+        <li>Notice that “blocker” can mean two different things: a formal gatekeeper, and a group that feels threatened.</li>
+        <li>Decide what each needs from you.</li>
+      </ol>
+      <p><b>Answer:</b> COO = sponsor (economic buyer): keep informed with short answer-first updates. Regional manager = likely champion: test it by asking them to set up a meeting with a sceptic. Store managers = end users: interview a few and include them in testing. Data-protection officer = formal blocker: book a meeting now and ask what they need. Merchandising team = potential blocker: their status and work change, so involve them early as experts who define the rules.</p>
+      <p><b>Say it like this:</b> (to the DPO) “Before we touch any data, I’d like to understand what you’d need to be comfortable. Could we take 30 minutes this week?” (to merchandising) “Your rules are what make replenishment work. We need you to help define what ‘good’ looks like.”</p>
+      <p><b>Common trap:</b> relying on one friendly contact. If the regional manager moves on, you have no one.</p>
+    </details>
+
+    <details><summary>[School district · Warm-up] Rewrite this update to the district superintendent: “This week we met the IT team, tested the attendance-letter generator on last term’s data, had issues with Spanish translations, fixed most of them, and we’ll need sign-off on the parent-data request to go live on 3 February.”</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>What is the answer? Status plus the decision needed: sign-off for the data request.</li>
+        <li>Put it first, with a date for the decision.</li>
+        <li>Then progress against a number, risks with owners, and next steps.</li>
+        <li>Remove the chronology.</li>
+      </ol>
+      <p><b>Answer:</b> Lead with status and the ask.</p>
+      <p><b>Say it like this:</b> “AMBER: on track for 3 Feb launch if the parent-data request is signed by Fri 24 Jan. Decision needed: approve the request (attached, reviewed by IT). Progress: letters correct for 96% of last term’s test cases in English; Spanish now at 91% after fixes, target 95%. Risk: remaining Spanish errors; all Spanish letters get a staff check until we hit target. Owner: attendance office lead. Next: final Spanish test on 22 Jan.”</p>
+      <p><b>Common trap:</b> hiding the request at the end, so the superintendent reads two lines, thinks “fine”, and the deadline slips.</p>
+    </details>
+
+    <details><summary>[Bank · Applied] A bank’s operations head says the success criterion for a complaint-classification model is “it needs to be accurate”. Turn this into acceptance criteria for the SOW.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Clarify what a wrong answer costs. Missing a regulatory complaint (a vulnerable customer, a fraud allegation) is far worse than a mis-filed routine one.</li>
+        <li>Pick a measurable metric per risk tier, on an agreed test set, with a threshold.</li>
+        <li>Say who builds and labels the test set, and when.</li>
+        <li>Remember outputs are probabilistic: acceptance is statistical, so name the sample size.</li>
+        <li>Add operational criteria: latency, routing, human review.</li>
+      </ol>
+      <p><b>Answer:</b> For example: “(1) On an agreed set of 1,200 real complaints labelled by two senior handlers, recall ≥ 0.95 for the ‘regulatory’ category and macro-F1 ≥ 0.85 overall. (2) Any complaint with confidence below the agreed threshold goes to a person. (3) p95 latency under 3 s. (4) Test set delivered by the bank by 15 April; thresholds re-checked if the model version changes.”</p>
+      <p><b>Say it like this:</b> “When you say accurate, which mistake worries you most: missing a complaint the regulator cares about, or putting a routine one in the wrong queue?” · “Let’s agree how we’ll judge it before we build, so sign-off isn’t a debate.”</p>
+      <p><b>Common trap:</b> accepting a single overall accuracy number. It can look high while missing the rare, costly category.</p>
+    </details>
+
+    <details><summary>[Logistics firm · Applied] Week 6 of 10. The logistics firm’s project lead asks: “While you’re in there, can the delivery-exception agent also handle customs paperwork? Should be quick.” You estimate it at three weeks.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Acknowledge the value behind the ask; it may be a real pain.</li>
+        <li>Check the SOW: it’s out of scope.</li>
+        <li>Size it honestly (three weeks) before committing anything.</li>
+        <li>Offer options with trades: swap, add time or money, or phase 2.</li>
+        <li>Get the decision in writing as a change order.</li>
+      </ol>
+      <p><b>Answer:</b> Don’t say yes or no on the spot. Show the cost and let them choose.</p>
+      <p><b>Say it like this:</b> “That’s a good idea, and I can see why customs delays hurt. It’s outside what we agreed, and my estimate is about three weeks, not a quick add. Three options: swap it for the carrier-scorecard work, extend by three weeks, or make it the first item in phase 2. Which works best? I’ll write up whichever you pick as a change request so your sponsor sees it.”</p>
+      <p><b>Common trap:</b> absorbing it to be helpful. You’ll miss week 10, and the client will remember the miss, not the favour.</p>
+    </details>
+
+    <details><summary>[Law firm · Applied] Your clause-extraction tool missed a termination clause in a contract summary a partner sent to a client. The partner found it before any harm, but is angry. Plan the conversation.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Move fast: call before they escalate. Bad news early beats a perfect explanation late.</li>
+        <li>Own it without excuses. Responsibility is the strongest part of an apology.</li>
+        <li>Explain the cause only as far as you know it; don’t guess.</li>
+        <li>Mitigate first: check every other summary from the same period.</li>
+        <li>Offer a concrete repair and a time for the follow-up.</li>
+      </ol>
+      <p><b>Answer:</b> Own, explain, repair, in that order.</p>
+      <p><b>Say it like this:</b> “You’re right to be concerned, and that’s on us. The tool missed the termination clause in the Harland summary. We think it’s because the clause was in a schedule rather than the main body; I’ll confirm by 4 pm. Right now we’re re-checking every summary from the past two weeks, and I’ll send you the list by end of day. We’re adding schedules to the test set, and until that passes, summaries will flag ‘schedules not reviewed’. I’ll walk you through the write-up on Thursday.”</p>
+      <p><b>Common trap:</b> leading with the explanation (“The model wasn’t trained on schedules…”) or a defence (“It says to review the output”). It sounds like blame-shifting.</p>
+    </details>
+
+    <details><summary>[Factory · Applied] You are running a half-day workshop with a car-parts factory to choose where AI could help on the line. The plant director will attend for the first hour only; the shift supervisors are sceptical and quiet. Design the session.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Who decides? The plant director. Get the decision done while they are present, or have them name a delegate decider.</li>
+        <li>Who knows the work? The supervisors. Make it easy for them to speak before the senior voice dominates.</li>
+        <li>Structure: map the current process, rank pains by frequency × cost, generate options, prioritise value vs effort, assign owners.</li>
+        <li>Use “work alone together”: silent sticky-note writing, then dot-voting, so quiet people count equally.</li>
+        <li>Send a recap within 24 hours.</li>
+      </ol>
+      <p><b>Answer:</b> Send a one-page pre-read with the goal. Open with the director stating the outcome they want and naming a decider for later decisions. Map the line with supervisors leading; silent writing of pains; dot-vote; score the top five on frequency and cost. Close with two pilots, an owner each, and the decider’s approval.</p>
+      <p><b>Say it like this:</b> (opening) “You know this line far better than I do. I’m here to learn where time and scrap actually go.” · (to draw out supervisors) “When did this last cost you a shift? What happened?” · (close) “Can we agree these two pilots, with Dave and Amina as owners, and review in four weeks?”</p>
+      <p><b>Common trap:</b> pitching a solution in the first ten minutes, or letting the most senior person rank the pains.</p>
+    </details>
+
+    <details><summary>[Utility · Applied] An energy utility’s customer-comms director wants your outage assistant to send SMS messages to customers automatically from next week, with no human review. Your eval shows 4% of messages have the wrong restoration time. Respond.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Find the interest behind the position: is it speed during storms, staff overload, a target?</li>
+        <li>Make the risk concrete in their terms: at 10,000 messages in a storm, 4% is about 400 customers told the wrong time, including possibly vulnerable ones on medical equipment.</li>
+        <li>Say no to the request, yes to the goal: offer options that meet the interest safely.</li>
+        <li>Propose a measurable path to full automation, with criteria.</li>
+      </ol>
+      <p><b>Answer:</b> Decline full automation now; offer staged automation tied to evidence.</p>
+      <p><b>Say it like this:</b> “I want to get you to automatic sending; let’s make sure it doesn’t backfire. Right now about 4 in 100 messages give the wrong restoration time. In a big storm that’s hundreds of customers. What I can do by next week: one-click approval in batches, so one person can clear a thousand messages an hour. And we can auto-send the simple message types, like ‘we’re aware of the outage’, which tested at 100% on our 500 cases. When restoration-time errors fall below the threshold we agree, we switch the rest on.”</p>
+      <p><b>Common trap:</b> a flat “no, it’s unsafe”, which leaves them with nothing, or agreeing to avoid conflict and owning the incident later.</p>
+    </details>
+
+    <details><summary>[Streaming company · Interview] A streaming company’s VP of Content wants your metadata-tagging system live across the whole back catalogue four weeks early, for an investor day. The plan was 12 weeks for 40,000 titles with human spot-checks. Negotiate.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Label the pressure, then ask calibrated questions to find the interest: what must investors see?</li>
+        <li>Know both BATNAs. Yours: hold the original plan. Theirs: present nothing new, or use a slower manual process.</li>
+        <li>Use objective criteria: eval results, spot-check capacity, integration estimates.</li>
+        <li>Build a package that trades across issues: smaller scope by the date, in exchange for their resources.</li>
+        <li>Close with a written next step.</li>
+      </ol>
+      <p><b>Answer:</b> A likely package: by investor day, the top 5,000 most-watched titles tagged and live, with a dashboard showing quality and the impact on search, plus a credible plan for the rest. In return: two of their editors at half time for spot-checks and API access to the catalogue by a set date. Full catalogue follows on the original plan.</p>
+      <p><b>Say it like this:</b> “It sounds like investor day is the real deadline, and you need something visible.” · “What would investors need to see to call this a success?” · “Here’s what the evals say we can stand behind by then.” · “Yes, we can hit that date, if we get two editors at 50% and catalogue access by the 10th.” · “Shall I write that up as a change order for sign-off by Friday?”</p>
+      <p><b>Common trap:</b> splitting the difference (“we’ll do it in 10 weeks”) without changing scope or getting anything back. That is a concession, not a trade.</p>
+    </details>
+
+    <details><summary>[SaaS · Interview] Midway through rolling out an AI support assistant at a SaaS company, your champion, the Head of Support, resigns. Their replacement starts in two weeks and already has “views on AI”. What do you do?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Secure what exists: document what has been delivered and its measured value.</li>
+        <li>Use the departing champion: ask for a warm introduction and a handover note in their own words.</li>
+        <li>Treat the successor as a new discovery: their goals may differ. Ask, don’t pitch.</li>
+        <li>Re-confirm success metrics with them and the sponsor.</li>
+        <li>Fix the root cause: multi-thread so one person never again holds the project.</li>
+      </ol>
+      <p><b>Answer:</b> A one-page value summary this week; an introduction from the departing champion; a listening session with the new head in their first week; re-agree metrics; build relationships with two team leads and the sponsor.</p>
+      <p><b>Say it like this:</b> (to the departing champion) “Would you introduce me to your successor and share what you think they should know?” · (to the new head) “Before I tell you anything about the project, what are you hoping to change in your first 90 days?” · “Here’s what’s live, what it’s measured to do, and what’s next. What would you want to change?”</p>
+      <p><b>Common trap:</b> treating the newcomer as an obstacle to manage. They are the new champion or the new blocker, depending on your first meeting.</p>
+    </details>
+
+    <details><summary>[City government · Interview] On Saturday a city’s resident chatbot told several people the wrong bin-collection dates after a holiday change. It’s on local social media. The council’s communications head calls you Sunday morning. Talk through the first 24 hours.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Mitigate first: pull or fence the affected answers (e.g. show the official calendar link), then find the root cause.</li>
+        <li>Communicate fast and on a cadence, even before you know the cause: what happened, impact, next update time.</li>
+        <li>Coordinate: one incident lead, one channel, clear roles (the 3Cs).</li>
+        <li>Own it to the client; don’t blame their data publicly, even if the holiday change reached you late.</li>
+        <li>Help them with public messaging; they own the voice to residents.</li>
+        <li>Postmortem within days: timeline, causes, actions with owners, shared with the council.</li>
+      </ol>
+      <p><b>Answer:</b> Within an hour: bin-date questions now answered with the official schedule link only. Within two: a short note to the comms head with impact and the next update time. Same day: root cause (for example, the holiday schedule wasn’t in the knowledge source). Within a week: a blameless postmortem with a fix (a calendar-change checklist, a test for holiday weeks, monitoring).</p>
+      <p><b>Say it like this:</b> “We’ve confirmed the chatbot gave wrong dates for the holiday week. As of 10:15 it now gives only the official calendar link for bin questions. That’s our responsibility. I’ll update you at 2 pm with the cause.” · “Would a short line for residents help? Something like: ‘Some online answers gave the wrong dates this week; the correct schedule is here.’”</p>
+      <p><b>Common trap:</b> waiting to have the full story before calling, or saying “only a few residents were affected” to a comms head looking at angry posts.</p>
+    </details>
+
+    <details><summary>[Airline · Interview] An airline’s operations director wants your contract to promise “60% of disruption rebookings fully automated” because that number is already in her board paper. Your shadow-mode results support about 40%. Your own account team would love the bigger deal. What do you do?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Notice the competing pressures: the client’s position, your company’s sales interest, and the evidence.</li>
+        <li>Find her interest: credibility with the board, not the number itself.</li>
+        <li>Don’t overpromise in week one; it poisons every later estimate. And don’t quietly side with the client against your own company either: raise it with your account team.</li>
+        <li>Offer a framing that is honest and still helps her: a range, a phased target, criteria for reaching 60%.</li>
+        <li>Align internally before the client meeting, so you speak with one voice.</li>
+      </ol>
+      <p><b>Answer:</b> Talk to your account lead first: “Committing to 60% risks a public miss; here’s a version that still sells.” Then propose to the client: phase 1 commits to about 40% on the agreed test set, with a path to 60% tied to specific additions (fare-rule integration, more disruption types), each with a measured gate.</p>
+      <p><b>Say it like this:</b> “I want your board paper to land well six months from now, not just next week.” · “Here’s what I’m confident about and what I’m not: on today’s data we can stand behind about 40%. Getting to 60% depends on the fare-rule integration.” · “Could the paper say ‘40% in phase 1, 60% targeted by Q3 with these milestones’? That’s a number we can beat rather than miss.”</p>
+      <p><b>Common trap:</b> agreeing to 60% because everyone in the room wants it. The miss arrives later, and it lands on you.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check: which frameworks have evidence?</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>First offers anchor outcomes</td><td>Supported</td><td>Galinsky &amp; Mussweiler 2001; 2025 meta-analysis of 90 studies, with moderators and “peril” of extreme anchors</td></tr>
+      <tr><td>A strong BATNA improves your outcome</td><td>Supported (lab)</td><td>Pinkley et al. 1994; Brett et al. 1996 (secondary)</td></tr>
+      <tr><td>Getting to Yes applies everywhere</td><td>Mixed</td><td>Critics (McCarthy on labour disputes) say it assumes rather than argues universality</td></tr>
+      <tr><td>Voss’s tactics work in B2B</td><td>Mixed / Unverified</td><td>Anecdotal; critics note hostage-context origins and thin preparation advice</td></tr>
+      <tr><td>Past-behaviour questions beat hypotheticals</td><td>Supported (indirect)</td><td>Consistent with survey research that stated intentions predict behaviour poorly; the book itself is practitioner wisdom</td></tr>
+      <tr><td>SPIN rests on 35,000 sales calls</td><td>Mixed</td><td>Author’s own research; little independent replication</td></tr>
+      <tr><td>Challenger reps outperform</td><td>Disputed / Unverified</td><td>Vendor-originated data; inconsistent sample sizes; no independent replication found</td></tr>
+      <tr><td>MEDDPICC raises win rates</td><td>Unverified</td><td>No empirical studies found; critics say it decays into CRM box-ticking</td></tr>
+      <tr><td>The trust equation predicts trust</td><td>Unverified</td><td>Conceptual; no validation studies found</td></tr>
+      <tr><td>Responsibility is the strongest apology element</td><td>Supported</td><td>Lewicki et al. 2016, two written-scenario studies</td></tr>
+      <tr><td>Service recovery paradox</td><td>Mixed / Disputed</td><td>Meta-analysis (de Matos 2007) found it only for minor failures with superior recovery</td></tr>
+      <tr><td>Psychological safety predicts team effectiveness</td><td>Supported</td><td>Edmondson 1999 (peer-reviewed); Google Project Aristotle (internal)</td></tr>
+      <tr><td>Narratives beat slides for decisions</td><td>Unverified</td><td>Amazon’s practice is documented; no controlled studies</td></tr>
+      <tr><td>Burnout follows six worklife mismatches</td><td>Supported</td><td>Maslach &amp; Leiter model, peer-reviewed scale</td></tr>
+      <tr><td>“40–60% of FDE time is admin”</td><td>Unverified</td><td>Second-hand vendor figure</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="cheat">
+  <h2><span class="num">★</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Ask</h3><ul><li>“Walk me through the last time…”</li><li>“What did it cost?”</li><li>“Who else has to say yes?”</li><li>“What would the board need to see?”</li><li>“What would make this fail even if the tech works?”</li></ul></div>
+    <div><h3>Write down</h3><ul><li>Outcome metric and baseline</li><li>Acceptance criteria and eval threshold</li><li>Out of scope</li><li>Change process</li><li>Recap within 24 hours</li></ul></div>
+    <div><h3>Say</h3><ul><li>“Yes, if…”</li><li>“It sounds like…”</li><li>“I’d rather tell you now.”</li><li>“That’s on us; here’s the fix.”</li><li>“Here’s my recommendation.”</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Books and frameworks:</b> Fitzpatrick, <i>The Mom Test</i> · Torres, <i>Continuous Discovery Habits</i> and producttalk.org · Rackham, <i>SPIN Selling</i> · Fisher, Ury &amp; Patton, <i>Getting to Yes</i>; Harvard Program on Negotiation · Voss, <i>Never Split the Difference</i> · Maister, Green &amp; Galford, <i>The Trusted Advisor</i> · Minto, <i>The Pyramid Principle</i> · Patterson et al., <i>Crucial Conversations</i> · Knapp, Zeratsky &amp; Kowitz, <i>Sprint</i></li>
+    <li><b>Research:</b> Galinsky &amp; Mussweiler 2001; Petrowsky et al. 2025 (OBHDP); Pinkley et al. 1994; Lewicki, Polin &amp; Lount 2016; de Matos et al. 2007; Edmondson 1999; Leiter &amp; Maslach (Areas of Worklife)</li>
+    <li><b>Practice:</b> Google SRE book (postmortems, incident management); Google re:Work (Project Aristotle); Salesforce Trailhead SOW module; Virginia IT procurement SOW guide; Amazon shareholder letter 2024; OpenAI, Anthropic and Palantir FDE postings</li>
+    <li><b>Secondary (hosts blocked; read via search summaries):</b> Pragmatic Engineer FDE articles; First Round Review; a16z; Insight Partners; LeadDev; Exponent FDE behavioural course; critiques of Voss, MEDDPICC and Challenger; Mom Test and SPIN summaries</li>
+  </ul>
+  <p style="margin-top:10px">Harbor Mutual figures are illustrative. Quoted phrases appeared verbatim in source excerpts; everything else is paraphrase.</p>
+</footer>
+</div>

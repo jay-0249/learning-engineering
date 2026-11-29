@@ -1,0 +1,29 @@
+<section id="m-map">
+<div class="head">
+<p class="eyebrow">MEMORY · BIRD’S-EYE VIEW</p>
+<h2>The memory map: inside vs outside the window</h2>
+</div>
+<div class="row" style="gap:20px;align-items:stretch">
+<div class="col" style="width:600px;gap:14px">
+<p class="fhead">INSIDE THE WINDOW (THIS CALL)</p>
+<div class="box y pop" style="--i:1"><div class="row" style="gap:14px;align-items:center"><p class="bt">System prompt</p><p class="tag def">★</p></div><p class="sm">Role, rules, a few canonical examples. Stable, so put it first.</p></div>
+<div class="box y pop" style="--i:2"><div class="row" style="gap:14px;align-items:center"><p class="bt">Short-term memory</p><p class="tag def">★</p></div><p class="sm">The conversation thread and recent tool results.</p></div>
+<div class="box y pop" style="--i:3"><div class="row" style="gap:14px;align-items:center"><p class="bt">Working state</p><p class="tag def">★</p></div><p class="sm">A small structured object: policy_id, claim_id, current goal.</p></div>
+<div class="box y pop" style="--i:4"><div class="row" style="gap:14px;align-items:center"><p class="bt">Retrieved docs</p><p class="tag def">★</p></div><p class="sm">Relevant chunks preloaded by RAG.</p></div>
+</div>
+<div class="col" style="width:180px;gap:16px;justify-content:center;align-items:center">
+<p class="so" style="text-align:center">load the relevant few</p>
+<x-shape kind="arrow-left" style="width:96px;height:44px;background:#1D2740"></x-shape>
+<x-shape kind="arrow-right" style="width:96px;height:44px;background:#1D2740"></x-shape>
+<p class="so" style="text-align:center">write what matters</p>
+</div>
+<div class="col" style="flex:1;gap:14px">
+<p class="fhead">STORED OUTSIDE (DATABASE, FILES)</p>
+<div class="box b pop" style="--i:5"><div class="row" style="gap:14px;align-items:center"><p class="bt">Just-in-time retrieval</p><p class="tag com">◐</p></div><p class="sm">Keep references (IDs, paths) and fetch through tools when needed.</p></div>
+<div class="box b pop" style="--i:6"><div class="row" style="gap:14px;align-items:center"><p class="bt">Notes and files</p><p class="tag com">◐</p></div><p class="sm">The agent writes a plan or progress notes to read back later.</p></div>
+<div class="box k pop" style="--i:7"><div class="row" style="gap:14px;align-items:center"><p class="bt">Long-term memory</p><p class="tag adv">○</p></div><p class="sm">Semantic (facts), episodic (past events), procedural (learned rules).</p></div>
+</div>
+</div>
+<p class="src">Sources: Anthropic, “Effective context engineering”; HumanLayer, “12-Factor Agents” (factor 3); memory types as used by LangGraph and MemGPT/Letta.</p>
+<aside>The left column is what the model actually sees. The right column is storage it never sees unless you load it. Order matters: stable content first keeps prompt caching working. Long-term memory sounds exciting, but it is the last thing to add; it brings privacy, staleness and poisoning risks.</aside>
+</section>

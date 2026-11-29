@@ -1,0 +1,22 @@
+<section id="e-anatomy">
+<div class="head">
+<p class="eyebrow">EVALS · FIRST PRINCIPLES</p>
+<h2>An eval is a test that returns a rate, not a pass</h2>
+</div>
+<div class="card y pop" style="--i:1"><p class="quote" style="font-size:40px">“An evaluation (‘eval’) is a test for an AI system: give an AI an input, then apply grading logic to its output to measure success.”</p><p class="who">Anthropic, Demystifying evals for AI agents</p></div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="box pop" style="--i:2;flex:1"><p class="bt">Dataset</p><p class="sm">Inputs that look like real traffic, plus known edge cases</p></div>
+<p class="bt" style="align-self:center">+</p>
+<div class="box pop" style="--i:3;flex:1"><p class="bt">System version</p><p class="sm">The prompt, model, tools and retrieval under test</p></div>
+<p class="bt" style="align-self:center">+</p>
+<div class="box pop" style="--i:4;flex:1"><p class="bt">Grader</p><p class="sm">Code, an LLM judge or a human scores each output</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box b pop" style="--i:5;flex:1"><p class="bt">Pass rate</p><p class="sm">Compared with the last version and a threshold</p></div>
+</div>
+<div class="g2" style="gap:24px">
+<div class="card pop" style="--i:6"><p class="bt">Capability evals</p><p class="sm">Hard cases you can’t pass yet. They start with a low pass rate and show progress.</p></div>
+<div class="card pop" style="--i:7"><p class="bt">Regression evals</p><p class="sm">Things that already work. They should pass close to 100%, so any drop blocks a release.</p></div>
+</div>
+<p class="src">Source: Anthropic, “Demystifying evals for AI agents.” For agents, grade the outcome (the final state) as well as the transcript (what it did).</p>
+<aside>A unit test asserts one correct output. An LLM can give different valid answers to the same input, and sometimes a wrong one. So you run many cases and measure the share that pass. Capability evals tell you if you are improving; regression evals tell you if you broke something. Chapter 5b plugs the regression set into CI.</aside>
+</section>

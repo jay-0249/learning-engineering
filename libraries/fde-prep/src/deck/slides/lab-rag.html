@@ -1,0 +1,14 @@
+<section id="lab-rag">
+<div class="head">
+<p class="eyebrow">CHAPTER 3 · HANDS-ON LAB · RAG</p>
+<h2>Build RAG over messy docs, and measure every step</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">YOU BUILD</p><p class="bt">Help-centre RAG with traps</p><p class="sm">49 docs (Markdown, HTML, PDFs with tables) for a fictional SaaS, including duplicates, a stale price page, deprecated API pages and internal runbooks customers must not see. 60 labelled questions.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">YOU LEARN</p><p class="bt">13 labs, one skill each</p><p class="sm">Parsing, heading-aware chunking, embeddings and Qdrant, retrieval metrics, BM25 + hybrid (RRF), reranking, cited answers, answer evals, access filters, freshness and dedup, incremental re-index, cost.</p></div>
+<div class="card b pop" style="--i:3"><p class="fhead">REAL RESULTS</p><p class="bt">Hybrid + rerank wins</p><p class="sm">Recall@1 0.80 → 0.88, MRR 0.90 → 0.95. Stale page outranked the right one 3/10 → 0/10. 53/54 answers correct, all 5 unanswerable abstained. Access filter off: 14 prompts leaked internal chunks; on: 0.</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px"><p class="fhead">SURPRISES, EACH A LESSON</p><p class="sm">Hybrid fusion alone was worse than dense until reranked · dropping one model's query prefix cut recall@1 0.78 → 0.50 · query rewriting hurt (0.88 → 0.79) · dedup can't catch a stale page, only a date rule can · qdrant-client renamed search.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/Sb1x2Mt7GYieNmQrScs1WV" target="_blank" style="color:inherit;text-decoration:underline">RAG lab →</a></p>
+<aside>Practice for the memory and RAG chapter. Key interview lines: label gold answers by document and evidence phrase so they survive re-chunking; measure rank 1 and MRR, because recall@5 saturates on small corpora; enforce access control in retrieval, not in the prompt; and test "clever" add-ons like query rewriting, because here it made results worse. Model spend for the whole build was about 19 cents, roughly $0.75 per 1,000 answers.</aside>
+</section>

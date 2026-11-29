@@ -1,0 +1,50 @@
+<!-- Security flow -->
+<section class="pg" id="sec-flow">
+  <h2><span class="num">S1</span> Security flow: from ingestion to audit</h2>
+  <p class="sub">Retrieved text, stored memories and even embeddings are attack surfaces. Classifiers lower the baseline; design-level controls (permissions, isolation, capability limits) are what hold.</p>
+  <div class="flow" aria-label="Security flow">
+    <div class="st"><b>Ingest</b>trust, scan, PII, ACLs</div><span class="ar">→</span>
+    <div class="st"><b>Store</b>isolate, encrypt</div><span class="ar">→</span>
+    <div class="st"><b>Query</b>ACL pre-filter</div><span class="ar">→</span>
+    <div class="st"><b>Screen</b>injection, spotlight</div><span class="ar">→</span>
+    <div class="st"><b>Generate</b>capability limits</div><span class="ar">→</span>
+    <div class="st"><b>Output</b>links, images, PII</div><span class="ar">→</span>
+    <div class="st"><b>Memory</b>gated writes</div><span class="ar">→</span>
+    <div class="st k"><b>Audit</b>immutable logs, deletion</div>
+  </div>
+  <h3 class="lh">Threats with published numbers</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Threat</th><th>Result</th><th>Implication</th></tr></thead>
+    <tbody>
+      <tr><td>Knowledge-base poisoning (PoisonedRAG, 2024)</td><td><b>5 malicious texts per target question</b> in a KB of millions → ~90% attack success</td><td>Source trust and integrity checks, not just retrieval quality</td></tr>
+      <tr><td>Backdoor documents (Phantom, 2024)</td><td>One poisoned document, retrieved only on a trigger phrase</td><td>Spot audits won’t find it; provenance does</td></tr>
+      <tr><td>Memory/KB poisoning (AgentPoison, 2024)</td><td>&gt;80% attack success at &lt;0.1% poison rate, &lt;1% benign impact</td><td>Gate memory writes</td></tr>
+      <tr><td>Query-only memory injection (MINJA, 2025)</td><td>98.2% injection success, 76.8% attack success with only normal queries</td><td>Users can poison shared memory without write access</td></tr>
+      <tr><td>Indirect injection (AgentDojo, 2024)</td><td>GPT-4o targeted attack success 57.7%; a detector cuts it to ~8%; defences cost 15–20% utility</td><td>Every retrieved chunk is untrusted input</td></tr>
+      <tr><td>Adaptive attacks (“The Attacker Moves Second”, 2025)</td><td>12 published defences bypassed, most at &gt;90%; human red-team 100%</td><td>No classifier is sufficient alone</td></tr>
+      <tr><td>Embedding inversion (vec2text, 2023)</td><td>Recovers 92% of 32-token inputs exactly, including names in clinical notes</td><td>Treat vectors as sensitive as the source text</td></tr>
+      <tr><td>Datastore extraction (2024)</td><td>100% leakage on 25 custom GPTs in ≤2 queries; 41% of a book extracted verbatim</td><td>Anything retrievable can be extracted; scope by permission</td></tr>
+      <tr><td>Exfiltration (Slack AI 2024; EchoLeak 2025)</td><td>Markdown links/images carry data out; EchoLeak bypassed Microsoft’s injection classifier, reference-style link filters and CSP via an open redirect</td><td>Block or allowlist links and images, audit redirects</td></tr>
+      <tr><td>Cross-tenant leak (Asana MCP server, 2025)</td><td>~1,000 customers’ data exposed to other organisations; server offline ~2 weeks (press reports)</td><td>Tenant isolation tests in CI</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Controls by stage</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>Controls &amp; industry options</th><th>Numbers</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Ingest</b></td><td>Source allowlists and trust tiers; hidden-content scans (white-on-white text); PII detection with <b>Presidio</b> (~60 entities, 6.4M downloads/month), AWS Comprehend, Google Sensitive Data Protection; capture source ACLs (Vertex AI Search <code>acl_info</code>, connectors); per-chunk provenance (source, hash, time, trust, ACL)</td><td>OWASP LLM08: “accept data only from trusted and verified sources”; “tag and classify data”</td><td>Redaction before embedding protects against inversion but can remove facts users need</td></tr>
+      <tr><td><b>Store</b></td><td>Qdrant shared collection with <code>is_tenant</code> index (collection-per-tenant “rarely the most efficient”); Pinecone namespace per tenant (physically separate); Weaviate shard per tenant; Postgres list partitions; encryption at rest/in transit; same RBAC as source</td><td>Qdrant Cloud default 1,000 collections/cluster; Pinecone 100 (Starter) → 1M (Enterprise) namespaces per index</td><td>Physical isolation is safer and easier to delete; shared indexes are cheaper</td></tr>
+      <tr><td><b>Query</b></td><td>ACL and tenant pre-filter inside the vector query</td><td>Post-filtering after generation is too late</td><td>Filters can hurt recall at scale (see Scalability)</td></tr>
+      <tr><td><b>Screen</b></td><td><b>Llama Prompt Guard 2</b> 86M / 22M; Azure Prompt Shields (document attacks; off by default in Foundry); Bedrock Guardrails prompt-attack filter; Google Model Armor; Lakera Guard (API); <b>spotlighting</b> (delimit, datamark, encode retrieved text)</td><td>Prompt Guard 2 86M: AUC 0.998, 97.5% recall at 1% false positives, 92 ms on A100; 22M: 19 ms · LlamaFirewall on AgentDojo: 17.6% → 7.5% (Prompt Guard) → 1.75% combined (vendor) · Spotlighting: &gt;50% → &lt;2% attack success · Bedrock: prompt-attack filter only checks content inside input tags and skips tool results</td><td>Adds 20–90 ms; adaptive attackers still get through</td></tr>
+      <tr><td><b>Generate</b></td><td><b>Rule of Two</b> (at most two of untrusted input, sensitive data, external actions per session); <b>CaMeL</b> (separate control and data flow); quarantined extractor agents; tool allowlists</td><td>CaMeL solved 77% of AgentDojo tasks with provable security vs 84% undefended</td><td>Strongest guarantees, real utility cost</td></tr>
+      <tr><td><b>Output</b></td><td>Block or allowlist markdown links and images (including reference-style), narrow CSP, URL scanning, PII output filters, citation checks against the ACL-filtered set</td><td>EchoLeak defeated each single layer</td><td>Breaks some legitimate link rendering</td></tr>
+      <tr><td><b>Memory</b></td><td>Provenance on every memory; no writes while untrusted content is in context, or human confirmation; injection classifier on write candidates; per-user scope; read-only shared stores; memory-tool path validation (reject <code>../</code>, URL-encoded traversal)</td><td>MINJA 98.2%, AgentPoison &lt;0.1% poison rate</td><td>Gating slows learning from users</td></tr>
+      <tr><td><b>Audit</b></td><td>Immutable retrieval logs (OWASP LLM08), who retrieved what; deletion covering vectors, chunks, memories, summaries, caches</td><td>ChatGPT: deleting a chat doesn’t delete derived memories; logs of deleted memories kept up to 30 days (help centre)</td><td>Logs themselves contain sensitive data: redact and restrict</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Monitor</h3><ul><li>Injection classifier hits by source</li><li>Blocked links/images in outputs</li><li>Cross-tenant retrieval attempts (should be zero)</li><li>Memory writes from untrusted contexts</li><li>ACL sync lag and failures</li></ul></div>
+    <div class="box"><h3>Test</h3><ul><li>Red-team with poisoned docs and injected memories</li><li>Tenant-isolation tests in CI</li><li>Exfiltration tests (images, links, redirects)</li><li>Adaptive attacks, not just fixed prompt lists</li></ul></div>
+    <div class="box y"><h3>Scenario: Harbor Mutual</h3><p>Customer-uploaded claim PDFs go to a quarantined extractor with no tools and no memory writes (Rule of Two). Policy corpus ingested only from the document-management system with ACLs and Presidio redaction of customer data. Per-state, per-customer pre-filters; Prompt Guard 2 22M on retrieved chunks; link allowlist on outputs; immutable retrieval audit log for regulators.</p></div>
+  </div>
+</section>

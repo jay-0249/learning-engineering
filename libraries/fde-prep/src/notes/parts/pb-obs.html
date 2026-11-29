@@ -1,0 +1,50 @@
+<!-- Observability flow -->
+<section class="pg" id="obs-flow">
+  <h2><span class="num">O1</span> Observability flow: seeing inside retrieval, memory and context</h2>
+  <p class="sub">The question you must answer for any bad answer: was it retrieval, context assembly, memory, or generation? Traces with per-stage spans make that a lookup instead of a guess.</p>
+  <div class="flow" aria-label="Observability flow">
+    <div class="st"><b>Instrument</b>spans per stage</div><span class="ar">→</span>
+    <div class="st"><b>Collect</b>OTel / SDK export</div><span class="ar">→</span>
+    <div class="st"><b>Sample &amp; redact</b>head, tail, masking</div><span class="ar">→</span>
+    <div class="st"><b>Store</b>retention by tier</div><span class="ar">→</span>
+    <div class="st"><b>Analyse</b>dashboards, evals, drift</div><span class="ar">→</span>
+    <div class="st k"><b>Act</b>alert, roll back, add to evals</div>
+  </div>
+  <h3 class="lh">One request, one trace</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>OTel GenAI</th><th>Langfuse type</th><th>Phoenix / OpenInference</th><th>LangSmith run</th><th>Datadog span</th><th>Log these fields</th></tr></thead>
+    <tbody>
+      <tr><td>Root</td><td>invoke_agent / workflow</td><td>agent, chain</td><td>AGENT, CHAIN</td><td>chain</td><td>agent, workflow</td><td>user, session (<code>gen_ai.conversation.id</code>), tenant, app version</td></tr>
+      <tr><td>Rewrite</td><td>chat</td><td>generation</td><td>LLM</td><td>llm</td><td>llm</td><td>original and rewritten query, model</td></tr>
+      <tr><td>Embed</td><td><code>embeddings {model}</code></td><td>embedding</td><td>EMBEDDING</td><td>embedding</td><td>embedding</td><td>model + version, dims (<code>gen_ai.embeddings.dimension.count</code>), tokens</td></tr>
+      <tr><td>Retrieve</td><td><code>retrieval</code> span; <code>gen_ai.retrieval.top_k</code>, opt-in <code>.query.text</code> and <code>.documents</code> (id, score)</td><td>retriever</td><td>RETRIEVER</td><td>retriever</td><td>retrieval</td><td>filters, index name/version, doc IDs + scores, latency (<code>gen_ai.retrieval.duration</code>)</td></tr>
+      <tr><td>Rerank</td><td>child span</td><td>span</td><td>RERANKER</td><td>chain/tool</td><td>task</td><td>in/out docs, model, top-k</td></tr>
+      <tr><td>Memory</td><td><code>gen_ai.memory.client</code> ops (search/create/update/delete)</td><td>span</td><td>custom</td><td>custom</td><td>custom</td><td>store, op, record IDs and count, tokens injected</td></tr>
+      <tr><td>Generate</td><td>chat; <code>gen_ai.usage.*</code> incl. cache read/creation, reasoning tokens</td><td>generation</td><td>LLM</td><td>llm</td><td>llm</td><td>model, tokens incl. cache, TTFT, finish reason, cost</td></tr>
+      <tr><td>Safety/eval</td><td>evaluation events</td><td>guardrail, evaluator</td><td>GUARDRAIL, EVALUATOR</td><td>parser</td><td>task</td><td>classifier verdicts, judge scores</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Components, options and numbers</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Instrument</b></td><td>OTel GenAI instrumentors (contrib openai-v2 2.8M/month, OpenLLMetry 3.8M), OpenInference (11.6M), vendor SDKs: langsmith 95M, ddtrace 48M, langfuse 31.6M, logfire 18.8M, braintrust 8.4M, opik 2.7M, phoenix 0.58M (downloads include dependencies)</td><td>OTel GenAI conventions are in Development (v0.1.0, Nov 2026)</td><td>OTel first keeps backends swappable; vendor SDKs give richer UI types</td></tr>
+      <tr><td><b>Redact</b></td><td>OTel content capture env var; Langfuse <code>mask_otel_spans</code>; LangSmith <code>LANGSMITH_HIDE_INPUTS/OUTPUTS</code>, anonymizers; Datadog Sensitive Data Scanner</td><td>OTel content capture default <b>NO_CONTENT</b>; options SPAN_ONLY, EVENT_ONLY, SPAN_AND_EVENT; upload hook stores content in external buckets</td><td>Without content you can’t debug retrieval; with it you store PII. Keep doc IDs always, text by policy.</td></tr>
+      <tr><td><b>Sample</b></td><td>Head sampling (Langfuse <code>LANGFUSE_SAMPLE_RATE</code>, default 1.0); OTel Collector tail sampling (latency, status_code, numeric/boolean attribute, probabilistic, composite…)</td><td>Tail-sampler defaults: decision_wait 30 s, num_traces 50,000 · Keep 100% of errors, slow (&gt;p95), negative feedback and low-eval traces, plus a probabilistic baseline</td><td>Head sampling drops scores with the trace; tail sampling needs collector memory</td></tr>
+      <tr><td><b>Store</b></td><td>Langfuse Cloud, LangSmith, Datadog, Arize, self-hosted</td><td>Langfuse: Hobby 30 days, Core 90 days, Pro 3 years · LangSmith: base 14 days, extended 180 (online evaluators auto-upgrade traces to extended) · Datadog: spans 15 days default (30/60/90 add-on), <code>ml_obs.*</code> metrics 15 months</td><td>Retention cost vs ability to build eval sets from history</td></tr>
+      <tr><td><b>Analyse</b></td><td>Prebuilt dashboards (LangSmith per environment; Langfuse latency/cost; Datadog “Operational Insights”), Phoenix retrieval views, Arize embedding drift (centroid distance, UMAP)</td><td>Datadog 2026 (vendor data): 69% of input tokens are system prompts; only 28% of LLM spans on cache-capable models show cache reads; 2% of LLM spans errored in Mar 2026, ~a third from rate limits</td><td>Most teams under-use caching; check cache hit rate first</td></tr>
+      <tr><td><b>Alert</b></td><td>SRE multiwindow burn rate; LangSmith threshold alerts (5 or 15 min windows); Arize static or automatic thresholds (24 h window, hourly)</td><td>Burn-rate pages: 14.4× over 1 h (5 min check), 6× over 6 h (30 min); ticket 1× over 3 days · Example quality alert: hallucination rate &gt; 5% (Arize)</td><td>Burn rate for availability and latency SLOs; thresholds or anomaly detection for quality rates</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">The RAG and memory dashboard</h3>
+  <div class="grid g3">
+    <div class="box"><h3>Retrieval</h3><ul><li>Retrieval latency p50/p95</li><li><b>Empty or low-score rate</b> (pgvector trap: HNSW with default ef_search 40 and a 10%-selective filter returns ~4 rows; use iterative scans)</li><li>Top-score histogram; rerank lift</li><li>Index version and freshness lag</li><li>Embedding drift vs baseline centroid</li></ul></div>
+    <div class="box"><h3>Context &amp; memory</h3><ul><li>Context tokens per request by section</li><li>Cache hit rate (cache reads ÷ input)</li><li>Compaction and clearing events</li><li>Memory reads/writes per user, store size, hit rate</li></ul></div>
+    <div class="box"><h3>Quality &amp; cost</h3><ul><li>Sampled faithfulness/groundedness, retrieval relevance</li><li>Citation coverage, abstention rate</li><li>Thumbs-down and escalation rate</li><li>Cost per query and per resolved task</li></ul></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Ingestion pipeline</h3><p>Qdrant Prometheus <code>/metrics</code> (collection points, running optimisations, dead replicas, request durations); pgvector index build progress via <code>pg_stat_progress_create_index</code>; Databricks Vector Search <code>indexed_row_count</code>, <code>last_processed_commit_version</code> (note: <code>ready=true</code> doesn’t mean the last sync succeeded). Plus docs parsed/failed, chunks per doc, embedding 429s.</p></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Only final answers logged: can’t tell retrieval from generation</li><li>Content captured with PII in a SaaS tracer</li><li>Summing tokens across providers with different cache semantics</li><li>Sampling drops the rare severe failures</li><li>No index version on spans → can’t correlate a regression with a re-index</li></ul></div>
+    <div class="box y"><h3>Scenario: Harbor Mutual</h3><p>OTel instrumentation exporting to Langfuse self-hosted (data stays in-region); doc IDs and scores always, chunk text only in a 30-day restricted bucket; tail sampling keeps all errors, all thumbs-down, all retrievals with max score &lt; 0.3, plus 5% baseline; burn-rate alerts on p95 latency SLO; weekly drift check on query embeddings.</p></div>
+  </div>
+</section>

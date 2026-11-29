@@ -1,0 +1,15 @@
+<section id="fd-start">
+<div class="head">
+<p class="eyebrow">CHAPTER 1 · START HERE · PLAIN ENGLISH</p>
+<h2>What an LLM actually is, in six ideas</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="bt">1 · A next-token predictor</p><p class="sm">An LLM is a giant autocomplete: it reads the text so far, guesses a likely next piece, adds it and repeats. It sounds sure even when it is wrong.</p><p class="so" style="font-size:32px">“France’s capital is” → “Paris”</p></div>
+<div class="card pop" style="--i:2"><p class="bt">2 · Tokens are the unit</p><p class="sm">Text is cut into tokens: word pieces of about 4 characters, or ¾ of a word. Length, limits and prices are all counted in tokens.</p><p class="so" style="font-size:32px">750 words ≈ 1,000 tokens</p></div>
+<div class="card pop" style="--i:3"><p class="bt">3 · You pay per token</p><p class="sm">Input tokens (what you send) and output tokens (what it writes) are priced separately, per million. Output usually costs several times more.</p><p class="so" style="font-size:32px">long prompt × many users = the bill</p></div>
+<div class="card b pop" style="--i:4"><p class="bt">4 · The context window is its desk</p><p class="sm">The model sees only what fits in one call: instructions, history, documents. Nothing carries over between calls unless you send it again.</p><p class="so" style="font-size:32px">a desk wiped after every question</p></div>
+<div class="card pop" style="--i:5"><p class="bt">5 · Temperature adds randomness</p><p class="sm">Each token is sampled from probabilities. Higher temperature picks unlikely tokens more often, so answers vary. Even 0 isn’t perfectly repeatable.</p><p class="so" style="font-size:32px">low for extraction, higher for ideas</p></div>
+<div class="card pop" style="--i:6"><p class="bt">6 · Latency grows with output</p><p class="sm">You wait for the first token, then for each further token at a roughly steady speed. Long answers are slow answers; streaming only makes them feel faster.</p><p class="so" style="font-size:32px">at ~50 tokens/s: 500 tokens ≈ 10 s</p></div>
+</div>
+<aside>Everything later in the deck rests on these six ideas. The model does not look things up or think between calls: it turns a block of text into more text, one token at a time, and you pay for and wait on every token. The context window is the only thing it can see, so if a fact is not in the window, the model does not know it on this call. Randomness is a feature for creative work and a problem for repeatable work, which is why chapter 4 measures pass rates over many runs rather than trusting one. The 50 tokens per second figure is illustrative; real speeds vary widely by model and provider. Ten-minute hands-on: paste a paragraph into any tokenizer playground and check the ¾-word rule; then send the same prompt five times at temperature 0 and five times at 1, note how the answers differ, time the first token and the full reply, and work out the cost of one call from the token counts and your model’s price list.</aside>
+</section>

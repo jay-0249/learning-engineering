@@ -1,0 +1,12 @@
+<section id="ob-ans">
+<div class="head">
+<p class="eyebrow">CHAPTER 5A · ANSWERS &amp; HOW TO THINK</p>
+<h2>Answers: pick the signal, do the maths, monitor quality</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card pop" style="--i:1"><p class="tag def">RETAIL · WARM-UP</p><p class="sm"><b>Think:</b> many requests over time → metric · one request’s timeline → trace · one exact event → log.</p><p class="sm ink"><b>Answer:</b> (a) metric: p95 latency by region or user group. (b) trace: the waterfall of spans. (c) log, or the tool span’s fields.</p><p class="sm"><b>Trap:</b> reading logs one by one to answer a “how many” question.</p></div>
+<div class="card y pop" style="--i:2"><p class="tag def">SAAS SUPPORT · APPLIED</p><p class="sm"><b>Think:</b> price one call, then multiply out.</p><p class="sm ink"><b>Answer:</b> 2,500 × $3/M = $0.0075; 400 × $15/M = $0.006; call = $0.0135. Chat = 3 × 0.0135 = $0.0405. Day = 20,000 × 0.0405 = <b>$810</b>.<br>Doubled cost, flat traffic → more tokens or calls per chat. Check calls per chat (a looping agent?), tokens per call (bloated context?), model ID (upgraded?), cache hit rate.</p><p class="sm"><b>Trap:</b> only alerting on total spend, not cost per chat.</p></div>
+<div class="card o pop" style="--i:3"><p class="tag def">HEALTHCARE · INTERVIEW</p><p class="sm"><b>Think:</b> the failure is quality, so uptime alerts can’t see it · add a check that compares output to source · treat traces as patient data.</p><p class="sm ink"><b>Answer:</b> code check that every dose in the summary appears in the note; judge on a 2% sample (= 1,000 a day); a “report error” button; chart and alert on fail rate per prompt version. Redact names before logging, lock trace access, set retention.</p><p class="sm"><b>Trap:</b> “we have 99.9% uptime” as the answer.</p></div>
+</div>
+<aside>The cost answer is worth practising until it is automatic: tokens times price per token, times calls, times volume. The healthcare answer mirrors the Anthropic postmortem on the In the wild slide: quality bugs produce no downtime, so you need a quality SLI. Doses are a case where a cheap deterministic code check beats an LLM judge, because you can match numbers against the source note. The 2% sample rate is an illustrative choice; justify it by how many failures per day you need to see to notice a change.</aside>
+</section>

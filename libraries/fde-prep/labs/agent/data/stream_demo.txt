@@ -1,0 +1,20 @@
+update   ['agent']
+custom   {'tool': 'get_shipment', 'args': {'shipment_id': 'LK-1001'}, 'phase': 'start'}
+custom   {'tool': 'get_shipment', 'phase': 'end', 'status': 'success'}
+custom   {'tool': 'get_tracking', 'args': {'shipment_id': 'LK-1001'}, 'phase': 'start'}
+custom   {'tool': 'get_tracking', 'phase': 'end', 'status': 'success'}
+update   ['tools']
+update   ['agent']
+custom   {'tool': 'check_credit_eligibility', 'args': {'shipment_id': 'LK-1001', 'reason': 'damaged'}, 'phase': 'start'}
+custom   {'tool': 'check_credit_eligibility', 'phase': 'end', 'status': 'success'}
+update   ['tools']
+update   ['agent']
+update   ['__interrupt__']
+update   ['review']
+custom   {'tool': 'issue_credit', 'args': {'shipment_id': 'LK-1001', 'amount_gbp': 40.0, 'reason': 'damaged'}, 'phase': 'start'}
+custom   {'tool': 'issue_credit', 'phase': 'end', 'status': 'success'}
+update   ['tools']
+update   ['agent']
+update   ['finalize']
+message tokens from agent: ['Credited', ' ', '£40', ' ', 'for', ' ', 'the', ' ', 'damaged', ' ', 'parcel', ' ', 'LK-1001.']
+parts per mode: {'messages': 22, 'updates': 10, 'custom': 8}

@@ -1,0 +1,583 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>From ML to AI <span class="pen">deep notes</span></h1>
+    <p class="lede">Machine learning from first principles to generative AI, for a beginner aiming to be a top engineer: the learning loop, the minimum maths with worked numbers, generalisation, classic models and when they still win, metrics that don’t lie, the deep-learning turn, transformers, pretraining, agents, a 75-year timeline, a Harbor Mutual fraud example, and a learning path.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 0a<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#what">1 · What ML is</a><a href="#loop">2 · The loop</a><a href="#linear">3 · Linear &amp; logistic</a><a href="#opt">4 · Optimisation</a><a href="#backprop">5 · Backprop</a><a href="#gen">6 · Generalisation</a><a href="#trees">7 · Trees &amp; boosting</a><a href="#metrics">8 · Metrics</a><a href="#deep">9 · Deep learning</a><a href="#transformer">10 · Transformers</a><a href="#genai">11 · GenAI &amp; agents</a><a href="#timeline">12 · Timeline</a><a href="#harbor">13 · Harbor Mutual</a><a href="#path">14 · Learning path</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>ML learns a function from examples</b> instead of hand-written rules: you choose a model family, a loss and an optimiser; the data picks the parameters.</li>
+    <li><b>Every system runs one loop:</b> data → features → model → loss → optimise → evaluate → deploy → monitor. Most failures are in data and evaluation.</li>
+    <li><b>Four paradigms differ by the training signal:</b> labels (supervised), structure (unsupervised), labels made from the data itself (self-supervised, e.g. next token), reward (reinforcement).</li>
+    <li><b>Gradient descent + backpropagation</b> trains almost everything, from logistic regression to trillion-parameter LLMs.</li>
+    <li><b>Generalisation is the goal,</b> not training fit: splits, regularisation and leakage prevention get you there.</li>
+    <li><b>Boosted trees still win on most tabular data</b>; small tables are now contested by tabular foundation models.</li>
+    <li><b>Metrics lie under class imbalance.</b> Use precision/recall, PR-AUC, precision@capacity, calibration and cost.</li>
+    <li><b>Deep learning won perception</b> (images, audio, text), starting with AlexNet in 2012.</li>
+    <li><b>Representations matter:</b> embeddings turned words into vectors; attention made context learnable at scale.</li>
+    <li><b>Pretrain, then adapt:</b> self-supervised pretraining plus prompting or fine-tuning; scaling laws guide the compute.</li>
+    <li><b>Generative AI and agents</b> are the frontier; error analysis is the main engineering skill they demand.</li>
+    <li><b>Classic ML and LLMs complement each other.</b> Rule #1 still holds: don’t be afraid to launch without ML.</li>
+  </ol>
+  <div class="flow" aria-label="The ML loop">
+    <div class="st"><b>Data</b>collect, label, split</div><span class="ar">→</span>
+    <div class="st"><b>Model</b>family, features</div><span class="ar">→</span>
+    <div class="st"><b>Loss</b>what “wrong” costs</div><span class="ar">→</span>
+    <div class="st"><b>Optimise</b>gradient descent</div><span class="ar">→</span>
+    <div class="st"><b>Evaluate</b>held-out, right metric</div><span class="ar">→</span>
+    <div class="st k"><b>Deploy &amp; monitor</b>drift, feedback</div>
+  </div>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can code and remembers school maths, but has never trained a model. Read the fourteen ideas in order, then skim the glossary. Each idea has a plain definition, an analogy, a tiny worked example and why it matters. The rest of this notebook will then read as detail, not jargon.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · A model and its parameters</h3>
+      <p>A <b>model</b> is a function with adjustable knobs that turns an input into a prediction. The knobs are its <b>parameters</b> (also called weights).</p>
+      <p><b>Analogy:</b> a recipe with blank amounts. The recipe’s shape is fixed; the amounts get tuned until the cake tastes right.</p>
+      <p><b>Example:</b> predict delivery time from distance with <span class="mono">ŷ = w·x + b</span>. Two parameters: w (minutes per km) and b (fixed minutes). With w = 5 and b = 3, a 4 km trip predicts 5×4 + 3 = 23 minutes. ŷ (“y-hat”) means “predicted y”.</p>
+      <p><b>Why it matters:</b> “learning” only ever means choosing good parameter values. A large language model is the same idea with billions of knobs instead of two.</p></div>
+
+    <div class="box y"><h3>2 · What “training” means</h3>
+      <p><b>Training</b> is the automatic search for parameter values that make the model’s predictions match known examples.</p>
+      <p><b>Analogy:</b> tuning a guitar by ear. Pluck, compare with the right note, turn the peg a little in the right direction, repeat.</p>
+      <p><b>Example:</b> three past deliveries (2 km, 13 min), (4 km, 23 min), (6 km, 33 min). Start with w = 0, b = 0: every prediction is 0, badly wrong. Nudge w and b again and again until predictions hit 13, 23, 33. Here that happens at w = 5, b = 3.</p>
+      <p><b>Why it matters:</b> you never write the rule “5 minutes per km”; the data supplies it. The training <i>signal</i> differs by paradigm: human labels (supervised), structure only (unsupervised), labels cut from the data itself such as “the next word” (self-supervised), or a reward (reinforcement).</p></div>
+
+    <div class="box y"><h3>3 · The loss function: a number for “how wrong”</h3>
+      <p>A <b>loss function</b> takes a prediction and the true answer and returns one number: zero when perfect, bigger when worse. Training means making the average loss small.</p>
+      <p><b>Analogy:</b> a marking scheme. Two teachers can mark the same essay differently, and students learn to write for whichever scheme they are graded by.</p>
+      <p><b>Example:</b> true time 23 min, prediction 20 min, error 3. Absolute error says 3. Squared error says 9. A 10-minute miss scores 10 vs 100.</p>
+      <p><b>Why it matters:</b> the model has no idea what you want except through the loss. Choose how wrongness is measured and you choose what the model cares about. The next box shows this with numbers.</p></div>
+
+    <div class="box y"><h3>4 · Loss ≠ the business metric</h3>
+      <p>The <b>loss</b> is what the optimiser can minimise smoothly. The <b>metric</b> is what the business actually judges: money saved, frauds caught, tickets resolved.</p>
+      <p><b>Analogy:</b> a runner trains by heart rate and weekly distance, but the race is judged only on finishing time. Good training numbers usually help; they are not the prize.</p>
+      <p><b>Example:</b> in the Harbor Mutual table (section 13), “not fraud for everyone” has 99.0% accuracy and $0 value, while the gradient-boosting model has 98.4% accuracy and $5.2M value. The model was trained on cross-entropy and judged in dollars.</p>
+      <p><b>Why it matters:</b> metrics like “claims caught by 500 investigators” have no smooth slope, so you can’t train on them directly. Train on a sensible loss, then pick the model, threshold and launch decision on the business metric.</p></div>
+  </div>
+
+  <div class="box y"><h3>Worked example: three losses, same predictions</h3>
+    <p>A model predicts the probability p that each of four emails is spam (label y = 1 spam, 0 not). We score the <i>same</i> four predictions three ways. Cross-entropy here is −log of the probability the model gave to the true answer (natural log).</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Email</th><th>Truth y</th><th>Predicted p</th><th>Absolute |y − p|</th><th>Squared (y − p)²</th><th>Cross-entropy</th></tr></thead>
+      <tbody>
+        <tr><td>A · confident, right</td><td>1</td><td>0.90</td><td>0.10</td><td>0.01</td><td>−log 0.90 = 0.105</td></tr>
+        <tr><td>B · unsure, right</td><td>1</td><td>0.60</td><td>0.40</td><td>0.16</td><td>−log 0.60 = 0.511</td></tr>
+        <tr><td>C · fairly sure, right</td><td>0</td><td>0.30</td><td>0.30</td><td>0.09</td><td>−log 0.70 = 0.357</td></tr>
+        <tr><td>D · confident, wrong</td><td>1</td><td>0.01</td><td>0.99</td><td>0.98</td><td>−log 0.01 = 4.605</td></tr>
+        <tr><td>Total</td><td></td><td></td><td>1.79</td><td>1.24</td><td>5.58</td></tr>
+        <tr><td>Share of blame on D</td><td></td><td></td><td>55%</td><td>79%</td><td>83%</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Read it slowly.</b> Absolute error treats every 0.1 of error the same, so D is only about half the problem. Squared error makes big misses count far more than small ones. Cross-entropy goes further: as the probability on the true answer heads towards 0, the loss heads towards infinity. A model trained on it learns, above all, <i>never be confidently wrong</i>, which is exactly what you want from a probability. That is why classifiers and LLMs (per token) use cross-entropy.</p>
+    <p><b>Same idea for numbers.</b> Delivery errors of 1, 1, 1 and 10 minutes: mean absolute error (MAE) = 13/4 = 3.25; mean squared error (MSE) = (1+1+1+100)/4 = 25.75. The single 10-minute miss is 77% of MAE but 97% of MSE. An MSE-trained model bends itself to avoid rare big misses and aims at the <i>average</i>; an MAE-trained model shrugs off outliers and aims at the <i>median</i>. For times 20, 22, 23, 25 and 60 minutes, the mean is 30 and the median is 23: two different “best guesses”, chosen by the loss.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="box y"><h3>5 · Gradient descent: walking downhill</h3>
+      <p>The <b>gradient</b> is the slope of the loss with respect to each parameter: which way is uphill, and how steep. <b>Gradient descent</b> takes a small step the opposite way, again and again. The step size is the <b>learning rate</b> η (eta).</p>
+      <p><b>Analogy:</b> lost on a foggy hill, you feel the ground under your feet and step downhill. Steps too big and you overshoot the valley.</p>
+      <p><b>Example:</b> one delivery, x = 2 km, y = 10 min, model ŷ = w·x. Loss L = (2w − 10)², slope dL/dw = 4(2w − 10). Start w = 0, η = 0.05.</p>
+      <p class="mono">step 1: slope −40 → w = 0 + 0.05×40 = 2.0 (loss 36)<br>step 2: slope −24 → w = 3.2 (loss 12.96)<br>step 3: slope −14.4 → w = 3.92 (loss 4.67)<br>step 4: slope −8.64 → w = 4.35 (loss 1.68)</p>
+      <p><b>Why it matters:</b> it is heading to w = 5, the right answer. This one rule trains almost everything; see section 4 for what happens when the step is too large.</p></div>
+
+    <div class="box"><h3>6 · Backpropagation: who gets the blame</h3>
+      <p><b>Backpropagation</b> (backprop) computes the gradient for every parameter at once by applying the chain rule from the output back to the input.</p>
+      <p><b>Analogy:</b> a factory with a faulty product. Work backwards station by station, asking how much each one contributed to the fault.</p>
+      <p><b>Example:</b> if loss changes 2× as fast as the output, and the output changes 3× as fast as weight w, then loss changes 2 × 3 = 6× as fast as w. Chain those multiplications through many layers and you have backprop.</p>
+      <p><b>Why it matters:</b> it costs about one extra pass through the network, so even huge models are trainable. Multiplying many small numbers can also make gradients vanish, the problem ReLU and residual connections fix (section 5).</p></div>
+
+    <div class="box y"><h3>7 · Overfitting vs generalisation</h3>
+      <p><b>Generalisation</b> is doing well on new examples. <b>Overfitting</b> is fitting the training examples so closely, noise included, that new ones go badly. <b>Underfitting</b> is a model too simple to capture the pattern at all.</p>
+      <p><b>Analogy:</b> a student who memorises last year’s exam answers scores 100% on those papers and fails this year’s, because the questions changed. The student who learned the method does fine on both.</p>
+      <p><b>Example:</b> a model scores 99% on its training data and 72% on data it never saw. That 27-point gap is the warning sign. A simpler model scoring 85% and 83% is the better model.</p>
+      <p><b>Why it matters:</b> training fit is cheap; only performance on unseen data counts. Fixes are <b>regularisation</b> (penalties that keep the model simple), more data, and stopping early.</p></div>
+
+    <div class="box y"><h3>8 · Train, validation and test sets</h3>
+      <p>Split your labelled data three ways. <b>Train</b> fits the parameters. <b>Validation</b> picks settings and compares models. <b>Test</b> is opened once, at the end, for an honest score.</p>
+      <p><b>Analogy:</b> homework, mock exams and the real exam. If you peek at the real exam while revising, your grade stops meaning anything.</p>
+      <p><b>Example:</b> 10,000 claims split 70/15/15 gives 7,000 / 1,500 / 1,500. For data over time, split by date (train on 2024–25, test on 2026), because the future is what you will face.</p>
+      <p><b>Why it matters:</b> <b>leakage</b>, any information in training that won’t exist at prediction time, makes validation scores lie. A classic: a “claim_closed_reason” field that already encodes the answer.</p></div>
+
+    <div class="box y"><h3>9 · Precision, recall and the confusion matrix</h3>
+      <p>For a yes/no model, count four outcomes: true positives (TP, caught), false positives (FP, false alarms), false negatives (FN, missed), true negatives (TN). <b>Precision</b> = of those flagged, how many were real. <b>Recall</b> = of the real ones, how many were caught.</p>
+      <p><b>Analogy:</b> a fishing net. Precision is how much of the catch is fish rather than old boots; recall is how much of the lake’s fish you landed.</p>
+      <p><b>Example:</b> 1,000 emails, 100 spam. The filter flags 80, of which 60 are spam.</p>
+      <p class="mono">TP 60 · FP 20 · FN 40 · TN 880<br>precision = 60/80 = 75% · recall = 60/100 = 60%<br>accuracy = 940/1,000 = 94% · F1 = 0.67</p>
+      <p><b>Why it matters:</b> “flag nothing” scores 90% accuracy here and catches zero spam. With rare events, accuracy lies; precision and recall don’t.</p></div>
+
+    <div class="box"><h3>10 · Probabilities, calibration and thresholds</h3>
+      <p>Many classifiers output a <b>probability</b>. The <b>sigmoid</b> squashes any score z into 0–1: z = 0 gives 0.5, z = 2 gives 0.881. A model is <b>calibrated</b> if, of all the cases it calls 20%, about 20% really happen.</p>
+      <p><b>Analogy:</b> a weather forecaster. If it rains on only 5% of the days they said “30%”, their numbers are useless for planning, even if they rank days well.</p>
+      <p><b>Example:</b> a false alarm costs $1, a miss costs $9. Flag when p &gt; 1/(1 + 9) = 0.10, not 0.5. That rule only works if 0.10 really means 10%.</p>
+      <p><b>Why it matters:</b> businesses act on probabilities (who to review, what to price). Check calibration with a reliability diagram; fix it with Platt or isotonic scaling.</p></div>
+
+    <div class="box"><h3>11 · Trees and boosting: the spreadsheet champion</h3>
+      <p>A <b>decision tree</b> asks yes/no questions about features (“amount &gt; $5,000?”) until it reaches an answer. <b>Gradient boosting</b> adds hundreds of small trees, each correcting the previous ones’ mistakes.</p>
+      <p><b>Analogy:</b> a committee where each new member specialises in the cases the others got wrong.</p>
+      <p><b>Example:</b> tree 1 predicts a claim value of $4,000 but the truth is $5,000; tree 2 learns to add about +$1,000 for claims like that, scaled down by a small learning rate (say 0.1) so no single tree dominates.</p>
+      <p><b>Why it matters:</b> on tables of rows and columns (most business data), boosted trees such as XGBoost and LightGBM still usually match or beat neural networks, train fast and need little tuning (section 7).</p></div>
+
+    <div class="box y"><h3>12 · What a neural-network layer does</h3>
+      <p>A <b>layer</b> takes a list of numbers, makes several weighted sums of them, then passes each through a simple bend called an <b>activation</b>. ReLU, the common one, turns negatives into 0.</p>
+      <p><b>Analogy:</b> a panel of judges. Each judge weighs the same evidence differently and only speaks up if their total passes zero.</p>
+      <p><b>Example:</b> input x = [1, 2]. Judge 1: 0.5×1 − 1.0×2 + 0.5 = −1.0 → ReLU → 0. Judge 2: 0.3×1 + 0.2×2 + 0.1 = 0.8 → 0.8. Output [0, 0.8]. In symbols, <span class="mono">h = ReLU(Wx + b)</span>.</p>
+      <p><b>Why it matters:</b> stack layers and each one builds features from the last (edges → shapes → objects). Without the bend, a stack of layers collapses into one linear sum.</p></div>
+
+    <div class="box y"><h3>13 · Embeddings: meaning as coordinates</h3>
+      <p>An <b>embedding</b> is a list of numbers (a vector) that represents a word, sentence, image or user, learned so that similar things land close together.</p>
+      <p><b>Analogy:</b> postcodes for meaning. Nearby postcodes are nearby places; nearby vectors are related ideas.</p>
+      <p><b>Example</b> (3 numbers; real ones have hundreds or thousands): cat [0.9, 0.8, 0.1], kitten [0.85, 0.75, 0.2], invoice [0.1, 0.2, 0.9]. <b>Cosine similarity</b> (angle-based, 1 = same direction): cat–kitten 0.996, cat–invoice 0.30.</p>
+      <p><b>Why it matters:</b> computers can now measure “similar meaning”. That powers semantic search, recommendations and RAG (fetching relevant documents for an LLM).</p></div>
+
+    <div class="box y"><h3>14 · Attention and LLMs, in one paragraph</h3>
+      <p><b>Attention</b> lets each token (a word or word piece) look at every other token and decide how much to borrow from each. In “The animal didn’t cross the street because <i>it</i> was tired”, “it” scores the other words, say animal 2.0, street 1.0, tired 0.1. <b>Softmax</b> turns scores into weights summing to 1: 0.66, 0.24, 0.10. So “it” becomes mostly “animal”. A <b>transformer</b> stacks many attention and layer blocks. An <b>LLM</b> is a transformer <b>pretrained</b> to predict the next token on vast text with cross-entropy loss, then adapted by instruction tuning and RLHF.</p>
+      <p><b>Why it matters:</b> it predicts what is <i>plausible</i>, not what is <i>true</i>, which is why LLMs hallucinate and why evals and grounding matter.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow" aria-label="How the primer ideas connect">
+    <div class="st"><b>Data</b>labelled examples, split train / validation / test</div><span class="ar">→</span>
+    <div class="st"><b>Model</b>a function with parameters</div><span class="ar">→</span>
+    <div class="st"><b>Loss</b>one number for how wrong</div><span class="ar">→</span>
+    <div class="st"><b>Gradient descent</b>backprop finds the slope; step downhill</div><span class="ar">→</span>
+    <div class="st"><b>Evaluate</b>unseen data, the business metric</div><span class="ar">→</span>
+    <div class="st k"><b>Decide &amp; deploy</b>threshold from costs, then monitor</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Ablation</b> Removing one component and re-measuring, to prove that component actually adds value.</p>
+    <p><b>Accuracy</b> Share of all predictions that are correct. Misleading when one class is rare.</p>
+    <p><b>Activation function</b> The simple bend applied after a layer’s weighted sums (ReLU, GELU, sigmoid, tanh), letting networks model non-linear patterns.</p>
+    <p><b>Adam / AdamW</b> Popular optimisers that adapt each parameter’s step size from running averages of its gradients; AdamW handles weight decay separately.</p>
+    <p><b>Agent</b> An LLM running in a loop: observe, reason, call a tool, observe the result, repeat until done.</p>
+    <p><b>AlexNet</b> The 2012 convolutional network that won ImageNet by a wide margin and launched the deep-learning era.</p>
+    <p><b>Attention</b> A mechanism where each token takes a weighted mix of other tokens’ information, with learned weights.</p>
+    <p><b>Autoregressive</b> Generating one token at a time, each conditioned on all tokens before it.</p>
+    <p><b>Backpropagation</b> Computing every parameter’s gradient by applying the chain rule backwards through the network; also called reverse-mode autodiff.</p>
+    <p><b>Bagging</b> Training many models on random resamples of the data and averaging them, to reduce variance.</p>
+    <p><b>Base rate (prevalence)</b> How common the positive class is, e.g. 1% of claims are fraud.</p>
+    <p><b>Baseline</b> The simplest sensible approach (a rule, or “predict the average”) that any model must beat.</p>
+    <p><b>BERT</b> A 2018 encoder-only transformer pretrained by filling in masked words; used for understanding tasks and embeddings.</p>
+    <p><b>Bias (parameter)</b> The constant b added in w·x + b, shifting the output up or down.</p>
+    <p><b>Bias–variance trade-off</b> Simple models miss patterns (bias); flexible models chase noise (variance). Total error includes both plus unavoidable noise.</p>
+    <p><b>BLEU</b> A translation score measuring word overlap with human reference translations.</p>
+    <p><b>Brier score</b> Mean squared error between predicted probabilities and 0/1 outcomes; lower means better-calibrated, sharper probabilities.</p>
+    <p><b>Calibration</b> Whether predicted probabilities match reality: things called 20% happen about 20% of the time.</p>
+    <p><b>Chain rule</b> Calculus rule: the rate of change through a chain of functions is the product of each link’s rate.</p>
+    <p><b>Chinchilla</b> A 2022 study showing parameters and training tokens should grow together; its 70B model beat the larger Gopher.</p>
+    <p><b>Class imbalance</b> When one outcome is far rarer than the other, as with fraud or disease.</p>
+    <p><b>Classification</b> Predicting a category (fraud / not fraud) rather than a number.</p>
+    <p><b>CNN</b> Convolutional neural network: scans small patches with shared weights; the classic architecture for images.</p>
+    <p><b>Confusion matrix</b> The 2×2 count of true positives, false positives, false negatives and true negatives.</p>
+    <p><b>Convex</b> A bowl-shaped loss with one lowest point, so gradient descent can’t get stuck elsewhere.</p>
+    <p><b>Cross-entropy (log loss)</b> −log of the probability given to the true answer; punishes confident mistakes severely. LLMs minimise it per token.</p>
+    <p><b>Cross-validation (k-fold)</b> Split data into k parts; train on k−1 and validate on the remaining one, rotating, then average.</p>
+    <p><b>Data leakage</b> Training on information that won’t be available when predicting, which makes scores look falsely good.</p>
+    <p><b>Decision tree</b> A model that splits data with yes/no questions on features until it reaches a prediction.</p>
+    <p><b>Decoder-only / encoder-only / encoder–decoder</b> Transformer families: generation (GPT), understanding (BERT), input-to-output transformation (T5).</p>
+    <p><b>Deep learning</b> Machine learning with neural networks of many stacked layers.</p>
+    <p><b>Diffusion model</b> A generator trained to remove noise step by step; run in reverse from pure noise it creates images.</p>
+    <p><b>Distribution shift (drift)</b> When production data stops resembling training data, so performance quietly degrades.</p>
+    <p><b>Double descent</b> The finding that very large networks can generalise well again past the point where classic theory predicts overfitting.</p>
+    <p><b>Dropout</b> Randomly switching off neurons during training so the network can’t over-rely on any one; a regulariser.</p>
+    <p><b>Early stopping</b> Stopping training when validation loss stops improving, before overfitting sets in.</p>
+    <p><b>Embedding</b> A learned vector representing an item so that similar items sit close together.</p>
+    <p><b>Empirical risk minimisation</b> Choosing parameters that minimise average training loss, usually plus a regularisation penalty.</p>
+    <p><b>Error analysis</b> Reading real failures, grouping them by cause and fixing the biggest group first.</p>
+    <p><b>F1 / F-β</b> Combined precision and recall (harmonic mean). F-β weights recall β times as much as precision.</p>
+    <p><b>Feature</b> One input variable to a model, such as claim amount or days since policy start.</p>
+    <p><b>Fine-tuning</b> Continuing to train a pretrained model on your own labelled examples. LoRA is a cheap variant updating few parameters.</p>
+    <p><b>Foundation model</b> A large model pretrained on broad data and adapted to many tasks.</p>
+    <p><b>FPR</b> False-positive rate: FP/(FP+TN), the share of true negatives wrongly flagged.</p>
+    <p><b>GAN</b> Generative adversarial network: a generator and a discriminator trained against each other.</p>
+    <p><b>GBDT / gradient boosting</b> Gradient-boosted decision trees: small trees added one by one, each fixing earlier errors. XGBoost, LightGBM, CatBoost.</p>
+    <p><b>Generalisation</b> Performing well on new, unseen data, not just training data.</p>
+    <p><b>Gini impurity</b> How mixed a tree node is: 0 if all one class, 0.5 for a 50/50 two-class split.</p>
+    <p><b>GPT</b> Generative pretrained transformer: a decoder-only model trained to predict the next token.</p>
+    <p><b>Gradient</b> The slope of the loss for each parameter: which direction increases loss, and how fast.</p>
+    <p><b>Gradient clipping</b> Capping gradient size so one huge step can’t blow training up.</p>
+    <p><b>Gradient descent</b> Repeatedly moving parameters a small step against the gradient to reduce loss.</p>
+    <p><b>Hallucination</b> A fluent, confident LLM output that is false or unsupported.</p>
+    <p><b>Hyperparameter</b> A setting you choose rather than learn, such as learning rate or tree depth; tuned on validation data.</p>
+    <p><b>ImageNet</b> A dataset of about 1.2M labelled images in 1,000 classes; its yearly challenge drove deep-learning progress.</p>
+    <p><b>Imputation</b> Filling in missing values, e.g. with the median. Must be fitted on training data only.</p>
+    <p><b>In-context learning (zero-/few-shot)</b> An LLM doing a task from instructions alone (zero-shot) or a few examples in the prompt (few-shot).</p>
+    <p><b>Inference</b> Running a trained model to make predictions, as opposed to training it.</p>
+    <p><b>Instruction tuning</b> Supervised fine-tuning on instruction–response pairs so a model follows requests.</p>
+    <p><b>k-means</b> An unsupervised method that groups points into k clusters around centre points.</p>
+    <p><b>L1 / L2 regularisation</b> Penalties on weight size: L1 (lasso) drives some to zero; L2 (ridge) shrinks all.</p>
+    <p><b>Label</b> The correct answer attached to a training example.</p>
+    <p><b>Learning rate (η)</b> The size of each gradient-descent step. Too small is slow; too large diverges.</p>
+    <p><b>Linear regression</b> Predicting a number as a weighted sum of features plus a constant.</p>
+    <p><b>LLM</b> Large language model: a big transformer trained on text to predict the next token.</p>
+    <p><b>Logistic regression</b> A linear classifier: a weighted sum passed through the sigmoid to give a probability.</p>
+    <p><b>Logit / log-odds</b> The raw score z before the sigmoid; equals log(p/(1−p)).</p>
+    <p><b>Loss function</b> A formula giving one number for how wrong predictions are; training minimises it.</p>
+    <p><b>LSTM / RNN</b> Recurrent networks that read sequences one step at a time; LSTMs add gates to remember longer.</p>
+    <p><b>MAE</b> Mean absolute error: average size of errors. Robust to outliers; its best constant guess is the median.</p>
+    <p><b>MAPE</b> Mean absolute percentage error. Breaks when true values are near zero.</p>
+    <p><b>Maximum likelihood</b> Choosing parameters that make the observed data most probable; for classifiers this equals minimising cross-entropy.</p>
+    <p><b>MCP</b> Model Context Protocol (Nov 2024): a standard way to connect LLM apps to tools and data.</p>
+    <p><b>Metric</b> The number you judge a model by (recall, dollars saved); may differ from the training loss.</p>
+    <p><b>Mini-batch SGD</b> Stochastic gradient descent: estimating the gradient from a small random batch instead of all data.</p>
+    <p><b>MLP</b> Multi-layer perceptron: stacked fully connected layers with activations; the basic neural network.</p>
+    <p><b>Momentum</b> Optimiser trick that keeps a running direction, smoothing noisy steps like a rolling ball.</p>
+    <p><b>MSE / RMSE</b> Mean squared error, and its square root. Punish large errors heavily; best constant guess is the mean.</p>
+    <p><b>Neural network</b> Layers of weighted sums and activations, trained by backprop and gradient descent.</p>
+    <p><b>Normalisation</b> Rescaling inputs or layer outputs to similar ranges so training is stable.</p>
+    <p><b>Optimiser</b> The algorithm that updates parameters from gradients (SGD, momentum, Adam).</p>
+    <p><b>Overfitting</b> Fitting training data, noise included, so well that performance on new data suffers.</p>
+    <p><b>Parameter (weight)</b> A number inside the model that training adjusts.</p>
+    <p><b>PCA</b> Principal component analysis: compressing many features into a few directions that keep most variation.</p>
+    <p><b>Perceptron</b> The 1950s single-neuron classifier: weighted sum, then a yes/no threshold.</p>
+    <p><b>Pinball (quantile) loss</b> A loss that trains a model to predict a chosen percentile, e.g. the 90th, for prediction intervals.</p>
+    <p><b>Pipeline</b> In scikit-learn, chaining preprocessing and model so preprocessing is fitted only on training folds.</p>
+    <p><b>Platt / isotonic scaling</b> Post-training fixes that remap model scores into calibrated probabilities.</p>
+    <p><b>PR-AUC</b> Area under the precision–recall curve. Random baseline equals prevalence, so it reveals real lift on rare events.</p>
+    <p><b>Precision</b> TP/(TP+FP): of everything flagged, the share that was really positive.</p>
+    <p><b>Precision@k</b> Precision among the top k ranked cases; matches a fixed review capacity.</p>
+    <p><b>Pretraining</b> Training on huge unlabelled data with a self-made task (next token) before adapting to specific uses.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and give them to the LLM to ground its answer.</p>
+    <p><b>Random forest</b> Many deep trees on resampled data and random feature subsets, averaged.</p>
+    <p><b>ReAct</b> A 2022 agent pattern interleaving reasoning steps with tool calls.</p>
+    <p><b>Recall</b> TP/(TP+FN): of all real positives, the share the model caught.</p>
+    <p><b>Regression</b> Predicting a number, such as a price or a delivery time.</p>
+    <p><b>Regularisation</b> Anything that discourages over-complex fits: weight penalties, dropout, early stopping, augmentation.</p>
+    <p><b>Reinforcement learning (RL)</b> Learning from rewards for actions rather than labelled answers.</p>
+    <p><b>Reliability diagram</b> A plot of predicted probability against actual frequency; a calibrated model follows the diagonal.</p>
+    <p><b>ReLU / GELU / SwiGLU</b> Activation functions. ReLU = max(0, z); GELU and SwiGLU are smoother variants used in transformers.</p>
+    <p><b>Residual connection</b> Adding a layer’s input to its output (y = x + F(x)), easing training of very deep networks; from ResNet.</p>
+    <p><b>RLHF</b> Reinforcement learning from human feedback: tuning a model towards outputs people prefer.</p>
+    <p><b>ROC-AUC</b> Chance a random positive is scored above a random negative. Ignores base rate, so can flatter rare-event models.</p>
+    <p><b>R²</b> Share of variance in the target explained by the model; can be negative on new data.</p>
+    <p><b>Scaling laws</b> Empirical power laws linking loss to model size, data and compute.</p>
+    <p><b>Self-supervised learning</b> Labels created from the data itself, e.g. hide a word and predict it.</p>
+    <p><b>Semi-supervised learning</b> Few labels plus many unlabelled examples, e.g. pseudo-labelling confident predictions.</p>
+    <p><b>Sigmoid</b> σ(z) = 1/(1+e⁻ᶻ): squashes any number into 0–1.</p>
+    <p><b>Softmax</b> Turns a list of scores (logits) into probabilities that sum to 1.</p>
+    <p><b>Supervised learning</b> Learning from examples paired with correct answers.</p>
+    <p><b>SVM</b> Support vector machine: a 1990s classifier finding the widest-margin boundary between classes.</p>
+    <p><b>TabPFN</b> A transformer pretrained on synthetic tables that predicts for small tables without per-dataset training.</p>
+    <p><b>Temperature / top-p</b> Sampling settings for LLMs: temperature controls randomness; top-p limits choice to the most likely tokens.</p>
+    <p><b>Test set</b> Data held back and used once, at the end, for an honest performance estimate.</p>
+    <p><b>Threshold</b> The probability cut-off above which you act (flag, block, review). Set it from costs, not 0.5.</p>
+    <p><b>Time-based / group split</b> Splitting by date, or keeping all rows of one entity together, to mimic real use and avoid leakage.</p>
+    <p><b>Token</b> The unit an LLM reads and writes: a word or word piece.</p>
+    <p><b>Train/serve skew</b> When features are computed differently in production than in training.</p>
+    <p><b>Transformer</b> The 2017 architecture built on attention; the basis of modern LLMs.</p>
+    <p><b>Underfitting</b> A model too simple to capture the real pattern; bad on training and new data alike.</p>
+    <p><b>Universal approximation</b> The theorem that a wide enough network <i>can</i> represent any function; says nothing about learning it.</p>
+    <p><b>Unsupervised learning</b> Finding structure (clusters, compressions) in data without labels.</p>
+    <p><b>Validation set</b> Held-out data for choosing models and hyperparameters, kept separate from the test set.</p>
+    <p><b>Vanishing / exploding gradients</b> Gradients shrinking to nothing or blowing up as they pass back through many layers.</p>
+    <p><b>Weight decay</b> Shrinking weights slightly each step; a form of L2 regularisation.</p>
+    <p><b>word2vec</b> A 2013 method that learned word embeddings where geometry captures meaning.</p>
+    <p><b>Xavier / He initialisation</b> Rules for choosing starting weights so signals neither shrink nor explode across layers.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="what">
+  <h2><span class="num">1</span> What ML is, and the four paradigms</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Definitions</h3><p>Traditional programming: rules + data → answers. ML: data + answers → rules. Mitchell (1997): a program learns from experience E for task T and measure P if its performance at T, measured by P, improves with E.</p><p><b>Use ML</b> when rules are too complex, unknown or changing, <i>and</i> you have data. <b>Don’t</b> when a heuristic works, there’s no data or labels, errors can’t be audited, or maintenance outweighs value (Zinkevich’s Rule #1; Sculley et al., “Hidden Technical Debt in ML Systems”, 2015).</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Paradigm</th><th>Signal</th><th>Examples</th></tr></thead>
+      <tbody>
+        <tr><td>Supervised</td><td>Labelled (x, y)</td><td>Regression, classification</td></tr>
+        <tr><td>Unsupervised</td><td>Structure in x</td><td>k-means, PCA, density estimation</td></tr>
+        <tr><td>Self-supervised</td><td>Labels made from x</td><td>BERT masked tokens; GPT next token</td></tr>
+        <tr><td>Reinforcement</td><td>Reward from actions</td><td>AlphaGo; RLHF; RL for reasoning models</td></tr>
+        <tr><td>Semi-supervised</td><td>Few labels, many unlabelled</td><td>Pseudo-labelling</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="qa"><details><summary>“Is GPT supervised or unsupervised?”</summary><p>Pretraining is self-supervised (next-token cross-entropy). Instruction tuning is supervised. RLHF and RL on verifiable rewards are reinforcement learning. Misconception to avoid: ML finds causation. It finds correlations that hold under the training distribution.</p></details></div>
+</section>
+
+<section class="pg" id="loop">
+  <h2><span class="num">2</span> The core loop and losses</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Regression loss</h3><p class="mono">MSE = (1/n) Σ (yᵢ − ŷᵢ)²</p><p>Penalises big errors; optimum is the mean. MAE’s optimum is the median.</p></div>
+    <div class="box"><h3>Classification loss</h3><p class="mono">cross-entropy = −Σ y log p</p><p>The maximum-likelihood loss; also what LLMs minimise per token.</p></div>
+    <div class="box"><h3>Empirical risk minimisation</h3><p>Minimise average training loss + a regularisation term. Everything else is a choice of model, loss, regulariser and optimiser.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="linear">
+  <h2><span class="num">3</span> Linear and logistic regression</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Linear</h3><p class="mono">ŷ = w·x + b &nbsp; · &nbsp; w = (XᵀX)⁻¹Xᵀy</p><p>Minimising MSE has a closed-form solution (the normal equation). Each coefficient is the change in y per unit of x, holding others fixed.</p></div>
+    <div class="box y"><h3>Logistic, with numbers</h3><p class="mono">p = σ(z) = 1/(1+e⁻ᶻ), z = w·x + b</p><p>With z = −2 + 0.8x: at x = 2, z = −0.4 → p = 0.401; at x = 5, z = 2.0 → p = 0.881. Each unit of x multiplies the odds by e^0.8 ≈ 2.23.</p><p>Loss: −[y log p + (1−y) log(1−p)].</p></div>
+  </div>
+  <div class="qa"><details><summary>“Why not MSE for logistic regression?”</summary><p>With a sigmoid output, MSE is non-convex and its gradients vanish when the model is confidently wrong. Cross-entropy is convex in w and is the maximum-likelihood loss for a Bernoulli outcome. Also: “logistic regression” is a linear classifier on the log-odds scale, not a regression model.</p></details></div>
+</section>
+
+<section class="pg" id="opt">
+  <h2><span class="num">4</span> Optimisation: gradient descent, SGD, Adam</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Gradient descent by hand</h3><p class="mono">w ← w − η ∇L(w)</p><p>L(w) = (w−3)², ∇L = 2(w−3), η = 0.1, w₀ = 0:</p><div class="tbl"><table><thead><tr><th>step</th><th>gradient</th><th>w</th></tr></thead><tbody><tr><td>1</td><td>−6</td><td>0.6</td></tr><tr><td>2</td><td>−4.8</td><td>1.08</td></tr><tr><td>3</td><td>−3.84</td><td>1.464</td></tr></tbody></table></div><p>Distance to the optimum shrinks by 0.8× per step. With η = 1.1 the factor is |1 − 2η| = 1.2, so it diverges.</p></div>
+    <div class="box"><h3>Variants</h3><ul><li><b>Mini-batch SGD:</b> gradient from 32–4,096 examples; cheaper, noisier, and the noise can help generalisation</li><li><b>Momentum:</b> v ← βv + g; w ← w − ηv</li><li><b>Adam</b> (Kingma &amp; Ba, 2014): running means of g and g², bias-corrected; update η·m̂/(√v̂ + ε). Defaults β₁ = 0.9, β₂ = 0.999, ε = 1e-8, η = 1e-3</li><li><b>AdamW:</b> decoupled weight decay; the transformer standard</li></ul></div>
+  </div>
+  <div class="qa"><details><summary>“Your loss is NaN or oscillating. What do you do?”</summary><p>Lower the learning rate or add warmup; clip gradients; check inputs for NaNs and extreme values; check normalisation; confirm the model can overfit a tiny batch (if it can’t, there’s a bug).</p></details></div>
+</section>
+
+<section class="pg" id="backprop">
+  <h2><span class="num">5</span> Backpropagation</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>The chain rule, run backwards</h3><p>Backprop applies the chain rule in reverse over the computation graph. It costs about as much as one forward pass, which is why deep nets are trainable. Popularised by Rumelhart, Hinton &amp; Williams (Nature, 1986); reverse-mode autodiff goes back to Linnainmaa (1970) and Werbos (1982).</p><p><b>Mini example:</b> y = σ(wx), L = (y − t)². dL/dw = 2(y − t)·y(1 − y)·x. With x = 1, w = 0, t = 1: y = 0.5, so dL/dw = 2(−0.5)(0.25)(1) = −0.25, and gradient descent increases w.</p></div>
+    <div class="box"><h3>Vanishing and exploding gradients</h3><p>Sigmoid derivatives are at most 0.25, so multiplying many of them shrinks gradients. Fixes: ReLU, Xavier/He initialisation, normalisation layers, residual connections (ResNet, 2015), gating (LSTM), gradient clipping.</p><p><b>Best hands-on resource:</b> Karpathy’s micrograd lecture in “Neural Networks: Zero to Hero”: build backprop in ~100 lines.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="gen">
+  <h2><span class="num">6</span> Generalisation: bias–variance, regularisation, splits, leakage</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Bias–variance</h3><p class="mono">E[(y − f̂)²] = Bias² + Variance + σ²</p><p>Simple models: high bias. Flexible models: high variance. Caveat: “double descent” (Belkin et al., 2019) shows very over-parameterised nets can generalise well, so the U-curve is incomplete for deep learning.</p></div>
+    <div class="box"><h3>Regularisation</h3><ul><li>L2 (ridge): λΣw², shrinks weights</li><li>L1 (lasso): λΣ|w|, makes them sparse</li><li>Dropout, early stopping, augmentation, weight decay</li><li>Trees: max depth, min leaf size, learning rate, subsampling</li></ul></div>
+    <div class="box"><h3>Splits</h3><ul><li><b>Train</b> fits parameters; <b>validation</b> tunes; <b>test</b> is touched once (e.g. 70/15/15)</li><li>Time-based splits for temporal data; group splits when rows are related (same customer)</li><li>k-fold CV; stratified when imbalanced; nested if you tune and estimate on the same data</li></ul></div>
+  </div>
+  <div class="box p"><h3>Data leakage: information unavailable at prediction time</h3><ul><li>A field like “claim_closed_reason” that encodes the outcome</li><li>Scaling or imputing on the full dataset before splitting (fix: preprocessing inside a scikit-learn Pipeline)</li><li>The same entity in train and test</li><li>Random splits on time series</li></ul></div>
+  <div class="qa"><details><summary>“Validation AUC 0.99, production 0.70. Why?”</summary><p>Leakage first; then train/serve skew (features computed differently online); distribution shift; label delay or a changed label definition; an unrepresentative split. Another misconception: more features always help. Uninformative features hurt neural nets in particular, one reason trees win on tables (Grinsztajn et al.).</p></details></div>
+</section>
+
+<section class="pg" id="trees">
+  <h2><span class="num">7</span> Trees, forests and boosting: still the tabular default</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Decision tree</h3><p>Split on the feature and threshold that most reduce impurity. Gini = 1 − Σpₖ²: a 50/50 node scores 0.5, a 90/10 node 0.18. Interpretable, no scaling needed, overfits easily.</p></div>
+    <div class="box"><h3>Random forest (Breiman, 2001)</h3><p>Bagging + random feature subsets, averaged across many deep trees. Cuts variance; strong baseline with little tuning; trains in parallel.</p></div>
+    <div class="box y"><h3>Gradient boosting (Friedman, 2001)</h3><p class="mono">Fₘ = Fₘ₋₁ + ν·hₘ, ν ≈ 0.05–0.1</p><p>Shallow trees added one at a time, each fitted to the loss gradient. Cuts bias. XGBoost (2016), LightGBM (2017), CatBoost (native categoricals).</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Evidence (read on arXiv)</th><th>Finding</th></tr></thead>
+    <tbody>
+      <tr><td>Grinsztajn, Oyallon &amp; Varoquaux, NeurIPS 2022</td><td>45 datasets: tree models “remain state-of-the-art on medium-sized data (~10K samples) even without accounting for their superior speed”</td></tr>
+      <tr><td>Shwartz-Ziv &amp; Armon, 2021</td><td>XGBoost outperformed deep tabular models, including on those models’ own datasets, and needed much less tuning; an ensemble of both did best</td></tr>
+      <tr><td>McElfresh et al., NeurIPS 2023</td><td>19 algorithms × 176 datasets: the NN-vs-GBDT debate is “overemphasized”; often the gap is negligible or light GBDT tuning matters more</td></tr>
+      <tr><td>Hollmann et al., Nature 2025 (TabPFN); TabPFN-2.5 (Nov 2025, the vendor)</td><td>A transformer pretrained on synthetic tables, predicting in-context; claimed best up to 10K rows (v2) and leading TabArena up to 50K rows (2.5)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="qa"><details><summary>“Random forest or boosting?”</summary><p>Forests cut variance, are hard to overfit, parallelise and need little tuning. Boosting cuts bias, usually wins on accuracy, trains sequentially and needs early stopping and learning-rate tuning.</p></details></div>
+</section>
+
+<section class="pg" id="metrics">
+  <h2><span class="num">8</span> Metrics, and when each one misleads</h2>
+  <div class="grid g2">
+    <div class="box"><h3>From the confusion matrix</h3><ul><li>Precision = TP/(TP+FP)</li><li>Recall = TP/(TP+FN)</li><li>FPR = FP/(FP+TN)</li><li>F1 = 2PR/(P+R); F-β weights recall β times as much</li></ul><p><b>Accuracy</b> lies under imbalance: “no fraud” for everyone scores 99% at 1% fraud.</p></div>
+    <div class="box y"><h3>Threshold-free and probability metrics</h3><ul><li><b>ROC-AUC:</b> P(random positive ranked above random negative). Ignores base rate, so it can look great on rare events: 1% FPR on 99,000 negatives is 990 false alarms</li><li><b>PR-AUC:</b> baseline equals prevalence (0.01 at 1%), so it shows real lift; not comparable across base rates (Saito &amp; Rehmsmeier, 2015)</li><li><b>Precision@k:</b> matches a fixed review capacity</li><li><b>Calibration:</b> does “0.2” happen 20% of the time? Reliability diagram, Brier score; fix with Platt or isotonic scaling</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Regression</h3><p>MAE: robust, median-optimal. RMSE: punishes large errors. MAPE: breaks near zero, asymmetric. R²: can be negative out of sample. Pinball loss: prediction intervals.</p></div>
+    <div class="box b"><h3>Pick the threshold from costs, not 0.5</h3><p class="mono">flag if p > C_FP / (C_FP + C_FN)</p><p>Only valid if probabilities are calibrated.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="deep">
+  <h2><span class="num">9</span> Neural networks and the deep-learning turn</h2>
+  <div class="grid g3">
+    <div class="box"><h3>MLP and activations</h3><p class="mono">h = φ(Wx + b)</p><p>Sigmoid and tanh saturate; ReLU = max(0, z) eases vanishing gradients; GELU and SwiGLU in transformers; softmax turns logits into probabilities. Universal approximation says a wide net <i>can</i> fit any function, not that it will learn it from your data.</p></div>
+    <div class="box"><h3>CNNs and RNNs</h3><p><b>CNN</b> (LeCun, 1989/98): local receptive fields and weight sharing; AlexNet (2012), VGG, ResNet (2015, y = x + F(x)).</p><p><b>RNN/LSTM</b> (1997): h_t = φ(Wh_{t−1} + Ux_t); gates fight vanishing gradients, but step-by-step processing limits parallelism, the problem transformers solved.</p></div>
+    <div class="box y"><h3>Embeddings and ImageNet</h3><p><b>word2vec</b> (2013): dense vectors where geometry encodes meaning; today embeddings power search and RAG.</p><p><b>ImageNet + GPUs + ReLU/dropout → AlexNet:</b> 15.3% vs 26.2% top-5 error in ILSVRC-2012 (~1.2M images, 1,000 classes).</p></div>
+  </div>
+</section>
+
+<section class="pg" id="transformer">
+  <h2><span class="num">10</span> Attention, transformers, pretraining, scaling</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Attention in one line</h3><p class="mono">Attention(Q,K,V) = softmax(QKᵀ/√d_k)·V</p><p>Each token takes a weighted mix of all tokens’ values; √d_k stops softmax saturating. Bahdanau (2014) brought attention to translation; “Attention Is All You Need” (2017) dropped recurrence: 28.4 BLEU on WMT14 English–German, trained in 3.5 days on eight GPUs for English–French. Cost is O(n²) in sequence length.</p><p>Families: encoder-only (BERT) for understanding and embeddings; decoder-only (GPT) for generation; encoder–decoder (T5) for seq2seq.</p></div>
+    <div class="box"><h3>Pretrain, then adapt</h3><ul><li>BERT (2018): masked-LM pretraining + fine-tuning</li><li>GPT-2 (2019) zero-shot; GPT-3 (2020, 175B) few-shot in-context learning</li><li>InstructGPT (2022): labellers preferred the 1.3B instruction-tuned model to 175B GPT-3; ChatGPT, 30 Nov 2022</li><li>“Foundation models” (Stanford CRFM, 2021)</li><li><b>Scaling laws:</b> Kaplan (2020) power laws; Chinchilla (2022): scale parameters and tokens equally; the 70B model on 1.4T tokens beat the 280B Gopher. Production models now over-train past this because inference dominates lifetime cost</li><li><b>Adapt, cheapest first:</b> prompting → RAG → LoRA → full fine-tuning → continued pretraining</li></ul></div>
+  </div>
+  <p class="muted">The transformer, training and inference notebooks go much deeper on all of this.</p>
+  <div class="qa"><details><summary>“Why did transformers beat LSTMs?”</summary><p>Training parallelises across tokens; any two tokens connect directly, so no long-range gradient decay; quality keeps improving with data and compute.</p></details></div>
+</section>
+
+<section class="pg" id="genai">
+  <h2><span class="num">11</span> Generative AI, diffusion and agents</h2>
+  <div class="grid g3">
+    <div class="box"><h3>LLMs</h3><p>An autoregressive model of p(token | previous tokens), sampled with temperature and top-p. Hallucinates because it optimises plausibility, not truth; mitigations are grounding, tools, constrained decoding and evals.</p></div>
+    <div class="box"><h3>Diffusion</h3><p>Add Gaussian noise over T steps, train a network to predict the noise (loss ‖ε − ε_θ(x_t, t)‖²), then run in reverse. DDPM (2020), latent diffusion (2022); dominant for images, moving into video and audio. GANs (2014) came first.</p></div>
+    <div class="box y"><h3>Agents</h3><p>An LLM in a loop: observe → reason → call a tool → observe… (ReAct, 2022; function calling; MCP, Nov 2024; RL-trained reasoning models, 2024–25). Reliability compounds: 95% per step over 10 steps ≈ 0.95¹⁰ ≈ 60%. Error analysis on real traces is the core skill (Hamel Husain).</p></div>
+  </div>
+</section>
+
+<section class="pg" id="timeline">
+  <h2><span class="num">12</span> Timeline, 1943 → 2026</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Year</th><th>Milestone</th></tr></thead>
+    <tbody>
+      <tr><td>1943–59</td><td>McCulloch–Pitts neuron (1943); Turing’s “Computing Machinery and Intelligence” (1950); Dartmouth names “AI” (1956); perceptron (1957–58); Samuel coins “machine learning” (1959)</td></tr>
+      <tr><td>1969–90s</td><td>Minsky &amp; Papert’s “Perceptrons” and the first AI winter; expert systems boom and bust; backprop popularised (1986); CNNs on digits (1989); SVMs (1995); LSTM and Deep Blue (1997)</td></tr>
+      <tr><td>2001–09</td><td>Random forests and gradient boosting (2001); deep belief nets revive “deep learning” (2006); ImageNet (2009)</td></tr>
+      <tr><td>2012–16</td><td>AlexNet (2012); word2vec and DQN (2013); GANs, seq2seq, attention, Adam (2014); ResNet and “Hidden Technical Debt” (2015); AlphaGo, XGBoost (2016)</td></tr>
+      <tr><td>2017–21</td><td>Transformer (2017); BERT, GPT-1 (2018); GPT-2 (2019); GPT-3, scaling laws, DDPM (2020); foundation models, CLIP, DALL·E (2021)</td></tr>
+      <tr><td>2022–23</td><td>Chinchilla, InstructGPT, Stable Diffusion, ChatGPT (30 Nov 2022); GPT-4 and open-weight models (2023)</td></tr>
+      <tr><td>2024–26</td><td>Reasoning models (o1, Sep 2024); MCP (Nov 2024); DeepSeek-R1 and TabPFN in Nature (Jan 2025); agentic coding and tool-using agents go mainstream (2025–26). Current models and prices: see Foundations &amp; cost</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="harbor">
+  <h2><span class="num">13</span> Harbor Mutual: fraud detection, classic ML vs LLM</h2>
+  <p class="sub">Illustrative numbers. 100,000 auto claims a year, 1% fraud (1,000). An investigation costs $200; a caught fraud saves $8,000. Structured fields plus free-text adjuster notes.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>Flags</th><th>TP / FP</th><th>Precision</th><th>Recall</th><th>F1</th><th>Accuracy</th><th>Net value</th></tr></thead>
+    <tbody>
+      <tr><td>A · “Not fraud” for all</td><td>0</td><td>0 / 0</td><td>—</td><td>0%</td><td>—</td><td><b>99.0%</b></td><td>$0</td></tr>
+      <tr><td>B · Gradient boosting</td><td>2,000</td><td>700 / 1,300</td><td>35%</td><td>70%</td><td>0.467</td><td>98.4%</td><td><b>$5.2M</b></td></tr>
+      <tr><td>C · Zero-shot LLM</td><td>4,583</td><td>550 / 4,033</td><td>12%</td><td>55%</td><td>0.197</td><td>95.5%</td><td>$3.48M</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box y"><h3>What the numbers teach</h3><ul><li>The useful model (B) has <b>lower accuracy</b> than doing nothing (A)</li><li>B: time-based split (train 2024–25, test 2026), grouped by claimant; drop post-investigation fields like “SIU_status”; ROC-AUC 0.93 but PR-AUC 0.38 against a 0.01 baseline</li><li>Threshold from value: flag when p × $8,000 > $200, i.e. p > 2.5%, only if calibrated (check Brier score; isotonic if trained with class weights)</li><li>If investigators can open 500 cases, report precision@500 instead</li></ul></div>
+    <div class="box"><h3>Why not the LLM alone (C)?</h3><p>Inference is cheap here (100K × 2K tokens ≈ 200M tokens), but outputs vary run to run, “confidence” isn’t a calibrated probability, decisions are harder to explain to regulators, and model versions drift. Fine-tuned small models beat zero-shot GPT-4 and Claude on text classification when labels exist (Bucher &amp; Martini, 2024).</p><p><b>Option D, the hybrid (recommended):</b> an LLM turns adjuster notes into features (“injury described inconsistently: yes/no”) for the boosted model, then drafts a cited case summary for each flagged claim. Prove the lift by ablation; monitor drift, monthly precision@k as labels arrive, and fairness by region.</p></div>
+  </div>
+  <p class="sticky">Interview line: “Start with the SIU’s red-flag rules as the baseline, then gradient boosting judged on PR-AUC and precision at capacity, with a cost-based threshold and calibrated scores. Put the LLM where the unstructured signal is. Measure every gain in dollars against the baseline.”</p>
+</section>
+
+<section class="pg" id="path">
+  <h2><span class="num">14</span> Learning path: beginner → strong practitioner (~500–800 hours)</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>Hours</th><th>Resources (free unless noted)</th></tr></thead>
+    <tbody>
+      <tr><td>0 · Foundations: Python, NumPy, pandas, linear algebra, chain rule, probability</td><td>60–100</td><td><a href="https://mml-book.github.io">Mathematics for Machine Learning</a>; 3Blue1Brown linear algebra and neural-network videos</td></tr>
+      <tr><td>1 · Classic ML</td><td>80–120</td><td><a href="https://developers.google.com/machine-learning/crash-course">Google ML Crash Course</a> · Andrew Ng’s ML Specialization (audit) · <a href="https://www.statlearning.com">ISLP</a> · <a href="https://scikit-learn.org/stable/common_pitfalls.html">scikit-learn pitfalls</a> · Kaggle tabular comps</td></tr>
+      <tr><td>2 · Deep learning</td><td>120–200</td><td><a href="https://karpathy.ai/zero-to-hero.html">Karpathy, Zero to Hero</a> · <a href="https://course.fast.ai">fast.ai</a> · <a href="https://d2l.ai">Dive into Deep Learning</a> · <a href="https://www.deeplearningbook.org">Goodfellow et al.</a> · <a href="https://cs231n.github.io">CS231n notes</a></td></tr>
+      <tr><td>3 · Theory depth (optional for FDE)</td><td>60–100</td><td>Elements of Statistical Learning · Bishop &amp; Bishop, <i>Deep Learning</i> (2024) · Sutton &amp; Barto, <i>Reinforcement Learning</i></td></tr>
+      <tr><td>4 · LLMs and transformers</td><td>80–120</td><td>Hugging Face LLM course · Karpathy’s “Let’s build GPT” and tokenizer lectures · <a href="https://stanford-cs336.github.io">Stanford CS336</a> · the core papers</td></tr>
+      <tr><td>5 · Production ML and AI engineering (most FDE-relevant)</td><td>80–150</td><td>Zinkevich, <i>Rules of ML</i> · Sculley et al. 2015 · Chip Huyen, <i>Designing ML Systems</i> and <i>AI Engineering</i> (O’Reilly) · Eugene Yan · Hamel Husain · “What We Learned from a Year of Building with LLMs” (2024) · capstone: a RAG or agent app with evals, plus a monitored GBM service</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Twelve problems, from concept checks to client-style interview questions, each in a different industry. Try each one on paper first, then open it. The answer shows the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+  <div class="qa">
+
+    <details><summary>[Education · Warm-up] A model predicts students’ final exam scores. On five students its errors are 2, 2, 2, 2 and 20 points. Compute MAE and RMSE. If you train on MSE, which student does the model care about most?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>MAE averages the sizes of the errors; RMSE squares them, averages, then takes the square root.</li><li>Ask what share of each loss comes from the one big miss.</li><li>Then ask whether that behaviour matches what the school wants.</li></ol>
+      <p><b>Answer:</b> MAE = (2+2+2+2+20)/5 = 28/5 = 5.6 points. MSE = (4+4+4+4+400)/5 = 416/5 = 83.2, so RMSE = √83.2 ≈ 9.12 points. The 20-point miss is 20/28 = 71% of the absolute error but 400/416 = 96% of the squared error. An MSE-trained model will contort itself to fix that one student, even at a small cost to the other four. That is right if big misses are what hurt (e.g. a student wrongly told they will pass); MAE is better if that student is a data-entry error.</p>
+      <p><b>Common trap:</b> treating RMSE and MAE as interchangeable “error in points”. RMSE is always ≥ MAE, and a big gap between them signals a few large errors.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Warm-up] A “will this user finish the show?” model scores 99% accuracy on training data and 71% on the validation set. A colleague says, “Great, ship the 99% model.” What is going on, and what do you try?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compare train and validation: a 28-point gap is the signature of overfitting.</li><li>Recall the exam analogy: the model memorised past viewers rather than learning patterns.</li><li>Check for the boring causes too: is the validation set from a different period or audience?</li></ol>
+      <p><b>Answer:</b> The model has overfitted; 99% is a memory test, not a forecast. Only the 71% says anything about new users. Try regularisation (shallower trees, fewer features, L2, dropout), early stopping on validation loss, and more data. Also check the baseline: if 70% of users finish shows anyway, 71% is barely better than guessing “yes”. Report the test-set score once you have picked a model.</p>
+      <p><b>Common trap:</b> fixing the gap by tuning until validation looks good, dozens of times. You then overfit the validation set; that is why a separate test set exists.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] Name the learning paradigm for each: (a) tagging products into categories from 50,000 hand-labelled examples; (b) grouping shoppers into segments with no labels; (c) pretraining a model to predict the next word of product descriptions; (d) a pricing system that learns from the revenue each price earns.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each, ask: where does the training signal come from?</li><li>Human-made answers → supervised. No answers, just structure → unsupervised. Answers cut from the data itself → self-supervised. A reward for actions → reinforcement.</li></ol>
+      <p><b>Answer:</b> (a) supervised classification; (b) unsupervised clustering, e.g. k-means; (c) self-supervised, the “label” is simply the next word, which is how GPT-style LLMs are pretrained; (d) reinforcement learning, since revenue is a reward for an action and the system only sees the outcome of the price it chose.</p>
+      <p><b>Common trap:</b> calling (c) “unsupervised”. It does use labels and a cross-entropy loss; the labels just come free from the text.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A screening model is run on 10,000 patients, 2% of whom have the disease. It flags 500 patients; 160 of them truly have it. Build the confusion matrix and compute precision, recall, false-positive rate and accuracy. Is it any good?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Positives = 2% × 10,000 = 200. Fill the four cells first, then everything else is division.</li><li>Compare accuracy with the “flag nobody” baseline.</li><li>Ask what each error costs: a missed patient vs an unnecessary follow-up test.</li></ol>
+      <p><b>Answer:</b> TP = 160, FP = 500 − 160 = 340, FN = 200 − 160 = 40, TN = 9,800 − 340 = 9,460. Precision = 160/500 = 32%. Recall = 160/200 = 80%. FPR = 340/9,800 ≈ 3.5%. Accuracy = (160 + 9,460)/10,000 = 96.2%, which is <i>lower</i> than the 98% from flagging nobody. Yet the model is useful: it finds 4 in 5 sick patients while sending only 5% of people for follow-up, and one in three of those is ill (vs one in fifty at random). Whether 80% recall is enough depends on the cost of a missed case; for a serious, treatable disease you would lower the threshold to raise recall and accept more follow-ups.</p>
+      <p><b>Common trap:</b> rejecting the model because accuracy is below the baseline, or praising it for “only 3.5% false positives” when 340 false alarms outnumber the 160 real finds.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A card-fraud model outputs a probability per transaction. Sending a transaction for review costs $5; a missed fraud costs $250 on average. (a) What threshold should you use? (b) Then you find that among transactions scored 0.05, only 1% are fraud. What does that mean for your threshold?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Review when the expected loss avoided exceeds the review cost: p × $250 &gt; $5.</li><li>That is the notebook’s rule: flag if p &gt; C_FP/(C_FP + C_FN).</li><li>The rule assumes p is calibrated; (b) is testing that assumption.</li></ol>
+      <p><b>Answer:</b> (a) Threshold = 5/(5 + 250) = 5/255 ≈ 0.0196, so about 2%, nowhere near 0.5. (Using p × 250 &gt; 5 gives exactly 0.02; the small difference is whether the $5 is counted on frauds you review as well. Both say “about 2%”.) (b) The model is overconfident: “5%” really means 1%. So many transactions scored a little above 2% are really well below it, and you would pay $5 to review cases whose expected loss is below $5 (a true 1% is worth only $2.50). Recalibrate (Platt or isotonic scaling on held-out data), then reapply the 2% rule. Check with a reliability diagram and the Brier score.</p>
+      <p><b>Common trap:</b> leaving the default 0.5 threshold, or applying the cost formula to raw scores from a model trained with class weights, which are usually not calibrated.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] An ETA model is ŷ = w·x (minutes per km × km). One training trip: x = 10 km, y = 30 minutes. Loss L = (10w − 30)². Starting at w = 1, run three steps of gradient descent with learning rate η = 0.001. Then explain what happens with η = 0.011.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Find the slope: dL/dw = 2(10w − 30) × 10 = 20(10w − 30).</li><li>Update rule: w ← w − η × slope.</li><li>The answer is obviously w = 3; watch how the distance to 3 changes each step.</li></ol>
+      <p><b>Answer:</b> Step 1: slope = 20(10 − 30) = −400 → w = 1 + 0.4 = 1.4. Step 2: slope = 20(14 − 30) = −320 → w = 1.72. Step 3: slope = 20(17.2 − 30) = −256 → w = 1.976. The distance to 3 goes 2 → 1.6 → 1.28 → 1.024, shrinking by a factor of 0.8 (= 1 − 200η) each step. With η = 0.011 the factor is 1 − 2.2 = −1.2: w jumps 1 → 5.4 → 0.12 → 6.46, overshooting further each time. That is divergence, and in a real model it shows up as a loss that oscillates and then becomes NaN.</p>
+      <p><b>Common trap:</b> assuming a bigger learning rate is just “faster”. Past a critical size it never converges; the fix is a smaller rate, warmup or gradient clipping.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A churn model ranks 200,000 customers; 3% will leave this month. The retention team can call only 2,000. Among the top 2,000, 700 are real churners. A call costs $10, saves 30% of churners called, and a saved customer is worth $400. Compute precision@2,000, recall, lift over random, and net value.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Capacity is fixed, so the right metric is precision at that capacity, not ROC-AUC.</li><li>Compare with calling 2,000 random customers.</li><li>Convert to money: saves × value − call costs.</li></ol>
+      <p><b>Answer:</b> Churners = 3% × 200,000 = 6,000. Precision@2,000 = 700/2,000 = 35%. Recall = 700/6,000 ≈ 11.7%. Lift = 35%/3% ≈ 11.7×. Net value = 700 × 0.30 × $400 − 2,000 × $10 = $84,000 − $20,000 = $64,000 a month. Random calls reach 60 churners: 60 × 0.30 × $400 − $20,000 = −$12,800, a loss. Low recall is fine here: the team physically can’t call more, so the question is only whether the top of the list is good.</p>
+      <p><b>Common trap:</b> reporting “recall is only 12%, the model is weak”. With a capacity constraint, precision@k and value are what matter; a recall target would need more callers, not a better model.</p>
+    </details>
+
+    <details><summary>[Gaming · Applied] Two models predict whether four players will make a purchase. Truth: [1, 0, 1, 0]. Model A predicts [0.9, 0.2, 0.6, 0.7]; Model B predicts [0.6, 0.4, 0.55, 0.99]. Compare accuracy at a 0.5 threshold and average cross-entropy. Which would you trust for pricing offers?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Accuracy: count predictions on the correct side of 0.5.</li><li>Cross-entropy: −log of the probability each model gave to the true answer (1 − p when the truth is 0), averaged.</li><li>Look for a confident wrong answer; that is where the two measures disagree.</li></ol>
+      <p><b>Answer:</b> Both get 3 of 4 right (both are wrong on player 4), so accuracy is 75% for each. Cross-entropy for A: −[ln 0.9 + ln 0.8 + ln 0.6 + ln 0.3]/4 = (0.105 + 0.223 + 0.511 + 1.204)/4 ≈ 0.511. For B: (0.511 + 0.511 + 0.598 + 4.605)/4 ≈ 1.556. B said 99% for a player who didn’t buy, and cross-entropy punishes that heavily. A is the better probability model; if you use the probabilities to decide who gets a discount, B’s overconfidence will waste offers.</p>
+      <p><b>Common trap:</b> judging probability models by accuracy alone. Accuracy throws away confidence; cross-entropy and the Brier score keep it.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Interview] A utility wants next-day hourly electricity demand forecasts. A data scientist reports 2% MAPE using a random 80/20 split of three years of hourly data, with features including that day’s actual average temperature. Under-forecasting by 1 MWh costs $150 (buying spot power); over-forecasting costs $40. How would you critique and redesign this?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask “what will we know at prediction time?” for every feature and for the split.</li><li>Then ask whether the loss matches what errors cost the business.</li><li>Finally, decide what to report to the client.</li></ol>
+      <p><b>Answer:</b> Two leaks. (1) A random split puts hours from the same day in both train and test, so the model sees neighbours of every test hour; use a time-based split (e.g. train on the first 2 years, validate on the next 6 months, test on the last 6). (2) Tomorrow’s actual temperature isn’t known today; train on the weather <i>forecast</i> that would have been available, or you create train/serve skew. Expect the honest error to be noticeably worse than 2%. On the loss: errors are asymmetric, so a symmetric loss like MSE aims at the average and under-forecasts too often. Use pinball (quantile) loss targeting the quantile C_under/(C_under + C_over) = 150/190 ≈ 0.79, i.e. forecast roughly the 79th percentile. Report dollars of imbalance cost against the current method, not just MAPE (which also breaks near zero demand).</p>
+      <p><b>Common trap:</b> arguing about model choice (boosting vs neural nets) before fixing the split and the features. A leaky evaluation makes every comparison meaningless.</p>
+    </details>
+
+    <details><summary>[Legal · Interview] A law firm wants to classify contract clauses into 40 types (indemnity, termination, …). It has 3,000 lawyer-labelled clauses and processes 200,000 clauses a month. The partner asks, “Can’t we just prompt an LLM?” What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the goal: speed for lawyers, or fully automatic decisions? What does a misclassified indemnity clause cost?</li><li>Notice the key fact: labels exist. The notebook cites evidence that fine-tuned small models beat zero-shot frontier LLMs on text classification when labels exist (Bucher &amp; Martini, 2024).</li><li>Plan a fair comparison on the same held-out set, then design for review.</li></ol>
+      <p><b>Answer:</b> Hold out about 15% of the 3,000 labels (stratified so rare types appear) as a test set. Compare: zero-shot or few-shot LLM prompting (fast to start); embeddings plus logistic regression (cheap, quick); a fine-tuned small encoder model. Judge on per-class recall for high-risk types, not just overall accuracy. Likely outcome: a fine-tuned or embedding model handles common types cheaply and consistently, and the LLM helps with rare types and writes a short explanation for the lawyer. Route low-confidence cases to humans after calibrating scores; if, say, 15% are routed, that is 30,000 reviews a month, so check that capacity with the firm. Monitor monthly with fresh lawyer labels.</p>
+      <p><b>Common trap:</b> answering “yes, prompt the LLM” or “no, fine-tune” without an evaluation set. In an interview, the winning move is “let’s measure all three on the same 450 held-out clauses”.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Interview] A camera system inspects 1,000,000 parts a year; 0.5% are defective. Every flagged part gets a $20 manual inspection; a missed defect costs $2,000 in warranty claims. Model X: recall 90%, precision 50%. Model Y: recall 97%, precision 20%. Which do you deploy, and what would you check first?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Defects = 5,000. Turn each model’s recall and precision into counts of flags and misses.</li><li>Cost = flags × $20 + misses × $2,000.</li><li>Check the operational constraint: can inspectors handle the flags?</li></ol>
+      <p><b>Answer:</b> X catches 4,500, so flags = 4,500/0.5 = 9,000 and misses = 500: cost = 9,000 × $20 + 500 × $2,000 = $180,000 + $1,000,000 = $1.18M. Y catches 4,850, flags = 4,850/0.2 = 24,250, misses = 150: cost = $485,000 + $300,000 = $785,000. Y saves about $395,000 a year despite a far worse F1 (0.33 vs 0.64), because misses are 100× dearer than inspections. Doing nothing costs 5,000 × $2,000 = $10M. Check first: inspection capacity (24,250 a year is about 66 a day vs 25 for X); whether the defect rate and costs are right; and whether test images came from the same cameras, lighting and production lines as live ones.</p>
+      <p><b>Common trap:</b> choosing by F1 or precision. F1 weights precision and recall equally; the business here weights a miss 100 times more than a false alarm.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Interview] A client wants an AI agent to fully resolve support tickets. Each ticket takes about 6 steps (read ticket, look up account, search docs, decide, act, reply), and in testing each step is right 97% of the time. The client wants 95% of tickets resolved correctly. Is that realistic, and how would you approach it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Reliability compounds across steps: multiply per-step success rates (assuming independent errors).</li><li>Work out what per-step accuracy the target implies.</li><li>Separate the training loss (next-token cross-entropy) from the business metric (correct resolutions, customer satisfaction).</li></ol>
+      <p><b>Answer:</b> End to end: 0.97⁶ ≈ 0.833, so about 83%, not 95%. Hitting 95% needs per-step accuracy of 0.95^(1/6) ≈ 99.1%; even 99% per step gives only 0.99⁶ ≈ 94%. Options: cut steps (deterministic code for the account lookup); add checks (validate actions before executing them); and scope down: let the agent fully resolve the simplest ticket types and draft replies for a human on the rest. Build an eval set of real tickets graded on resolution, and do error analysis on failed traces to find the weakest step. The LLM’s low loss says nothing about whether refunds are processed correctly.</p>
+      <p><b>Common trap:</b> quoting the 97% step accuracy as the system’s accuracy, or promising the 95% target before measuring end-to-end success on real tickets.</p>
+    </details>
+
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Deep learning beats everything</td><td>Disputed</td><td>Dominates perception and language; GBDTs match or beat it on typical tables (Grinsztajn, Shwartz-Ziv, McElfresh)</td></tr>
+      <tr><td>Boosted trees still win on tabular data</td><td>Supported (medium/large) · Mixed (small)</td><td>TabPFN leads at ≤10K rows by its authors’ results; independent production evidence still limited</td></tr>
+      <tr><td>LLMs replace classic ML</td><td>Disputed</td><td>Fine-tuned small models beat zero-shot frontier models on labelled classification (Bucher &amp; Martini 2024); LLMs win mainly with few or no labels</td></tr>
+      <tr><td>ROC-AUC is enough for imbalanced problems</td><td>Disputed</td><td>PR curves are more informative (Saito &amp; Rehmsmeier 2015)</td></tr>
+      <tr><td>ML code is a small part of an ML system</td><td>Supported (argument)</td><td>Sculley et al. 2015; no single verified percentage</td></tr>
+      <tr><td>Bigger is always better</td><td>Mixed</td><td>Chinchilla: smaller model on more data beat Gopher; Epoch’s replication questioned the fit, kept ~20:1</td></tr>
+      <tr><td>Fine-tune first for LLM apps</td><td>Disputed</td><td>Practitioners advise prompting and evals first (Yan et al. 2024)</td></tr>
+      <tr><td>Backprop was invented in 1986</td><td>Mixed</td><td>Popularised then; reverse-mode autodiff dates to 1970</td></tr>
+      <tr><td>TabPFN makes GBDTs obsolete</td><td>Unverified</td><td>Vendor-authored results; a critique exists (“One Model to Rule Them All?”, 2025)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read on arXiv (25 Nov 2026):</b> Grinsztajn et al. 2022 (2207.08815) · Shwartz-Ziv &amp; Armon 2021 (2106.03253) · McElfresh et al. 2023 (2305.02997) · Hoffmann et al. 2022, Chinchilla (2203.15556) · Bucher &amp; Martini 2024 (2406.08660) · “TabPFN: One Model to Rule Them All?” (2505.20003) · TabPFN-2.5 (2511.08667) · Vaswani et al. 2017 (1706.03762) · Ouyang et al. 2022, InstructGPT (2203.02155)</li>
+    <li><b>Secondary (search excerpts):</b> Hollmann et al., Nature 2025 · Saito &amp; Rehmsmeier 2015 · Krizhevsky et al. 2012 · Zinkevich, Rules of ML · Sculley et al. 2015 · Epoch AI Chinchilla replication · Eugene Yan; Hamel Husain; Yan et al. 2024 · Wikipedia ML timelines (orientation only)</li>
+    <li><b>Standard textbook material:</b> formulas, optimiser defaults and well-known dates (Goodfellow et al.; Bishop; ISLR/ESL; d2l.ai)</li>
+  </ul>
+  <p style="margin-top:10px">Harbor Mutual figures are invented for teaching.</p>
+</footer>
+</div>

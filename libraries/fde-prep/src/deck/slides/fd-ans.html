@@ -1,0 +1,21 @@
+<section id="fd-ans">
+<div class="head">
+<p class="eyebrow">CHAPTER 1 · ANSWERS &amp; HOW TO THINK</p>
+<h2>Convert to tokens, multiply, then question the ask</h2>
+</div>
+<div class="g3" style="gap:24px;align-items:start">
+<div class="card pop" style="--i:1;gap:8px"><p class="tag def">RETAIL · WARM-UP</p>
+<p class="sm"><b class="ink">Think:</b> 1 · words → tokens (÷ ¾). 2 · add the answer budget. 3 · compare with the limit.</p>
+<p class="sm ink"><b>Answer:</b> 3,000 ÷ 0.75 ≈ 4,000 tokens; + 1,500 = 5,500 &gt; 4,096. It doesn’t fit, before you even add instructions. Send only the relevant section (retrieval, chapter 3) or a shorter answer budget.</p>
+<p class="sm"><b class="ink">Trap:</b> counting words as tokens, or forgetting the answer shares the same budget.</p></div>
+<div class="card y pop" style="--i:2;gap:8px"><p class="tag def">TELECOM · APPLIED</p>
+<p class="sm"><b class="ink">Think:</b> 1 · tokens per day, in and out separately. 2 · × price per 1M. 3 · × 30. 4 · find the biggest lever.</p>
+<p class="sm ink"><b>Answer:</b> in 50k × 2,000 = 100M → $300; out 50k × 300 = 15M → $225. $525/day ≈ $15,750 per 30 days. 150-token summaries save 7.5M × $15/1M = $112.50/day ($3,375 per 30 days).</p>
+<p class="sm"><b class="ink">Trap:</b> one blended price; output is 5× dearer here, so 13% of the tokens are 43% of the bill.</p></div>
+<div class="card o pop" style="--i:3;gap:8px"><p class="tag def">HEALTHCARE · INTERVIEW</p>
+<p class="sm"><b class="ink">Think:</b> 1 · separate “consistent” from “correct”. 2 · shrink the output space. 3 · measure over repeats. 4 · keep a clinician in the loop.</p>
+<p class="sm ink"><b>Answer:</b> temperature 0 reduces variation but guarantees neither repeatability nor correctness. Output one of a fixed list of urgency levels with reasons, pin the model version, apply hard red-flag rules in code, eval on clinician-labelled cases run several times, and route uncertain cases to staff.</p>
+<p class="sm"><b class="ink">Trap:</b> “set temperature to 0” as the whole answer.</p></div>
+</div>
+<aside>For the telecom problem, check the share: output is 15M of 115M tokens, about 13%, but $225 of $525, about 43% of the cost. That is why “say less” is the first lever on the napkin-math slide. For healthcare, the strong answer reframes the request: a consistent wrong answer is worse than a variable one, so the real goal is a measured pass rate on cases the clinicians trust, with deterministic code for the rules that must never be broken, such as chest pain always escalating.</aside>
+</section>

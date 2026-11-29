@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Production design and sizing problems. Try each one on paper first, then open it. The answers show the thinking trail: clarify the goal, find the key quantity, estimate, compare options, decide, name the risk. Prices and speeds are the list figures quoted in this playbook; scenarios are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Legal · Warm-up] A firm deleted a withdrawn contract template from its document system two weeks ago, but the assistant still quotes it. Which flows are involved, and what went wrong?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Follow the data: the template became chunks, vectors, maybe cached answers. Which of those got deleted?</li><li>Check the ingestion job’s cleanup mode: an incremental sync often adds and updates but never removes.</li><li>Check the store: some databases only mark deletes until a vacuum runs.</li></ol>
+      <p><b>Answer:</b> R1 ingestion (“deleted documents still retrievable” is a listed failure mode), RL1 reliability (LangChain’s incremental cleanup does not delete removed sources, full cleanup does; Qdrant deletes are marks until vacuum) and G1 governance (deletion must reach chunks, vectors, caches and summaries, with evidence). Fix: propagate deletes from a change feed, delete by document ID across stores, purge answer caches, and add a freshness and deletion check: re-query and confirm zero hits.</p>
+      <p><b>Common trap:</b> fixing it by hand for this one document. Without a deletion path in the pipeline, it will happen again, and under GDPR it can be a compliance failure.</p>
+    </details>
+
+    <details><summary>[Gaming · Warm-up] A game studio’s support bot shows a cache hit rate of 0%, even though its 9K-token system prompt never changes. The prompt starts with “Player: {name} · Server time: {timestamp}”. What is happening?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall how prompt caching works: it reuses an identical <i>prefix</i>. Any change near the start breaks everything after it.</li><li>Look at the first tokens: a name and a timestamp that differ on every call.</li><li>Recall the C1 ordering rule: stable first, volatile last.</li></ol>
+      <p><b>Answer:</b> The first line changes every request, so no two prompts share a prefix and nothing is ever read from cache. Move player name and time to the end (after tools, system prompt and stable knowledge), and put a cache breakpoint after the stable part. On Sonnet 5.5 that turns 9,000 × $2 ÷ 1M = $0.018 per call into 9,000 × $0.10 ÷ 1M = $0.0009 for the prefix. Then monitor cache hit rate = cached ÷ input tokens by route.</p>
+      <p><b>Common trap:</b> assuming caching is automatic once enabled. A changing prefix, an edited tool list, or a prompt below the cache minimum all silently give zero hits.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A course-materials assistant changes its chunk size from 800 to 400 tokens. Which evaluation should decide whether this ships, and which metric?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask what the change touches: only retrieval. So measure retrieval directly.</li><li>Pick the cheapest diagnostic tier: retrieval metrics need zero LLM calls.</li><li>Decide where it runs: before release, in CI, on a fixed question set.</li></ol>
+      <p><b>Answer:</b> Offline evaluation (E1): run the golden and synthetic question sets against both indexes and compare recall@k (and MRR or nDCG@10) with confidence intervals; ship only if 400 is better beyond noise. Then confirm with a faithfulness check on generated answers, and watch online metrics (E3: “no answer” rate, thumbs-down) after release.</p>
+      <p><b>Common trap:</b> judging only final answers with an LLM judge. It is slower, noisier, and hides whether a regression came from retrieval or generation.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A hospital group indexes 20,000 clinical guidelines, each ~12 pages × 600 tokens. Compare three chunking configs: 800/400 overlap (OpenAI default), 512/128 (Azure guidance) and 800 with no overlap. For each: chunks, embedded tokens, cost with text-embedding-3-small ($0.02/1M), and float32 storage at 1,536 dims. Also: parsing time with Docling on one L4 GPU.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tokens per document: 12 × 600 = 7,200. Source total: 20,000 × 7,200 = 144M tokens.</li><li>Chunks per document = ⌈(7,200 − overlap) ÷ (size − overlap)⌉; count each chunk at full size (upper bound).</li><li>Storage = chunks × 1,536 × 4 bytes.</li></ol>
+      <p><b>Answer:</b> 800/400: stride 400, ⌈6,800 ÷ 400⌉ = 17 per doc → 340,000 chunks; 272M tokens embedded; $5.44; 340,000 × 1,536 × 4 ≈ 2.09 GB. 512/128: stride 384, ⌈7,072 ÷ 384⌉ = 19 → 380,000 chunks; 194.6M tokens; $3.89; ≈ 2.33 GB. 800/0: 7,200 ÷ 800 = 9 → 180,000 chunks; 144M tokens; $2.88; ≈ 1.11 GB. Parsing: 240,000 pages × 0.114 s ≈ 27,400 s ≈ 7.6 hours. Takeaway: 50% overlap nearly doubles chunks and embedded tokens, yet embedding stays a few dollars. Choose on recall@k on clinicians’ questions; also redact patient data before embedding, since vectors can be inverted.</p>
+      <p><b>Common trap:</b> picking a vendor default because it is the default. Defaults range from ~300 to ~1,000 tokens; only your own recall numbers settle it.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] An e-commerce product-Q&amp;A bot: 1,500-token cached system prompt, 6 retrieved chunks × 400 tokens, a 50-token question, 250 output tokens, Sonnet 5.5 ($2 in, $0.10 cached read, $10 out per 1M), plus a reranker at $2 per 1,000 searches. Cost per 1,000 queries and per month at 100,000 queries a day? What share is generation?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split input into cached and uncached parts.</li><li>Cost each line per query, then scale.</li><li>Compare lines to find the biggest lever.</li></ol>
+      <p><b>Answer:</b> Uncached input (2,400 + 50) × $2 ÷ 1M = $0.0049. Cached prefix 1,500 × $0.10 ÷ 1M = $0.00015. Output 250 × $10 ÷ 1M = $0.0025. Generation ≈ $0.00755 per query = $7.55 per 1,000; plus rerank $2 → $9.55 per 1,000. At 100,000/day: ≈ $955/day ≈ $28,650 per 30-day month. Generation is 7.55 ÷ 9.55 ≈ 79%. Without the cache, generation would be $0.0104 per query. Biggest next lever: routing easy questions to Haiku 5.5 (same shape ≈ $0.385 per 1,000) if evals hold, then fewer, better chunks.</p>
+      <p><b>Common trap:</b> spending a sprint on the vector database. Search is cents per 1,000 queries; generation and reranking are the bill.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A dispatcher assistant must start answering within 4 s at p95. Typical stage times: rewrite 1.3 s, query embedding 0.2 s, search 0.05 s, rerank 0.48 s, generation 3.7 s to first token then 133 tokens/s for 250 tokens. Where is the time going and what do you cut?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate “time to first token” (what the SLO measures) from “time to finish” (streaming hides it).</li><li>Add the stages before the first token; rank them.</li><li>Look for stages that can be skipped for some queries rather than removed for all.</li></ol>
+      <p><b>Answer:</b> First token: 1.3 + 0.2 + 0.05 + 0.48 + 3.7 = 5.73 s, over budget. Streaming the 250 tokens adds 250 ÷ 133 ≈ 1.88 s, so ≈ 7.6 s to finish. Generation start (3.7 s) and rewrite (1.3 s) dominate. Options: skip the rewrite for standalone questions (→ 4.43 s); use a non-reasoning or lower-effort model for generation; rerank fewer candidates or skip it under load (rewrite and rerank both skipped → 3.95 s). A faster first-token model such as GPT-6.2 Sol at low effort (2.0 s) gets first token to 2.73 s without the rewrite, but at ~60 tokens/s the full answer takes 4.17 s more. Decide with evals which stage’s removal costs least quality.</p>
+      <p><b>Common trap:</b> adding up typical times and calling it p95. Tails do not add neatly; measure p95 per stage and end to end from traces.</p>
+    </details>
+
+    <details><summary>[Banking / fintech · Applied] A bank will index 80M chunks (transaction-dispute notes) at 1,024 dims with 2 replicas in Qdrant. Size raw float32, int8 and binary vectors, the HNSW graph (m = 16), and propose a RAM plan.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Vectors = points × dims × bytes (× replicas). float32 4 B, int8 1 B, binary 1/8 B.</li><li>HNSW ≈ points × replicas × m × 2 × 4 B × 1.2 (the playbook’s Qdrant formula).</li><li>Decide what must sit in RAM and what can sit on disk.</li></ol>
+      <p><b>Answer:</b> Per copy: float32 80M × 1,024 × 4 ≈ 327.7 GB; int8 ≈ 81.9 GB; binary ≈ 10.2 GB. With 2 replicas: float32 ≈ 655 GB, int8 ≈ 163.8 GB. HNSW: 80M × 2 × 16 × 2 × 4 × 1.2 ≈ 24.6 GB. Plan: int8 vectors and HNSW in RAM (≈ 188 GB across the cluster, ≈ 31 GB per node on 6 nodes), float32 originals on disk for rescoring; create with 12 shards so you can grow 6 → 12 nodes; tenant or business-unit index for filters. Test recall after quantisation (int8 keeps ~99% in the cited study) on your queries.</p>
+      <p><b>Common trap:</b> forgetting replicas and the graph, then hitting a latency cliff when the index spills out of RAM.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A telco wants call-centre memory: 50,000 calls a day, 6 minutes average. Compare transcription cost with ElevenLabs Scribe v3 ($3.33 per 1,000 min, 1.9% WER) and Whisper large-v3 Turbo on Groq ($0.67, 4.6% WER). How many 60-second chunks per year? How many word errors a day at ~150 words a minute?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Minutes per day = calls × minutes.</li><li>Cost = minutes ÷ 1,000 × price. Chunks: one per 60 s of audio.</li><li>Errors = words × WER. Ask which errors matter (account numbers, amounts).</li></ol>
+      <p><b>Answer:</b> 50,000 × 6 = 300,000 min/day. Scribe: 300 × $3.33 = $999/day ≈ $29,970 per 30 days. Whisper on Groq: 300 × $0.67 = $201/day ≈ $6,030. Chunks: 300,000/day × 365 ≈ 109.5M a year, firmly in the “10M–1B, distributed” tier. Words: 300,000 × 150 = 45M/day; errors ≈ 855,000 (Scribe) vs ≈ 2.07M (Whisper). Decide by a human-checked WER sample on <i>your</i> 8 kHz calls with domain terms; the cheaper model may be fine for search but not for quoting amounts. Redact PII and diarise before chunking.</p>
+      <p><b>Common trap:</b> sizing only the ASR bill. A year of chunks needs storage, retention rules and deletion, which may cost more in effort than transcription.</p>
+    </details>
+
+    <details><summary>[Energy / utilities · Interview] A utility must migrate 30M chunks (500 tokens each) to a new embedding model without downtime. Their embedding rate limit is 1M tokens per minute; the price is $0.02 per 1M, half via the Batch API. Plan it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Size the work: 30M × 500 = 15B tokens.</li><li>Time it at the rate limit: 15,000M ÷ 1M per min = 15,000 min = 250 h ≈ 10.4 days (≈ 2,000 chunks a minute). At a 10M TPM tier, 25 h.</li><li>Cost it: 15,000 × $0.02 = $300, or $150 via Batch.</li><li>Find the risk: the backfill starving live queries, and a half-built index going live.</li></ol>
+      <p><b>Answer:</b> Follow the RL1 pattern. Create index v2; dual-write new and changed chunks to v1 and v2; backfill v2 through the Batch API in a planned window with a separate rate-limit budget so live query embeddings never hit 429s. Budget double storage during the swap (30M × 1,024 × 4 ≈ 123 GB per copy float32). Shadow-run the golden set on v2; flip the alias atomically only when recall@20 matches or beats v1; keep v1 two weeks for rollback. Version every span with the index name so regressions can be traced.</p>
+      <p><b>Common trap:</b> mixing old and new vectors in one index. Query and document vectors must come from the same model; a mixed index silently ranks garbage.</p>
+    </details>
+
+    <details><summary>[Media / streaming · Interview] A streaming service’s recommendation-explainer gets 2M requests a day. The product lead wants online faithfulness scoring. Design the sampling and judge, with costs: 2 judge calls per sample, each 3K input + 300 output tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the decision the score drives: alerts and rollback, sliced by topic and version.</li><li>Pick a rate: very high volume suggests 1–5%. Try 2% = 40,000 samples a day.</li><li>Cost per sample: Haiku 5.5 = 2 × (3,000 × $0.10 + 300 × $0.50) ÷ 1M = $0.0009.</li><li>Check sample size per slice: ±5% needs ~385.</li></ol>
+      <p><b>Answer:</b> 40,000 × $0.0009 = $36/day on Haiku; Sonnet 5.5 would be $720/day and Opus 5.5 $1,440. Batch halves offline scoring (Haiku ≈ $18). 40,000 a day gives ~2,000 per slice across 20 slices, well above 385. Start with a Haiku judge only if, on ~100 expert-labelled examples per failure mode, its TPR and TNR are acceptable; otherwise use a stronger judge on a smaller sample. Add rule-based triggers that always score empty retrievals and complaints, alert on 1 h / 6 h / 24 h windows, and feed failures back into the offline set.</p>
+      <p><b>Common trap:</b> trusting an uncalibrated judge because it is cheap. A judge that agrees with experts 70% of the time produces confident dashboards about the wrong thing.</p>
+    </details>
+
+    <details><summary>[Government / public sector · Interview] A national agency runs RAG and per-citizen memory for a benefits portal. A citizen invokes the right to erasure. Walk through what must be deleted and how you prove it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>List every derived copy: source records, chunks, vectors, memories, summaries, answer and semantic caches, logs, eval sets, provider-side files.</li><li>Recall the deadline: within 1 month (extendable by 2 for complex cases).</li><li>Balance deletion against audit-log retention duties.</li></ol>
+      <p><b>Answer:</b> Run the G1 runbook: delete in the system of record and propagate tombstones; delete chunks and vectors by subject metadata; purge caches; re-derive or delete summaries and memories; pseudonymise logs that must be kept for audit; remove the person from eval and fine-tuning sets; delete provider-side stored files and batches. Evidence: per-store deletion counts, a re-query showing zero hits, and backup expiry dates. Test the runbook regularly, not only when a request arrives.</p>
+      <p><b>Common trap:</b> deleting the conversation but not what was derived from it. The playbook notes that deleting a ChatGPT chat does not delete memories derived from it; your design must cover derivatives.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] A SaaS booking platform serves 3,000 travel agencies, from 5 bookings a month to millions. It wants one RAG index over all agencies’ itineraries and policies. How do you isolate tenants and keep retrieval quality?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the hard requirement: zero cross-tenant retrieval. Then the soft one: good recall for small and large tenants.</li><li>Recall the isolation options: namespace per tenant (Pinecone: 100 on Starter up to 1M on Enterprise), shared collection with a tenant index (Qdrant), shard per tenant (Weaviate), Postgres list partitions.</li><li>Notice the filtered-search trap: a small tenant is a tiny, highly selective filter. pgvector HNSW at default ef_search 40 with a 10% filter returns only ~4 rows.</li></ol>
+      <p><b>Answer:</b> Shared collection with a mandatory tenant pre-filter inside every query for the long tail; promote the largest agencies to dedicated shards or namespaces (tiered multitenancy) so one tenant cannot degrade others. If on pgvector, enable iterative scans or partition per large tenant. Never share answer or semantic caches across tenants. Add tenant-isolation tests in CI that try to retrieve another agency’s data, monitor cross-tenant attempts (should be zero), and log tenant ID on every span.</p>
+      <p><b>Common trap:</b> filtering by tenant after retrieval or after generation. Then the top-k is mostly other tenants’ chunks (bad recall), and the model may already have read them (a leak).</p>
+    </details>
+  </div>
+</section>

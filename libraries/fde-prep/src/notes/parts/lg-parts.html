@@ -1,0 +1,291 @@
+<!-- components -->
+<section class="pg" id="parts">
+  <h2><span class="num">2</span> The components, one by one</h2>
+  <p class="sub">LangGraph has about 30 named pieces. You need eight of them to build your first agent, and the rest add memory, reliability and deployment. This section explains each piece: what it is, why it exists, a minimal snippet, and the usual beginner mistake. Every snippet was run against <code>langgraph 1.2.24</code>.</p>
+
+  <h3 class="lh">How the pieces fit</h3>
+  <div class="stack" aria-label="LangGraph component layers">
+    <div class="lyr k"><b>1 · You describe<small>the shape of the work</small></b><div><span class="chip">State</span> <span class="chip">Reducer</span> <span class="chip">MessagesState</span> <span class="chip">Node</span> <span class="chip">Edge</span> <span class="chip">Conditional edge</span> <span class="chip">START / END</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>2 · You assemble<small>builder, then compile</small></b><div><span class="chip">StateGraph</span> <span class="chip">.add_node / .add_edge</span> <span class="chip">.compile()</span> <span class="chip">CompiledStateGraph</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>3 · You run<small>one call = one run</small></b><div><span class="chip">invoke / stream / batch</span> <span class="chip">config: thread_id</span> <span class="chip">context</span> <span class="chip">stream_mode</span> <span class="chip">recursion_limit</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr b"><b>4 · Nodes steer<small>from inside a node</small></b><div><span class="chip">Command</span> <span class="chip">Send</span> <span class="chip">interrupt()</span> <span class="chip">Runtime</span> <span class="chip">get_stream_writer</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr b"><b>5 · It remembers<small>saved between steps and runs</small></b><div><span class="chip">Checkpointer</span> <span class="chip">Thread</span> <span class="chip">StateSnapshot</span> <span class="chip">Store</span> <span class="chip">durability</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr p"><b>6 · It survives errors<small>per-node policies</small></b><div><span class="chip">RetryPolicy</span> <span class="chip">timeout / TimeoutPolicy</span> <span class="chip">error_handler</span> <span class="chip">CachePolicy</span> <span class="chip">set_node_defaults</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>7 · Ready-made parts<small>so you don’t rewrite them</small></b><div><span class="chip">ToolNode</span> <span class="chip">tools_condition</span> <span class="chip">ToolRuntime</span> <span class="chip">Subgraph</span> <span class="chip">@entrypoint / @task</span> <span class="chip">create_agent (LangChain)</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>8 · You ship it<small>outside your code</small></b><div><span class="chip">langgraph.json</span> <span class="chip">langgraph CLI</span> <span class="chip">Agent Server</span> <span class="chip">Studio</span> <span class="chip">SDK / RemoteGraph</span></div></div>
+  </div>
+
+  <h3 class="lh">Learn them in this order</h3>
+  <ol class="ladder">
+    <li><b>State + nodes + edges:</b> a graph of plain functions, no LLM</li>
+    <li><b>Reducers:</b> why lists append and other fields overwrite</li>
+    <li><b>Conditional edges:</b> branch on what a node returned</li>
+    <li><b>ToolNode + tools_condition:</b> your first tool-calling loop</li>
+    <li><b>Checkpointer + thread_id:</b> multi-turn memory</li>
+    <li><b>interrupt + Command(resume):</b> human approval</li>
+    <li><b>Command + Send:</b> routing from nodes, fan-out</li>
+    <li><b>Stream modes:</b> show progress to users</li>
+    <li><b>Retry, timeout, error_handler:</b> production hardening</li>
+    <li><b>Store, subgraphs, deployment:</b> scale up</li>
+  </ol>
+
+  <h3 class="lh">Layer 1 · Describing the work</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>State</b><span class="tag">core</span></div>
+      <p><i>What:</i> the shared data every node reads and updates, declared as a schema (TypedDict, dataclass or Pydantic).</p>
+      <p><i>Why:</i> nodes don’t call each other; they talk only through state. That is what makes runs checkpointable and replayable.</p>
+<pre>class State(TypedDict):
+    claim_id: str
+    payout: int</pre>
+      <p class="trap">⚠ A node returns only the keys it changes (a partial update), not the whole state.</p></div>
+
+    <div class="comp"><div class="ch"><b>Reducer</b><span class="tag">core</span></div>
+      <p><i>What:</i> a function that decides how a node’s update is merged into a state key.</p>
+      <p><i>Why:</i> without one, the new value overwrites the old. With one (e.g. <code>operator.add</code>) updates accumulate, which is essential when parallel nodes write the same key.</p>
+<pre>results: Annotated[list[str], operator.add]</pre>
+      <p class="trap">⚠ Two parallel nodes writing a key that has no reducer raise <code>InvalidUpdateError</code> (verified).</p></div>
+
+    <div class="comp"><div class="ch"><b>MessagesState · add_messages</b><span class="tag">core</span></div>
+      <p><i>What:</i> a ready-made state with one <code>messages</code> key whose reducer appends new messages, replaces by ID, and deletes via <code>RemoveMessage</code>.</p>
+      <p><i>Why:</i> almost every chat agent needs exactly this. Subclass it to add fields.</p>
+<pre>class State(MessagesState):
+    payout: int</pre>
+      <p class="trap">⚠ Returning <code>[]</code> doesn’t clear the list. Use <code>RemoveMessage</code> or <code>Overwrite(...)</code>.</p></div>
+
+    <div class="comp"><div class="ch"><b>Node</b><span class="tag">core</span></div>
+      <p><i>What:</i> a plain Python function (sync or async) that takes state and returns a partial update. It can call an LLM, a tool, an API, or nothing.</p>
+      <p><i>Why:</i> each node is one unit of work, and one unit of checkpointing and retry.</p>
+<pre>def agent(state: State):
+    return {"messages": [model.invoke(state["messages"])]}</pre>
+      <p class="trap">⚠ Don’t mutate <code>state</code> in place. Return the change.</p></div>
+
+    <div class="comp"><div class="ch"><b>Edge</b><span class="tag">core</span></div>
+      <p><i>What:</i> a fixed “after A, run B” transition.</p>
+      <p><i>Why:</i> it gives deterministic flow. Edges from several nodes into one make that node wait for all of them (fan-in).</p>
+<pre>b.add_edge("tools", "agent")   # loop back</pre></div>
+
+    <div class="comp"><div class="ch"><b>Conditional edge</b><span class="tag">core</span></div>
+      <p><i>What:</i> a routing function that reads state and returns the next node’s name, a list of names (fan-out), <code>END</code>, or <code>Send</code>s.</p>
+      <p><i>Why:</i> this is where the agent “decides”, e.g. tool call or done.</p>
+<pre>b.add_conditional_edges("agent", tools_condition,
+    {"tools": "tools", END: "approve"})</pre>
+      <p class="trap">⚠ Give a node either static edges or dynamic routing, not both: both paths run.</p></div>
+
+    <div class="comp"><div class="ch"><b>START · END</b><span class="tag">core</span></div>
+      <p><i>What:</i> virtual nodes marking the entry point and the exit.</p>
+      <p><i>Why:</i> every graph needs an edge from <code>START</code>. A run ends when nothing else is scheduled.</p>
+<pre>b.add_edge(START, "agent")</pre></div>
+  </div>
+
+  <h3 class="lh">Layer 2 · Assembling</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>StateGraph</b><span class="tag">builder</span></div>
+      <p><i>What:</i> the builder you add nodes and edges to. It isn’t runnable yet.</p>
+      <p><i>Also:</i> <code>add_node(name, fn, retry_policy=, cache_policy=, error_handler=, timeout=, defer=, input_schema=, destinations=)</code>, <code>context_schema=</code> on the constructor.</p>
+<pre>b = StateGraph(State)
+b.add_node("agent", agent)</pre></div>
+
+    <div class="comp"><div class="ch"><b>.compile() → CompiledStateGraph</b><span class="tag">builder</span></div>
+      <p><i>What:</i> validates the structure (e.g. orphan nodes) and returns a runnable graph. This is where you attach a <code>checkpointer</code>, <code>store</code>, <code>cache</code>, and static <code>interrupt_before/after</code>.</p>
+      <p><i>Methods:</i> <code>invoke</code>, <code>stream</code>, <code>batch</code>, async versions, <code>get_state</code>, <code>get_state_history</code>, <code>update_state</code>, <code>get_graph().draw_mermaid()</code>.</p>
+      <p class="trap">⚠ No checkpointer means no memory, no interrupts and no resume.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 3 · Running</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>invoke · stream · batch</b><span class="tag b">run</span></div>
+      <p><i>What:</i> <code>invoke</code> returns the final state; <code>stream</code> yields as it goes; <code>batch</code> runs many inputs.</p>
+<pre>graph.invoke({"messages": [("user", "hi")]}, cfg)</pre></div>
+
+    <div class="comp"><div class="ch"><b>config · thread_id</b><span class="tag b">run</span></div>
+      <p><i>What:</i> per-call settings. <code>thread_id</code> picks which conversation’s saved state to continue; <code>recursion_limit</code> caps super-steps.</p>
+<pre>cfg = {"configurable": {"thread_id": "claim-42"},
+       "recursion_limit": 50}</pre>
+      <p class="trap">⚠ The Python default limit is 10,007; JS is still 25. <code>recursion_limit</code> goes at the top level, not in <code>configurable</code>.</p></div>
+
+    <div class="comp"><div class="ch"><b>context · Runtime</b><span class="tag b">run</span></div>
+      <p><i>What:</i> run-scoped dependencies (user ID, DB client) that aren’t part of state. Declare <code>context_schema</code>, pass <code>context=</code>, and read <code>runtime.context</code> in a node.</p>
+      <p><i>Why:</i> keeps secrets and clients out of checkpoints.</p></div>
+
+    <div class="comp"><div class="ch"><b>stream_mode</b><span class="tag b">run</span></div>
+      <p><i>What:</i> what <code>stream</code> emits: <code>values</code> (full state), <code>updates</code> (per-node deltas), <code>messages</code> (LLM tokens), <code>custom</code> (your progress events), <code>checkpoints</code>, <code>tasks</code>, <code>debug</code>. You can pass a list.</p>
+<pre>for mode, chunk in graph.stream(inp, cfg,
+        stream_mode=["updates", "custom"]): ...</pre></div>
+  </div>
+
+  <h3 class="lh">Layer 4 · Steering from inside a node</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Command</b><span class="tag">control</span></div>
+      <p><i>What:</i> return value that updates state <i>and</i> chooses the next node in one step. <code>graph=Command.PARENT</code> jumps out of a subgraph; <code>Command(resume=...)</code> answers an interrupt.</p>
+<pre>return Command(update={"payout": 1200}, goto="pay")</pre>
+      <p class="trap">⚠ Annotate the return type, e.g. <code>Command[Literal["pay", "__end__"]]</code>, so the graph can be drawn.</p></div>
+
+    <div class="comp"><div class="ch"><b>Send</b><span class="tag">control</span></div>
+      <p><i>What:</i> “run this node with this private input”. Return a list of them to fan out a variable number of workers (map-reduce).</p>
+<pre>return [Send("read", {"doc": d}) for d in docs]</pre>
+      <p class="trap">⚠ The results must merge through a reducer.</p></div>
+
+    <div class="comp"><div class="ch"><b>interrupt()</b><span class="tag">control</span></div>
+      <p><i>What:</i> pauses the run and surfaces a value to the caller. The run resumes with <code>invoke(Command(resume=answer), cfg)</code>.</p>
+<pre>ok = interrupt({"question": "Approve payout?"})</pre>
+      <p class="trap">⚠ On resume the <b>whole node re-runs</b> from the top, so put side effects after the interrupt or make them idempotent. Requires a checkpointer.</p></div>
+
+    <div class="comp"><div class="ch"><b>get_stream_writer()</b><span class="tag">control</span></div>
+      <p><i>What:</i> emit custom progress events from a node (“reading doc 3 of 10”) to <code>stream_mode="custom"</code>.</p>
+<pre>get_stream_writer()({"progress": doc})</pre></div>
+  </div>
+
+  <h3 class="lh">Layer 5 · Remembering</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Checkpointer</b><span class="tag g">memory</span></div>
+      <p><i>What:</i> saves state after every super-step, keyed by thread. <code>InMemorySaver</code> (tests), <code>SqliteSaver</code> (local), <code>PostgresSaver</code> (production; call <code>.setup()</code> once).</p>
+      <p><i>Why:</i> it enables multi-turn chat, interrupts, crash recovery and time travel.</p>
+<pre>graph = b.compile(checkpointer=InMemorySaver())</pre></div>
+
+    <div class="comp"><div class="ch"><b>Thread · StateSnapshot</b><span class="tag g">memory</span></div>
+      <p><i>What:</i> a thread is one conversation’s checkpoint history. <code>get_state(cfg)</code> returns a snapshot: <code>values</code>, <code>next</code>, <code>interrupts</code>, <code>config</code>.</p>
+<pre>snap = graph.get_state(cfg)
+snap.next          # ('approve',)</pre>
+      <p><i>Also:</i> <code>update_state</code> forks a new checkpoint (human edits); <code>get_state_history</code> lists them, newest first.</p></div>
+
+    <div class="comp"><div class="ch"><b>Store</b><span class="tag g">memory</span></div>
+      <p><i>What:</i> long-term memory <b>across</b> threads, organised by namespace tuples, with optional semantic search.</p>
+<pre>store.put(("user_1", "prefs"), "tone", {"v": "brief"})</pre>
+      <p class="trap">⚠ Checkpointer = this conversation. Store = everything you know about the user.</p></div>
+
+    <div class="comp"><div class="ch"><b>durability</b><span class="tag g">memory</span></div>
+      <p><i>What:</i> when checkpoints are written: <code>"exit"</code> (at the end only), <code>"async"</code> (default), <code>"sync"</code> (before the next step; safest).</p>
+<pre>graph.invoke(inp, cfg, durability="sync")</pre></div>
+  </div>
+
+  <h3 class="lh">Layer 6 · Surviving errors</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>RetryPolicy</b><span class="tag p">reliability</span></div>
+      <p><i>What:</i> per-node retries with exponential backoff and jitter. Defaults: 3 attempts, 0.5 s initial, ×2, max 128 s; <code>retry_on</code> filters exceptions.</p>
+<pre>b.add_node("agent", agent,
+    retry_policy=RetryPolicy(max_attempts=3))</pre></div>
+
+    <div class="comp"><div class="ch"><b>timeout · TimeoutPolicy</b><span class="tag p">reliability</span></div>
+      <p><i>What:</i> caps each node attempt. A number gives a hard wall-clock cap; <code>TimeoutPolicy(run_timeout=, idle_timeout=)</code> adds an idle timer reset by progress. Raises <code>NodeTimeoutError</code>, which the retry policy can catch.</p>
+      <p class="trap">⚠ Async nodes only: sync nodes can’t be cancelled safely.</p></div>
+
+    <div class="comp"><div class="ch"><b>error_handler · NodeError</b><span class="tag p">reliability</span></div>
+      <p><i>What:</i> a fallback node that runs when a node fails after its retries. It receives <code>NodeError(node, error)</code> and usually returns a <code>Command</code>.</p>
+<pre>def on_error(state, error: NodeError):
+    return Command(update={"status": str(error.error)},
+                   goto=END)</pre>
+      <p class="trap">⚠ If the handler itself raises, the run fails. Handlers never catch themselves.</p></div>
+
+    <div class="comp"><div class="ch"><b>CachePolicy · set_node_defaults</b><span class="tag p">reliability</span></div>
+      <p><i>What:</i> <code>CachePolicy(ttl=)</code> skips re-running a node for identical input (attach <code>cache=</code> at compile). <code>set_node_defaults(...)</code> applies retry, timeout, cache and handler policies to every node; per-node values win.</p>
+      <p class="trap">⚠ Defaults are not inherited by subgraphs.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 7 · Ready-made parts</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>ToolNode</b><span class="tag">prebuilt</span></div>
+      <p><i>What:</i> a node that executes every tool call in the last AI message (in parallel) and appends <code>ToolMessage</code>s.</p>
+<pre>b.add_node("tools", ToolNode([get_policy]))</pre></div>
+
+    <div class="comp"><div class="ch"><b>tools_condition</b><span class="tag">prebuilt</span></div>
+      <p><i>What:</i> the standard router: go to <code>"tools"</code> if the model asked for tools, else <code>END</code>.</p>
+      <p><i>Why:</i> with ToolNode it forms the classic ReAct loop in two lines.</p></div>
+
+    <div class="comp"><div class="ch"><b>ToolRuntime · InjectedState</b><span class="tag">prebuilt</span></div>
+      <p><i>What:</i> lets a tool read state, context, store or its <code>tool_call_id</code> without the model seeing those parameters.</p>
+      <p class="trap">⚠ Never make the model supply things like <code>user_id</code>: inject them.</p></div>
+
+    <div class="comp"><div class="ch"><b>Subgraph</b><span class="tag">prebuilt</span></div>
+      <p><i>What:</i> a compiled graph used as a node. Same schema: add it directly. Different schema: call it inside a node and map state in and out.</p>
+      <p><i>Why:</i> team-owned modules, multi-agent systems.</p></div>
+
+    <div class="comp"><div class="ch"><b>@entrypoint · @task</b><span class="tag">prebuilt</span></div>
+      <p><i>What:</i> the Functional API: write normal Python control flow and get checkpointing per <code>@task</code>. It uses the same runtime as graphs.</p></div>
+
+    <div class="comp"><div class="ch"><b>create_agent</b><span class="tag">prebuilt</span></div>
+      <p><i>What:</i> LangChain’s one-call agent, compiled to a LangGraph graph. <code>langgraph.prebuilt.create_react_agent</code> is <b>deprecated</b>: its warning says to import <code>create_agent</code> from <code>langchain.agents</code>.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 8 · Shipping</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>langgraph.json · CLI</b><span class="tag b">deploy</span></div>
+      <p><i>What:</i> a config file naming your graphs and dependencies. <code>langgraph dev</code> runs a local server with Studio; <code>langgraph build/up</code> makes a Docker image.</p></div>
+    <div class="comp"><div class="ch"><b>Agent Server</b><span class="tag b">deploy</span></div>
+      <p><i>What:</i> the production API around your graph: assistants, threads, runs (background, streaming), crons, a task queue, and a Postgres checkpointer.</p></div>
+    <div class="comp"><div class="ch"><b>Studio · SDK · RemoteGraph</b><span class="tag b">deploy</span></div>
+      <p><i>What:</i> Studio is a visual debugger (step, edit state, fork). The SDK (<code>langgraph_sdk</code>) calls a server; <code>RemoteGraph</code> uses a deployed graph as if it were local, even as a subgraph.</p></div>
+  </div>
+
+  <h3 class="lh">Putting it together: a Harbor Mutual claims agent</h3>
+  <p>The agent looks up a policy with a tool, decides, asks a human to approve the payout, then pays. It uses 14 of the components above. This code ran as shown, with a scripted model standing in for the LLM.</p>
+<pre>from typing import Literal
+from langchain.chat_models import init_chat_model
+from langchain_core.messages import AIMessage
+from langchain_core.tools import tool
+from langgraph.graph import StateGraph, START, END, MessagesState
+from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import interrupt, Command, RetryPolicy
+from langgraph.errors import NodeError
+
+<span class="c"># 1 · State: messages (appending reducer) plus our own field</span>
+class State(MessagesState):
+    payout: int
+
+<span class="c"># 2 · A tool and the model that may call it</span>
+@tool
+def get_policy(policy_id: str) -&gt; str:
+    """Look up a Harbor Mutual policy by ID."""
+    return f"{policy_id}: home cover, $500 excess"
+model = init_chat_model("anthropic:claude-sonnet-5-5").bind_tools([get_policy])
+
+<span class="c"># 3 · Nodes</span>
+def agent(state: State):
+    return {"messages": [model.invoke(state["messages"])]}
+
+def approve(state: State) -&gt; Command[Literal["pay", "__end__"]]:
+    ok = interrupt({"question": "Approve payout?", "amount": 1200})   <span class="c"># pauses here</span>
+    return Command(update={"payout": 1200 if ok else 0}, goto="pay" if ok else END)
+
+def pay(state: State):
+    return {"messages": [AIMessage(f"Paid ${state['payout']}")]}
+
+def on_error(state: State, error: NodeError):
+    return Command(update={"messages": [AIMessage(f"{error.node} failed")]}, goto=END)
+
+<span class="c"># 4 · Assemble: nodes with policies, edges, the ReAct loop</span>
+b = StateGraph(State)
+b.add_node("agent", agent, retry_policy=RetryPolicy(max_attempts=3))
+b.add_node("tools", ToolNode([get_policy]))
+b.add_node("approve", approve)
+b.add_node("pay", pay, error_handler=on_error)
+b.add_edge(START, "agent")
+b.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: "approve"})
+b.add_edge("tools", "agent")
+b.add_edge("pay", END)
+graph = b.compile(checkpointer=InMemorySaver())
+
+<span class="c"># 5 · Run on a thread, stream updates, then resume after approval</span>
+cfg = {"configurable": {"thread_id": "claim-42"}}
+for chunk in graph.stream({"messages": [("user", "Is my claim covered?")]}, cfg, stream_mode="updates"):
+    print(list(chunk))
+print(graph.get_state(cfg).next)                 <span class="c"># ('approve',)</span>
+graph.invoke(Command(resume=True), cfg)          <span class="c"># → "Paid $1200"</span></pre>
+  <p style="margin-top:10px"><b>What actually happened</b> (real output from the test run):</p>
+  <ol class="trace">
+    <li>['agent'] <span>the model asked to call get_policy</span></li>
+    <li>['tools'] <span>ToolNode ran it and appended a ToolMessage</span></li>
+    <li>['agent'] <span>the model answered; tools_condition routed to approve</span></li>
+    <li>['__interrupt__'] <span>approve paused; state saved; next = ('approve',)</span></li>
+    <li>Command(resume=True) → Paid $1200 <span>approve re-ran from the top, got True, went to pay</span></li>
+    <li>7 checkpoints in history <span>every one can be inspected, edited or replayed</span></li>
+  </ol>
+  <p class="sticky">Mental model: state is the whiteboard, nodes are workers who write on it, edges are the rota, and the checkpointer photographs the whiteboard after every step.</p>
+</section>

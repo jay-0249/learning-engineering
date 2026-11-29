@@ -1,0 +1,49 @@
+name: evals
+
+on:
+  pull_request:
+    paths: ["src/**", "data/**", "tests/**", "scripts/**", "pyproject.toml", "uv.lock"]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1"   # weekly live drift check, Monday 03:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  offline-gate:
+    # Every PR: grade the committed outputs with code graders + cached judge verdicts.
+    # EVAL_OFFLINE=1 turns any cache miss into an error, so this job never calls (or pays for) a model.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EVAL_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - name: Unit tests + regression gate
+        run: uv run pytest -q
+      - name: Gate report (candidate v2 vs baseline v1)
+        run: uv run python scripts/08_gate.py v2 v1
+
+  live-eval:
+    # Scheduled/manual only: re-run the shipping prompt against the real model to catch provider drift.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_BACKEND: anthropic
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_CACHE: data/cache/live_cache.json   # fresh cache so the model is really called
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked --extra live
+      - run: uv run python scripts/09_monitor.py --live-sample 30

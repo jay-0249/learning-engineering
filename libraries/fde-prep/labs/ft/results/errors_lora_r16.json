@@ -1,0 +1,74 @@
+{
+ "status": {
+  "ok": 140,
+  "schema": 34,
+  "bad_json": 10
+ },
+ "schema_violations_by_field": {
+  "intent": 24,
+  "weight_kg": 1,
+  "reference": 8,
+  "service": 1,
+  "pickup_date": 2,
+  "hazardous": 1
+ },
+ "hallucinated_fields": {
+  "pickup_date": 29,
+  "origin_postcode": 30,
+  "destination_postcode": 16,
+  "reference": 5,
+  "pieces": 16,
+  "weight_kg": 16
+ },
+ "missed_fields": {
+  "pickup_date": 20,
+  "origin_postcode": 7,
+  "destination_postcode": 29,
+  "pieces": 7,
+  "weight_kg": 8,
+  "reference": 39,
+  "intent": 10,
+  "service": 10,
+  "hazardous": 11
+ },
+ "top_intent_confusions": [
+  [
+   "change_address -> book_pickup",
+   21
+  ],
+  [
+   "report_damage -> book_pickup",
+   9
+  ],
+  [
+   "reschedule -> book_pickup",
+   6
+  ],
+  [
+   "change_address -> None",
+   5
+  ],
+  [
+   "reschedule -> cancel",
+   4
+  ],
+  [
+   "report_damage -> track",
+   3
+  ]
+ ],
+ "most_common_wrong_dates": [
+  [
+   "2026-08-25",
+   15
+  ],
+  [
+   "2026-08-27",
+   5
+  ],
+  [
+   "2026-08-24",
+   2
+  ]
+ ]
+}

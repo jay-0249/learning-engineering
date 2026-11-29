@@ -1,0 +1,79 @@
+{
+ "rows": [
+  {
+   "variant": "original",
+   "n": 54,
+   "recall@1": 0.88,
+   "recall@3": 0.981,
+   "recall@5": 0.981,
+   "mrr@5": 0.948,
+   "ndcg@5": 0.953,
+   "misses": [
+    "q45",
+    "q50"
+   ]
+  },
+  {
+   "variant": "rewritten",
+   "n": 54,
+   "recall@1": 0.787,
+   "recall@3": 0.907,
+   "recall@5": 0.944,
+   "mrr@5": 0.873,
+   "ndcg@5": 0.886,
+   "misses": [
+    "q15",
+    "q44",
+    "q46",
+    "q50"
+   ]
+  },
+  {
+   "variant": "both (RRF, then rerank on original)",
+   "n": 54,
+   "recall@1": 0.88,
+   "recall@3": 0.981,
+   "recall@5": 0.981,
+   "mrr@5": 0.948,
+   "ndcg@5": 0.953,
+   "misses": [
+    "q45",
+    "q50"
+   ]
+  }
+ ],
+ "examples": [
+  {
+   "id": "q14",
+   "q": "Can I receive my two-factor codes by text message?",
+   "rewrite": "2FA SMS text message codes option setup"
+  },
+  {
+   "id": "q31",
+   "q": "I typed my password wrong several times and now I'm locked out. How long?",
+   "rewrite": "account lockout failed login attempts password unlock duration"
+  },
+  {
+   "id": "q44",
+   "q": "We're on the Team plan and opening a fourth restaurant. Can we add it, and which plan would we need?",
+   "rewrite": "Larkspur Team plan add location fourth restaurant multi-location upgrade plan limits"
+  },
+  {
+   "id": "q45",
+   "q": "Our integration still calls /v1/ with the X-Larkspur-Key header. Does it still work, and how should we authenticate now?",
+   "rewrite": "Larkspur API v1 deprecation and migration; X-Larkspur-Key header authentication replacement"
+  },
+  {
+   "id": "q50",
+   "q": "Which plans include both API access and kiosk mode?",
+   "rewrite": "Larkspur plans with API access and kiosk mode"
+  }
+ ],
+ "llm": {
+  "tag": "query rewriting",
+  "calls": 54,
+  "cache_hits": 0,
+  "cost_usd": 0.0192,
+  "ledger_total_usd": 0.1159
+ }
+}

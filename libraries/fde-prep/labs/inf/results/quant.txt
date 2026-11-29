@@ -1,0 +1,14 @@
+load before start: 7.25
+  model  file_mib  rss_after_mib  prefill_tok_per_s  decode_tok_per_s  accuracy  loadavg
+0.5b-q4       469            719               92.7              12.6     0.361     7.63
+  model  file_mib  rss_after_mib  prefill_tok_per_s  decode_tok_per_s  accuracy  loadavg
+0.5b-q8       644           1228              244.7              19.5     0.361     6.35
+  model  file_mib  rss_after_mib  prefill_tok_per_s  decode_tok_per_s  accuracy  loadavg
+1.5b-q4      1066           2098               59.7               4.9     0.806     7.19
+  model  file_mib  rss_after_mib  prefill_tok_per_s  decode_tok_per_s  accuracy  loadavg
+1.5b-q8      1807           3582               65.6               6.7     0.833     7.14
+  model  file_mib  rss_loaded_mib  rss_after_mib  prefill_tok_per_s  decode_tok_per_s  accuracy  unparsed  eval_seconds  loadavg
+0.5b-q4       469             653            719               92.7              12.6     0.361         1          24.3     7.63
+0.5b-q8       644            1162           1228              244.7              19.5     0.361         0          12.1     6.35
+1.5b-q4      1066            1962           2098               59.7               4.9     0.806         0          35.7     7.19
+1.5b-q8      1807            3447           3582               65.6               6.7     0.833         0          24.7     7.14

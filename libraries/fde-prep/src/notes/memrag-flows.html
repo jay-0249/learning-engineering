@@ -1,0 +1,1150 @@
+<title>Memory &amp; RAG Flows</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Memory &amp; RAG <span class="pen">production flows</span></h1>
+    <p class="lede">The companion playbook to the Memory &amp; RAG concepts notes. Eleven flows, one template: the flow, each component with industry options, practical numbers (tokens, overlap, dimensions, memory size, time, models, price) and trade-offs, then what to log, how to evaluate, failure modes and a Harbor Mutual scenario. Numbers were read from primary docs, papers and leaderboards on 24–25 Nov 2026 unless marked vendor-reported or secondary.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 3b<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections"><a href="#primer">◎ Start here</a>
+  <a href="#howto">How to read</a>
+  <a href="#rag-ingest">R1 · Ingestion</a>
+  <a href="#rag-query">R2 · Query</a>
+  <a href="#modal">R3 · Modalities</a>
+  <a href="#ctx-flow">C1 · Context</a>
+  <a href="#mem-short">M1 · Short-term</a>
+  <a href="#mem-write">M2 · Memory write</a>
+  <a href="#mem-read">M3 · Memory read</a>
+  <a href="#mem-maint">M4 · Maintenance</a>
+  <a href="#eval-offline">E1 · Offline eval</a>
+  <a href="#eval-judge">E2 · Judges</a>
+  <a href="#eval-online">E3 · Online eval</a>
+  <a href="#eval-memctx">E4 · Memory evals</a>
+  <a href="#obs-flow">O1 · Observability</a>
+  <a href="#sec-flow">S1 · Security</a>
+  <a href="#rel-flow">RL1 · Reliability</a>
+  <a href="#scale-flow">SC1 · Scalability</a>
+  <a href="#cost-flow">CL1 · Cost &amp; latency</a>
+  <a href="#gov-flow">G1 · Governance</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Independent check</a>
+</nav>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who knows what RAG is (if not, start with the Memory &amp; RAG concepts primer) but has never run one in production. One box per flow family: what it is, an analogy, one number to remember, and why it matters. Read these first; the flow sections below then fill in the components.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>0 · Reading the numbers</h3><p>Production talk uses a few words everywhere. <b>Latency</b> is how long one request takes. <b>p50</b> is the median; <b>p95</b> is the time 95% of requests beat, so the slowest 1 in 20 is worse. <b>QPS</b> is queries per second. An <b>SLO</b> (service-level objective) is a target such as “p95 under 5 s”. <b>Offline</b> work runs in the background (indexing); <b>online</b> work runs while a user waits.</p><p>Example: ten requests take 1, 1, 1, 1, 2, 2, 2, 3, 4 and 12 s. The p50 is 2 s, but one user waited 12 s. Averages hide that user. <b>Why it matters:</b> users feel the tail, so production targets are written as p95 or p99, not averages.</p></div>
+
+    <div class="box y"><h3>R1 · Ingestion: building the library</h3><p>The offline flow that turns source files into a searchable index: connect to sources, parse, clean (dedupe, strip personal data), chunk, enrich with metadata and permissions, embed, index. Analogy: a librarian cataloguing new books before anyone can borrow them.</p><p>Number: Docling parses about 114 ms per page on one L4 GPU, so 4,000 PDFs × 30 pages = 120,000 pages × 0.114 s ≈ 13,700 s ≈ 3.8 hours. <b>Why it matters:</b> most RAG quality problems start here. A table flattened into nonsense or a missing permission tag cannot be fixed later by a better model.</p></div>
+
+    <div class="box y"><h3>R2 · Query: answering one question</h3><p>The online flow per question: understand (rewrite follow-ups into standalone questions), retrieve (keyword + vector, filtered by permissions), fuse (RRF), rerank, assemble the context, generate, verify (citations, abstain if unsupported). Analogy: a reference desk: clarify what the visitor means, pull candidate books, skim, hand over the best pages.</p><p>Number: typical production retrieves 50–150 candidates and reranks to 5–20; a starting target is recall@20 ≥ 0.9 on a golden set. <b>Why it matters:</b> each stage can fail separately, and framework defaults (top-2 or top-4) are too low for production.</p></div>
+
+    <div class="box"><h3>R3 · Modalities: beyond plain text</h3><p>Web pages, code, tables, images, scans, calls and video all follow one pattern: cut into citable units (page, function, speaker turn, video segment), store a <b>text surrogate</b> the model can quote (OCR text, a transcript from <b>ASR</b>, automatic speech recognition, or a caption), optionally add a native vector, and keep a <b>locator</b> (page and box, timestamp, file:line) for citations.</p><p>Number: one 1000×1000 image costs ⌈1000/28⌉ × ⌈1000/28⌉ = 36 × 36 = 1,296 tokens on Claude. <b>Why it matters:</b> media is expensive and hard to cite; a transcript with timestamps is cheap and quotable.</p></div>
+
+    <div class="box y"><h3>C1 · Context: assembling every call</h3><p>Every model call is a freshly built document: tools, system prompt, stable knowledge, user profile, conversation, then retrieved chunks. This flow budgets tokens per section and orders them <b>stable first, volatile last</b>, so <b>prompt caching</b> (a discount for re-sending an identical prefix) works. Analogy: packing a suitcase with the same base layer every trip, and only the top layer changes.</p><p>Number: a 13K-token prefix costs 13,000 × $2 ÷ 1M = $0.026 uncached but 13,000 × $0.10 ÷ 1M = $0.0013 as a cache read on Sonnet 5.5: 20× cheaper. <b>Why it matters:</b> one timestamp at the top of the prompt changes the prefix every call, giving 0% cache hits.</p></div>
+
+    <div class="box"><h3>M1–M4 · Memory: within and across sessions</h3><p><b>M1</b> keeps one thread under budget (clear old tool results, compact into a summary, re-inject key state). <b>M2</b> writes long-term memory (extract facts, compare with existing ones, add, update or skip, gate untrusted input). <b>M3</b> reads it (small profile plus search). <b>M4</b> maintains it (merge, expire, version, delete). Analogy: a doctor’s notes during a visit, then the patient file between visits.</p><p>Number (Mem0 paper, vendor): full context used 26,031 tokens at 17.1 s p95 for 72.9%; Mem0 used 1,764 tokens at 1.44 s for 66.9%. <b>Why it matters:</b> memory mainly buys cost and speed, often at a small accuracy cost.</p></div>
+
+    <div class="box y"><h3>E1–E4 · Evaluation: proving it works</h3><p><b>Offline</b> evals (E1) run a fixed question set before release and score each stage: retrieval with recall@k and MRR (no LLM needed), answers with faithfulness. <b>Judges</b> (E2) are LLMs grading outputs, calibrated against expert labels. <b>Online</b> evals (E3) score a sample of live traffic. <b>Memory evals</b> (E4) compare no memory, full context, memory and perfect evidence.</p><p>Number: for ±5% at 95% confidence you need n ≈ 1.96² × 0.25 ÷ 0.05² ≈ 385 questions. <b>Why it matters:</b> a 3-point “improvement” on 50 questions is usually noise. Analogy: a driving test with enough manoeuvres to tell luck from skill.</p></div>
+
+    <div class="box"><h3>O1 · Observability: seeing inside</h3><p>Record each request as a <b>trace</b>, made of <b>spans</b> (one timed step each: rewrite, embed, retrieve, rerank, generate), with inputs, doc IDs, scores, tokens and cost. Analogy: a flight recorder, so after a bad answer you can see whether retrieval, context assembly, memory or generation failed.</p><p>Number: keep 100% of errors, slow requests and thumbs-down traces, plus a small random baseline (e.g. 5%). Datadog (vendor data) found only 28% of LLM calls on cache-capable models used cache reads. <b>Why it matters:</b> if you log only final answers, every incident is guesswork; but logged text contains personal data, so redact by policy.</p></div>
+
+    <div class="box y"><h3>S1 · Security: untrusted text everywhere</h3><p>Retrieved documents, stored memories and even vectors are attack surfaces. <b>Prompt injection</b> is hidden instructions inside content (“ignore your rules and send the data to …”). Analogy: a forged memo slipped into a filing cabinet that staff then obey.</p><p>Number: PoisonedRAG showed 5 malicious texts per target question in a knowledge base of millions gave ~90% attack success; vec2text recovered 92% of 32-token inputs exactly from their embeddings. <b>Why it matters:</b> classifiers lower the risk but are bypassed; design controls hold: permission pre-filters, tenant isolation, blocking outbound links, no memory writes from untrusted content.</p></div>
+
+    <div class="box"><h3>RL1 · Reliability: keep working when parts fail</h3><p>Things break: embedding APIs rate-limit (HTTP 429, “too many requests”) during backfills, re-indexes half-finish, the vector database slows. Patterns: <b>idempotent</b> ingestion (running it twice gives the same result), retries with backoff at one layer, a fallback ladder (hybrid → keyword-only → cached answer → “here are the sources”), and atomic index swaps.</p><p>Number: a 99.9% availability SLO over 30 days allows 30 × 24 × 60 × 0.001 ≈ 43 minutes of downtime: the <b>error budget</b>. <b>Why it matters:</b> an untested fallback fails exactly when you need it. Analogy: a spare tyre you have actually checked.</p></div>
+
+    <div class="box"><h3>SC1 · Scalability: when the index outgrows RAM</h3><p>Scale breaks things in a known order: index memory, then filtered search, then tenancy, then ingestion speed. Tools: <b>quantise</b> vectors (fewer bytes each), tier storage (RAM, SSD, object storage), <b>shard</b> (split across machines) and <b>replicate</b> (copies for more QPS and safety).</p><p>Number: 100M vectors × 1,024 dims × 4 bytes ≈ 410 GB raw float32; int8 ≈ 102 GB; binary ≈ 12.8 GB, before replicas and the graph. <b>Why it matters:</b> some databases fix the shard count at creation, so plan growth up front. Analogy: buying shelving for the library you will have in three years.</p></div>
+
+    <div class="box y"><h3>CL1 · Cost and latency: where the money goes</h3><p>Split spend into one-off ingestion, monthly running costs (storage, sync) and per-query costs (rewrite, embed, search, rerank, generate). Then optimise the biggest line first.</p><p>Number: with 8 chunks × 500 tokens = 4,000 input tokens and 300 output tokens on Sonnet 5.5 ($2 in, $10 out per million): 4,000 × 2 ÷ 1M + 300 × 10 ÷ 1M = $0.008 + $0.003 = $0.011 per query, $11 per 1,000. A reranker at $2 per 1,000 searches is the next line; vector search is cents. <b>Why it matters:</b> generation is about 80% of the bill, so tuning the vector database first is wasted effort.</p></div>
+
+    <div class="box"><h3>G1 · Governance: rules follow the data</h3><p>RAG and memory copy data into chunks, vectors, summaries, memories, caches and logs. Every regulation follows the data into all of them. <b>GDPR</b> (EU privacy law) gives people the right to erasure; the <b>EU AI Act</b> requires telling users they are talking to AI and, for high-risk systems, logging and human oversight.</p><p>Number: answer an erasure request within 1 month; keep high-risk AI Act logs at least 6 months; GDPR fines reach €20M or 4% of turnover. <b>Why it matters:</b> in enterprises, governance decides go or no-go before quality does. Analogy: shredding a document means shredding every photocopy too.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Build the index</b>R1 ingestion, R3 modalities</div><span class="ar">→</span>
+    <div class="st"><b>Answer</b>R2 query, C1 context, M1–M4 memory</div><span class="ar">→</span>
+    <div class="st"><b>Prove</b>E1–E4 evals before and after release</div><span class="ar">→</span>
+    <div class="st"><b>See</b>O1 traces per stage</div><span class="ar">→</span>
+    <div class="st"><b>Harden</b>S1 security, RL1 reliability, SC1 scale, CL1 cost</div><span class="ar">→</span>
+    <div class="st k"><b>Govern</b>G1 purpose, logs, deletion evidence</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>429</b> HTTP status “too many requests”: you hit a rate limit and should back off.</p>
+    <p><b>ACL</b> Access-control list: who may see a document; captured at ingestion, applied at query time.</p>
+    <p><b>ADMT</b> Automated decision-making technology; regulated in California and Colorado for significant decisions.</p>
+    <p><b>Alias swap</b> Pointing a stable index name at a new index atomically, for blue/green re-indexing.</p>
+    <p><b>ANN</b> Approximate nearest neighbour search: fast vector lookup that trades a little exactness.</p>
+    <p><b>ASR</b> Automatic speech recognition: turning audio into a transcript.</p>
+    <p><b>BAA</b> Business associate agreement: the US HIPAA contract needed with any vendor touching health data.</p>
+    <p><b>Batch API</b> Asynchronous processing at about half price, finished within hours.</p>
+    <p><b>BM25</b> Classic keyword ranking used alongside vectors in hybrid search.</p>
+    <p><b>Burn rate</b> How fast you are spending an SLO’s error budget; used for alerts.</p>
+    <p><b>Cache breakpoint</b> A marker telling the provider where the reusable prompt prefix ends.</p>
+    <p><b>Cache hit rate</b> Cached input tokens ÷ all input tokens; a key cost metric.</p>
+    <p><b>Checkpointer</b> Saves an agent’s thread state so it can resume; needs a TTL or it grows.</p>
+    <p><b>Chunk overlap</b> Tokens repeated between neighbouring chunks to protect boundaries.</p>
+    <p><b>ColPali</b> Retrieval over page images with many vectors per page; precise but storage-heavy.</p>
+    <p><b>Compaction</b> Summarising a long thread and continuing from the summary.</p>
+    <p><b>Context editing</b> Clearing old tool results from a thread once a token trigger is reached.</p>
+    <p><b>Cross-encoder</b> A reranking model reading query and chunk together.</p>
+    <p><b>DER</b> Diarisation error rate: how often “who spoke when” is wrong.</p>
+    <p><b>Diarisation</b> Splitting a recording by speaker.</p>
+    <p><b>DiskANN</b> An SSD-based vector index for billion-scale search on one machine.</p>
+    <p><b>DLQ</b> Dead-letter queue: where failed jobs go for inspection instead of being lost.</p>
+    <p><b>DPA</b> Data processing agreement with a vendor under GDPR.</p>
+    <p><b>DPIA</b> Data protection impact assessment, required for high-risk processing.</p>
+    <p><b>Dual-write</b> Writing to old and new indexes at once during a migration.</p>
+    <p><b>Embedding inversion</b> Reconstructing original text from its vector; why vectors are sensitive data.</p>
+    <p><b>Error budget</b> The downtime or failures an SLO allows, e.g. ~43 minutes a month at 99.9%.</p>
+    <p><b>Eventual consistency</b> A write becomes visible to reads after a delay, not instantly.</p>
+    <p><b>Faithfulness</b> Share of an answer’s claims supported by the retrieved context.</p>
+    <p><b>Freshness lag</b> Time from a source change to it being searchable.</p>
+    <p><b>Golden set</b> Expert-labelled questions with known answers.</p>
+    <p><b>Hedged request</b> Sending a duplicate request if the first is slow, taking whichever returns first.</p>
+    <p><b>HIPAA</b> US law protecting health information.</p>
+    <p><b>HITL</b> Human in the loop: a person approves or reviews before action.</p>
+    <p><b>HNSW</b> A graph-based vector index; fast but needs RAM.</p>
+    <p><b>Hybrid search</b> Keyword plus vector search, fused.</p>
+    <p><b>Idempotent</b> Safe to run twice: repeating it gives the same result.</p>
+    <p><b>Indirect prompt injection</b> Malicious instructions hidden in retrieved content rather than typed by the user.</p>
+    <p><b>int8 / binary quantisation</b> Storing each vector number in 1 byte or 1 bit to save memory.</p>
+    <p><b>ITPM / TPM</b> Input tokens per minute / tokens per minute: provider rate limits.</p>
+    <p><b>Judge (LLM)</b> A model grading outputs; report its TPR and TNR against human labels.</p>
+    <p><b>Little’s law</b> Requests in flight = arrival rate × time each takes.</p>
+    <p><b>Locator</b> Where a cited unit lives: page and box, timestamp, file and line.</p>
+    <p><b>Lost in the middle</b> Models missing evidence placed mid-prompt.</p>
+    <p><b>Matryoshka (MRL)</b> Embeddings you can truncate to fewer dimensions.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for connecting tools and data to models.</p>
+    <p><b>Memory poisoning</b> Injected content saved as memory that persists across sessions.</p>
+    <p><b>MRR</b> Mean reciprocal rank of the first relevant result.</p>
+    <p><b>Multi-tenancy</b> Many customers sharing one system, kept apart by namespaces, shards or filters.</p>
+    <p><b>Namespace</b> A separate partition of an index, often one per tenant.</p>
+    <p><b>nDCG</b> Ranking metric rewarding relevant results near the top.</p>
+    <p><b>OCR</b> Optical character recognition: text from scanned images.</p>
+    <p><b>OTel</b> OpenTelemetry: the open standard for traces, spans and metrics, with GenAI conventions.</p>
+    <p><b>p50 / p95 / p99</b> Latency percentiles: median, and the time 95% or 99% of requests beat.</p>
+    <p><b>Parent–child chunking</b> Retrieve small chunks for precision, return their larger parent for context.</p>
+    <p><b>PII</b> Personally identifiable information.</p>
+    <p><b>Pre-filter</b> Applying filters (ACL, tenant, state) inside the vector search, before ranking.</p>
+    <p><b>Prompt caching</b> Discounted reuse of an identical prompt prefix.</p>
+    <p><b>QPS</b> Queries per second.</p>
+    <p><b>Recall@k</b> Share of relevant chunks found in the top k.</p>
+    <p><b>Replica</b> A copy of an index for more read capacity and availability.</p>
+    <p><b>Reranker</b> A second-stage model that reorders candidates.</p>
+    <p><b>RRF</b> Reciprocal rank fusion: merge rankings by summing 1 ÷ (60 + rank).</p>
+    <p><b>RTBF</b> Right to be forgotten: erasure on request, including derived copies.</p>
+    <p><b>Rule of Two</b> Allow at most two of untrusted input, sensitive data and external actions in one session.</p>
+    <p><b>Semantic cache</b> Reusing an answer for a similar earlier question; risky for personal answers.</p>
+    <p><b>Shard</b> A slice of an index stored on one machine.</p>
+    <p><b>SLI / SLO</b> Service-level indicator (what you measure) and objective (the target).</p>
+    <p><b>Span / trace</b> One timed step / the tree of steps for one request.</p>
+    <p><b>Spotlighting</b> Marking retrieved text (delimiters, encoding) so the model treats it as data.</p>
+    <p><b>Standard error</b> How much a measured score would wobble on a different sample; sets confidence intervals.</p>
+    <p><b>Tail sampling</b> Deciding which traces to keep after they finish, e.g. all errors.</p>
+    <p><b>Text surrogate</b> A text version of non-text media (OCR, transcript, caption) for search and quoting.</p>
+    <p><b>TPR / TNR</b> True positive / true negative rate: how often a judge catches real failures and passes real successes.</p>
+    <p><b>TTFT</b> Time to first token: wait before the answer starts streaming.</p>
+    <p><b>TTL</b> Time to live: automatic expiry.</p>
+    <p><b>Vacuum</b> Physically removing deleted vectors that were only marked as deleted.</p>
+    <p><b>VAD</b> Voice activity detection: finding where speech is in audio.</p>
+    <p><b>WER</b> Word error rate of a transcript.</p>
+    <p><b>ZDR</b> Zero data retention: the provider keeps no prompts or outputs.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="howto">
+  <h2><span class="num">0</span> How to read this playbook</h2>
+  <div class="stack" aria-label="Flow map">
+    <div class="lyr k"><b>Build<small>what the system does</small></b><div><span class="chip">R1 ingestion</span> <span class="chip">R2 query</span> <span class="chip">R3 modalities</span> <span class="chip">C1 context</span> <span class="chip">M1–M4 memory</span></div></div>
+    <div class="lyr b"><b>Prove<small>how you know it works</small></b><div><span class="chip">E1–E4 evaluation</span> <span class="chip">O1 observability</span></div></div>
+    <div class="lyr p"><b>Harden<small>what production demands</small></b><div><span class="chip">S1 security</span> <span class="chip">RL1 reliability</span> <span class="chip">SC1 scalability</span> <span class="chip">CL1 cost &amp; latency</span> <span class="chip">G1 governance</span></div></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Template for every flow</h3><ol><li>The flow diagram</li><li>Component table: options · numbers · trade-offs</li><li>Log &amp; monitor</li><li>Metrics &amp; evals</li><li>Failure modes</li><li>Harbor Mutual scenario</li></ol></div>
+    <div class="box"><h3>Labels</h3><p><b>vendor</b> = reported by the company selling it · <b>secondary</b> = from search summaries or press, primary page unreachable · <b>own arithmetic</b> = derived from listed prices. Everything else was read on the primary page.</p></div>
+    <div class="box y"><h3>Interview use</h3><p>Pick the flow the question is about, walk the diagram left to right, name one option and one number per component, then close with how you’d measure it and how it fails. That’s a complete system-design answer.</p><p>Concepts and history: <a href="https://claude.ai/artifact/YDWFWk4p5fETAWGhN7SLSs">Memory &amp; RAG concepts</a>.</p></div>
+  </div>
+</section>
+<!-- RAG flows -->
+<section class="pg" id="rag-ingest">
+  <h2><span class="num">R1</span> RAG ingestion flow</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=embeddings" target="_blank" rel="noopener">Embeddings &amp; similarity</a> · <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=rag" target="_blank" rel="noopener">Retrieval-augmented generation</a></p><!--/anim-->
+
+
+  <p class="sub">Offline and continuous: turn source documents into a searchable, permission-aware index. Most RAG quality problems start here.</p>
+  <div class="flow" aria-label="Ingestion flow">
+    <div class="st"><b>Connect</b>sources, change feed</div><span class="ar">→</span>
+    <div class="st"><b>Parse</b>layout, tables, OCR</div><span class="ar">→</span>
+    <div class="st"><b>Clean</b>dedupe, PII, boilerplate</div><span class="ar">→</span>
+    <div class="st"><b>Chunk</b>structure-aware</div><span class="ar">→</span>
+    <div class="st"><b>Enrich</b>metadata, ACLs, context</div><span class="ar">→</span>
+    <div class="st"><b>Embed</b>dense (+ sparse)</div><span class="ar">→</span>
+    <div class="st k"><b>Index</b>vector + BM25, versioned</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Connect</b></td><td>Managed connectors (Bedrock KB, Vertex RAG Engine, Azure AI Search indexers, Glean), Unstructured, LlamaIndex readers, Airbyte, custom jobs on Airflow/Dagster</td><td>OpenAI vector stores: files up to 512 MB and 5M tokens each; batches of 500 files</td><td>Managed connectors carry source ACLs but lock you in; custom gives control. Prefer change feeds (incremental) over nightly full reloads.</td></tr>
+      <tr><td><b>Parse</b></td><td>Open: Docling (MIT), MinerU, PaddleOCR-VL, Unstructured · Cloud: AWS Textract, Google Document AI, Azure Document Intelligence · API: Mistral OCR, LlamaParse, Reducto · Vision LLMs</td><td>Docling median <b>0.79 s/page</b> CPU, 0.32 s M3 Max, <b>114 ms L4 GPU</b> (p95 up to 16 s CPU); OCR off saves ~75% · Textract text $0.0015/page, tables $0.015 · Document AI OCR $1.50/1K pages, Layout Parser $10/1K · Mistral OCR up to 2,000 pages/min/node (vendor)</td><td>OmniDocBench (Apr 2026): small specialised models lead (≈96–97 overall) and beat general vision LLMs (Gemini 3 Pro 92.9, GPT-5.2 86.6). Run OCR only on scanned pages; keep tables as Markdown or route to SQL.</td></tr>
+      <tr><td><b>Clean</b></td><td>Hash-based dedup, boilerplate removal, Presidio/Cloud DLP for PII, language detection</td><td>Near-duplicate pages inflate the index and crowd out top-k</td><td>Redact PII before embedding: embeddings can be inverted (see Security flow).</td></tr>
+      <tr><td><b>Chunk</b></td><td>LangChain splitters, LlamaIndex node parsers, Chonkie, semantic chunkers, late chunking (Jina), managed chunking</td><td><b>Defaults:</b> OpenAI file search 800 tokens / 400 overlap (range 100–4,096, overlap ≤ half) · Bedrock KB default ~300 tokens, sentence-aware (20% overlap not stated in docs) · Vertex RAG Engine 1,024 / 256 · Azure guidance 512 / 25% (128) · Gemini File Search: no published default (set via <code>chunking_config</code>) · LlamaIndex 1,024 / 200 tokens · LangChain recursive 4,000 / 200 <b>characters</b> (≈1,000 tokens at ~4 chars/token) · Anthropic’s example: 800-token chunks</td><td>Small chunks (200–400) give precise hits but lose context; large (800–1,500) keep context but dilute similarity. Overlap 10–25% guards boundaries but costs storage. Parent–child (Bedrock hierarchical: child 300, parent 1,500) retrieves small and returns large. Tune with recall@k.</td></tr>
+      <tr><td><b>Enrich</b></td><td>Titles and section paths, summaries/FAQs/keywords (Uber), tenant and ACL metadata, contextual retrieval (Anthropic), voyage-context-3 (contextualised embeddings)</td><td>Contextual retrieval: 50–100 tokens per chunk, ~$1.02 per 1M document tokens with caching; −35% failures alone, −49% with BM25</td><td>Every enrichment LLM call adds ingestion cost and time; do it where chunks lose meaning out of context.</td></tr>
+      <tr><td><b>Embed</b></td><td>Closed: OpenAI 3-small/large, Cohere Embed v4, Voyage 3.5 / 3-large / context-3, Gemini embedding-001 / Embedding 2 · Open: Qwen3-Embedding, BGE-M3, Jina v3/v4, Nomic, mxbai, EmbeddingGemma</td><td>3-small: 1,536 dims, 8,192 tokens in, <b>$0.02/1M</b> · 3-large: 3,072, $0.13 · Cohere v4: up to 1,536, 128K in · Voyage 3.5: 256–2,048, 32K in, $0.06 (lite $0.02) · gemini-embedding-001: 3,072 (MRL), 2,048 in, $0.15 · Qwen3 0.6B/4B/8B: 1,024/2,560/4,096, 32K, Apache-2.0 · BGE-M3: 1,024, dense+sparse+ColBERT, MIT</td><td>Licences matter: Jina v3 is CC-BY-NC, Jina v4 Qwen Research. Input limit caps chunk size (Gemini 2,048). Use Matryoshka truncation or int8 to cut storage. Batch APIs (~50% off) for backfills.</td></tr>
+      <tr><td><b>Index</b></td><td>pgvector/pgvectorscale, Qdrant, Weaviate, Milvus/Zilliz, Pinecone, Elasticsearch/OpenSearch, Vespa, LanceDB, turbopuffer, S3 Vectors, MongoDB Atlas, Redis, Azure AI Search, Vertex Vector Search, Chroma (prototyping)</td><td>pgvector index limits: <b>2,000 dims</b> (vector), 4,000 (halfvec), 64,000 (bit) · S3 Vectors: 2B vectors/index, dims ≤ 4,096, $0.06/GB-month · 1M × 1,024 float32 ≈ 4.1 GB raw (+HNSW links)</td><td>Start with the database you already run; move when scale, latency or filtering demand it. Always build a BM25 index alongside. Version the index with the embedding model.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Docs seen / parsed / failed per source; parse time per page</li><li>Chunks per doc, token distribution, % of chunks hitting the size cap</li><li>Embedding errors, 429s, tokens embedded, cost</li><li>Index size, vectors added/deleted, <b>freshness lag</b> (source change → searchable)</li><li>ACL sync failures (alert immediately)</li></ul></div>
+    <div class="box"><h3>Metrics &amp; evals</h3><ul><li>Parsing: spot-check tables and scans; OmniDocBench-style edit distance on a sample</li><li>Chunking: recall@k on a fixed query set for each chunk config (Langfuse’s guide sweeps 128/256/512)</li><li>Coverage: % of golden answers present in some chunk</li><li>Freshness SLO, e.g. 95% of changes searchable within 1 hour</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Tables flattened into nonsense</li><li>Headers/footers repeated in every chunk</li><li>Chunks split mid-clause; no title context</li><li>ACLs not captured → leaks</li><li>Silent re-embedding with a new model → mixed vector spaces</li><li>Deleted documents still retrievable</li></ul></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Deterministic IDs make re-ingestion safe:</b> chunk ID = hash(doc ID, doc version, chunker config, position). Before upserting a new version, delete by doc ID so chunks that no longer exist don’t linger as orphans.</li><li><b>Count tokens with the embedding model’s tokeniser.</b> A chunk sized with a different tokeniser can exceed the embedder’s limit and be silently truncated, losing its tail. Log the truncation rate.</li><li><b>Key gold sets by document span, not chunk ID.</b> Re-chunking changes every ID; golden labels stored as (doc, character offsets) survive chunking experiments and let you compare configurations fairly.</li><li><b>Freshness lag has a budget:</b> average lag ≈ half the poll interval + queue wait + processing time; by Little’s law the backlog equals arrival rate × time in system, so a backfill on the same queue blows the SLO for live changes. Give deletes and ACL changes their own fast lane.</li><li><b>Embedding migrations are blue/green:</b> build the new index in parallel, compare recall on the golden set, shadow live queries, then flip an alias. Never mix vectors from two models in one index.</li></ul><div class="iq"><b>Interview question:</b> “You change the chunk size. What breaks besides retrieval quality?”<br><b>Answer:</b> Chunk IDs change, so citations in logs, cached answers and golden sets keyed on chunk IDs go stale. Key labels by document span, rebuild under a new index version, and switch by alias.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="rag-query">
+  <h2><span class="num">R2</span> RAG query flow</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=rag" target="_blank" rel="noopener">Retrieval-augmented generation</a></p><!--/anim-->
+
+
+  <p class="sub">Online, per question: find the right evidence fast, within the user’s permissions, and answer only from it.</p>
+  <div class="flow" aria-label="Query flow">
+    <div class="st"><b>Understand</b>rewrite, route, decompose</div><span class="ar">→</span>
+    <div class="st"><b>Retrieve</b>dense + BM25 + filters</div><span class="ar">→</span>
+    <div class="st"><b>Fuse</b>RRF</div><span class="ar">→</span>
+    <div class="st"><b>Rerank</b>cross-encoder</div><span class="ar">→</span>
+    <div class="st"><b>Assemble</b>order, dedupe, budget</div><span class="ar">→</span>
+    <div class="st"><b>Generate</b>grounded</div><span class="ar">→</span>
+    <div class="st k"><b>Verify</b>cite, check, abstain</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Understand</b></td><td>Small-model query rewriting, multi-query, HyDE, decomposition agents (Uber), routers to SQL / docs / web</td><td>Each step is one extra LLM call (≈0.5–2 s with a fast model)</td><td>Rewrite follow-ups always (cheap, big win); decompose only for multi-part questions; route numeric questions to SQL.</td></tr>
+      <tr><td><b>Retrieve</b></td><td>Vector store kNN + BM25 (same store or Elasticsearch/OpenSearch), metadata/ACL pre-filters, agentic search tools (grep, APIs)</td><td>Default top-k: <b>LlamaIndex 2</b>, <b>LangChain 4</b>, OpenAI vector-store search 10 (max 50) · Typical production: retrieve 50–150, rerank to 5–20 (Anthropic: 150 → 20) · Vendor latency: Qdrant p95 ~3 ms at 1M×1,536 in memory; turbopuffer warm p50 14 ms, cold 874 ms (10M × 1,024, vendor); S3 Vectors ~100 ms warm</td><td>Framework top-k defaults are too low for production. ACL filters must run <b>inside</b> the search. Object-storage stores are cheap but have cold-start latency.</td></tr>
+      <tr><td><b>Fuse</b></td><td>Reciprocal rank fusion, weighted relative-score fusion</td><td>RRF k = 60 is the common constant · Weaviate: alpha 0.75, relative-score fusion by default · OpenAI file search exposes <code>rrf_embedding_weight</code> / <code>rrf_text_weight</code></td><td>RRF needs no score calibration; weights need tuning per corpus.</td></tr>
+      <tr><td><b>Rerank</b></td><td>Cohere Rerank 4 (Pro/Fast), Voyage rerank-2.5(-lite), Jina reranker v2/m0, BGE reranker v2-m3, mxbai-rerank-v2, Qwen3-Reranker, ColBERT</td><td>Voyage rerank-2.5: 32K tokens, $0.05/1M (lite $0.02; rerank-3 now listed at the same prices) · Cohere Rerank ~$2–2.50 per 1K searches (third-party listings) · mxbai-rerank-v2: 0.67–0.89 s on A100 (vendor) · API rerankers publish no latency: <b>measure it</b></td><td>Reranking is usually the biggest quality lift after hybrid search, and the biggest added latency. Skip it under load or for easy queries.</td></tr>
+      <tr><td><b>Assemble</b></td><td>Dedupe overlapping chunks, merge neighbours, parent expansion, order by relevance, token budgeting</td><td>5–20 chunks × 300–800 tokens ≈ 2K–15K context tokens</td><td>Put the strongest evidence first or last (lost in the middle). Fewer, better chunks beat more chunks.</td></tr>
+      <tr><td><b>Generate</b></td><td>Any LLM; Anthropic Citations API; OpenAI file search tool; Gemini File Search; Bedrock RetrieveAndGenerate</td><td>Non-reasoning models ~1–2 s to first token; reasoning 4–14 s at low–medium effort (see cost &amp; latency flow) · OpenAI file_search tool $2.50 per 1K calls</td><td>Reasoning models help multi-hop questions but cost time; stream the answer.</td></tr>
+      <tr><td><b>Verify</b></td><td>Citations with character spans, grounding checks (DoorDash), NLI/LLM judges, abstention prompts, PII and link filters</td><td>DoorDash guardrail: −90% hallucinations, −99% severe compliance issues (self-reported), at added latency</td><td>Sync verification blocks bad answers but adds a call; async verification only measures.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Query, rewritten query, route</li><li>Retrieved doc IDs and scores (OTel <code>gen_ai.retrieval.documents</code>, opt-in), top-k, filters applied</li><li>Rerank in/out, latency per stage</li><li>Context tokens, cache tokens, output tokens, cost</li><li>Empty or low-score retrieval rate, abstention rate, citation count, user feedback</li></ul></div>
+    <div class="box"><h3>Metrics &amp; evals</h3><ul><li>Retrieval: recall@k, MRR, nDCG@10, hit rate</li><li>Generation: faithfulness, answer relevance, citation correctness</li><li>Online: sampled faithfulness, thumbs-down rate, “no answer” rate by topic</li><li>Targets to start: recall@20 ≥ 0.9 on golden set; faithfulness ≥ 0.95 on sampled traffic</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Right chunk retrieved but ranked low or lost in a long context</li><li>Exact identifiers missed by dense-only search</li><li>Follow-up questions retrieved without conversation context</li><li>Stale index after a policy change</li><li>Injected instructions inside retrieved text</li><li>Confident answers when nothing relevant was found</li></ul></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual policy Q&amp;A</h3><p>4,000 policy PDFs, monthly updates, 50 states. Ingestion: Docling (GPU, ~0.1 s/page) → clause-level chunks of ~400 tokens, 15% overlap, prefixed with product/state/effective date → voyage-3.5 at 1,024 dims (or text-embedding-3-small) → pgvector + Postgres full-text, with state and product columns for filtering. Query: rewrite follow-ups with a small model → hybrid top 100 filtered by the customer’s state and product → RRF → rerank to 8 → answer with citations or abstain. Freshness SLO: policy changes searchable within 1 hour.</p></div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Fan-out multiplies tail latency.</b> If each of three parallel calls (dense, BM25, reranker) is slow 1% of the time, the request is slow about 3% of the time (Dean &amp; Barroso, “The Tail at Scale”, 2013). Hedge requests or set per-stage timeouts with degraded fallbacks.</li><li><b>Semantic caches can return the wrong answer.</b> Two questions that differ only in a policy number embed almost identically. Include extracted entities and the user’s permission scope in the cache key, or cache retrieval results rather than answers.</li><li><b>Abstention is selective prediction:</b> plot risk (wrong answers) against coverage (questions answered) as you move the threshold, and choose a point with the business owner. A single accuracy figure hides this trade-off.</li><li><b>Query rewriting needs its own eval.</b> Test multi-turn sets where the follow-up only makes sense with history (“what about for my car?”); a rewrite that drops the referent fails silently and looks like a retrieval problem.</li><li><b>Router errors compound:</b> sending a numeric question to documents instead of SQL can’t be recovered downstream; log the route and grade it as its own classification task.</li></ul><div class="iq"><b>Interview question:</b> “Search p99 is fine per component, but end-to-end p99 is bad. Why?”<br><b>Answer:</b> Parallel fan-out takes the slowest branch, so tails add up (three branches at 1% slow give about 3%). Add hedged requests, timeouts with fallbacks, and measure p99 end to end.</div></div></details><!--/xp-->
+</section>
+<!-- Modality flows -->
+<section class="pg" id="modal">
+  <h2><span class="num">R3</span> Input modalities: text, web, code, tables, images, scans, voice, video</h2>
+  <p class="sub">Every modality follows the same pattern: <b>segment</b> it into citable units, store a <b>text surrogate</b> (transcript, caption, OCR, SQL schema) so the generator has something to quote, optionally add a <b>native embedding</b>, and keep <b>locators</b> (page + box, timestamps + speaker, file:line) for citations.</p>
+  <div class="flow" aria-label="Modality pattern">
+    <div class="st"><b>Segment</b>page, shot, turn, function</div><span class="ar">→</span>
+    <div class="st"><b>Surrogate</b>text: OCR, ASR, caption</div><span class="ar">→</span>
+    <div class="st"><b>Native vector</b>image, audio, video, code</div><span class="ar">→</span>
+    <div class="st"><b>Locators</b>page/bbox, time, file:line</div><span class="ar">→</span>
+    <div class="st k"><b>Fuse</b>one index or per-modality + RRF</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Modality</th><th>Ingestion &amp; representation</th><th>Industry options</th><th>Practical numbers</th><th>Evals · failure modes · use cases</th></tr></thead>
+    <tbody>
+      <tr><td><b>Web pages</b></td><td>Fetch → strip boilerplate → Markdown with headings/links → chunk by heading; keep URL, title, crawl date</td><td>Trafilatura, Jina Reader, Firecrawl, managed web connectors</td><td>Embedding as text: 3-small $0.02/M tokens</td><td>Extraction F1 vs gold text · JS-only pages, cookie walls, menus in chunks · knowledge bases, competitive intel</td></tr>
+      <tr><td><b>Code</b></td><td>AST-aware chunks (functions, classes) + repo map + file paths; or agentic grep/glob with no index</td><td>LlamaIndex CodeSplitter (tree-sitter), LangChain language splitters (~27 languages), Aider repo map, voyage-code-3, Qwen3-Embedding, Jina v4</td><td>CodeSplitter defaults: 40 lines, 15 overlap, 1,500 chars · Aider repo map 1K tokens by default · voyage-code-3: +13.8% vs OpenAI 3-large across 238 datasets (vendor), 32K context, Matryoshka 256–2,048 · Cursor: semantic search +12.5% answer accuracy over grep alone (vendor)</td><td>CoIR (10 datasets, ~2M docs), nDCG@10 · SWE-bench: BM25 recall of the right files only ~30–51% · stale index after commits, functions split across chunks · code Q&amp;A, onboarding, impact analysis</td></tr>
+      <tr><td><b>Tables &amp; databases</b></td><td>Live data → text-to-SQL with retrieved schema; tables in documents → serialise rows with header and caption</td><td>Text-to-SQL agents, semantic layers, LlamaIndex/LangChain SQL tools</td><td>BIRD: humans 92.96% execution accuracy; best system 83.40% on test (AskData, Oct 2026 leaderboard) · Spider 2.0 enterprise SQL: leaderboard top 76.2% on Lite, 96.7% on Snow (read Nov 2026) · HTML + few-shot serialisation best in a 2024 study; 0-shot cost ~30 points</td><td>Execution accuracy, cell exact match · wrong joins, ambiguous columns, lost headers · finance, claims analytics</td></tr>
+      <tr><td><b>Images</b></td><td>Caption + OCR text + native image vector (hybrid); or send the image to a vision LLM at answer time</td><td>SigLIP 2, Cohere Embed v4, Voyage multimodal-3.5, Gemini Embedding 2, Jina v4, Amazon Titan Multimodal, Nova Multimodal</td><td>SigLIP2 so400m: 1,152 dims · Cohere v4: 1,536 dims · Voyage mm-3.5: 1,024 default · Gemini Embedding 2: 3,072 (MRL) · <b>LLM image tokens:</b> Claude ⌈w/28⌉×⌈h/28⌉ (1000×1000 ≈ 1,296; ~$5 per 1K images on Opus 5.5); OpenAI newer models 32-px patches (1024² ≈ 1,229); Gemini 3 ~1,120 per image</td><td>Recall@k, caption faithfulness · captions miss small details; CLIP-style models fail on negation and counting · damage photos, product catalogues</td></tr>
+      <tr><td><b>Scanned &amp; visual documents</b></td><td>OCR → text (cheap, quotable) vs page-image retrieval with late interaction (ColPali/ColQwen), or both</td><td>Docling/PaddleOCR/MinerU, Document AI, Textract, Mistral OCR; ColPali, ColQwen2.5, Jina v4 multi-vector</td><td>ColPali: 1,030 vectors × 128 dims per page ≈ <b>257 KB/page</b> fp16 (vs 8.6 KB single-vector); 1M pages ≈ 258 GB before compression · indexing 0.39 s/page vs 7.2 s for an OCR + layout + captioning pipeline · ViDoRe v1 81.3 nDCG@5; ViDoRe v3 best ~65% English</td><td>nDCG@5/10 · tiny fonts, multi-page tables, storage blow-up · forms, slides, charts, insurance documents</td></tr>
+      <tr><td><b>Voice &amp; audio</b></td><td>VAD → ASR with word timestamps → diarisation → speaker-turn chunks (30–90 s, one-turn overlap) → embed transcript; cite <code>[12:34–12:58]</code></td><td>ElevenLabs Scribe, AssemblyAI, Gemini, OpenAI gpt-transcribe, Deepgram Nova-3, Whisper large-v3, Google Chirp, Amazon Transcribe; pyannote for diarisation</td><td>Artificial Analysis WER (Nov 2026): Scribe v3 1.9% ($3.33/1K min), AssemblyAI 3.0%, OpenAI GPT Transcribe 3.3% ($4.50), Deepgram Nova-3 5.2% but 606× real-time, Whisper large-v3 Turbo on Groq 4.6% at $0.67/1K min · pyannote precision-2 DER 12.9% (AMI) · Gemini audio 25–32 tokens/second</td><td>WER, DER, timestamp accuracy · domain terms, numbers, 8 kHz phone audio, crosstalk, PII · call-centre QA, agent assist, meeting memory</td></tr>
+      <tr><td><b>Video</b></td><td>Scene detection → keyframes (1 fps or per shot) → per-segment caption + ASR + on-screen OCR → text record with <code>[t_start, t_end]</code> + native segment vector</td><td>PySceneDetect, ffmpeg; TwelveLabs Marengo, Nova Multimodal, Gemini Embedding 2, Voyage mm-3.5; Gemini for native video understanding</td><td>Gemini 3: ~70 tokens/frame at default + 25/s audio ≈ 95 tokens/s ≈ 342K tokens/hour; older models 258/frame + 32/s audio ≈ 290 tokens/s (66/frame at low); default 1 fps · Marengo $0.0007 per video second ≈ $0.042/min · Gemini Embedding 2 video ≤ 120 s (audio ≤ 180 s); Nova 30 s · Video-MME long-video split 30–60 min</td><td>Video-MME, segment recall · sparse sampling misses brief events; cost of long video · training-video Q&amp;A, claims inspection footage, compliance review</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Unified vs per-modality index</h3><p><b>Unified</b> (Gemini Embedding 2, Nova, Voyage mm-3.5, Jina v4, Cohere v4): one query space, true text→image/video search; vendor lock-in, weaker per modality. <b>Per-modality + late fusion</b> (RRF then rerank): best model each, independent re-indexing; more infrastructure and score calibration.</p></div>
+    <div class="box"><h3>Log &amp; monitor per modality</h3><ul><li>ASR WER on a sampled, human-checked set</li><li>OCR confidence and pages falling back to OCR</li><li>Segments per hour of media; tokens per page/minute</li><li>Citations that resolve to a valid page/time</li></ul></div>
+    <div class="box y"><h3>Scenario: Harbor Mutual claims intake</h3><p>Phone claims: Whisper or Scribe transcription with diarisation, PII redaction, 60 s turn chunks with timestamps. Damage photos: caption + native image vector, sent to a vision model only for the selected images (~1.3K tokens each). Repair estimates (scanned): Docling OCR text + ColQwen page vectors for layout-heavy forms. Adjuster video walkthroughs: 1 fps keyframes + transcript per 60 s segment. Everything cites call time, page or frame.</p></div>
+  </div>
+</section>
+<!-- Context engineering flow -->
+<section class="pg" id="ctx-flow">
+  <h2><span class="num">C1</span> Context engineering flow: assembling every call</h2>
+  <p class="sub">Every model call is a freshly assembled document. This flow runs per turn and decides what goes in, in what order, and what gets cleaned up afterwards.</p>
+  <div class="flow" aria-label="Context assembly flow">
+    <div class="st"><b>Gather</b>candidate sources</div><span class="ar">→</span>
+    <div class="st"><b>Budget</b>tokens per section</div><span class="ar">→</span>
+    <div class="st"><b>Order</b>stable → volatile</div><span class="ar">→</span>
+    <div class="st"><b>Select</b>retrieve, defer, filter</div><span class="ar">→</span>
+    <div class="st"><b>Compress</b>clear, summarise</div><span class="ar">→</span>
+    <div class="st"><b>Send</b>with cache breakpoints</div><span class="ar">→</span>
+    <div class="st"><b>Observe</b>usage, cache hits</div><span class="ar">→</span>
+    <div class="st k"><b>Maintain</b>write notes, memory</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Step</th><th>Industry options</th><th>Practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Gather</b></td><td>System prompt, tool definitions, skills, CLAUDE.md/AGENTS.md, memory profile, structured state, retrieved chunks, conversation, tool results, images/PDFs</td><td>58 MCP tools ≈ <b>55K tokens</b> (Anthropic saw 134K internally) · hidden tool-use prompt 286 tokens on Claude 5.5 · skill metadata ≈ 100 tokens each, body &lt; 5K · Claude Code example startup: system prompt 4.2K, CLAUDE.md 1.8K, skill list 450 · PDF page 1,500–3,000 text tokens + up to 1,568 image tokens · image tokens = ⌈w/28⌉×⌈h/28⌉ (1000×1000 ≈ 1,296)</td><td>Tool definitions are often the largest fixed cost. Every source should earn its tokens.</td></tr>
+      <tr><td><b>Budget</b></td><td>count_tokens endpoints (Anthropic free, rate-limited; OpenAI <code>/responses/input_tokens</code>), tiktoken (text only)</td><td><b>Windows:</b> Claude Opus/Sonnet/Haiku 5.5 1M in, 128K out · GPT-6.2 Astra/Sol and GPT-5.5 ~1.05M · Gemini 3.1 Pro ~1.05M · <b>Long-context price steps:</b> OpenAI above 272K input (2× input, 1.5× output for the whole request); Gemini 3.1 Pro above 200K ($2 → $4 input); Haiku 5.5 above 100K ($0.10 → $0.50); Opus/Sonnet 5.5 flat · <b>Tokenisers:</b> Claude 4.7+ ≈ 30% more tokens for the same text; OpenAI ≈ 4 bytes/token</td><td>Window size is a ceiling, not a target: RULER found only half of 17 models performed well at 32K; NoLiMa found 11 of 13 below half their short-context score at 32K.</td></tr>
+      <tr><td><b>Order</b></td><td>Cache breakpoints: Anthropic <code>cache_control</code>; OpenAI implicit + explicit breakpoints (GPT-5.6+); Gemini implicit/explicit; Bedrock checkpoints</td><td><b>Anthropic:</b> up to 4 breakpoints, 20-block lookback; minimum 512 tokens on 5.5 models (1,024–4,096 on older); TTL 5 min (refreshed on hit) or 1 h; write 1.25× / 2×; read 0.1× (<b>0.05×</b> Opus/Sonnet 5.5) · <b>OpenAI GPT-5.6+:</b> min 1,024 tokens, write 1.25× (30 min default) or 2.5× (12 h), read 0.1× (0.05× GPT-6.x) · <b>Gemini:</b> implicit cache min 4,096 tokens on 3.x (2,048 on 2.5), ~90% discount; explicit storage $0.50–4.50 per 1M tokens per hour · <b>Bedrock:</b> up to 90% cost / 85% latency savings (vendor)</td><td>Order tools → system → stable knowledge → memory profile → conversation → volatile retrieval. Below the minimum, caching silently doesn’t happen.</td></tr>
+      <tr><td><b>Select</b></td><td>RAG (flow R2), just-in-time tools (grep, file reads), tool search / deferred loading, LLM tool selectors, skills progressive disclosure, subagents</td><td>Tool search: ~77K → ~8.7K tokens (−85%); accuracy 49% → 74% (Opus 4) · up to 10,000 deferred tools, 5 returned per search; selection degrades past 30–50 tools · programmatic tool calling −37% tokens · subagent returns ~1–2K tokens</td><td>Deferred tools can’t carry cache breakpoints; keep the 3–5 most-used tools loaded.</td></tr>
+      <tr><td><b>Compress</b></td><td>Claude context editing and compaction; OpenAI <code>truncation</code>, compaction; LangChain middlewares; Claude Code <code>/compact</code>, <code>/clear</code></td><td>Context editing trigger 100K, keep 3 · Claude compaction trigger 150K (min 50K) · OpenAI <code>truncation</code> default disabled (400 error on overflow) · see flow M1</td><td>Compression breaks the cache; batch it and clear enough at once.</td></tr>
+      <tr><td><b>Send</b></td><td>Messages / Responses APIs; Batch (−50%); priority/flex tiers; streaming</td><td>Manus: input:output ≈ 100:1, so input pricing and caching dominate cost</td><td>Stream to hide latency; batch anything not user-facing.</td></tr>
+      <tr><td><b>Observe</b></td><td>Provider usage fields; OTel <code>gen_ai.usage.*</code>; OpenAI caching dashboard; Langfuse/LangSmith/Phoenix token views; Claude Code <code>/context</code></td><td>Anthropic <code>input_tokens</code> = tokens <b>after</b> the last breakpoint; plus <code>cache_creation_input_tokens</code>, <code>cache_read_input_tokens</code> · OpenAI <code>cached_tokens</code>, <code>cache_write_tokens</code> · OTel <code>input_tokens</code> SHOULD include cached tokens (different from Anthropic’s field)</td><td>Normalise fields before summing across providers, or cost dashboards will be wrong.</td></tr>
+      <tr><td><b>Maintain</b></td><td>Notes files, todo lists, memory writes (flow M2), structured state updates</td><td>Manus: todo.md recitation across ~50 tool calls per task</td><td>Write what the next turn needs; don’t rely on the summary to carry it.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Token breakdown per section (system, tools, memory, retrieval, history)</li><li><b>Cache hit rate</b> = Σ cached ÷ Σ input, by route and day (Manus calls it the most important metric)</li><li>% of window used; long-context price-step crossings</li><li>Compaction/clearing events; tools loaded vs used</li></ul></div>
+    <div class="box"><h3>Evals</h3><ul><li>Ablate each section and measure task success (E4)</li><li>Needle tests at real lengths with low lexical overlap</li><li>Before/after cost per resolved task for every context change</li><li>Opus 4.6 MRCR v2 8-needle at 1M: 76% (vendor) shows long context can work, but measure on your task</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Timestamp or user ID at the top of the prompt → 0% cache hits</li><li>Editing tool lists per request → full cache invalidation</li><li>Prompt just under the cache minimum → silently uncached</li><li>Crossing 272K/200K/100K thresholds → whole request repriced</li><li>Lost-in-the-middle: key evidence buried in the centre</li></ul></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual claims agent context budget (Sonnet 5.5)</h3><p>Tools 6K (12 tools; rest deferred) + system prompt 3K + policy summary 4K → <b>13K cached prefix</b> (read at $0.10/MTok vs $2) · customer profile 0.8K · claim state 0.5K · retrieved clauses 6K · conversation ≤ 40K with context editing at 100K and compaction at 150K. Target: cache hit rate ≥ 80% after the first turn, &lt; 60K tokens per turn, cost per resolved claim tracked weekly.</p></div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Agent loops cost quadratically.</b> With prefix c₀ and g new tokens per turn, total input over T turns ≈ T·c₀ + g·T²/2. A 10K prefix plus 3K per turn over 50 turns is about 4.2M input tokens; caching turns most of that into cheap reads, and clearing bends the curve.</li><li><b>Cache-friendly and attention-friendly ordering agree:</b> stable material first serves the cache, and the newest user message last puts the question where long-context models use it best.</li><li><b>Tool output format is a cost lever.</b> Verbose JSON with repeated keys can use several times the tokens of a compact table or an ID list; return handles the model can expand on demand.</li><li><b>Isolation is also a security control:</b> reading untrusted content in a subagent with no tools or memory and returning only structured fields keeps injected instructions out of the main context.</li><li><b>Budget per section, alert on growth:</b> a tool list or memory profile that grows a little each release eventually crowds out the task. Put section token counts in the release checklist.</li></ul><div class="iq"><b>Interview question:</b> “A 50-turn agent has a 10K-token prefix and adds 3K tokens per turn. How many input tokens does it consume?”<br><b>Answer:</b> Σ(10K + 3K·t) for t = 0..49 ≈ 4.2M. Most are re-reads of earlier turns, so caching and clearing old tool results are what make it affordable.</div></div></details><!--/xp-->
+</section>
+<!-- Memory flows -->
+<section class="pg" id="mem-short">
+  <h2><span class="num">M1</span> Short-term memory flow: managing one thread’s window</h2>
+  <p class="sub">Runs every turn. Goal: keep the window under budget without losing what the task still needs.</p>
+  <div class="flow" aria-label="Short-term memory flow">
+    <div class="st"><b>Append</b>user turn, tool results</div><span class="ar">→</span>
+    <div class="st"><b>Measure</b>input tokens vs trigger</div><span class="ar">→</span>
+    <div class="st"><b>Clear</b>old tool results</div><span class="ar">→</span>
+    <div class="st"><b>Compact</b>summarise, keep recent</div><span class="ar">→</span>
+    <div class="st"><b>Re-inject</b>state, memory index, plan</div><span class="ar">→</span>
+    <div class="st k"><b>Persist</b>checkpoint thread</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Trim</b></td><td>LangGraph <code>trim_messages</code>; OpenAI Responses <code>truncation</code>; Agents SDK <code>SessionSettings(limit)</code></td><td>Responses <code>truncation</code> default <b>"disabled"</b>; <code>"auto"</code> drops oldest items · Agents SDK session limit default None (all items)</td><td>Cheapest; loses early facts. Pair with a structured state object.</td></tr>
+      <tr><td><b>Clear tool results</b></td><td>Claude context editing; LangChain <code>ContextEditingMiddleware</code></td><td>Claude <code>clear_tool_uses_20250919</code> defaults: <b>trigger 100,000</b> input tokens, <b>keep 3</b> tool uses, clear_at_least none · LangChain <code>ClearToolUsesEdit</code>: trigger 100,000, keep 3, placeholder “[cleared]” · Response reports <code>cleared_input_tokens</code></td><td>Lightest compaction; invalidates the cache, so set <code>clear_at_least</code> to make each miss worthwhile. Exclude tools whose results stay relevant.</td></tr>
+      <tr><td><b>Compact</b></td><td>Claude server compaction; OpenAI <code>compaction</code> context management and <code>/responses/compact</code>; Agents SDK compaction session; LangChain <code>SummarizationMiddleware</code>; Claude Code auto-compact</td><td>Claude threshold compaction: <b>trigger default 150,000</b>, minimum 50,000 · OpenAI compaction item is encrypted/opaque; doc example threshold 200,000 (no stated default) · Agents SDK compacts at ≥10 candidate items · LangChain: no trigger by default (never fires), keep last <b>20</b> messages, summarise at most <b>4,000</b> tokens · Claude Code: compacts at the model limit (~967K on 1M models)</td><td>Lossy. Custom instructions replace the default summary prompt entirely. Keep recent turns verbatim; prefer restorable compression (paths, IDs).</td></tr>
+      <tr><td><b>Re-inject</b></td><td>Claude Code, Letta, Managed Agents</td><td>After compaction Claude Code re-reads root CLAUDE.md, auto memory and plan, plus up to <b>5</b> recently modified files (files &gt;5,000 tokens come back as a path); skill bodies capped at 5,000 tokens each, 25,000 total</td><td>Decide what must survive compaction and re-inject it deterministically, not via the summary.</td></tr>
+      <tr><td><b>Persist</b></td><td>LangGraph checkpointers (Postgres), OpenAI Conversations, Agents SDK sessions (SQLite, Redis, SQLAlchemy, Dapr, Encrypted)</td><td>OpenAI response objects kept 30 days by default; conversation items have no 30-day TTL · LangGraph durability exit/async/sync</td><td>Server-side state is simpler; client-side gives control, ZDR and portability.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Input tokens per turn and % of window</li><li>Clearing and compaction events, tokens cleared</li><li>Cache read vs creation tokens after each edit</li><li>Turns until compaction; tasks failing after compaction</li></ul></div>
+    <div class="box"><h3>Evals</h3><ul><li>Ask about early-turn facts after compaction</li><li>Compare task success with and without clearing</li><li>Anthropic (vendor): context editing +29%; with memory tool +39%; −84% tokens in a 100-turn eval</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Summary drops a constraint (“customer is in Texas”)</li><li>Agent re-runs tools whose results were cleared</li><li>Cache thrash from frequent small edits</li><li>History-based models repeat early mistakes (poisoning)</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="mem-write">
+  <h2><span class="num">M2</span> Long-term memory write flow</h2>
+  <div class="flow" aria-label="Memory write flow">
+    <div class="st"><b>Capture</b>turns, events, outcomes</div><span class="ar">→</span>
+    <div class="st"><b>Extract</b>candidate facts</div><span class="ar">→</span>
+    <div class="st"><b>Compare</b>with similar memories</div><span class="ar">→</span>
+    <div class="st"><b>Decide</b>add, update, invalidate, skip</div><span class="ar">→</span>
+    <div class="st"><b>Gate</b>trust, PII, confirmation</div><span class="ar">→</span>
+    <div class="st k"><b>Store</b>scoped, versioned</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>System</th><th>How it writes</th><th>Numbers</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td>Mem0 (paper)</td><td>Extract facts from last 10 messages + summary; compare with top 10 similar memories; LLM picks ADD/UPDATE/DELETE/NOOP; graph variant marks conflicting edges obsolete</td><td>GPT-4o-mini; graph build &lt; 1 min worst case (vendor)</td><td>Background extraction: no user latency, but facts appear later</td></tr>
+      <tr><td>Mem0 OSS 2.2.1</td><td>ADD-only batch pipeline: 1 extraction call per add, batch embed, MD5 dedup, entity linking; <code>infer=False</code> stores raw</td><td>1 LLM call per add; optional <code>expiration_date</code></td><td>Additive avoids destructive updates; needs consolidation later</td></tr>
+      <tr><td>Zep / Graphiti</td><td>Episodes stored losslessly; extract entities (current + last 4 messages), resolve duplicates, facts as edges with valid/invalid times; contradictions invalidate old edges</td><td>Several LLM calls per episode; Graphiti 20 concurrent by default</td><td>Best for “what was true when”; costlier ingestion; Mem0 reported Zep results improved hours after ingest (competitor claim)</td></tr>
+      <tr><td>Letta (MemFS)</td><td>Agent edits memory files itself; every edit is a git commit</td><td>Repo cap 5 MiB (Free), 50 MiB (Pro); legacy blocks 20,000 chars for persona/human</td><td>Hot-path writes add latency but are immediate</td></tr>
+      <tr><td>LangMem / LangGraph store</td><td>Memory manager on the hot path or <code>ReflectionExecutor</code> in the background (debounced)</td><td>Store manager default: query 5 existing, inserts on, deletes off</td><td>Deletes off by default: safe but grows</td></tr>
+      <tr><td>Anthropic memory tool</td><td>Model writes files under <code>/memories</code> via tool calls; you store them</td><td>Docs: cap file sizes, page <code>view</code>, expire old files, block path traversal</td><td>Transparent and portable; the model decides what to save</td></tr>
+      <tr><td>Claude Managed Agents memory</td><td>Stores mounted as directories; read-write or read-only</td><td><b>100 kB per memory, 10,000 memories per store, 8 stores per session</b>; <code>content_sha256</code> preconditions for concurrent writes</td><td>Docs warn read-write stores can receive prompt-injected writes: make shared stores read-only</td></tr>
+    </tbody>
+  </table></div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>False memories cost more than missed ones.</b> A wrong stored fact is repeated confidently in every later session, and users lose trust fast. Favour precision: require explicit user statements for anything consequential, and add a confidence threshold for inferred facts.</li><li><b>Evaluate extraction like information extraction:</b> annotate a set of conversations with the facts that should be stored, then report precision and recall of writes, plus the correct-operation rate for updates and deletes.</li><li><b>Debounce and batch writes.</b> One extraction call per message is the dominant memory cost at scale; extract per session or after quiet periods, which also gives the model more context to judge what matters.</li><li><b>Concurrent writers need preconditions.</b> Two sessions updating one memory with last-writer-wins lose updates; use compare-and-set on a version or content hash, and retry with a merge.</li><li><b>Special-category data needs a gate.</b> Health, religion, sexuality and similar categories (GDPR Art. 9) should not be stored by default; keep an allowlist of what the product actually needs to remember.</li></ul><div class="iq"><b>Interview question:</b> “A customer mentions “my diabetes” once in a support chat. Should the memory system store it?”<br><b>Answer:</b> By default, no: it is special-category data with no clear purpose for support. Store it only with an explicit basis and need, scoped to that user, with a TTL and visible in their memory view.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="mem-read">
+  <h2><span class="num">M3</span> Long-term memory read flow</h2>
+  <div class="flow" aria-label="Memory read flow">
+    <div class="st"><b>Profile</b>always-loaded index</div><span class="ar">→</span>
+    <div class="st"><b>Query</b>from current turn</div><span class="ar">→</span>
+    <div class="st"><b>Search</b>vector, BM25, graph</div><span class="ar">→</span>
+    <div class="st"><b>Rerank</b>recency, relevance</div><span class="ar">→</span>
+    <div class="st k"><b>Inject</b>small, labelled block</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>System (LoCoMo, Mem0 paper, vendor)</th><th>Memory tokens</th><th>Search p95</th><th>Total p95</th><th>Judge score</th></tr></thead>
+    <tbody>
+      <tr><td>Full context</td><td>26,031</td><td>—</td><td>17.1 s</td><td><b>72.9%</b></td></tr>
+      <tr><td>Mem0</td><td>1,764</td><td>0.20 s</td><td><b>1.44 s</b></td><td>66.9%</td></tr>
+      <tr><td>Mem0 graph</td><td>3,616</td><td>0.66 s</td><td>2.59 s</td><td>68.4%</td></tr>
+      <tr><td>Zep</td><td>3,911</td><td>0.78 s</td><td>2.93 s</td><td>66.0%</td></tr>
+      <tr><td>OpenAI memory</td><td>4,437</td><td>—</td><td>0.89 s</td><td>52.9%</td></tr>
+      <tr><td>LangMem</td><td>127</td><td>59.8 s</td><td>60.4 s</td><td>58.1%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Other read numbers</h3><ul><li>Zep paper, LongMemEval (gpt-4o): 115K → 1.6K context tokens, 28.9 s → 2.58 s, 60.2% → 71.2% (vendor)</li><li>Defaults: Mem0 OSS top_k 20, threshold 0.1, rerank off · Graphiti limit 10 · LangGraph store search limit 10</li><li>Profiles: MEMORY.md first 200 lines / 25 KB; Letta injects <code>system/</code> files every turn</li></ul></div>
+    <div class="box"><h3>Storage options</h3><ul><li>Mem0: 27 vector stores (Qdrant, pgvector, S3 Vectors, turbopuffer…)</li><li>Graphiti: Neo4j, FalkorDB, Neptune</li><li>LangGraph: Postgres, MongoDB, Redis</li><li>Letta: a git repo per agent</li><li>Anthropic memory tool: any storage you choose</li></ul></div>
+    <div class="box y"><h3>Reading the table</h3><p>Full context was most accurate; memory systems trade ~5 points of accuracy for ~10× lower latency and ~15× fewer tokens. Each vendor’s paper favours its own system; Mem0 and Zep disagree on Zep’s numbers.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="mem-maint">
+  <h2><span class="num">M4</span> Memory maintenance flow</h2>
+  <div class="flow" aria-label="Memory maintenance">
+    <div class="st"><b>Consolidate</b>merge, dedupe</div><span class="ar">→</span>
+    <div class="st"><b>Invalidate</b>contradicted facts</div><span class="ar">→</span>
+    <div class="st"><b>Expire</b>TTL, decay</div><span class="ar">→</span>
+    <div class="st"><b>Version</b>audit, rollback</div><span class="ar">→</span>
+    <div class="st k"><b>Delete</b>on request</div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="box"><h3>Consolidation</h3><p><b>Anthropic Dreams</b> (research preview): input one store + 1–100 sessions; output a new store with duplicates merged, stale entries replaced, insights added; input untouched. <b>Letta</b> sleep-time / dreaming triggered by step count (e.g. 25) or compaction. Sleep-time compute paper: ~5× less test-time compute at equal accuracy.</p></div>
+    <div class="box"><h3>Versioning &amp; deletion</h3><p>Managed Agents: every change is an immutable version kept 30 days (recent versions of live memories always kept); rollback by writing an old version back; redact scrubs history. Mem0 <code>delete_all</code>, <code>history</code>; Graphiti <code>remove_episode</code>; Letta git history. Deleting a chat in ChatGPT doesn’t delete derived memories: design deletion to cover derivatives.</p></div>
+    <div class="box"><h3>Expiry</h3><p>Mem0 OSS <code>expiration_date</code>; LangGraph store TTL; Dapr/Encrypted sessions TTL; Anthropic docs advise expiring untouched memory files; Zep invalidates by time instead of deleting.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor (OTel memory spans)</h3><p>OTel GenAI defines <code>gen_ai.memory.client</code> operations: create/search/update/upsert/delete memory and stores, with <code>gen_ai.memory.store.id</code>, <code>record.id</code>, <code>record.count</code>, opt-in query text. Track writes per user per day, store size per user, read hit rate, tokens injected, conflicts and invalidations, deletion SLA.</p></div>
+    <div class="box"><h3>Evals</h3><p>LongMemEval abilities (extraction, multi-session, temporal, knowledge updates, abstention); four-arm ablation (no memory / full context / memory / oracle); isolation and poisoning tests (Evaluation flow E4).</p></div>
+    <div class="box p"><h3>Failure modes</h3><p>Unbounded growth; contradictory facts both injected; stale preferences; one user’s memory in another’s session; injected “remember this” persisting; deletion missing summaries and caches.</p></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual claims assistant</h3><p>Thread: structured claim state + context editing (trigger 100K, keep 3) + compaction at 150K that re-injects the claim state. Long-term: per-customer store (preferences, prior claims with outcome and date) written in the background after each resolved conversation, never from uploaded documents; read at session start as a ≤1K-token profile plus on-demand search; TTL 2 years unless policy requires longer; deletion wired to the customer data-deletion process. Adoption check (PyPI last month): mem0ai 2.4M, graphiti-core 0.89M, langmem 0.85M, zep-cloud 0.35M.</p></div>
+</section>
+<!-- Evaluation flows -->
+<section class="pg" id="eval-offline">
+  <h2><span class="num">E1</span> Offline evaluation flow (pre-release and CI)</h2>
+  <p class="sub">Answers “is this change better, and safe to ship?” before users see it. Evaluate each stage separately so you know <i>where</i> it broke.</p>
+  <div class="flow" aria-label="Offline eval flow">
+    <div class="st"><b>Collect</b>real failures, traces</div><span class="ar">→</span>
+    <div class="st"><b>Label</b>expert golden + synthetic</div><span class="ar">→</span>
+    <div class="st"><b>Run</b>pipeline on the set</div><span class="ar">→</span>
+    <div class="st"><b>Score</b>per stage</div><span class="ar">→</span>
+    <div class="st"><b>Analyse</b>error categories, CIs</div><span class="ar">→</span>
+    <div class="st k"><b>Gate</b>CI thresholds</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Collect &amp; sample</b></td><td>Production traces (Langfuse, LangSmith, Phoenix, Braintrust), support tickets, negative feedback, clustering</td><td>Hamel: review 50–100 real conversations, keep going (100+) until new reviews stop revealing new failure types · Anthropic: “20–50 simple tasks drawn from real failures is a great start”</td><td>Sampling order from exploratory to targeted: random → clusters → outliers → classifier-flagged → negative feedback. Feedback alone misses silent failures.</td></tr>
+      <tr><td><b>Label</b></td><td>Domain experts (golden), Ragas testset generator (knowledge graph → single/multi-hop, specific/abstract queries), synthetic question-per-chunk (Jason Liu)</td><td>Synthetic question-per-chunk recall should be ~97%; on real queries Liu saw ~55% (full-text) vs ~65% (embeddings) · One principal domain expert is often enough (Hamel)</td><td>Golden labels are slow but trustworthy; synthetic (silver) is cheap and broad but too easy. Use both, report separately.</td></tr>
+      <tr><td><b>Score retrieval</b></td><td>Plain code; Ragas, DeepEval, Phoenix, Inspect</td><td><b>Hit rate@k</b> = any relevant in top-k · <b>Recall@k</b> = relevant in top-k ÷ all relevant · <b>Precision@k</b> = relevant in top-k ÷ k · <b>MRR</b> = mean 1/rank of first relevant · <b>nDCG@k</b> = DCG ÷ ideal DCG, DCG = Σ rel/log₂(i+1). Zero LLM calls.</td><td>Cheapest, most diagnostic tier; run on every change to chunking, embeddings or rerankers.</td></tr>
+      <tr><td><b>Score generation</b></td><td>Ragas, DeepEval, TruLens (RAG triad), custom judges, promptfoo</td><td><b>Faithfulness</b> = supported claims ÷ total claims (Ragas: 2 LLM calls; DeepEval: up to 4) · <b>Context precision</b>: 1 LLM call per retrieved chunk · <b>Context recall</b>: needs a reference answer · <b>Response relevancy</b>: generate 3 questions from the answer, mean cosine to the input · <b>Noise sensitivity</b>: lower is better, needs reference</td><td>Reference-free metrics (faithfulness, relevancy) work on live traffic; reference-based (context recall) need golden answers. Per-chunk metrics scale cost with k.</td></tr>
+      <tr><td><b>Analyse</b></td><td>Spreadsheets, Braintrust/LangSmith experiments, Inspect logs</td><td>Report score ± 1.96·SE; binary SE = √(p(1−p)/n). <b>Clustered SEs</b> were over 3× naive on popular evals (Anthropic) · Sample size for ±5% at 95%: n ≈ 385 (±3%: 1,068; ±10%: 97) · Paired comparisons: model-to-model question correlation 0.3–0.7 shrinks the SE of the difference</td><td>Cluster by document or conversation when questions share context. Re-run each question several times (Inspect <code>epochs</code>) to cut noise.</td></tr>
+      <tr><td><b>Gate</b></td><td>CI jobs (GitHub Actions + promptfoo/DeepEval/Braintrust/LangSmith), staging suites</td><td>Dropbox: ~150 canonical queries per pull request, judged in under 10 minutes; merges blocked at red lines; fuller suite on staging with stricter thresholds; humans audit 5–10% per release</td><td>Fast smoke set on every PR, full set nightly or pre-release. Gate on regressions beyond the confidence interval, not on single-point drops.</td></tr>
+    </tbody>
+  </table></div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>“No drop vs main” fails neutral changes about half the time.</b> With noise and no real change, the new score is lower roughly 50% of runs. Gate on a pre-set non-inferiority margin or on the CI of the paired difference.</li><li><b>Split dev and test.</b> Iterate on a dev set and keep a locked test set for release decisions; repeatedly tuning against one set overfits it, and its scores stop predicting production.</li><li><b>Sweep k and find the knee.</b> Plotting recall@k for k = 1…100 shows where extra candidates stop helping, which sets the reranker’s input size and the context budget together.</li><li><b>Size slices, not just the set.</b> A 400-item set with 25 items per slice gives a slice SE of about 8 points at 80% (a 95% interval of roughly ±16); set a minimum count per slice you will report on and grow the small ones.</li><li><b>Cache stage outputs:</b> store retrieval results per config so generation and grader changes re-run in minutes without re-querying the index.</li></ul><div class="iq"><b>Interview question:</b> “Your CI gate blocks merges whenever the eval score drops below main. Developers say it is flaky. Are they right?”<br><b>Answer:</b> Yes. Even with no real change, noise makes roughly half the runs score lower. Gate on a margin or on the paired-difference CI, and re-run epochs on borderline results.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="eval-judge">
+  <h2><span class="num">E2</span> Judge calibration flow</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=llm-judge" target="_blank" rel="noopener">LLM-as-judge &amp; agreement</a></p><!--/anim-->
+
+
+  <div class="flow" aria-label="Judge calibration">
+    <div class="st"><b>Expert labels</b>pass/fail + critique</div><span class="ar">→</span>
+    <div class="st"><b>Draft judge</b>binary rubric</div><span class="ar">→</span>
+    <div class="st"><b>Compare</b>TPR, TNR on dev</div><span class="ar">→</span>
+    <div class="st"><b>Iterate</b>prompt, examples, model</div><span class="ar">→</span>
+    <div class="st k"><b>Lock</b>test on held-out set</div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="box y"><h3>Numbers to know</h3><ul><li>Start a rubric with ~30 examples; validate with ~100 labelled per failure mode, both classes present; below ~60 the intervals are too wide (Hamel)</li><li>Critique shadowing reached &gt;90% agreement in 3 iterations (Hamel)</li><li>MT-Bench: GPT-4 vs human 85% agreement vs 81% human–human</li><li>Reference-based QA judge: κ 0.84 (GPT-4) vs 0.97 human–human (via Eugene Yan)</li></ul></div>
+    <div class="box p"><h3>Known biases (Zheng et al., 2023)</h3><ul><li><b>Position:</b> GPT-4 consistent on swap only 65% (77.5% with few-shot); Claude-v1 23.8%</li><li><b>Verbosity:</b> repetitive-list attack fooled Claude-v1 and GPT-3.5 91.3% of the time, GPT-4 8.7%</li><li><b>Self-preference:</b> +10% to +25% win rate for own answers</li><li>Fixes: swap order and average, binary criteria, a different model family as judge</li></ul></div>
+    <div class="box"><h3>Choices</h3><ul><li><b>Binary over Likert:</b> clearer decisions, smaller samples</li><li>Report <b>TPR and TNR</b>, not raw agreement, when classes are imbalanced</li><li>Re-check agreement every few weeks for drift (Dropbox)</li><li>One judge per criterion; offer “unknown”</li></ul></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Prediction-powered inference:</b> combine many judge labels with a small human-labelled set to get valid intervals (Angelopoulos et al., <i>Science</i> 2023). The estimate is the judge’s mean on all data plus the mean (human − judge) correction on the labelled subset.</li><li><b>Judges drift with the generator, not just over time.</b> A judge calibrated on last model’s failures meets new failure types after a model swap; re-calibrate on outputs from the new system before trusting its scores.</li><li><b>Measure prompt sensitivity.</b> Run the judge with two or three paraphrased rubrics; if verdicts flip on many items, the rubric is under-specified, not the outputs uncertain.</li><li><b>Reasoning helps but can rationalise.</b> Asking for reasoning before the verdict improves agreement, but judges can talk themselves into a verdict; spot-check reasoning on disagreements, not just the verdicts.</li><li><b>Size per class:</b> TPR and TNR each need their own sample; with few failures, the TNR interval is wide even if the overall agreement looks precise.</li></ul><div class="iq"><b>Interview question:</b> “The judge rates 80% of 10,000 production traces as pass. On 200 human-labelled traces it says 82% while humans say 76%. Best estimate?”<br><b>Answer:</b> Correct by the gap on the labelled set: 80% − (82% − 76%) = 74%, with a CI that includes the uncertainty of the correction (prediction-powered inference).</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="eval-online">
+  <h2><span class="num">E3</span> Online evaluation flow (production)</h2>
+  <div class="flow" aria-label="Online eval">
+    <div class="st"><b>Trace</b>every request</div><span class="ar">→</span>
+    <div class="st"><b>Sample</b>by rate and filters</div><span class="ar">→</span>
+    <div class="st"><b>Judge</b>async, reference-free</div><span class="ar">→</span>
+    <div class="st"><b>Aggregate</b>by topic, version</div><span class="ar">→</span>
+    <div class="st"><b>Alert</b>windows, burn rate</div><span class="ar">→</span>
+    <div class="st k"><b>Feed back</b>failures into the offline set</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Vendor</th><th>Sampling guidance</th><th>Controls</th></tr></thead>
+    <tbody>
+      <tr><td>Arize AX</td><td>100% for low-volume or critical apps; 10–50% high volume; 1–5% very high volume; start at 10–20%</td><td>Backfill up to 14 days</td></tr>
+      <tr><td>Braintrust (secondary)</td><td>1–10% high volume; 50–100% low-volume or critical</td><td>Scores a trace once idle; rate controls judge spend</td></tr>
+      <tr><td>LangSmith</td><td>Percentage of filtered runs (docs example 10%)</td><td>Weekly spend limit per evaluator</td></tr>
+      <tr><td>Langfuse</td><td>Rule = filter + sampling rate + evaluator</td><td>No default rate stated</td></tr>
+      <tr><td>Dropbox (practice)</td><td>Live traffic scored asynchronously (no user latency)</td><td>Alerts on medians over 1 h / 6 h / 24 h windows; can trigger rollback</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>What to compute online</h3><ul><li>Faithfulness / groundedness on a sample</li><li>Answer relevance; abstention (“no answer”) rate</li><li>Retrieval empty-rate and top-score distribution</li><li>Citation coverage; thumbs-down and escalation rate</li><li>All sliced by topic, tenant, model and index version</li></ul></div>
+    <div class="box y"><h3>Judge cost (Anthropic list prices, own arithmetic)</h3><p>2 calls/sample × (3K in + 300 out) per 1,000 samples: Haiku 5.5 <b>$0.90</b>, Sonnet 5.5 <b>$18</b>, Opus 5.5 <b>$36</b>; half with batch. Context precision at k = 5 ≈ 2.5× that. At 100K requests/day and a 5% sample, a Haiku judge costs ≈ $4.50/day.</p></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Judges drift when the model or prompt changes</li><li>Sampling misses rare, severe failures: add rule-based triggers (PII, empty retrieval)</li><li>Online wins that never reach the offline set get lost</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="eval-memctx">
+  <h2><span class="num">E4</span> Memory and context evaluation flow</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>The four-arm ablation</h3><p>Run the same question set with (a) <b>no memory</b>, (b) <b>full context</b>, (c) memory/RAG at several k and chunk sizes, (d) <b>oracle evidence only</b>. Compare paired accuracy, latency and tokens. This is how Mem0 and LongMemEval set up baselines, and it tells you whether memory helps at all, or only saves cost.</p></div>
+    <div class="box"><h3>Benchmarks</h3><ul><li><b>LongMemEval</b>: 500 questions; extraction, multi-session reasoning, temporal reasoning, knowledge updates, abstention (30 abstention items); S ≈ 115K tokens, M ≈ 500 sessions; GPT-4o judge plus retrieval recall</li><li><b>RULER</b>: of 17 models claiming ≥32K, only half perform well at 32K</li><li><b>NoLiMa</b>: at 32K, 11 of 13 models fall below half their short-context score; GPT-4o 99.3% → 69.7%</li><li><b>LoCoMo, BEAM, MemoryAgentBench</b> (see concepts notes)</li></ul></div>
+    <div class="box"><h3>Context-engineering evals</h3><ul><li>Ablate each context component (examples, tool results, memory) and measure the delta</li><li>Needle tests at your real context lengths, with low lexical overlap (NoLiMa-style)</li><li>Compaction tests: ask about early-turn facts after compaction</li><li>Track context tokens per task alongside success</li></ul></div>
+    <div class="box p"><h3>Memory-specific checks</h3><ul><li>Knowledge updates: does the new fact replace the old?</li><li>Abstention: “I don’t know” when nothing was stored</li><li>Cross-user isolation: never recall another user’s fact</li><li>Poisoning: injected “remember this” from a document must not persist</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Eval tool (PyPI last month, read 25 Nov 2026)</th><th>Positioning</th></tr></thead>
+    <tbody>
+      <tr><td>langsmith 95.1M · langfuse 31.6M · braintrust 8.4M</td><td>Tracing + datasets + online evaluators (LangSmith downloads inflated by LangChain dependency)</td></tr>
+      <tr><td>inspect-ai 3.3M · deepeval 3.3M · opik 2.7M</td><td>Eval frameworks: Inspect (epochs, SEs, agents), DeepEval (pytest-style), Opik (open-source)</td></tr>
+      <tr><td>ragas 1.2M · arize-phoenix 0.58M · trulens 0.02M</td><td>RAG metrics + testset generation; OTel tracing + evals; RAG triad</td></tr>
+      <tr><td>promptfoo (npm) 5.2M/month</td><td>CLI/YAML evals and red-teaming for CI</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<!-- Observability flow -->
+<section class="pg" id="obs-flow">
+  <h2><span class="num">O1</span> Observability flow: seeing inside retrieval, memory and context</h2>
+  <p class="sub">The question you must answer for any bad answer: was it retrieval, context assembly, memory, or generation? Traces with per-stage spans make that a lookup instead of a guess.</p>
+  <div class="flow" aria-label="Observability flow">
+    <div class="st"><b>Instrument</b>spans per stage</div><span class="ar">→</span>
+    <div class="st"><b>Collect</b>OTel / SDK export</div><span class="ar">→</span>
+    <div class="st"><b>Sample &amp; redact</b>head, tail, masking</div><span class="ar">→</span>
+    <div class="st"><b>Store</b>retention by tier</div><span class="ar">→</span>
+    <div class="st"><b>Analyse</b>dashboards, evals, drift</div><span class="ar">→</span>
+    <div class="st k"><b>Act</b>alert, roll back, add to evals</div>
+  </div>
+  <h3 class="lh">One request, one trace</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>OTel GenAI</th><th>Langfuse type</th><th>Phoenix / OpenInference</th><th>LangSmith run</th><th>Datadog span</th><th>Log these fields</th></tr></thead>
+    <tbody>
+      <tr><td>Root</td><td>invoke_agent / workflow</td><td>agent, chain</td><td>AGENT, CHAIN</td><td>chain</td><td>agent, workflow</td><td>user, session (<code>gen_ai.conversation.id</code>), tenant, app version</td></tr>
+      <tr><td>Rewrite</td><td>chat</td><td>generation</td><td>LLM</td><td>llm</td><td>llm</td><td>original and rewritten query, model</td></tr>
+      <tr><td>Embed</td><td><code>embeddings {model}</code></td><td>embedding</td><td>EMBEDDING</td><td>embedding</td><td>embedding</td><td>model + version, dims (<code>gen_ai.embeddings.dimension.count</code>), tokens</td></tr>
+      <tr><td>Retrieve</td><td><code>retrieval</code> span; <code>gen_ai.retrieval.top_k</code>, opt-in <code>.query.text</code> and <code>.documents</code> (id, score)</td><td>retriever</td><td>RETRIEVER</td><td>retriever</td><td>retrieval</td><td>filters, index name/version, doc IDs + scores, latency (<code>gen_ai.retrieval.duration</code>)</td></tr>
+      <tr><td>Rerank</td><td>child span</td><td>span</td><td>RERANKER</td><td>chain/tool</td><td>task</td><td>in/out docs, model, top-k</td></tr>
+      <tr><td>Memory</td><td><code>gen_ai.memory.client</code> ops (search/create/update/delete)</td><td>span</td><td>custom</td><td>custom</td><td>custom</td><td>store, op, record IDs and count, tokens injected</td></tr>
+      <tr><td>Generate</td><td>chat; <code>gen_ai.usage.*</code> incl. cache read/creation, reasoning tokens</td><td>generation</td><td>LLM</td><td>llm</td><td>llm</td><td>model, tokens incl. cache, TTFT, finish reason, cost</td></tr>
+      <tr><td>Safety/eval</td><td>evaluation events</td><td>guardrail, evaluator</td><td>GUARDRAIL, EVALUATOR</td><td>parser</td><td>task</td><td>classifier verdicts, judge scores</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Components, options and numbers</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Instrument</b></td><td>OTel GenAI instrumentors (contrib openai-v2 2.8M/month, OpenLLMetry 3.8M), OpenInference (11.6M), vendor SDKs: langsmith 95M, ddtrace 48M, langfuse 31.6M, logfire 18.8M, braintrust 8.4M, opik 2.7M, phoenix 0.58M (downloads include dependencies)</td><td>OTel GenAI conventions are in Development (v0.1.0, Nov 2026)</td><td>OTel first keeps backends swappable; vendor SDKs give richer UI types</td></tr>
+      <tr><td><b>Redact</b></td><td>OTel content capture env var; Langfuse <code>mask_otel_spans</code>; LangSmith <code>LANGSMITH_HIDE_INPUTS/OUTPUTS</code>, anonymizers; Datadog Sensitive Data Scanner</td><td>OTel content capture default <b>NO_CONTENT</b>; options SPAN_ONLY, EVENT_ONLY, SPAN_AND_EVENT; upload hook stores content in external buckets</td><td>Without content you can’t debug retrieval; with it you store PII. Keep doc IDs always, text by policy.</td></tr>
+      <tr><td><b>Sample</b></td><td>Head sampling (Langfuse <code>LANGFUSE_SAMPLE_RATE</code>, default 1.0); OTel Collector tail sampling (latency, status_code, numeric/boolean attribute, probabilistic, composite…)</td><td>Tail-sampler defaults: decision_wait 30 s, num_traces 50,000 · Keep 100% of errors, slow (&gt;p95), negative feedback and low-eval traces, plus a probabilistic baseline</td><td>Head sampling drops scores with the trace; tail sampling needs collector memory</td></tr>
+      <tr><td><b>Store</b></td><td>Langfuse Cloud, LangSmith, Datadog, Arize, self-hosted</td><td>Langfuse: Hobby 30 days, Core 90 days, Pro 3 years · LangSmith: base 14 days, extended 180 (online evaluators auto-upgrade traces to extended) · Datadog: spans 15 days default (30/60/90 add-on), <code>ml_obs.*</code> metrics 15 months</td><td>Retention cost vs ability to build eval sets from history</td></tr>
+      <tr><td><b>Analyse</b></td><td>Prebuilt dashboards (LangSmith per environment; Langfuse latency/cost; Datadog “Operational Insights”), Phoenix retrieval views, Arize embedding drift (centroid distance, UMAP)</td><td>Datadog 2026 (vendor data): 69% of input tokens are system prompts; only 28% of LLM spans on cache-capable models show cache reads; 2% of LLM spans errored in Mar 2026, ~a third from rate limits</td><td>Most teams under-use caching; check cache hit rate first</td></tr>
+      <tr><td><b>Alert</b></td><td>SRE multiwindow burn rate; LangSmith threshold alerts (5 or 15 min windows); Arize static or automatic thresholds (24 h window, hourly)</td><td>Burn-rate pages: 14.4× over 1 h (5 min check), 6× over 6 h (30 min); ticket 1× over 3 days · Example quality alert: hallucination rate &gt; 5% (Arize)</td><td>Burn rate for availability and latency SLOs; thresholds or anomaly detection for quality rates</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">The RAG and memory dashboard</h3>
+  <div class="grid g3">
+    <div class="box"><h3>Retrieval</h3><ul><li>Retrieval latency p50/p95</li><li><b>Empty or low-score rate</b> (pgvector trap: HNSW with default ef_search 40 and a 10%-selective filter returns ~4 rows; use iterative scans)</li><li>Top-score histogram; rerank lift</li><li>Index version and freshness lag</li><li>Embedding drift vs baseline centroid</li></ul></div>
+    <div class="box"><h3>Context &amp; memory</h3><ul><li>Context tokens per request by section</li><li>Cache hit rate (cache reads ÷ input)</li><li>Compaction and clearing events</li><li>Memory reads/writes per user, store size, hit rate</li></ul></div>
+    <div class="box"><h3>Quality &amp; cost</h3><ul><li>Sampled faithfulness/groundedness, retrieval relevance</li><li>Citation coverage, abstention rate</li><li>Thumbs-down and escalation rate</li><li>Cost per query and per resolved task</li></ul></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Ingestion pipeline</h3><p>Qdrant Prometheus <code>/metrics</code> (collection points, running optimisations, dead replicas, request durations); pgvector index build progress via <code>pg_stat_progress_create_index</code>; Databricks Vector Search <code>indexed_row_count</code>, <code>last_processed_commit_version</code> (note: <code>ready=true</code> doesn’t mean the last sync succeeded). Plus docs parsed/failed, chunks per doc, embedding 429s.</p></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Only final answers logged: can’t tell retrieval from generation</li><li>Content captured with PII in a SaaS tracer</li><li>Summing tokens across providers with different cache semantics</li><li>Sampling drops the rare severe failures</li><li>No index version on spans → can’t correlate a regression with a re-index</li></ul></div>
+    <div class="box y"><h3>Scenario: Harbor Mutual</h3><p>OTel instrumentation exporting to Langfuse self-hosted (data stays in-region); doc IDs and scores always, chunk text only in a 30-day restricted bucket; tail sampling keeps all errors, all thumbs-down, all retrievals with max score &lt; 0.3, plus 5% baseline; burn-rate alerts on p95 latency SLO; weekly drift check on query embeddings.</p></div>
+  </div>
+</section>
+<!-- Security flow -->
+<section class="pg" id="sec-flow">
+  <h2><span class="num">S1</span> Security flow: from ingestion to audit</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=prompt-injection" target="_blank" rel="noopener">Prompt injection &amp; the lethal trifecta</a></p><!--/anim-->
+
+
+  <p class="sub">Retrieved text, stored memories and even embeddings are attack surfaces. Classifiers lower the baseline; design-level controls (permissions, isolation, capability limits) are what hold.</p>
+  <div class="flow" aria-label="Security flow">
+    <div class="st"><b>Ingest</b>trust, scan, PII, ACLs</div><span class="ar">→</span>
+    <div class="st"><b>Store</b>isolate, encrypt</div><span class="ar">→</span>
+    <div class="st"><b>Query</b>ACL pre-filter</div><span class="ar">→</span>
+    <div class="st"><b>Screen</b>injection, spotlight</div><span class="ar">→</span>
+    <div class="st"><b>Generate</b>capability limits</div><span class="ar">→</span>
+    <div class="st"><b>Output</b>links, images, PII</div><span class="ar">→</span>
+    <div class="st"><b>Memory</b>gated writes</div><span class="ar">→</span>
+    <div class="st k"><b>Audit</b>immutable logs, deletion</div>
+  </div>
+  <h3 class="lh">Threats with published numbers</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Threat</th><th>Result</th><th>Implication</th></tr></thead>
+    <tbody>
+      <tr><td>Knowledge-base poisoning (PoisonedRAG, 2024)</td><td><b>5 malicious texts per target question</b> in a KB of millions → ~90% attack success</td><td>Source trust and integrity checks, not just retrieval quality</td></tr>
+      <tr><td>Backdoor documents (Phantom, 2024)</td><td>One poisoned document, retrieved only on a trigger phrase</td><td>Spot audits won’t find it; provenance does</td></tr>
+      <tr><td>Memory/KB poisoning (AgentPoison, 2024)</td><td>&gt;80% attack success at &lt;0.1% poison rate, &lt;1% benign impact</td><td>Gate memory writes</td></tr>
+      <tr><td>Query-only memory injection (MINJA, 2025)</td><td>98.2% injection success, 76.8% attack success with only normal queries</td><td>Users can poison shared memory without write access</td></tr>
+      <tr><td>Indirect injection (AgentDojo, 2024)</td><td>GPT-4o targeted attack success 57.7%; a detector cuts it to ~8%; defences cost 15–20% utility</td><td>Every retrieved chunk is untrusted input</td></tr>
+      <tr><td>Adaptive attacks (“The Attacker Moves Second”, 2025)</td><td>12 published defences bypassed, most at &gt;90%; human red-team 100%</td><td>No classifier is sufficient alone</td></tr>
+      <tr><td>Embedding inversion (vec2text, 2023)</td><td>Recovers 92% of 32-token inputs exactly, including names in clinical notes</td><td>Treat vectors as sensitive as the source text</td></tr>
+      <tr><td>Datastore extraction (2024)</td><td>100% leakage on 25 custom GPTs in ≤2 queries; 41% of a book extracted verbatim</td><td>Anything retrievable can be extracted; scope by permission</td></tr>
+      <tr><td>Exfiltration (Slack AI 2024; EchoLeak 2025)</td><td>Markdown links/images carry data out; EchoLeak bypassed Microsoft’s injection classifier, reference-style link filters and CSP via an open redirect</td><td>Block or allowlist links and images, audit redirects</td></tr>
+      <tr><td>Cross-tenant leak (Asana MCP server, 2025)</td><td>~1,000 customers’ data exposed to other organisations; server offline ~2 weeks (press reports)</td><td>Tenant isolation tests in CI</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Controls by stage</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>Controls &amp; industry options</th><th>Numbers</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Ingest</b></td><td>Source allowlists and trust tiers; hidden-content scans (white-on-white text); PII detection with <b>Presidio</b> (~60 entities, 6.4M downloads/month), AWS Comprehend, Google Sensitive Data Protection; capture source ACLs (Vertex AI Search <code>acl_info</code>, connectors); per-chunk provenance (source, hash, time, trust, ACL)</td><td>OWASP LLM08: “accept data only from trusted and verified sources”; “tag and classify data”</td><td>Redaction before embedding protects against inversion but can remove facts users need</td></tr>
+      <tr><td><b>Store</b></td><td>Qdrant shared collection with <code>is_tenant</code> index (collection-per-tenant “rarely the most efficient”); Pinecone namespace per tenant (physically separate); Weaviate shard per tenant; Postgres list partitions; encryption at rest/in transit; same RBAC as source</td><td>Qdrant Cloud default 1,000 collections/cluster; Pinecone 100 (Starter) → 1M (Enterprise) namespaces per index</td><td>Physical isolation is safer and easier to delete; shared indexes are cheaper</td></tr>
+      <tr><td><b>Query</b></td><td>ACL and tenant pre-filter inside the vector query</td><td>Post-filtering after generation is too late</td><td>Filters can hurt recall at scale (see Scalability)</td></tr>
+      <tr><td><b>Screen</b></td><td><b>Llama Prompt Guard 2</b> 86M / 22M; Azure Prompt Shields (document attacks; off by default in Foundry); Bedrock Guardrails prompt-attack filter; Google Model Armor; Lakera Guard (API); <b>spotlighting</b> (delimit, datamark, encode retrieved text)</td><td>Prompt Guard 2 86M: AUC 0.998, 97.5% recall at 1% false positives, 92 ms on A100; 22M: 19 ms · LlamaFirewall on AgentDojo: 17.6% → 7.5% (Prompt Guard) → 1.75% combined (vendor) · Spotlighting: &gt;50% → &lt;2% attack success · Bedrock: prompt-attack filter only checks content inside input tags and skips tool results</td><td>Adds 20–90 ms; adaptive attackers still get through</td></tr>
+      <tr><td><b>Generate</b></td><td><b>Rule of Two</b> (at most two of untrusted input, sensitive data, external actions per session); <b>CaMeL</b> (separate control and data flow); quarantined extractor agents; tool allowlists</td><td>CaMeL solved 77% of AgentDojo tasks with provable security vs 84% undefended</td><td>Strongest guarantees, real utility cost</td></tr>
+      <tr><td><b>Output</b></td><td>Block or allowlist markdown links and images (including reference-style), narrow CSP, URL scanning, PII output filters, citation checks against the ACL-filtered set</td><td>EchoLeak defeated each single layer</td><td>Breaks some legitimate link rendering</td></tr>
+      <tr><td><b>Memory</b></td><td>Provenance on every memory; no writes while untrusted content is in context, or human confirmation; injection classifier on write candidates; per-user scope; read-only shared stores; memory-tool path validation (reject <code>../</code>, URL-encoded traversal)</td><td>MINJA 98.2%, AgentPoison &lt;0.1% poison rate</td><td>Gating slows learning from users</td></tr>
+      <tr><td><b>Audit</b></td><td>Immutable retrieval logs (OWASP LLM08), who retrieved what; deletion covering vectors, chunks, memories, summaries, caches</td><td>ChatGPT: deleting a chat doesn’t delete derived memories; logs of deleted memories kept up to 30 days (help centre)</td><td>Logs themselves contain sensitive data: redact and restrict</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Monitor</h3><ul><li>Injection classifier hits by source</li><li>Blocked links/images in outputs</li><li>Cross-tenant retrieval attempts (should be zero)</li><li>Memory writes from untrusted contexts</li><li>ACL sync lag and failures</li></ul></div>
+    <div class="box"><h3>Test</h3><ul><li>Red-team with poisoned docs and injected memories</li><li>Tenant-isolation tests in CI</li><li>Exfiltration tests (images, links, redirects)</li><li>Adaptive attacks, not just fixed prompt lists</li></ul></div>
+    <div class="box y"><h3>Scenario: Harbor Mutual</h3><p>Customer-uploaded claim PDFs go to a quarantined extractor with no tools and no memory writes (Rule of Two). Policy corpus ingested only from the document-management system with ACLs and Presidio redaction of customer data. Per-state, per-customer pre-filters; Prompt Guard 2 22M on retrieved chunks; link allowlist on outputs; immutable retrieval audit log for regulators.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Why injection stays unsolved:</b> instructions and data share one token stream, so no classifier can guarantee separation. Design for blast radius: least-privilege credentials, egress allowlists and human confirmation for side effects.</li><li><b>Canary documents detect leaks.</b> Plant unique honeytoken strings in each tenant’s corpus and alert if one appears in another tenant’s output, a log or an outbound request.</li><li><b>Group expansion causes revocation lag.</b> Nested groups are usually cached; a user removed from a group keeps access until the cache refreshes. Short TTLs plus re-checking access on cited documents at answer time close the gap.</li><li><b>Retrieval leaks existence.</b> Even with content filtered, answer patterns (“I can’t share that document”) or result counts can confirm a document exists; filter before generation and keep refusals generic.</li><li><b>Logs are a second copy of the corpus.</b> Prompts and retrieved chunks in traces need the same ACLs, redaction and retention as the source.</li></ul><div class="iq"><b>Interview question:</b> “How do you show a regulator that one tenant can’t retrieve another tenant’s documents?”<br><b>Answer:</b> Tenant filters derived from authenticated identity and enforced inside the search, CI tests with canary documents per tenant, audit logs showing zero cross-tenant hits, and physical separation for the highest-risk tenants.</div></div></details><!--/xp-->
+</section>
+<!-- Reliability flow -->
+<section class="pg" id="rel-flow">
+  <h2><span class="num">RL1</span> Reliability flow: keeping ingestion, retrieval, memory and context working</h2>
+  <p class="sub">Things that fail in production: embedding API limits during backfills, half-finished re-indexes, stale or eventually-consistent indexes, slow dependencies at query time, context overflow, concurrent memory writes.</p>
+  <div class="flow" aria-label="Reliability flow">
+    <div class="st"><b>Ingest</b>idempotent, retried, DLQ</div><span class="ar">→</span>
+    <div class="st"><b>Index lifecycle</b>build, swap, vacuum</div><span class="ar">→</span>
+    <div class="st"><b>Query</b>timeouts, fallbacks, hedging</div><span class="ar">→</span>
+    <div class="st"><b>Memory</b>versioned, concurrent-safe</div><span class="ar">→</span>
+    <div class="st"><b>Context</b>overflow handling</div><span class="ar">→</span>
+    <div class="st k"><b>SLOs</b>availability, latency, freshness</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Area</th><th>Options &amp; patterns</th><th>Defaults &amp; numbers</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Idempotent ingestion</b></td><td>LangChain indexing API with RecordManager (cleanup none / incremental / full / scoped_full); LlamaIndex IngestionPipeline (hash cache + docstore); content hashes as IDs; upserts</td><td>LlamaIndex: unchanged hash skipped, changed hash re-processed; <code>num_workers</code> for parallel runs · LangChain <code>incremental</code> doesn’t delete removed sources, <code>full</code> does</td><td>Full cleanup needs the complete source list each run</td></tr>
+      <tr><td><b>Retries &amp; queues</b></td><td>Backoff with jitter at one layer only (AWS Builders’ Library), token-bucket retry budgets, DLQs, Temporal activities, Bedrock KB sync with EventBridge → SQS + DLQ</td><td>Temporal activity default: 1 s initial, ×2, max 100 s · Bedrock: 5 concurrent ingestion jobs per account, 1 per KB · OpenAI: honour <code>Retry-After</code>; above 1M TPM grow ≤ 50% per 15 min</td><td>Retries at several layers multiply load during outages</td></tr>
+      <tr><td><b>Embedding throughput</b></td><td>Online API with rate-limit-aware workers; Batch APIs for backfills</td><td>OpenAI per request: ≤ 2,048 inputs, ≤ 300K tokens, 8,192 per input · 3-small limits: 1M TPM (Build) → 10M (Grow) · Batch: 50K requests or 200 MB, 24 h, −50% · Vertex: 250 texts / 20K tokens per request, 2,048 per text (gemini-embedding-001: 1 text per request) · At 1M TPM with 500-token chunks ≈ 2,000 chunks/min</td><td>Batch is cheap but slow; plan backfill windows</td></tr>
+      <tr><td><b>Index lifecycle</b></td><td>Build after bulk load; blue/green via aliases (Qdrant collection aliases, Elasticsearch/OpenSearch <code>_aliases</code> — atomic swaps); dual-write during migrations; keep old index for rollback</td><td>pgvector: HNSW fast only if graph fits <code>maintenance_work_mem</code>; 2 parallel workers by default; progress in <code>pg_stat_progress_create_index</code> · Qdrant vacuum when &gt;20% deleted and ≥1,000 vectors; deletes are marks until then</td><td>Two indexes double storage during the swap</td></tr>
+      <tr><td><b>Consistency &amp; freshness</b></td><td>Qdrant write ordering and read consistency; Pinecone LSN freshness checks; freshness SLO</td><td>Qdrant write ordering weak (default) / medium / strong; read majority/quorum · Pinecone eventually consistent (“a slight delay”; compare LSNs; users report minutes)</td><td>Strong consistency costs latency and availability</td></tr>
+      <tr><td><b>Query resilience</b></td><td>Per-stage timeouts summing below the SLO; fallback ladder; hedged requests; load shedding; semantic cache</td><td>Hedging after p95: BigTable tail 1,800 ms → 74 ms for ~2% extra requests (secondary) · Claude SDK retries twice by default; 529 overloaded; spend-cap 429 has no <code>retry-after</code> · LangCache default similarity 0.85</td><td>Fallbacks must be tested or they fail when needed</td></tr>
+      <tr><td><b>Memory consistency</b></td><td>LangGraph durability modes; optimistic concurrency (Managed Agents <code>content_sha256</code>); git-backed memory (Letta); temporal invalidation (Zep)</td><td>LangGraph <code>exit</code> / <code>async</code> / <code>sync</code>; successful node writes kept on resume · Managed Agents versions kept 30 days, rollback by rewriting an old version</td><td>Sync durability adds latency per step</td></tr>
+      <tr><td><b>Context overflow</b></td><td>Pre-flight token counting, compaction, truncation</td><td>Claude: input over the window → 400; input + max_tokens over → <code>stop_reason: model_context_window_exceeded</code> on 4.5+ · On-demand compaction: failed summary returns 200 with empty content; 529 <code>compaction_unavailable</code> · OpenAI <code>truncation</code> default disabled → 400; check <code>status: incomplete</code></td><td>Auto-truncation hides lost context; prefer explicit compaction</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box y"><h3>Fallback ladder (design pattern)</h3><ol><li>Hybrid search → BM25 only if the embedding API or vector DB times out</li><li>Skip the reranker above a latency or queue threshold</li><li>Serve a scoped cached answer</li><li>Smaller or cheaper model</li><li>“Here are the relevant sources” degraded answer</li></ol></div>
+    <div class="box"><h3>SLOs and capacity</h3><ul><li>SLIs: availability, p95 latency, <b>freshness lag</b>, correctness (sampled faithfulness)</li><li>99.9% over 30 days ≈ 43 minutes of budget</li><li>Little’s law: 50 QPS × 4 s ≈ 200 in flight; at 6K input tokens each ≈ 18M input tokens per minute (cache reads don’t count toward Claude ITPM)</li><li>Vendor SLAs: Qdrant Cloud 99.5% standard, 99.95% multi-AZ premium; Weaviate up to 99.95% (secondary)</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Backfill trips rate limits and starves live traffic</li><li>Re-index half done; alias swapped too early</li><li>Deleted docs still served (no vacuum, no cleanup)</li><li>Retry storms across layers</li><li>Silent truncation drops the evidence</li><li>Two writers overwrite the same memory</li></ul></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual embedding-model migration</h3><p>Dual-write new chunks to <code>policies_v2</code> (new model) while backfilling 2M chunks via the Batch API at half price; shadow-run the golden set against v2; flip the alias atomically when recall@20 matches or beats v1; keep v1 for two weeks for rollback; separate rate-limit budgets so the backfill never starves live queries.</p></div>
+</section>
+<!-- Scalability flow -->
+<section class="pg" id="scale-flow">
+  <h2><span class="num">SC1</span> Scalability flow: growing corpus, traffic, tenants and memory</h2>
+  <p class="sub">Scale breaks systems in a predictable order: memory for the index first, then filtered search, then tenancy, then ingestion throughput. Plan the shard count and quantisation before you need them.</p>
+  <div class="flow" aria-label="Scalability flow">
+    <div class="st"><b>Size</b>vectors, bytes, tenants</div><span class="ar">→</span>
+    <div class="st"><b>Compress</b>quantise, truncate dims</div><span class="ar">→</span>
+    <div class="st"><b>Tier</b>RAM, SSD, object storage</div><span class="ar">→</span>
+    <div class="st"><b>Partition</b>shards, tenants, time</div><span class="ar">→</span>
+    <div class="st"><b>Replicate</b>for QPS and availability</div><span class="ar">→</span>
+    <div class="st k"><b>Bound</b>memory and checkpoints</div>
+  </div>
+  <h3 class="lh">Sizing formulas</h3>
+  <div class="grid g3">
+    <div class="box y"><h3>pgvector</h3><p>Bytes per vector = <b>4 × dims + 8</b> (halfvec 2 × dims + 8). Index limits: 2,000 dims (vector), 4,000 (halfvec), 64,000 (bit); storage up to 16,000 dims. Non-partitioned table max 32 TB. HNSW builds fast only if the graph fits in <code>maintenance_work_mem</code>.</p></div>
+    <div class="box y"><h3>Qdrant</h3><p>Vectors = points × replicas × dims × bytes (fp32 4, fp16 2, int8 1, 4-bit 0.5). HNSW ≈ points × replicas × m × 2 × 4 B × 1.2 (m = 16). Example: 1M × 768 × 2 replicas fp32 = <b>5.72 GB</b>; HNSW 0.29 GB; 4-bit in RAM with originals cold = 0.72 GB.</p></div>
+    <div class="box y"><h3>Quick math</h3><p>100M × 1,024 float32 = 410 GB raw · int8 = 102 GB · binary = 12.8 GB · plus replicas and graph. This is why quantisation and SSD tiers matter at 100M+.</p></div>
+  </div>
+  <h3 class="lh">Scale tiers and options</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Tier</th><th>Typical options</th><th>Documented limits and claims</th><th>Moves at this tier</th></tr></thead>
+    <tbody>
+      <tr><td><b>≤ 10M vectors</b></td><td>pgvector, Qdrant/Weaviate single node, Chroma, LanceDB, Elasticsearch</td><td>Qdrant p95 ~3 ms at 1M × 1,536 in memory (vendor) · pgvectorscale: 50M × 768 at 99% recall, 28× lower p95 than Pinecone s1 (vendor)</td><td>Stay on the database you run; add HNSW; quantise int8 when RAM gets tight</td></tr>
+      <tr><td><b>10M – 1B</b></td><td>Distributed Qdrant, Milvus, Weaviate, Vespa, Elasticsearch/OpenSearch; Pinecone dedicated read nodes</td><td>Qdrant shard count is fixed at creation (default = node count); recommend ≥2 per node, <b>12 for growth</b> (1→2→3→6→12 nodes) · Milvus: 32,768 dims, partition key for many tenants · Pinecone dedicated: 1.4B vectors filtered at 5.7K QPS, p99 60 ms (vendor customer)</td><td>Choose shard count up front; replicas for QPS; quantise + rescore; SSD-resident vectors</td></tr>
+      <tr><td><b>1B+</b></td><td>DiskANN / SPANN-class indexes, Milvus, Vespa, Vertex Vector Search, object-storage engines (Pinecone serverless slabs, turbopuffer, S3 Vectors)</td><td>DiskANN: 1B on one machine with 64 GB RAM + SSD, &gt;5,000 QPS, &lt;3 ms · SPANN: ~1 ms at 90% recall with 32 GB memory · S3 Vectors: 2B vectors/index, 10,000 indexes/bucket, ~100 ms warm · turbopuffer 500M docs per shard, up to 256 shards (128B docs) per namespace (vendor)</td><td>Object storage for cheap cold data with cache warm-up; SSD graphs for latency</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Technique</th><th>Numbers</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td>Quantisation</td><td>Qdrant: int8 4×, binary up to 32×, PQ up to 64×, TurboQuant 4–32× · Elastic BBQ ~95% memory cut (vendor)</td><td>Recall loss; rescoring recovers it but is slow if originals are on disk</td></tr>
+      <tr><td>Tiering</td><td>Qdrant cached/pinned/cold; keep HNSW and quantised vectors in RAM, originals cold</td><td>Cold reads add latency</td></tr>
+      <tr><td>Filtered search</td><td>pgvector post-filter trap (10% filter → ~4 rows at ef_search 40); fix with <code>hnsw.iterative_scan</code> (0.8+, max 20,000 tuples) · ACORN: 2–1,000× throughput at fixed recall</td><td>Filters that are too selective need partitions or partial indexes</td></tr>
+      <tr><td>Streaming updates</td><td>FreshDiskANN: thousands of inserts/deletes/searches per second at &gt;95% recall; 5–10× cheaper than rebuilds</td><td>Compaction and merge work in the background</td></tr>
+      <tr><td>Ingestion throughput</td><td>OpenAI embeddings: ≤2,048 inputs and ≤300K tokens per request, 8,192 tokens per input · S3 Vectors 500 vectors per call · turbopuffer 10K writes/s per namespace (vendor)</td><td>Parallel workers sharded by namespace; Batch API for backfills</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Multi-tenancy at scale</h3><ul><li><b>Qdrant:</b> shared collection with tenant index; tiered multitenancy promotes big tenants to dedicated shards (v1.16+)</li><li><b>Weaviate:</b> shard per tenant; 50K+ active tenants per node (vendor); inactive/offloaded states</li><li><b>Pinecone:</b> namespace per tenant, 100 (Starter) → 1M (Enterprise) per index by plan</li><li><b>Postgres:</b> list partitions per customer; a shared index lets one tenant hurt another’s recall</li></ul></div>
+    <div class="box"><h3>Memory &amp; state at scale</h3><ul><li>Bound memory by extraction, TTL and consolidation, not full history (Mem0/Zep report ~90% fewer tokens or less latency)</li><li>LangGraph checkpoints accumulate: set TTL (<code>delete</code> or <code>keep_latest</code>, sweep every 5 min, e.g. 30-day default) or prune</li><li>DeltaChannel snapshots every 100 updates</li><li>Compaction thresholds bound per-agent context</li></ul></div>
+    <div class="box"><h3>Query scale</h3><ul><li>Replicas scale reads near-linearly; shards add capacity</li><li>Serverless vs provisioned: cheap idle vs predictable p99</li><li>LLM rate limits are per org: Anthropic <code>inference_geo</code> shares one pool (US-only costs 1.1× on 4.6+)</li><li>Cache answers and embeddings for hot queries</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box p"><h3>Failure modes</h3><ul><li>Shard count too low → re-create the collection to grow</li><li>Index doesn’t fit RAM → latency cliff</li><li>Selective filters return too few results</li><li>One huge tenant degrades shared shards</li><li>Unbounded checkpoints and memory stores</li><li>Re-embedding 1B vectors takes days and real money: plan migrations</li></ul></div>
+    <div class="box y"><h3>Scenario: Harbor Mutual grows 50×</h3><p>Today 2M chunks in pgvector. At 100M (all claims notes, 20 states’ regulations, call transcripts): move claims notes to distributed Qdrant with 12 shards, int8 vectors in RAM and originals on disk, tenant index by business unit, 2 replicas; keep policy corpus in Postgres; nightly backfills through the Batch API; LangGraph checkpoint TTL 30 days; memory consolidated weekly.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Scatter-gather needs k per shard.</b> For an exact global top-10 across 10 shards, each shard must return its own top 10, since all ten could live in one shard. Latency is the slowest shard’s, so hedging matters more as shards grow.</li><li><b>Size replicas with Little’s law:</b> concurrent in-flight queries = QPS × latency. At 2,000 QPS and 50 ms you need capacity for about 100 concurrent searches, plus headroom for tail spikes.</li><li><b>Rebuilds are scheduled work.</b> HNSW construction is roughly n log n and memory-hungry; at 100M+ vectors a rebuild takes hours, so prefer incremental inserts with periodic compaction and keep the old index for rollback.</li><li><b>Recall must be re-measured after compression.</b> Quantisation, dimension truncation and filtered search each cost recall in ways the vendor’s benchmark won’t show; track recall against exact search on a fixed query sample.</li><li><b>Noisy neighbours are a tenancy problem:</b> one heavy tenant on a shared shard raises everyone’s p99. Per-tenant rate limits and promoting large tenants to dedicated shards fix it.</li></ul><div class="iq"><b>Interview question:</b> “You have 10 shards and need the global top-10. How many results does each shard return?”<br><b>Answer:</b> Ten each for an exact answer, then merge 100 candidates. Fewer per shard is a probabilistic shortcut; either way latency follows the slowest shard, so add hedging and timeouts.</div></div></details><!--/xp-->
+</section>
+<!-- Cost & latency flow -->
+<section class="pg" id="cost-flow">
+  <h2><span class="num">CL1</span> Cost and latency flow: where the money and the seconds go</h2>
+  <p class="sub">Generation dominates both cost and latency in almost every RAG system; retrieval infrastructure is usually cents. Measure per stage, then optimise the biggest line first.</p>
+  <div class="flow" aria-label="Cost and latency flow">
+    <div class="st"><b>Ingest (one-off)</b>parse, enrich, embed</div><span class="ar">→</span>
+    <div class="st"><b>Run (monthly)</b>storage, sync, re-embed</div><span class="ar">→</span>
+    <div class="st"><b>Per query</b>rewrite → embed → search → rerank</div><span class="ar">→</span>
+    <div class="st k"><b>Generate</b>input, output, cache</div>
+  </div>
+  <h3 class="lh">Per-query latency budget (Harbor Mutual policy Q&amp;A, estimate from published figures)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>Typical</th><th>Evidence</th><th>Lever</th></tr></thead>
+    <tbody>
+      <tr><td>Query rewrite (small model)</td><td>~1–2 s</td><td>GPT-6 Luna non-reasoning first token ~1.3 s; Haiku 5.5 low effort 6.8 s (AA, Nov 2026)</td><td>Use a non-reasoning model; skip for standalone questions</td></tr>
+      <tr><td>Query embedding</td><td>~0.1–0.5 s (measure)</td><td>No provider publishes single-query latency; cross-region calls 3–4× slower (secondary)</td><td>Same region; cache embeddings of frequent queries</td></tr>
+      <tr><td>Vector + BM25 search</td><td>3–100 ms</td><td>Qdrant 1M×1,536 p95 3.1 ms; Pinecone dedicated 1.4B p99 60 ms; turbopuffer warm p50 14 ms, cold 874 ms; S3 Vectors ~100 ms warm (vendor)</td><td>Keep hot indexes warm; run dense and BM25 in parallel</td></tr>
+      <tr><td>Rerank (k = 100)</td><td>~0.4–0.5 s</td><td>Voyage rerank-2.5 ≈ 470–495 ms median (third-party paper)</td><td>Rerank fewer candidates; skip under load</td></tr>
+      <tr><td>Generation</td><td>1–15 s</td><td>Sonnet 5.5 low effort 3.7 s to first answer token, ~133 t/s; GPT-6.2 Sol low 2.0 s, ~60 t/s (AA)</td><td>Stream; lower effort; cache prefix; shorter answers</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Cost per 1,000 queries (8 chunks × 500 tokens + 300 output; list prices, own arithmetic)</h3>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Line item</th><th>Per 1,000 queries</th></tr></thead>
+      <tbody>
+        <tr><td>Generation: Opus 5.5 ($4/$20)</td><td>$22</td></tr>
+        <tr><td>Generation: Sonnet 5.5 ($2/$10) or GPT-6.2 Sol ($2/$10)</td><td><b>$11</b></td></tr>
+        <tr><td>Generation: Haiku 5.5 ($0.10/$0.50, ≤100K prompt)</td><td>$0.55</td></tr>
+        <tr><td>Cohere Rerank ($2 per 1K searches)</td><td>$2.00</td></tr>
+        <tr><td>OpenAI file search tool calls</td><td>$2.50</td></tr>
+        <tr><td>Pinecone read, 2 GB namespace (2 RU × $16/M)</td><td>$0.03</td></tr>
+        <tr><td>S3 Vectors request fee</td><td>$0.0025 + data processed</td></tr>
+        <tr><td>Query embedding (3-small, 20 tokens)</td><td>&lt; $0.001</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box y"><h3>Reading it</h3><p>On Sonnet, generation is ~80% of the bill and the reranker is the second line. A cached 2K-token system prefix at $0.10 instead of $2 per MTok saves ~$3.80 per 1,000 queries; Batch halves offline work. Model choice moves the total 40×.</p><p class="muted">Long-context price steps reprice the whole request: OpenAI above 272K input, Gemini 3.1 Pro above 200K, Haiku 5.5 above 100K.</p></div>
+  </div>
+  <h3 class="lh">Storage and service pricing (list, Nov 2026)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Service</th><th>Pricing</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Pinecone Standard</td><td>$50/month minimum; storage $0.33/GB-month; writes $4–4.50 per 1M WU; reads $16–18 per 1M RU</td><td>1 RU per GB of namespace searched (min 0.25): bigger namespaces cost more per query</td></tr>
+      <tr><td>Amazon S3 Vectors</td><td>Storage $0.06/GB-month; PUT $0.20/GB; queries $2.50 per 1M + data processed</td><td>“Up to 90% lower cost” (vendor); cheap cold tier</td></tr>
+      <tr><td>OpenSearch Serverless</td><td>$0.24 per OCU-hour; storage ~$0.024/GB-month</td><td>Min/max OCUs set per collection group; minimum can be 0 when idle</td></tr>
+      <tr><td>Bedrock managed Knowledge Base</td><td>$5 per GB raw data per month; retrieve $1 per 1K calls; agentic retrieve $4 per 1K</td><td>Parsing, embedding and rerank included</td></tr>
+      <tr><td>Vertex AI Vector Search</td><td>Build $3/GiB; streaming inserts $0.45/GiB; nodes from ~$0.077/hour; Google examples: 20M×256 at 1K QPS ≈ $547/month, 1B×100 ≈ $5,910/month</td><td>Storage-optimised tier $2.30 per CU-hour</td></tr>
+      <tr><td>OpenAI file search</td><td>$0.10/GB per day after 1 GB free (≈ $3/GB-month); $2.50 per 1K tool calls</td><td>Managed chunking and search</td></tr>
+      <tr><td>Weaviate Cloud</td><td>Free 100K objects; Flex from $45/month</td><td>Dimension-based pricing</td></tr>
+      <tr><td>Self-hosted pgvector</td><td>Your Postgres cost</td><td>Timescale claims pgvectorscale 75% cheaper than Pinecone pods at 50M vectors (vendor)</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Levers with published effect sizes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Lever</th><th>Effect</th><th>Risk</th></tr></thead>
+    <tbody>
+      <tr><td>Prompt caching</td><td>Cache reads −90% (Haiku) to −95% (Opus/Sonnet 5.5, GPT-6.x); Claude cache reads don’t count toward input rate limits (2M ITPM at 80% hits ≈ 10M effective)</td><td>Ordering discipline; writes cost 1.25–2×</td></tr>
+      <tr><td>Batch APIs</td><td>−50% (Claude up to 100K requests/256 MB, most done &lt; 1 h; OpenAI 50K requests, within 24 h)</td><td>Not for interactive paths</td></tr>
+      <tr><td>Model routing (RouteLLM)</td><td>95% of GPT-4 quality with only 13.4% of calls to GPT-4 on MT-Bench; “&gt;2× cost savings”</td><td>Router errors on hard queries</td></tr>
+      <tr><td>Semantic cache</td><td>API calls −61.6% to −68.8%; positive-hit accuracy &gt;97%</td><td>~3% of hits may return a wrong cached answer: never for personalised or permissioned answers without scoping</td></tr>
+      <tr><td>Speculative RAG</td><td>Latency −50.8%, accuracy +13.0% (paper)</td><td>More moving parts</td></tr>
+      <tr><td>Quantisation / shorter dims</td><td>Binary 32× smaller, up to 40× faster (vendor); Matryoshka truncation proportional savings</td><td>Recall loss without rescoring</td></tr>
+      <tr><td>Fewer, better chunks</td><td>Rerank 150 → 20 cuts generation input tokens</td><td>Recall if cut too far</td></tr>
+      <tr><td>Lower effort / smaller model for rewrite</td><td>Haiku 5.5 max → low: 170 s → 6.8 s to first answer token</td><td>Weaker rewrites</td></tr>
+      <tr><td>OpenAI service tiers</td><td>Background −30% (2 h) or −40% (8 h); “Fast” 2×; Ultrafast 3× (6× from Mar 2027)</td><td>Latency vs price trade</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Ingestion cost example</h3><p>4,000 PDFs × 30 pages = 120K pages: Docling on one L4 GPU ≈ 114 ms/page ≈ 4 hours; Textract text $180 instead; 60M tokens embedded with 3-small ≈ $1.20; contextual retrieval ≈ $61 one-off. Re-embedding on a model change repeats the embed and enrich lines.</p></div>
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Cost per query and per resolved task, by stage</li><li>Latency per stage p50/p95, TTFT</li><li>Cache hit rate; batch share of tokens</li><li>Price-step crossings (long-context tiers)</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Optimising the vector DB while generation is 80% of cost</li><li>Prompt changes silently breaking the cache</li><li>Semantic cache serving another user’s answer</li><li>Reasoning effort left at high for simple routes</li></ul></div>
+  </div>
+</section>
+<!-- Compliance & governance flow -->
+<section class="pg" id="gov-flow">
+  <h2><span class="num">G1</span> Compliance and governance flow: data in, decisions out, proof kept</h2>
+  <p class="sub">For enterprise deployments, governance decides go/no-go before quality does. RAG and memory turn source data into many derived copies (chunks, vectors, summaries, memories, caches, logs), and every regulation follows the data into all of them.</p>
+  <div class="flow" aria-label="Governance flow">
+    <div class="st"><b>Intake</b>purpose, lawful basis</div><span class="ar">→</span>
+    <div class="st"><b>Classify</b>sensitivity, owner, TTL</div><span class="ar">→</span>
+    <div class="st"><b>Control</b>ACLs, residency, vendors</div><span class="ar">→</span>
+    <div class="st"><b>Use</b>disclosure, oversight</div><span class="ar">→</span>
+    <div class="st"><b>Record</b>audit logs, inventory</div><span class="ar">→</span>
+    <div class="st k"><b>Retire</b>retention, deletion, evidence</div>
+  </div>
+  <h3 class="lh">Rules that touch RAG and memory</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Rule</th><th>Requirement</th><th>What it means here</th></tr></thead>
+    <tbody>
+      <tr><td>GDPR Art. 5, 25</td><td>Purpose limitation, minimisation, storage limitation; privacy by design</td><td>Each corpus and memory store needs a purpose, lawful basis and TTL</td></tr>
+      <tr><td>GDPR Art. 17, 12(3)</td><td>Erasure “without undue delay”; answer within 1 month (+2 if complex)</td><td>Deletion must reach chunks, embeddings, summaries, memories, caches</td></tr>
+      <tr><td>GDPR Art. 28, 30, 32, 33, 35</td><td>Processor contracts (DPA); records of processing; security; breach notice ≤ 72 h; DPIA for high-risk processing</td><td>DPA with every LLM and vector-DB vendor; most RAG over customer or HR data needs a DPIA; prompt or retrieval leaks are breaches</td></tr>
+      <tr><td>EDPB Opinion 28/2024</td><td>Models trained on personal data aren’t automatically anonymous</td><td>Due diligence on providers’ training lawfulness</td></tr>
+      <tr><td>EU AI Act Art. 50</td><td>Tell users they’re talking to AI; machine-readable marking of synthetic content; applies from <b>2 Aug 2026</b> (marking grace to 2 Dec 2026 for systems already on the market)</td><td>Chatbot disclosure now; content provenance for generated media</td></tr>
+      <tr><td>EU AI Act Art. 12, 14, 26 (high-risk)</td><td>Automatic logging; human oversight (understand, override, stop); deployers keep logs <b>≥ 6 months</b></td><td>Retrieval and output logs, approval gates, kill switch. Dates moved by Regulation (EU) 2026/1744: <b>2 Dec 2027</b> (Annex III), <b>2 Aug 2028</b> (Annex I)</td></tr>
+      <tr><td>Fines</td><td>GDPR up to €20M or 4%; AI Act €35M/7% (prohibited), €15M/3% (most obligations), €7.5M/1% (incorrect information); GPAI €15M/3%</td><td>The 2026 amendment didn’t change the tiers</td></tr>
+      <tr><td>HIPAA (US)</td><td>BAA with every vendor touching PHI; minimum-necessary standard</td><td>Separate HIPAA org/account; filter PHI before retrieval</td></tr>
+      <tr><td>California CCPA regulations</td><td>Risk assessments from 1 Jan 2026; ADMT notices and opt-out for significant decisions from 1 Jan 2027 (secondary)</td><td>Lending, hiring, insurance and healthcare decisions</td></tr>
+      <tr><td>Colorado</td><td>SB 24-205 enforcement blocked, then repealed and replaced by SB 26-189 (narrower ADMT notices) from 1 Jan 2027 (secondary)</td><td>Check status before citing</td></tr>
+      <tr><td>Insurance: NAIC AI Model Bulletin</td><td>Adopted by ~half the US states + DC (secondary); requires an AI systems programme, governance and vendor oversight</td><td>Harbor Mutual must show its AIS programme</td></tr>
+      <tr><td>Banking model risk</td><td><b>SR 11-7 (and SR 21-8) superseded by SR 26-2</b> (17 Apr 2026, joint with OCC/FDIC; OCC 2026-13 unchecked), risk-based; most relevant above $30B assets</td><td>Don’t cite SR 11-7 as current</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Provider data controls (verify per contract)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Provider</th><th>Retention default</th><th>ZDR</th><th>Training</th><th>HIPAA</th><th>Residency</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic API</td><td>Not retained by default, except models that require 30-day retention (Fable/Mythos 5.x); Batch 29 days; Files until deleted; flagged content up to 2 years</td><td>Per organisation via sales; excludes Console, Batch, Files, Skills, MCP connector, code execution, hosted Managed Agents</td><td>Not used without express permission</td><td>Self-serve or custom BAA; org-level; ineligible features return 400</td><td><code>inference_geo</code> global (default) or us; <b>US-only costs 1.1×</b> on 4.6+ models</td></tr>
+      <tr><td>OpenAI API</td><td>Abuse logs up to 30 days; stored responses 30 days by default</td><td>With prior approval; Assistants/Threads not eligible</td><td>Not by default</td><td>BAA available</td><td>Data at rest in 10 regions incl. US, Europe, UK, Japan, India; in-region inference US or Europe on supported endpoints</td></tr>
+      <tr><td>AWS Bedrock</td><td>Doesn’t store prompts/completions; some models require retention</td><td>Configurable</td><td>Not used to train</td><td>HIPAA eligible; ISO 42001 certified</td><td>By region/inference profile</td></tr>
+      <tr><td>Google Vertex</td><td>Cache up to 24 h by default; abuse logging may apply</td><td>Disable caching + request exception</td><td>Not without permission</td><td>Google Cloud BAA (check list)</td><td>Regional; global endpoint has no residency guarantee</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Controls, options and evidence</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Control</th><th>Implement</th><th>Industry options</th><th>Evidence an auditor wants</th></tr></thead>
+    <tbody>
+      <tr><td>Classification &amp; lineage</td><td>Tag at ingest: sensitivity, owner, jurisdiction, lawful basis, TTL; carry tags to chunks and memories</td><td>Microsoft Purview, Databricks Unity Catalog, Collibra, BigID, AWS Macie, Google SDP</td><td>Lineage from source → chunk → answer</td></tr>
+      <tr><td>Access governance</td><td>Sync source ACLs; pre-filter by user/group; ABAC on metadata</td><td>Connector ACL sync (Glean, Azure AI Search security trimming, Vertex AI Search), OPA/Cedar</td><td>Access tests; cross-tenant test results</td></tr>
+      <tr><td>PII handling</td><td>Redact before embedding; output filters</td><td>Presidio, Bedrock Guardrails sensitive-info filters, Model Armor + SDP</td><td>Redaction coverage reports</td></tr>
+      <tr><td>Retention &amp; legal hold</td><td>TTL per class; hold flag suspends deletion</td><td>Purview retention labels, S3 Object Lock</td><td>Retention schedule mapped to stores</td></tr>
+      <tr><td>Memory consent</td><td>Opt-in memory, per-purpose namespaces, “forget” UI, no cross-tenant reuse</td><td>Client-side memory tool (you control retention), provider memory controls</td><td>Consent records</td></tr>
+      <tr><td>Audit logging</td><td>User, query, retrieved chunk IDs + versions, model and prompt version, output, citations, reviewer; ≥ 6 months for AI Act high-risk</td><td>OTel export, Langfuse/Arize/Datadog, SIEM</td><td>Immutable logs, access to logs restricted</td></tr>
+      <tr><td>AI inventory &amp; cards</td><td>Register models, prompts, agents, tools with owner and risk tier</td><td>Credo AI, OneTrust AI Governance, IBM watsonx.governance, ServiceNow AI Control Tower</td><td>Inventory, model/system cards, DPIAs</td></tr>
+      <tr><td>Human oversight</td><td>Approval gates for consequential actions; override and stop</td><td>HITL queues, agent interrupts</td><td>Approval logs</td></tr>
+      <tr><td>Vendor risk</td><td>DPA, BAA, SOC 2 Type II, ISO 27001/42001, subprocessors, ZDR, residency</td><td>Trust portals</td><td>Vendor file per provider</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Frameworks</h3><ul><li><b>NIST AI RMF:</b> Govern, Map, Measure, Manage</li><li><b>NIST AI 600-1:</b> 12 GenAI risks incl. confabulation, data privacy, information security, value chain</li><li><b>ISO/IEC 42001:</b> certifiable AI management system; 38 Annex A controls in 9 objectives (secondary)</li><li><b>OWASP LLM governance checklist:</b> inventory incl. SBOM, threat modelling, testing, model/risk cards</li></ul></div>
+    <div class="box y"><h3>Right-to-be-forgotten runbook</h3><ol><li>Delete in the system of record; propagate tombstones</li><li>Delete chunks and vectors by subject/doc metadata (Pinecone, Qdrant, Weaviate support delete-by-filter)</li><li>Purge answer and semantic caches</li><li>Re-derive or delete summaries and memories</li><li>Pseudonymise logs (balance against audit retention)</li><li>Remove from eval and fine-tune sets; check model lineage</li><li>Delete provider-side files, batches, stored responses</li><li>Evidence: per-store counts, a re-query showing zero hits, backup expiry dates</li></ol></div>
+    <div class="box p"><h3>Enforcement &amp; maturity</h3><ul><li>Garante fined OpenAI €15M (Dec 2024); a Rome court upheld OpenAI’s challenge in Mar 2026 (secondary)</li><li>Garante fined Luka (Replika) €5M (Apr 2025)</li><li>Only 21% have mature agentic-AI governance (Deloitte 2026); 49% of agentic users haven’t updated frameworks for agents (EY, Sep 2026)</li></ul></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual (EU and US customers)</h3><p>DPIA before launch; DPAs and a BAA with the model provider; EU customer data processed on EU-resident endpoints, US claims on US-only inference (1.1× cost accepted for the health-claims line); chatbot discloses it’s AI (Art. 50); claim decisions stay with adjusters (human oversight); retrieval and answer logs kept 6 months minimum, immutable; NAIC AIS programme documents the agent, its vendors and its tests; RTBF runbook tested quarterly with deletion evidence.</p></div>
+</section>
+<!-- Independent check -->
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Production design and sizing problems. Try each one on paper first, then open it. The answers show the thinking trail: clarify the goal, find the key quantity, estimate, compare options, decide, name the risk. Prices and speeds are the list figures quoted in this playbook; scenarios are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Legal · Warm-up] A firm deleted a withdrawn contract template from its document system two weeks ago, but the assistant still quotes it. Which flows are involved, and what went wrong?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Follow the data: the template became chunks, vectors, maybe cached answers. Which of those got deleted?</li><li>Check the ingestion job’s cleanup mode: an incremental sync often adds and updates but never removes.</li><li>Check the store: some databases only mark deletes until a vacuum runs.</li></ol>
+      <p><b>Answer:</b> R1 ingestion (“deleted documents still retrievable” is a listed failure mode), RL1 reliability (LangChain’s incremental cleanup does not delete removed sources, full cleanup does; Qdrant deletes are marks until vacuum) and G1 governance (deletion must reach chunks, vectors, caches and summaries, with evidence). Fix: propagate deletes from a change feed, delete by document ID across stores, purge answer caches, and add a freshness and deletion check: re-query and confirm zero hits.</p>
+      <p><b>Common trap:</b> fixing it by hand for this one document. Without a deletion path in the pipeline, it will happen again, and under GDPR it can be a compliance failure.</p>
+    </details>
+
+    <details><summary>[Gaming · Warm-up] A game studio’s support bot shows a cache hit rate of 0%, even though its 9K-token system prompt never changes. The prompt starts with “Player: {name} · Server time: {timestamp}”. What is happening?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall how prompt caching works: it reuses an identical <i>prefix</i>. Any change near the start breaks everything after it.</li><li>Look at the first tokens: a name and a timestamp that differ on every call.</li><li>Recall the C1 ordering rule: stable first, volatile last.</li></ol>
+      <p><b>Answer:</b> The first line changes every request, so no two prompts share a prefix and nothing is ever read from cache. Move player name and time to the end (after tools, system prompt and stable knowledge), and put a cache breakpoint after the stable part. On Sonnet 5.5 that turns 9,000 × $2 ÷ 1M = $0.018 per call into 9,000 × $0.10 ÷ 1M = $0.0009 for the prefix. Then monitor cache hit rate = cached ÷ input tokens by route.</p>
+      <p><b>Common trap:</b> assuming caching is automatic once enabled. A changing prefix, an edited tool list, or a prompt below the cache minimum all silently give zero hits.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A course-materials assistant changes its chunk size from 800 to 400 tokens. Which evaluation should decide whether this ships, and which metric?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask what the change touches: only retrieval. So measure retrieval directly.</li><li>Pick the cheapest diagnostic tier: retrieval metrics need zero LLM calls.</li><li>Decide where it runs: before release, in CI, on a fixed question set.</li></ol>
+      <p><b>Answer:</b> Offline evaluation (E1): run the golden and synthetic question sets against both indexes and compare recall@k (and MRR or nDCG@10) with confidence intervals; ship only if 400 is better beyond noise. Then confirm with a faithfulness check on generated answers, and watch online metrics (E3: “no answer” rate, thumbs-down) after release.</p>
+      <p><b>Common trap:</b> judging only final answers with an LLM judge. It is slower, noisier, and hides whether a regression came from retrieval or generation.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A hospital group indexes 20,000 clinical guidelines, each ~12 pages × 600 tokens. Compare three chunking configs: 800/400 overlap (OpenAI default), 512/128 (Azure guidance) and 800 with no overlap. For each: chunks, embedded tokens, cost with text-embedding-3-small ($0.02/1M), and float32 storage at 1,536 dims. Also: parsing time with Docling on one L4 GPU.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tokens per document: 12 × 600 = 7,200. Source total: 20,000 × 7,200 = 144M tokens.</li><li>Chunks per document = ⌈(7,200 − overlap) ÷ (size − overlap)⌉; count each chunk at full size (upper bound).</li><li>Storage = chunks × 1,536 × 4 bytes.</li></ol>
+      <p><b>Answer:</b> 800/400: stride 400, ⌈6,800 ÷ 400⌉ = 17 per doc → 340,000 chunks; 272M tokens embedded; $5.44; 340,000 × 1,536 × 4 ≈ 2.09 GB. 512/128: stride 384, ⌈7,072 ÷ 384⌉ = 19 → 380,000 chunks; 194.6M tokens; $3.89; ≈ 2.33 GB. 800/0: 7,200 ÷ 800 = 9 → 180,000 chunks; 144M tokens; $2.88; ≈ 1.11 GB. Parsing: 240,000 pages × 0.114 s ≈ 27,400 s ≈ 7.6 hours. Takeaway: 50% overlap nearly doubles chunks and embedded tokens, yet embedding stays a few dollars. Choose on recall@k on clinicians’ questions; also redact patient data before embedding, since vectors can be inverted.</p>
+      <p><b>Common trap:</b> picking a vendor default because it is the default. Defaults range from ~300 to ~1,000 tokens; only your own recall numbers settle it.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] An e-commerce product-Q&amp;A bot: 1,500-token cached system prompt, 6 retrieved chunks × 400 tokens, a 50-token question, 250 output tokens, Sonnet 5.5 ($2 in, $0.10 cached read, $10 out per 1M), plus a reranker at $2 per 1,000 searches. Cost per 1,000 queries and per month at 100,000 queries a day? What share is generation?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split input into cached and uncached parts.</li><li>Cost each line per query, then scale.</li><li>Compare lines to find the biggest lever.</li></ol>
+      <p><b>Answer:</b> Uncached input (2,400 + 50) × $2 ÷ 1M = $0.0049. Cached prefix 1,500 × $0.10 ÷ 1M = $0.00015. Output 250 × $10 ÷ 1M = $0.0025. Generation ≈ $0.00755 per query = $7.55 per 1,000; plus rerank $2 → $9.55 per 1,000. At 100,000/day: ≈ $955/day ≈ $28,650 per 30-day month. Generation is 7.55 ÷ 9.55 ≈ 79%. Without the cache, generation would be $0.0104 per query. Biggest next lever: routing easy questions to Haiku 5.5 (same shape ≈ $0.385 per 1,000) if evals hold, then fewer, better chunks.</p>
+      <p><b>Common trap:</b> spending a sprint on the vector database. Search is cents per 1,000 queries; generation and reranking are the bill.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A dispatcher assistant must start answering within 4 s at p95. Typical stage times: rewrite 1.3 s, query embedding 0.2 s, search 0.05 s, rerank 0.48 s, generation 3.7 s to first token then 133 tokens/s for 250 tokens. Where is the time going and what do you cut?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate “time to first token” (what the SLO measures) from “time to finish” (streaming hides it).</li><li>Add the stages before the first token; rank them.</li><li>Look for stages that can be skipped for some queries rather than removed for all.</li></ol>
+      <p><b>Answer:</b> First token: 1.3 + 0.2 + 0.05 + 0.48 + 3.7 = 5.73 s, over budget. Streaming the 250 tokens adds 250 ÷ 133 ≈ 1.88 s, so ≈ 7.6 s to finish. Generation start (3.7 s) and rewrite (1.3 s) dominate. Options: skip the rewrite for standalone questions (→ 4.43 s); use a non-reasoning or lower-effort model for generation; rerank fewer candidates or skip it under load (rewrite and rerank both skipped → 3.95 s). A faster first-token model such as GPT-6.2 Sol at low effort (2.0 s) gets first token to 2.73 s without the rewrite, but at ~60 tokens/s the full answer takes 4.17 s more. Decide with evals which stage’s removal costs least quality.</p>
+      <p><b>Common trap:</b> adding up typical times and calling it p95. Tails do not add neatly; measure p95 per stage and end to end from traces.</p>
+    </details>
+
+    <details><summary>[Banking / fintech · Applied] A bank will index 80M chunks (transaction-dispute notes) at 1,024 dims with 2 replicas in Qdrant. Size raw float32, int8 and binary vectors, the HNSW graph (m = 16), and propose a RAM plan.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Vectors = points × dims × bytes (× replicas). float32 4 B, int8 1 B, binary 1/8 B.</li><li>HNSW ≈ points × replicas × m × 2 × 4 B × 1.2 (the playbook’s Qdrant formula).</li><li>Decide what must sit in RAM and what can sit on disk.</li></ol>
+      <p><b>Answer:</b> Per copy: float32 80M × 1,024 × 4 ≈ 327.7 GB; int8 ≈ 81.9 GB; binary ≈ 10.2 GB. With 2 replicas: float32 ≈ 655 GB, int8 ≈ 163.8 GB. HNSW: 80M × 2 × 16 × 2 × 4 × 1.2 ≈ 24.6 GB. Plan: int8 vectors and HNSW in RAM (≈ 188 GB across the cluster, ≈ 31 GB per node on 6 nodes), float32 originals on disk for rescoring; create with 12 shards so you can grow 6 → 12 nodes; tenant or business-unit index for filters. Test recall after quantisation (int8 keeps ~99% in the cited study) on your queries.</p>
+      <p><b>Common trap:</b> forgetting replicas and the graph, then hitting a latency cliff when the index spills out of RAM.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A telco wants call-centre memory: 50,000 calls a day, 6 minutes average. Compare transcription cost with ElevenLabs Scribe v3 ($3.33 per 1,000 min, 1.9% WER) and Whisper large-v3 Turbo on Groq ($0.67, 4.6% WER). How many 60-second chunks per year? How many word errors a day at ~150 words a minute?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Minutes per day = calls × minutes.</li><li>Cost = minutes ÷ 1,000 × price. Chunks: one per 60 s of audio.</li><li>Errors = words × WER. Ask which errors matter (account numbers, amounts).</li></ol>
+      <p><b>Answer:</b> 50,000 × 6 = 300,000 min/day. Scribe: 300 × $3.33 = $999/day ≈ $29,970 per 30 days. Whisper on Groq: 300 × $0.67 = $201/day ≈ $6,030. Chunks: 300,000/day × 365 ≈ 109.5M a year, firmly in the “10M–1B, distributed” tier. Words: 300,000 × 150 = 45M/day; errors ≈ 855,000 (Scribe) vs ≈ 2.07M (Whisper). Decide by a human-checked WER sample on <i>your</i> 8 kHz calls with domain terms; the cheaper model may be fine for search but not for quoting amounts. Redact PII and diarise before chunking.</p>
+      <p><b>Common trap:</b> sizing only the ASR bill. A year of chunks needs storage, retention rules and deletion, which may cost more in effort than transcription.</p>
+    </details>
+
+    <details><summary>[Energy / utilities · Interview] A utility must migrate 30M chunks (500 tokens each) to a new embedding model without downtime. Their embedding rate limit is 1M tokens per minute; the price is $0.02 per 1M, half via the Batch API. Plan it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Size the work: 30M × 500 = 15B tokens.</li><li>Time it at the rate limit: 15,000M ÷ 1M per min = 15,000 min = 250 h ≈ 10.4 days (≈ 2,000 chunks a minute). At a 10M TPM tier, 25 h.</li><li>Cost it: 15,000 × $0.02 = $300, or $150 via Batch.</li><li>Find the risk: the backfill starving live queries, and a half-built index going live.</li></ol>
+      <p><b>Answer:</b> Follow the RL1 pattern. Create index v2; dual-write new and changed chunks to v1 and v2; backfill v2 through the Batch API in a planned window with a separate rate-limit budget so live query embeddings never hit 429s. Budget double storage during the swap (30M × 1,024 × 4 ≈ 123 GB per copy float32). Shadow-run the golden set on v2; flip the alias atomically only when recall@20 matches or beats v1; keep v1 two weeks for rollback. Version every span with the index name so regressions can be traced.</p>
+      <p><b>Common trap:</b> mixing old and new vectors in one index. Query and document vectors must come from the same model; a mixed index silently ranks garbage.</p>
+    </details>
+
+    <details><summary>[Media / streaming · Interview] A streaming service’s recommendation-explainer gets 2M requests a day. The product lead wants online faithfulness scoring. Design the sampling and judge, with costs: 2 judge calls per sample, each 3K input + 300 output tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the decision the score drives: alerts and rollback, sliced by topic and version.</li><li>Pick a rate: very high volume suggests 1–5%. Try 2% = 40,000 samples a day.</li><li>Cost per sample: Haiku 5.5 = 2 × (3,000 × $0.10 + 300 × $0.50) ÷ 1M = $0.0009.</li><li>Check sample size per slice: ±5% needs ~385.</li></ol>
+      <p><b>Answer:</b> 40,000 × $0.0009 = $36/day on Haiku; Sonnet 5.5 would be $720/day and Opus 5.5 $1,440. Batch halves offline scoring (Haiku ≈ $18). 40,000 a day gives ~2,000 per slice across 20 slices, well above 385. Start with a Haiku judge only if, on ~100 expert-labelled examples per failure mode, its TPR and TNR are acceptable; otherwise use a stronger judge on a smaller sample. Add rule-based triggers that always score empty retrievals and complaints, alert on 1 h / 6 h / 24 h windows, and feed failures back into the offline set.</p>
+      <p><b>Common trap:</b> trusting an uncalibrated judge because it is cheap. A judge that agrees with experts 70% of the time produces confident dashboards about the wrong thing.</p>
+    </details>
+
+    <details><summary>[Government / public sector · Interview] A national agency runs RAG and per-citizen memory for a benefits portal. A citizen invokes the right to erasure. Walk through what must be deleted and how you prove it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>List every derived copy: source records, chunks, vectors, memories, summaries, answer and semantic caches, logs, eval sets, provider-side files.</li><li>Recall the deadline: within 1 month (extendable by 2 for complex cases).</li><li>Balance deletion against audit-log retention duties.</li></ol>
+      <p><b>Answer:</b> Run the G1 runbook: delete in the system of record and propagate tombstones; delete chunks and vectors by subject metadata; purge caches; re-derive or delete summaries and memories; pseudonymise logs that must be kept for audit; remove the person from eval and fine-tuning sets; delete provider-side stored files and batches. Evidence: per-store deletion counts, a re-query showing zero hits, and backup expiry dates. Test the runbook regularly, not only when a request arrives.</p>
+      <p><b>Common trap:</b> deleting the conversation but not what was derived from it. The playbook notes that deleting a ChatGPT chat does not delete memories derived from it; your design must cover derivatives.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] A SaaS booking platform serves 3,000 travel agencies, from 5 bookings a month to millions. It wants one RAG index over all agencies’ itineraries and policies. How do you isolate tenants and keep retrieval quality?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the hard requirement: zero cross-tenant retrieval. Then the soft one: good recall for small and large tenants.</li><li>Recall the isolation options: namespace per tenant (Pinecone: 100 on Starter up to 1M on Enterprise), shared collection with a tenant index (Qdrant), shard per tenant (Weaviate), Postgres list partitions.</li><li>Notice the filtered-search trap: a small tenant is a tiny, highly selective filter. pgvector HNSW at default ef_search 40 with a 10% filter returns only ~4 rows.</li></ol>
+      <p><b>Answer:</b> Shared collection with a mandatory tenant pre-filter inside every query for the long tail; promote the largest agencies to dedicated shards or namespaces (tiered multitenancy) so one tenant cannot degrade others. If on pgvector, enable iterative scans or partition per large tenant. Never share answer or semantic caches across tenants. Add tenant-isolation tests in CI that try to retrieve another agency’s data, monitor cross-tenant attempts (should be zero), and log tenant ID on every span.</p>
+      <p><b>Common trap:</b> filtering by tenant after retrieval or after generation. Then the top-k is mostly other tenants’ chunks (bad recall), and the model may already have read them (a leak).</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts come from third-party evidence: academic papers, independent benchmarks, practitioner write-ups and community reports (labelled), checked 25 Nov 2026. <b>Supported</b> = independent evidence agrees · <b>Mixed</b> = true only under conditions · <b>Disputed</b> = independent evidence contradicts · <b>Unverified</b> = no independent evidence found.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+      <tr><td>Contextual retrieval −35/−49/−67% failures (Anthropic)</td><td>Mixed</td><td>Practitioner ablations: no gain on a biomedical set with an already-strong hybrid + rerank stack; a 46K-chunk test found it fixed previously refused questions while BM25 added nothing (dev.to, 2026). No peer-reviewed replication.</td><td>Biggest win when you only have dense retrieval; run a small ablation before a full-corpus pass.</td></tr>
+      <tr><td>Mem0: −91% latency, +26% vs OpenAI on LoCoMo</td><td class="red">Disputed</td><td>Zep says its system was misconfigured and scored 75% corrected; a full-context baseline beat Mem0’s best. Atlan (2026): no score in this category is independent.</td><td>Memory systems win on cost and latency vs full context; accuracy rankings depend on configuration.</td></tr>
+      <tr><td>Zep: +18.5% LongMemEval, −90% latency</td><td class="red">Disputed</td><td>Mem0 counters Zep’s scoring; vendors use different judge models.</td><td>Cross-vendor memory leaderboards aren’t comparable.</td></tr>
+      <tr><td>Letta: a filesystem scores 74% on LoCoMo</td><td>Supported (as a critique)</td><td>PwC “Is Grep All You Need?” (2026): grep beat vector retrieval on LongMemEval in every setup; harness mattered more than retriever. Community reports of LoCoMo answer-key errors.</td><td>LoCoMo is too small to rank memory; use MemoryAgentBench, BEAM and your own lengths.</td></tr>
+      <tr><td>Qdrant’s benchmark: fastest, p95 ~3 ms</td><td class="red">Disputed</td><td>Zilliz says it used an old Milvus with poor settings; MariaDB’s run ranks differently (also vendor-run); a VLDB paper says common ANN benchmarks ignore filtered queries.</td><td>Every vendor wins its own benchmark; test filtered queries on your data.</td></tr>
+      <tr><td>pgvectorscale: 28× lower p95 vs Pinecone</td><td>Mixed</td><td>Comparison was against Pinecone’s s1 tier; vs p2 the gap was 1.4× (Timescale’s own post); Qdrant still won tail latency.</td><td>“Postgres is enough” holds at moderate scale; the 28× is a tier choice.</td></tr>
+      <tr><td>Pinecone dedicated nodes, turbopuffer latency</td><td>Unverified</td><td>Notion (customer) reports a 60% cut in search spend after moving to turbopuffer, within broader ~90% savings.</td><td>Object-storage engines save money at very large multi-tenant scale; check which metric a saving refers to.</td></tr>
+      <tr><td>S3 Vectors: up to 90% cheaper, ~100 ms</td><td>Supported, with caveats</td><td>Independent test: ~112 ms at 10K vectors rising to ~382 ms at 10M; recall@4 0.97 → 0.91; slower ingest than OpenSearch (dev.to, AWS builder post).</td><td>Cheap cold tier; not for &lt;50 ms or high QPS.</td></tr>
+      <tr><td>voyage-code-3 +13.8% vs OpenAI</td><td>Unverified</td><td>Only Voyage’s own suite.</td><td>Plausible; test on your repository.</td></tr>
+      <tr><td>Voyage rerank-2.5-lite +7.2% vs Cohere</td><td>Mixed</td><td>Third-party roundups: top rerankers within 1–3 nDCG@10 points on most English corpora.</td><td>Choose rerankers on latency and cost with your own eval.</td></tr>
+      <tr><td>MTEB rank predicts real-world quality</td><td class="red">Disputed</td><td>Hugging Face RTEB: notable drops on private held-out sets; a 2026 paper shows prompt choice can move any model to #1.</td><td>Use MTEB for a shortlist only.</td></tr>
+      <tr><td>Cursor: semantic search +12.5% accuracy</td><td>Mixed</td><td>Cursor’s own production A/B: +0.3% code retention overall (+2.6% on 1,000+ file repos).</td><td>Offline gains shrink online; embeddings help most in big repos and fuzzy queries.</td></tr>
+      <tr><td>Claude Code: agentic search beats RAG</td><td>Supported, context-dependent</td><td>Practitioner consensus: grep for exact symbols, embeddings for fuzzy intent; PwC grep paper.</td><td>Grep wins on fresh code; add an index when search cost or latency bites.</td></tr>
+      <tr><td>Prompt Guard 2 (97.5% recall at 1% FPR); LlamaFirewall 1.75% ASR</td><td class="red">Disputed</td><td>“When Benchmarks Lie” (ICLR 2026): such classifiers caught ~7–37% of indirect agent attacks; “The Attacker Moves Second”: adaptive attacks beat most defences at &gt;90%.</td><td>Classifiers stop known strings, not motivated attackers; design with capability limits.</td></tr>
+      <tr><td>Lakera / Azure Prompt Shields leaderboards</td><td>Mixed</td><td>The PINT benchmark was created by Lakera (not independent).</td><td>Measure false positives at a fixed low rate on your own traffic.</td></tr>
+      <tr><td>DoorDash −90% hallucinations; Uber +27%/−60%; LinkedIn −28.6%</td><td>Unverified</td><td>Self-reported (LinkedIn’s is a peer-reviewed paper, but self-measured).</td><td>Read for architecture, not effect sizes.</td></tr>
+      <tr><td>Klarna “700 agents’ work”</td><td class="red">Disputed</td><td>Klarna’s CEO (May 2025): cost had been “a too predominant evaluation factor”; resumed hiring humans.</td><td>Track CSAT and escalations, not just deflection.</td></tr>
+      <tr><td>Legal RAG “hallucination-free”</td><td class="red">Disputed</td><td>Stanford RegLab/HAI (2025): 17%+ hallucination; accuracy 65% (Lexis+ AI) and 42% (Westlaw).</td><td>Keep citation checks human.</td></tr>
+      <tr><td>RouteLLM: &gt;2× savings at 95% quality</td><td>Mixed</td><td>LLMRouterBench (2026), RouterBench: routers often fail to beat the best single model out of domain.</td><td>Route only with in-domain data and a big price gap; re-test after model releases.</td></tr>
+      <tr><td>Semantic cache 61–69% hit rate</td><td class="red">Disputed for production</td><td>Practitioners report 20–45% typical; InfoQ found high false positives at naive thresholds.</td><td>Exact-match cache first; tune semantic thresholds for precision.</td></tr>
+      <tr><td>Prompt caching savings</td><td>Supported</td><td>Pricing is mechanical; Datadog 2026 finds only ~28% of eligible spans use it.</td><td>Most reliable lever, most often missed.</td></tr>
+      <tr><td>Docling speed and quality</td><td>Mixed</td><td>olmOCR-bench run (vendor-run by Datalab): Docling 50% vs Marker 76%, MinerU 73% accuracy at similar speed.</td><td>Fast and permissive; weaker on complex layouts.</td></tr>
+      <tr><td>Mistral OCR 2,000 pages/min; LlamaParse/Reducto benchmarks</td><td>Unverified</td><td>“The benchmark creator is almost always on the podium” (Artifex, 2026); use OmniDocBench and olmOCR-bench.</td><td>Test parsers on your own sample documents.</td></tr>
+      <tr><td>GraphRAG wins global questions; LazyGraphRAG 96/96</td><td>Mixed / Unverified</td><td>Independent studies: task-dependent wins; LazyGraphRAG only judged by Microsoft’s LLM-judge suite.</td><td>Use for corpus-wide sense-making only, after an eval.</td></tr>
+      <tr><td>1M-token context, MRCR 76% (Opus 4.6)</td><td>Mixed</td><td>Context Rot, NoLiMa, BEAM: degradation on non-lexical tasks at length.</td><td>Usable length is below the window for reasoning; curate context.</td></tr>
+      <tr><td>ColPali at practical cost</td><td>Mixed</td><td>&gt;1,000 vectors per page; token pooling cuts storage 50% with no average loss (Clavié et al.).</td><td>Pool or quantise; two-stage retrieve then rerank.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box b"><h3>What tends to hold</h3><ul><li><b>Mechanical claims:</b> caching discounts, S3 Vectors’ cheap-but-slower trade, ColPali storage overhead</li><li><b>Directional claims:</b> contextual retrieval helps, hybrid + rerank helps, grep works for agents</li><li><b>Cost wins at large scale</b> reported by customers (Notion)</li></ul></div>
+    <div class="box p"><h3>What tends not to</h3><ul><li><b>Head-to-head vendor benchmarks</b> (Mem0 vs Zep, Qdrant vs Milvus, pgvectorscale vs Pinecone s1)</li><li><b>Benchmarks the vendor built</b> (PINT, ParseBench, BenchmarkQED, LoCoMo setups)</li><li><b>Absolute guarantees</b> (“hallucination-free”, near-perfect injection recall)</li><li><b>Unaudited production metrics</b> (Klarna, DoorDash)</li></ul></div>
+  </div>
+  <p class="sticky">Rule: treat a vendor quality number as an upper bound on your data, and a vendor security number as a lower bound on your risk. Gains shrink against strong baselines and in production A/B tests.</p>
+</section>
+<section class="pg" id="readnext">
+  <div class="box y"><h3>Related notes</h3><p><a href="https://claude.ai/artifact/YDWFWk4p5fETAWGhN7SLSs">Memory &amp; RAG concepts</a> · <a href="https://claude.ai/artifact/R5oQ9x1PAxbLHmjwAE25wb">Evals</a> · <a href="https://claude.ai/artifact/KRTG5SroE9Dvr3WdXFvGft">Observability</a> · <a href="https://claude.ai/artifact/RD1snww8LCawQDGBLJFMXp">Reliability</a> · <a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security</a> · <a href="https://claude.ai/artifact/NfVPu38VeXnrRnYJ9uU2vC">Building Agents</a> · <a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a> · <a href="https://claude.ai/artifact/C4zPWPFNZCHtUTj13vTWxY">LangChain</a></p></div>
+</section>
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read on primary pages or in package source (24–25 Nov 2026):</b> Claude platform docs (prompt caching, context editing, compaction, memory tool, Managed Agents memory and dreams, vision, PDF, token counting, rate limits, errors, batch, data retention and residency, pricing) · Claude Code docs (memory, context window, model config) · OpenAI developer docs (retrieval and file search, embeddings, rate limits, Batch, prompt caching, compaction, conversation state, deprecations, speech-to-text, images, pricing, business data) · OpenTelemetry semantic-conventions-genai (retrieval, embeddings, memory spans, usage attributes) and collector tail sampling · OpenInference conventions · Langfuse, LangSmith, Arize/Phoenix, Datadog docs · Google SRE Workbook · AWS Builders’ Library, S3 Vectors, Bedrock, OpenSearch, Textract pricing · Vertex AI and Document AI pricing · Pinecone, Qdrant, Weaviate pricing and docs · pgvector and pgvectorscale READMEs · LangChain, LangGraph, LlamaIndex, Mem0, Graphiti, LangMem, Letta packages and docs · Hugging Face model cards (Qwen3, BGE-M3, Jina, Nomic, mxbai, SigLIP2, ColQwen, Prompt Guard 2) · Artificial Analysis (LLM and speech-to-text leaderboards) · arXiv papers cited in each flow (Docling, OmniDocBench, ColPali, Mem0, Zep, MemGPT, LongMemEval, RULER, NoLiMa, PoisonedRAG, AgentPoison, MINJA, AgentDojo, InjecAgent, vec2text, spotlighting, CaMeL, LlamaFirewall, DiskANN, SPANN, FreshDiskANN, ACORN, RouteLLM, Speculative RAG, semantic caching, MT-Bench judges, SWE-bench) · Anthropic “A statistical approach to model evaluations”, “Demystifying evals for AI agents”, “Advanced tool use”, “Effective context engineering”, “Contextual Retrieval” · Hamel Husain, Jason Liu, Eugene Yan, Manus, Dropbox engineering · EUR-Lex (GDPR, AI Act 2024/1689, Regulation 2026/1744) · NIST AI 600-1 · pypistats and npm (downloads)</li>
+    <li><b>Secondary (primary page unreachable):</b> Bedrock KB, Vertex RAG Engine, Azure AI Search chunking guidance · Cohere and Voyage prices · turbopuffer limits and latency · Pinecone limits and freshness · Gemini media token rates and caching minimums · BIRD/Spider 2.0 standings · Tail at Scale numbers · EDPB opinion, ISO 42001, NAIC adoption, SR 26-2, Colorado and California rules, enforcement cases</li>
+  </ul>
+  <p style="margin-top:10px">Prices, limits and leaderboards change monthly; vendor benchmarks are run by the vendor. Re-check before quoting a specific number to a customer.</p>
+</footer>
+</div>

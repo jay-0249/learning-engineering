@@ -1,0 +1,14 @@
+<section id="a-recap" class="notebook">
+<div class="mline"></div>
+<div class="head">
+<p class="eyebrow">NOTEBOOK · CHAPTER 2 RECAP</p>
+<p class="ntitle">Agents, in my own words</p>
+</div>
+<div class="g3" style="gap:36px">
+<div class="stk sy r1 pop" style="--i:1"><p class="sh">REMEMBER</p><p class="sl">A tool call is just JSON the model writes. My code decides whether to run it.</p><p class="sl">Workflow = I pick the steps. Agent = model picks.</p></div>
+<div class="stk sb r2 pop" style="--i:2"><p class="sh">DEFAULT MOVE</p><p class="sl">Start with one call or a chain. Add a router. Use a loop only for unpredictable steps.</p><p class="sl">Cap steps, budget tokens, gate writes.</p></div>
+<div class="stk so2 r3 pop" style="--i:3"><p class="sh">SAY IN THE INTERVIEW</p><p class="sl">“Can this be a workflow? If not, here’s how I’d bound the agent.”</p><p class="sl">“This tool writes, so it needs approval.”</p></div>
+</div>
+<div class="bridge fade" style="--i:5"><p class="bl">NEXT PROBLEM →</p><p class="bx">Every loop step appends to the context window. By turn 40 it is full of tool output, and the model loses the policy number.</p></div>
+<aside>Hands-on for day 2: write the loop above by hand against any LLM API with two tools: a fake get_claim that reads a JSON file and a fake update_bank that requires typing “yes” to approve. Log every step.</aside>
+</section>

@@ -1,0 +1,14 @@
+<section id="lab-ft">
+<div class="head">
+<p class="eyebrow">CHAPTER 1 · HANDS-ON LAB · FINE-TUNING</p>
+<h2>Fine-tune a small model, then ask if it was worth it</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1;padding:22px 24px"><p class="fhead">YOU BUILD</p><p class="bt">FreightParse on a laptop CPU</p><p class="sm">LoRA on SmolLM2-135M to turn booking messages into strict 9-field JSON. Labels sampled in code, text written by a model, split by held-out personas with a leakage audit.</p></div>
+<div class="card pop" style="--i:2;padding:22px 24px"><p class="fhead">YOU LEARN</p><p class="bt">11 labs, one skill each</p><p class="sm">Scorer first, baselines, loss masking, LoRA SFT, confidence intervals and paired bootstrap, regression and format-bleed checks, hyperparameters, merge and serve, cost break-even.</p></div>
+<div class="card b pop" style="--i:3;padding:22px 24px"><p class="fhead">REAL RESULTS</p><p class="bt">F1 on 184 held-out messages</p><p class="sm">Base 2-shot 0.51 → LoRA 2 epochs 0.72 → 5 epochs 0.92 (exact match 64%). Haiku API 0.998. On 12 hand-written hard cases the tuned model fell to 5/12 exact. Break-even ≈ 708k messages/month.</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px;padding:18px 24px"><p class="fhead">SURPRISES, EACH A LESSON</p><p class="sm">Low validation loss (0.097) but only 21% exact match · learning rate 2e-5 and rank 4 never learned the schema · the 2-shot baseline copied the example's ID into 29 answers · a restart killed two 40-minute runs without checkpoints.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/SNnpETmCJp2sTG7dXUV7BT" target="_blank" style="color:inherit;text-decoration:underline">Fine-tuning lab →</a></p>
+<aside>Practice for the fine-tuning material in the foundations chapter. Key interview lines: write the scorer before training; compare against a strong prompted baseline with confidence intervals; teacher-forced loss is not task accuracy; check that general ability did not regress; test on hand-written hard cases, because narrow synthetic data generalises poorly; and do the cost maths. Here the API was cheaper unless volume passes roughly 708,000 messages a month, so the honest answer was not to fine-tune yet. Model spend for the build was about 26 cents; GPU and QLoRA are documented but not run.</aside>
+</section>

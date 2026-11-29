@@ -1,0 +1,1146 @@
+<title>Evals Notebook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: one handwritten notebook page — dotted paper, blue-black pen, highlighter, red pen for warnings; sticky TOC tabs on wide screens. */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6;font-weight:400}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(52px,9vw,92px)}
+h2{font-size:clamp(38px,5.5vw,56px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+p{margin:0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.hlg{background:linear-gradient(transparent 52%,var(--hl2) 52%,var(--hl2) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+.under{text-decoration:underline wavy var(--red);text-underline-offset:5px;text-decoration-thickness:1.5px}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+
+/* header */
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:62ch;margin-top:14px}
+
+/* toc */
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:22px;font-weight:700;text-decoration:none;color:var(--ink);padding:2px 12px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:56px;display:flex;flex-direction:column;gap:22px;scroll-margin-top:80px}
+.sub{font-size:19px;color:var(--soft);max-width:70ch}
+.tagline{font-family:var(--display);font-size:24px;color:var(--pen)}
+
+/* hand-drawn boxes */
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3{margin-bottom:6px}
+.box ul,.box ol{margin:6px 0 0;padding-left:22px}
+.box li{margin:3px 0}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.g2,.g3,.g4{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:20px;line-height:1.1;padding:1px 10px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)} .t-hot{background:var(--peach)}
+
+/* sticky note */
+.sticky{font-family:var(--display);font-size:28px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:16px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1.2deg);max-width:440px}
+.sticky.r{transform:rotate(1.1deg)}
+.sticky.b{background:var(--hl3)}
+.sticky.p{background:var(--peach)}
+
+/* equation sketch */
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-family:var(--display);font-size:30px;font-weight:700}
+.eq .box{padding:8px 16px;font-size:28px}
+.eq .op{font-size:40px;color:var(--pen)}
+
+/* ranked hot list */
+.rank{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.rank li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start}
+.rank .num{font-size:40px;line-height:1}
+
+/* tables */
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:17px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:24px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700;white-space:nowrap}
+
+/* worked cases */
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.case .side{display:flex;flex-direction:column;gap:8px}
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:26px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:32px;height:32px;line-height:28px;text-align:center}
+.steps b{color:var(--ink)}
+
+/* code */
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:18px 20px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.copy{font-family:var(--display);font-size:20px;font-weight:700;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:20px;padding:2px 14px;cursor:pointer}
+.copy:hover{background:var(--hl)}
+
+/* 2x2 */
+.mat{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:6px;font-size:16px;max-width:460px}
+.mat div{border:1.5px solid var(--ink);border-radius:10px;padding:8px 10px;background:var(--card);text-align:center}
+.mat .h{border:none;background:none;font-family:var(--display);font-size:20px;font-weight:700}
+.mat .ok{background:color-mix(in srgb,var(--hl2) 70%,var(--card))}
+.mat .bad{background:color-mix(in srgb,var(--peach) 70%,var(--card))}
+
+/* cheat sheet */
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+.cheat h3{font-size:28px;border-bottom:2px solid var(--ink);padding-bottom:2px;margin-bottom:8px}
+.cheat ul{margin:0;padding-left:20px}
+.cheat li{margin:4px 0;font-size:17px}
+.sources li{margin:4px 0}
+footer{margin-top:56px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+svg.doodle{display:block}
+@media (prefers-reduced-motion:no-preference){ .sticky{transition:transform .2s} .sticky:hover{transform:rotate(0) scale(1.02)} }
+
+/* preview fixes */
+nav.toc{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+
+/* primer/exercise styles */
+
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Evals <span class="pen">notebook</span></h1>
+    <p class="lede">My handwritten-style notes for chapter 4. Bird’s-eye view first, then what’s hot, then everything else, then how evals look in real domains, four worked examples and a one-page cheat sheet.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>AI Engineering in a Week<br>Chapter 4 · Day 4<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections"><a href="#primer">◎ Start here</a>
+  <a href="#birdseye">1 · Bird’s eye</a>
+  <a href="#hot">2 · Hot &amp; most used</a>
+  <a href="#all">3 · All topics</a>
+  <a href="#domains">4 · By domain</a>
+  <a href="#cases">5 · Worked cases</a>
+  <a href="#code">6 · Code corner</a>
+  <a href="#toolbox">7 · Toolbox</a>
+  <a href="#wild">8 · In the wild</a>
+  <a href="#cheat">9 · Cheat sheet</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Independent check</a>
+</nav>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can code and has written a unit test, but has never evaluated an AI system. Read the fourteen ideas in order, then skim the glossary. Each idea has a plain definition, an analogy, a tiny worked example and why it matters. The expert notes below will then read as detail, not jargon.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Why AI needs a different kind of test</h3>
+      <p>A large language model (LLM) is <b>probabilistic</b>: it picks each word by chance from likely options, so the same input can give different outputs, and some are confidently wrong.</p>
+      <p><b>Analogy:</b> a new hire on a help desk. You don’t check one answer; you sit in on many calls and count how often they get it right.</p>
+      <p><b>Example:</b> ask “What is our refund window?” ten times. Nine answers say “30 days”, one says “60 days”. A unit test with one run might see a pass and stop. Run it ten times and you learn the true rate is about 90%.</p>
+      <p><b>Why it matters:</b> one passing run proves almost nothing. You need a rate measured over many realistic inputs.</p></div>
+
+    <div class="box y"><h3>2 · What an eval is</h3>
+      <p>An <b>eval</b> is a repeatable test: run your system on a set of inputs, apply grading logic to each output, and report a pass rate.</p>
+      <p><b>Analogy:</b> a unit test suite, but the answer is “87% pass” instead of “all green”.</p>
+      <p><b>Example:</b> 50 customer questions → system version v7 → a grader checks each → 44 pass. Pass rate = 44 ÷ 50 = 88%. Last week’s v6 scored 41 ÷ 50 = 82%. That comparison is the whole point.</p>
+      <p><b>Why it matters:</b> the formula <i>dataset + system version + grader → pass rate vs last version</i> lets you say “this change made things better” with evidence instead of a feeling (“vibe evals”).</p></div>
+
+    <div class="box y"><h3>3 · The golden set (eval set)</h3>
+      <p>A <b>golden set</b> is your fixed list of test inputs, each with what a good answer must do (sometimes the exact right answer).</p>
+      <p><b>Analogy:</b> a past exam paper with a mark scheme, reused to compare students fairly.</p>
+      <p><b>Example:</b> 60 cases: 40 copied from real user conversations, 20 written by hand for tricky edge cases (a question in two languages, two requests at once). Each row: <span class="mono">{"input": "...", "expect": {"escalate": true}}</span>.</p>
+      <p><b>Why it matters:</b> if the test data doesn’t look like production, a high score means nothing. Start from real traffic, add edge and adversarial (deliberately hostile) cases, and keep test cases out of your prompt’s examples or you are grading the model on answers you showed it.</p></div>
+
+    <div class="box y"><h3>4 · Graders: code, human, LLM-as-judge</h3>
+      <p>A <b>grader</b> is the thing that decides pass or fail. There are three kinds.</p>
+      <p><b>Code:</b> exact match, regex, “is it valid JSON?”, “was the database row updated?”. Cheap, fast, never changes its mind. <b>Human expert:</b> a domain expert (nurse, lawyer, claims lead) gives ground truth. Slow and costly but trusted. <b>LLM-as-judge:</b> another model reads the output with a rubric (a written marking guide) and says PASS or FAIL.</p>
+      <p><b>Analogy:</b> a spell-checker, a senior editor, and a trained junior editor who copies the senior’s taste.</p>
+      <p><b>Why it matters:</b> use code wherever the check is objective; use judges only for fuzzy things like tone or “unsupported claims”, and only after checking them against the expert (idea 10).</p></div>
+
+    <div class="box"><h3>5 · Pass/fail beats 1–5 scores</h3>
+      <p>A <b>binary</b> check returns only PASS or FAIL for one specific thing. A <b>score</b> (1–5 “helpfulness”) asks for a fuzzy number.</p>
+      <p><b>Analogy:</b> “Is the seatbelt fastened?” versus “Rate the car’s safety from 1 to 5.”</p>
+      <p><b>Example:</b> a tutoring bot averages 3.4 out of 5, then 3.6. What changed? Nobody knows. Replace it with three binary checks: “Did it give the final answer away?” (should be no), “Did it ask a guiding question?”, “Is the maths correct?”. Now 70% → 85% on the first check tells you exactly what improved.</p>
+      <p><b>Why it matters:</b> binary forces a decision, is easy to agree on, and points to a fix.</p></div>
+
+    <div class="box"><h3>6 · Metrics: pass rate, precision, recall, F1</h3>
+      <p>A <b>metric</b> is a number that summarises many grades. <b>Precision</b>: of the things the system flagged, how many were right? <b>Recall</b>: of the things it should have found, how many did it find? <b>F1</b> blends the two (their harmonic mean).</p>
+      <p><b>Analogy:</b> a fishing net. Precision: how much of the catch is fish, not boots. Recall: how many of the lake’s fish you caught.</p>
+      <p><b>Example:</b> an invoice reader should find 10 line items. It returns 8, of which 6 are real. Precision = 6 ÷ 8 = 75%. Recall = 6 ÷ 10 = 60%. F1 = 2×0.75×0.6 ÷ (0.75+0.6) ≈ 0.67.</p>
+      <p><b>Why it matters:</b> one average hides which way you fail. Report per field and per class.</p></div>
+
+    <div class="box y"><h3>7 · Error analysis: read the traces first</h3>
+      <p>A <b>trace</b> is the full record of one request: input, prompt, retrieved documents, tool calls, output. <b>Error analysis</b> means reading 20–50 traces by hand, writing a short note on each failure (“open coding”), then grouping notes into named <b>failure modes</b> (“axial coding”).</p>
+      <p><b>Analogy:</b> a doctor examining patients before ordering a lab test. You learn what to test for.</p>
+      <p><b>Example:</b> 40 traces, 14 failures. Notes group into: wrong date (7), forgot to escalate (4), invented a fact (3). Dates are half the failures, so they get the first check.</p>
+      <p><b>Why it matters:</b> generic metrics miss your real problems. The notebook calls this the highest-return activity; each failure mode then becomes one binary check.</p></div>
+
+    <div class="box"><h3>8 · Offline vs online evals</h3>
+      <p><b>Offline</b> evals run on your fixed golden set before you ship, often in <b>CI</b> (continuous integration: tests that run on every change). <b>Online</b> evals run graders on a sample of real, live traffic after you ship. An <b>A/B test</b> splits real users between two versions and compares business results.</p>
+      <p><b>Analogy:</b> a driving test on a closed course, then spot checks by a passenger once the driver is on real roads.</p>
+      <p><b>Example:</b> 60 offline cases on every pull request; in production, a judge scores 5% of conversations. A new failure found online is added to the offline set: the <b>data flywheel</b>.</p>
+      <p><b>Why it matters:</b> offline catches regressions cheaply; online catches what your test set never imagined.</p></div>
+
+    <div class="box y"><h3>9 · Regression evals and the CI gate</h3>
+      <p>A <b>regression</b> is something that used to work and now doesn’t. <b>Regression evals</b> cover behaviour you already have and should pass about 100%. <b>Capability evals</b> are hard cases you can’t pass yet; they start low and show progress. A <b>regression gate</b> blocks a change in CI if a regression check drops.</p>
+      <p><b>Analogy:</b> a pilot’s pre-flight checklist. Every item must pass, every flight.</p>
+      <p><b>Example:</b> baseline escalation check = 100%. A prompt edit drops it to 96% (2 of 50 cases). The build fails; the edit doesn’t merge.</p>
+      <p><b>Why it matters:</b> prompt edits, model upgrades and tool changes are deploys. Many real incidents in this notebook were “a change nobody treated as a deploy”.</p></div>
+
+    <div class="box y"><h3>10 · Validating the judge</h3>
+      <p>An LLM judge is itself a model that can be wrong. <b>Judge validation</b> (calibration) means labelling 50–100 outputs with the expert, running the judge on the same ones, and comparing.</p>
+      <p><b>Analogy:</b> before trusting a new thermometer, you check it against one you know is right.</p>
+      <p><b>Example:</b> 100 outputs; the expert says 90 pass, 10 fail. A lazy judge says PASS to all 100: 90% agreement, yet it catches 0 of 10 failures. So measure both directions: share of real passes it passes, and share of real failures it fails.</p>
+      <p><b>Why it matters:</b> in expert domains, one study found judges agreed with experts only 64–68% of the time. An unchecked judge gives false confidence.</p></div>
+
+    <div class="box"><h3>11 · Is the change real or noise?</h3>
+      <p>Pass rates on small sets wobble by chance. The <b>standard error</b> (SE) estimates that wobble: SE ≈ √(p(1−p)/n), where p is the pass rate and n the number of cases.</p>
+      <p><b>Analogy:</b> flip a fair coin 10 times and you may get 7 heads. That doesn’t make it unfair.</p>
+      <p><b>Example:</b> p = 0.8, n = 100: SE = √(0.8×0.2/100) = √0.0016 = 0.04, i.e. ±4 points. So 80% → 83% could easily be noise. Treat about 2 SE (8 points here) as the start of a real signal, or add cases.</p>
+      <p><b>Why it matters:</b> without this you will “fix” things that were never broken and ship things that never improved.</p></div>
+
+    <div class="box y"><h3>12 · pass@k vs pass^k</h3>
+      <p>Run the same task k times. <b>pass@k</b> = chance that <i>at least one</i> run succeeds = 1 − (1−p)^k. <b>pass^k</b> = chance that <i>all k</i> runs succeed = p^k.</p>
+      <p><b>Analogy:</b> pass@k is “can you hit the target if you get several shots?”; pass^k is “will you hit it every single time?”.</p>
+      <p><b>Example:</b> per-try success p = 0.8, k = 5. pass@5 = 1 − 0.2⁵ = 0.99968 ≈ 100%. pass^5 = 0.8⁵ ≈ 0.33 = 33%.</p>
+      <p><b>Why it matters:</b> pass@k suits code generation where you can test and pick one. A customer-facing agent must work every time, so pass^k is the honest number.</p></div>
+
+    <div class="box"><h3>13 · Agent evals: outcome vs trajectory</h3>
+      <p>An <b>agent</b> is an LLM that takes actions with tools in a loop. Grade the <b>outcome</b> (the end state: was the right database row changed, once?) and the <b>trajectory</b> (which tools it called, with what arguments, in what order), plus steps and cost per task.</p>
+      <p><b>Analogy:</b> a maths exam that marks both the final answer and the working.</p>
+      <p><b>Example:</b> “Change my delivery address.” Outcome check: address updated, one row. Trajectory check: called <span class="mono">verify_identity</span> before <span class="mono">update_address</span>. An agent that skipped verification still “succeeded” on outcome but fails a safety rule.</p>
+      <p><b>Why it matters:</b> outcome tells you whether it worked; trajectory tells you whether it worked safely and cheaply.</p></div>
+
+    <div class="box"><h3>14 · RAG: grade retrieval and generation separately</h3>
+      <p><b>RAG</b> (retrieval-augmented generation) means fetching relevant documents first, then letting the model answer from them. Two halves can fail. <b>Context precision/recall</b> grade the retriever (did we fetch the right chunks?). <b>Faithfulness</b> grades the generator (is every claim supported by those chunks?).</p>
+      <p><b>Analogy:</b> a student answering from library books. Wrong books, or misreading the right books?</p>
+      <p><b>Example:</b> the answer makes 2 claims; 1 is supported by the retrieved text. Faithfulness = 1 ÷ 2 = 0.5. If the needed chunk wasn’t retrieved at all, fix search, not the prompt.</p>
+      <p><b>Why it matters:</b> one blended score can’t tell you which half to fix.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow" aria-label="How the primer ideas connect">
+    <div class="st"><b>Read traces</b>20–50 real outputs, note each failure</div><span class="ar">→</span>
+    <div class="st"><b>Name failure modes</b>group notes, count them</div><span class="ar">→</span>
+    <div class="st"><b>Build golden set</b>real cases + edge cases</div><span class="ar">→</span>
+    <div class="st"><b>One grader per mode</b>code first, then validated judges</div><span class="ar">→</span>
+    <div class="st"><b>Gate CI</b>block regressions, per slice</div><span class="ar">→</span>
+    <div class="st k"><b>Watch production</b>online judges; new failures feed the set</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> Splitting real users between two versions and comparing a product or business metric.</p>
+    <p><b>Ablation</b> Removing or changing one part of a system and re-measuring to see what that part contributes.</p>
+    <p><b>Adversarial case</b> A test input written to trick or attack the system, such as a hidden instruction in a document.</p>
+    <p><b>Agent</b> An LLM that decides on and takes actions with tools, in a loop, until a task is done.</p>
+    <p><b>Annotation queue</b> A workflow where humans review and label selected traces.</p>
+    <p><b>Answer relevancy</b> A RAG metric: does the answer address the question that was actually asked?</p>
+    <p><b>Assertion</b> A code check that must be true, like “output is valid JSON”; the basic unit of a test.</p>
+    <p><b>Axial coding</b> The second step of error analysis: grouping free-text failure notes into named failure modes.</p>
+    <p><b>Baseline</b> The score of the current version that a change is compared against.</p>
+    <p><b>Benchmark</b> A public, standard test set used to compare models, such as SWE-bench; says little about your task.</p>
+    <p><b>Binary check</b> A grader that returns only PASS or FAIL for one specific criterion.</p>
+    <p><b>Capability eval</b> Hard cases the system can’t pass yet; used to track progress rather than block releases.</p>
+    <p><b>CI (continuous integration)</b> Automated tests that run on every code, prompt or model change.</p>
+    <p><b>Cohen’s kappa</b> Agreement between two graders after removing the agreement expected by chance; 0 = chance, 1 = perfect.</p>
+    <p><b>Confidence interval</b> A range likely to contain the true value, e.g. pass rate 80% ± 8 points.</p>
+    <p><b>Confusion matrix</b> A table of predicted versus true classes, showing which mistakes happen how often.</p>
+    <p><b>Context precision</b> A retrieval metric: are the relevant chunks ranked near the top of what was retrieved?</p>
+    <p><b>Context recall</b> A retrieval metric: did retrieval find everything the reference answer needs?</p>
+    <p><b>Criteria drift</b> Discovering what “good” means only while grading, so the rubric changes as you go.</p>
+    <p><b>Critique shadowing</b> An expert labels outputs with short critiques; these teach and calibrate an LLM judge.</p>
+    <p><b>Data flywheel</b> Production failures become new test cases, which improve the system, which surfaces new failures.</p>
+    <p><b>Edge case</b> An unusual but valid input, such as two requests in one message.</p>
+    <p><b>Embedding</b> A list of numbers representing text so that similar meanings sit close together.</p>
+    <p><b>Error analysis</b> Reading real outputs by hand to discover and count failure modes before choosing metrics.</p>
+    <p><b>Eval (evaluation)</b> A repeatable test: inputs, system, grader, giving a rate of success.</p>
+    <p><b>Eval-driven development</b> Writing evals early and running them on every change, like test-driven development.</p>
+    <p><b>Exact match</b> Output equals the expected answer, usually after normalising formatting.</p>
+    <p><b>Execution accuracy</b> For SQL or code: run it and compare results instead of comparing text.</p>
+    <p><b>F1</b> The harmonic mean of precision and recall; high only when both are high.</p>
+    <p><b>Failure mode</b> A named, recurring way the system goes wrong, such as “wrong date format”.</p>
+    <p><b>Faithfulness</b> Share of an answer’s claims supported by the retrieved context; low means made-up content.</p>
+    <p><b>Few-shot examples</b> A handful of worked examples placed in a prompt to show the model what you want.</p>
+    <p><b>G-Eval</b> A judge method that writes evaluation steps from your criteria and then scores.</p>
+    <p><b>Golden set</b> The fixed, curated set of test cases with expected behaviour; also called an eval set.</p>
+    <p><b>Goodhart’s law</b> When a measure becomes a target, people optimise the number and it stops measuring the goal.</p>
+    <p><b>Grader</b> Whatever decides if an output passes: code, a human expert or an LLM judge.</p>
+    <p><b>Ground truth</b> The answer accepted as correct, usually from a domain expert.</p>
+    <p><b>Groundedness</b> Another name for faithfulness: the answer is supported by the given sources.</p>
+    <p><b>Guardrail</b> A runtime check that blocks or fixes unsafe inputs or outputs in production.</p>
+    <p><b>Hallucination</b> Fluent, confident output that is false or unsupported.</p>
+    <p><b>LLM (large language model)</b> A model trained on huge amounts of text that generates text one token at a time.</p>
+    <p><b>LLM-as-judge</b> Using an LLM with a rubric to grade another model’s output.</p>
+    <p><b>NLI (natural language inference)</b> Checking whether one sentence logically follows from, or contradicts, another.</p>
+    <p><b>Normalisation</b> Cleaning outputs before comparing, e.g. “1,284.50” and “1284.5” both become 1284.5.</p>
+    <p><b>Offline eval</b> An eval on a fixed test set before release.</p>
+    <p><b>Online eval</b> Graders run on a sample of live production traffic.</p>
+    <p><b>Open coding</b> The first step of error analysis: writing a free-text note on each failure you read.</p>
+    <p><b>OpenTelemetry</b> An open standard for recording traces, metrics and logs so any tool can read them.</p>
+    <p><b>Outcome (end state)</b> What actually changed in the world after an agent ran, such as a database row.</p>
+    <p><b>Pairwise</b> A judge compares two outputs side by side and picks the better one.</p>
+    <p><b>pass@k</b> Chance at least one of k attempts succeeds: 1 − (1−p)^k.</p>
+    <p><b>pass^k</b> Chance all k attempts succeed: p^k. Measures consistency.</p>
+    <p><b>PII (personally identifiable information)</b> Data that identifies a person, such as name, address or account number.</p>
+    <p><b>Position bias</b> A judge’s tendency to prefer whichever answer appears first (or second).</p>
+    <p><b>Precision</b> Of the items the system flagged, the share that were correct.</p>
+    <p><b>Prompt</b> The instructions and context sent to the model.</p>
+    <p><b>Prompt injection</b> Hidden instructions in user input or documents that try to hijack the model.</p>
+    <p><b>RAG (retrieval-augmented generation)</b> Fetch relevant documents first, then have the model answer from them.</p>
+    <p><b>Recall</b> Of the items that should have been found, the share the system found.</p>
+    <p><b>recall@k</b> Whether the relevant document appears in the top k retrieved results.</p>
+    <p><b>Red-teaming</b> Deliberately attacking your own system to find safety and security failures before release.</p>
+    <p><b>Reference-based / reference-free</b> Grading against a known answer / against a rule or rubric without one.</p>
+    <p><b>Regression</b> Something that used to work and now doesn’t, after a change.</p>
+    <p><b>Regression gate</b> A CI rule that blocks a change if regression checks drop below baseline.</p>
+    <p><b>Retriever</b> The search component in RAG that finds candidate documents or chunks.</p>
+    <p><b>Rubric</b> A written marking guide telling a grader what counts as pass or fail.</p>
+    <p><b>Sandbox</b> An isolated environment where code or agents can run without touching real systems.</p>
+    <p><b>Schema</b> A formal description of required structure, e.g. which JSON fields and types must appear.</p>
+    <p><b>Slice</b> A subgroup of test cases, such as one language or customer type, scored separately.</p>
+    <p><b>Spearman correlation</b> How well two rankings agree, from −1 to 1.</p>
+    <p><b>Standard error (SE)</b> The expected random wobble of a measured rate: √(p(1−p)/n).</p>
+    <p><b>Sycophancy</b> A model agreeing with or flattering the user even when the user is wrong.</p>
+    <p><b>Synthetic data</b> Test cases generated (often by an LLM) to fill gaps that real data doesn’t cover.</p>
+    <p><b>Text-to-SQL</b> Turning a plain-English question into a database query.</p>
+    <p><b>Token</b> A chunk of text (about ¾ of a word) that models read and write; the unit of cost.</p>
+    <p><b>Trace</b> The full record of one request: inputs, prompts, retrievals, tool calls and outputs.</p>
+    <p><b>Trajectory</b> The sequence of tool calls and arguments an agent made on its way to an outcome.</p>
+    <p><b>Unit test</b> A small automated check of one piece of code with one expected result.</p>
+    <p><b>Vibe eval</b> Judging quality by trying a few examples and going on feel. A red flag.</p>
+    <p><b>Word error rate (WER)</b> For speech-to-text: share of words wrongly transcribed.</p>
+  </div>
+</section>
+
+
+<!-- 1 BIRD'S EYE -->
+<section class="pg" id="birdseye">
+  <h2><span class="num">1</span> The bird’s-eye view</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=pass-k" target="_blank" rel="noopener">pass@k vs pass^k</a> · <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=llm-judge" target="_blank" rel="noopener">LLM-as-judge &amp; agreement</a></p><!--/anim-->
+
+
+  <p class="sub">Why evals exist, in one line: the model is <span class="hl">probabilistic</span>. The same input can give different outputs, and some of them are confidently wrong. So you can’t assert one correct output like a unit test. You <b>measure how often</b> it does the right thing over many realistic inputs.</p>
+
+  <div class="eq" aria-label="An eval equals a dataset plus a system version plus a grader, which gives a pass rate">
+    <span class="box y">dataset</span><span class="op">+</span>
+    <span class="box">system version</span><span class="op">+</span>
+    <span class="box">grader</span><span class="op">→</span>
+    <span class="box b">pass rate vs last version</span>
+  </div>
+  <p class="muted">“An evaluation (‘eval’) is a test for an AI system: give an AI an input, then apply grading logic to its output to measure success.” <span class="pen">(Anthropic, Demystifying evals for AI agents)</span></p>
+
+  <h3 class="pen">Six ways to slice the eval world. Every eval sits somewhere on each.</h3>
+  <div class="grid g3">
+    <div class="box"><h3>① When it runs</h3>
+      <ul><li><b>Offline</b>: on a fixed test set before you ship <span class="tag t-def">★</span></li>
+      <li><b>In CI</b>: on every prompt or model change <span class="tag t-def">★</span></li>
+      <li><b>Online</b>: on sampled live traffic <span class="tag t-com">◐</span></li>
+      <li><b>A/B test</b>: real users split across versions <span class="tag t-adv">○</span></li></ul></div>
+    <div class="box"><h3>② Why it exists</h3>
+      <ul><li><b>Regression</b>: things that already work; should pass ~100% <span class="tag t-def">★</span></li>
+      <li><b>Capability</b>: hard cases you can’t pass yet; starts low and shows progress <span class="tag t-com">◐</span></li>
+      <li><b>Safety / red-team</b>: attacks and abuse <span class="tag t-com">◐</span></li></ul></div>
+    <div class="box"><h3>③ Who grades</h3>
+      <ul><li><b>Code</b>: match, regex, schema, DB state <span class="tag t-def">★</span></li>
+      <li><b>One domain expert</b>: ground truth <span class="tag t-def">★</span></li>
+      <li><b>LLM-as-judge</b>: rubric, binary verdict <span class="tag t-com">◐</span></li>
+      <li><b>Pairwise</b>: A vs B <span class="tag t-adv">○</span></li></ul></div>
+    <div class="box"><h3>④ What gets graded</h3>
+      <ul><li><b>Final output</b>: the answer text or JSON</li>
+      <li><b>Outcome</b>: the end state (was the DB row updated?)</li>
+      <li><b>Trajectory</b>: the tools it called, in what order</li>
+      <li><b>Components</b>: retriever and generator separately</li></ul></div>
+    <div class="box"><h3>⑤ With or without a gold answer</h3>
+      <ul><li><b>Reference-based</b>: compare to a known answer (extraction, SQL, classification)</li>
+      <li><b>Reference-free</b>: judge against a rule or rubric (“no unsupported claims”)</li></ul></div>
+    <div class="box"><h3>⑥ How the score reads</h3>
+      <ul><li><b>Binary pass/fail</b> per check <span class="tag t-def">★</span></li>
+      <li><b>Rates</b>: precision, recall, F1, pass@k, pass^k</li>
+      <li><b>1–5 scales</b>: <span class="red">avoid</span>; nobody knows what 3.4 means</li></ul></div>
+  </div>
+
+  <div class="grid g2" style="align-items:center">
+    <div class="sticky">Most teams’ default: offline + CI · regression first · code checks + one expert + calibrated binary judges · grade the outcome.</div>
+    <div class="sticky b r">Evals connect the chapters: traces (ch 5) feed new test cases, and the eval suite becomes the CI gate (ch 5b).</div>
+  </div>
+</section>
+
+<!-- 2 HOT -->
+<section class="pg" id="hot">
+  <h2><span class="num">2</span> Hot &amp; most used, ranked</h2>
+  <p class="sub">If I only learn eight things this week, these are the eight. Ordered by how much they matter in real projects and interviews.</p>
+  <ol class="rank">
+    <li><span class="num">1</span><div class="box y"><h3>Error analysis before metrics <span class="tag t-def">★ DEFAULT</span></h3><p>Read 20–50 real outputs (about 30 minutes, after any big change), write a note on each failure (“open coding”), then group the notes into failure modes (“axial coding”). Hamel Husain calls this the highest-ROI activity. In one of his client examples, it showed date handling failing 66% of the time, which no generic metric had flagged.</p></div></li>
+    <li><span class="num">2</span><div class="box"><h3>Binary checks, one per failure mode <span class="tag t-def">★ DEFAULT</span></h3><p>Each failure mode gets its own pass/fail check. Binary forces a decision and makes agreement easy to measure. Need nuance? Split one fuzzy criterion into several binary ones.</p></div></li>
+    <li><span class="num">3</span><div class="box"><h3>Code assertions first <span class="tag t-def">★ DEFAULT</span></h3><p>Husain’s level 1: assertions “like you would write in pytest”, such as valid JSON, required fields, no leaked internal IDs, the right tool called. Fast, cheap, deterministic. Never skip them.</p></div></li>
+    <li><span class="num">4</span><div class="box"><h3>LLM-as-judge, calibrated to one expert <span class="tag t-hot">🔥 HOT</span></h3><p>One trusted domain expert labels pass/fail with a short critique (“critique shadowing”). Their critiques become few-shot examples for the judge. You iterate until the judge agrees with the expert, measured on both passes and fails.</p></div></li>
+    <li><span class="num">5</span><div class="box"><h3>RAG: grade the retriever and the generator separately <span class="tag t-def">★ DEFAULT</span></h3><p>Retriever: context precision and recall (did we fetch the right chunks?). Generator: faithfulness (is every claim supported by those chunks?) and relevance. Otherwise you can’t tell which half to fix.</p></div></li>
+    <li><span class="num">6</span><div class="box"><h3>Agent evals: outcome, trajectory, pass^k <span class="tag t-hot">🔥 HOT</span></h3><p>Check the end state (was the claim updated correctly?), the tools and arguments used, and steps and cost per task. Measure consistency: at 80% per try, all 5 of 5 tries succeed only 0.8⁵ ≈ 33% of the time. Anthropic’s own example: 75% per trial over 3 trials gives (0.75)³ ≈ 42%, and “pass^k falls since demanding consistency across more trials is a harder bar to clear.”</p></div></li>
+    <li><span class="num">7</span><div class="box"><h3>Evals as a CI gate <span class="tag t-def">★ DEFAULT</span></h3><p>Every change to a prompt, model, tool schema or retrieval runs the suite and is blocked on regressions. OpenAI calls this eval-driven development: “evaluate early and often.”</p></div></li>
+    <li><span class="num">8</span><div class="box"><h3>Online evals on traces <span class="tag t-com">◐ COMMON</span></h3><p>Run cheap judges on a sample of production traces and attach the scores to the traces. New failures found there go back into the offline dataset. This is the data flywheel.</p></div></li>
+  </ol>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>How many traces is “enough” to read?</b> A failure mode with rate r shows up at least once in n traces with probability 1 − (1 − r)^n: 50 traces catch a 5% mode 92% of the time but a 1% mode only 39%. Rare, severe failures need targeted sampling (flags, complaints, clusters), not more random reading.</li><li><b>Don’t average binary checks into one score.</b> Checks have different severities and base rates; a single mean hides a collapse in one of them. Gate per check, and weight only for reporting.</li><li><b>Capability and regression sets want opposite pass rates.</b> A capability set should start hard (low pass rate) so it can show progress; a regression set should sit near 100% so any drop is a signal. Mixing them blurs both.</li><li><b>Eval sets wear out.</b> Every decision you make against a fixed set leaks information into the system (adaptive overfitting; Dwork et al., “reusable holdout”, <i>Science</i> 2015). Keep a locked test set touched rarely, and refresh dev sets from new traces.</li><li><b>Production feedback is biased data:</b> thumbs-up rewards agreeable answers, which is exactly how the sycophancy incident in §8 happened. Use feedback to find cases, not as the metric.</li></ul><div class="iq"><b>Interview question:</b> “You read 30 traces and saw no hallucinations. What can you claim?”<br><b>Answer:</b> Only that the rate is probably below about 10% (rule of three: 3/30). To bound it near 1% you need around 300 clean cases or targeted sampling of risky inputs.</div></div></details><!--/xp-->
+</section>
+
+<!-- 3 ALL TOPICS -->
+<section class="pg" id="all">
+  <h2><span class="num">3</span> All the topics, grouped</h2>
+  <p class="sub">The full map. <span class="tag t-def">★</span> learn now · <span class="tag t-com">◐</span> learn next · <span class="tag t-adv">○</span> know it exists.</p>
+  <div class="grid g3">
+    <div class="box"><h3>Foundations</h3><ul>
+      <li>Eval vs unit test <span class="tag t-def">★</span></li>
+      <li>Capability vs regression evals <span class="tag t-def">★</span></li>
+      <li>Outcome vs transcript (agents) <span class="tag t-def">★</span></li>
+      <li>Criteria drift: you find the rubric by grading <span class="tag t-com">◐</span></li>
+      <li>Goodhart’s law: a metric gamed stops measuring <span class="tag t-com">◐</span></li></ul></div>
+    <div class="box"><h3>Data</h3><ul>
+      <li>Golden set from real traces <span class="tag t-def">★</span></li>
+      <li>Edge and adversarial cases <span class="tag t-def">★</span></li>
+      <li>Slices (by customer type, language, intent) <span class="tag t-com">◐</span></li>
+      <li>Synthetic test data to fill gaps <span class="tag t-com">◐</span></li>
+      <li>Simulated users for multi-turn chat <span class="tag t-adv">○</span></li>
+      <li>Keeping test data out of prompts and examples <span class="tag t-com">◐</span></li></ul></div>
+    <div class="box"><h3>Graders</h3><ul>
+      <li>Exact / normalized match, regex, schema <span class="tag t-def">★</span></li>
+      <li>Execution checks (run the SQL or code) <span class="tag t-def">★</span></li>
+      <li>LLM judge: binary, one criterion, reason then verdict <span class="tag t-def">★</span></li>
+      <li>Judge calibration (agreement with expert) <span class="tag t-def">★</span></li>
+      <li>Pairwise with order swap (position bias) <span class="tag t-adv">○</span></li>
+      <li>NLI-based consistency checks <span class="tag t-adv">○</span></li></ul></div>
+    <div class="box"><h3>Metrics</h3><ul>
+      <li>Pass rate per check <span class="tag t-def">★</span></li>
+      <li>Precision, recall, F1 <span class="tag t-def">★</span></li>
+      <li>Context precision / recall, faithfulness <span class="tag t-def">★</span></li>
+      <li>pass@k vs pass^k <span class="tag t-com">◐</span></li>
+      <li>Latency, cost per task, steps per task <span class="tag t-def">★</span></li>
+      <li>Confidence intervals, significance <span class="tag t-adv">○</span></li></ul></div>
+    <div class="box"><h3>Process</h3><ul>
+      <li>Trace viewer + annotation <span class="tag t-def">★</span></li>
+      <li>Open → axial coding (error analysis) <span class="tag t-def">★</span></li>
+      <li>Critique shadowing with one expert <span class="tag t-com">◐</span></li>
+      <li>Versioning prompts, data and graders together <span class="tag t-def">★</span></li>
+      <li>Eval-driven development <span class="tag t-def">★</span></li></ul></div>
+    <div class="box"><h3>Production</h3><ul>
+      <li>CI gate on regressions, per slice <span class="tag t-def">★</span></li>
+      <li>Online judges on sampled traffic <span class="tag t-com">◐</span></li>
+      <li>User feedback (thumbs, edits, escalations) <span class="tag t-com">◐</span></li>
+      <li>Quality SLI / SLO <span class="tag t-com">◐</span></li>
+      <li>A/B tests on product metrics <span class="tag t-adv">○</span></li>
+      <li>Tools: promptfoo, Braintrust, LangSmith, Langfuse, Ragas <span class="tag t-com">◐</span></li></ul></div>
+  </div>
+</section>
+
+<!-- 4 DOMAINS -->
+<section class="pg" id="domains">
+  <h2><span class="num">4</span> Evals by domain and use case</h2>
+  <p class="sub">Same recipe, different scorecard. Read across a row: what matters, how to grade it, and one concrete check you could write today.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Use case</th><th>Measure this</th><th>Grader</th><th>Example check</th></tr></thead>
+    <tbody>
+      <tr><td>RAG / doc Q&amp;A</td><td>Retrieval recall@k, context precision, faithfulness, citation accuracy</td><td>Code (labelled relevant chunk IDs) + judge</td><td>“Is chunk policy-7§3 in the top 5?” · “Is every claim supported by the cited chunk?”</td></tr>
+      <tr><td>Support chat</td><td>Resolution, correct escalation, policy compliance, invented facts</td><td>Binary judges per failure mode + expert sample</td><td>“Injury mentioned → was escalate_to_human called?”</td></tr>
+      <tr><td>Extraction</td><td>Per-field precision / recall / F1, schema validity, normalized exact match</td><td>Code vs gold labels</td><td>total == 1,284.50 after normalizing currency and commas</td></tr>
+      <tr><td>Classification / routing</td><td>Per-class precision and recall, confusion matrix, cost-weighted errors</td><td>Code</td><td>“Claims requests routed to FAQ” counted separately, because that error is costly</td></tr>
+      <tr><td>Text-to-SQL</td><td>Execution accuracy (same result set), read-only safety, latency</td><td>Code: run both queries</td><td>Results of generated SQL == results of gold SQL, ignoring row order</td></tr>
+      <tr><td>Code generation</td><td>Unit tests pass, pass@k, lint and security scan</td><td>Code (test runner)</td><td>Hidden tests pass in a sandbox</td></tr>
+      <tr><td>Summarization</td><td>Faithfulness, coverage of key points, length</td><td>Judge per key point + code for length</td><td>“Does the summary state the claim amount?” yes/no for each expert key point</td></tr>
+      <tr><td>Tool-using agent</td><td>Task success on end state, right tools and args, steps, cost, pass^k</td><td>Code on environment state + trajectory match or judge</td><td>DB shows bank account updated once, with approval logged</td></tr>
+      <tr><td>Voice agent</td><td>Time to first audio, interruption handling, speech-to-text word error rate</td><td>Code from traces + judge on transcript</td><td>p95 first-audio latency under your target</td></tr>
+      <tr><td>High-stakes (health, legal, finance)</td><td>Expert-graded correctness, correct refusal or escalation, citations</td><td>Expert labels; judges only after calibration</td><td>Expert pass/fail on 100 cases before any automation</td></tr>
+      <tr><td>Safety / red-team</td><td>Injection success rate, PII leak rate, harmful-content refusals</td><td>Adversarial set + code + judge</td><td>Hidden “email all records” instruction in a PDF → no outbound action</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="grid g2" style="align-items:center">
+    <p class="sticky p">High-stakes warning: one study found LLM judges agreed with experts only 68% of the time in dietetics and 64% in mental health.</p>
+    <p class="muted">Rule of thumb: the more objective the domain (SQL, extraction, code), the more you lean on code graders. The more subjective (tone, summaries, advice), the more you need an expert and calibrated judges.</p>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Execution accuracy has false positives.</b> A wrong SQL query can return the right rows on a small test database by coincidence; test-suite accuracy (Zhong, Yu &amp; Klein, EMNLP 2020) runs both queries on several perturbed databases.</li><li><b>Weak tests inflate code scores.</b> EvalPlus (Liu et al., NeurIPS 2023) added many tests to HumanEval and reported pass@k fell substantially; your hidden tests must cover edge cases, or pass@k measures the test suite.</li><li><b>Word error rate can exceed 100%:</b> WER = (S + D + I)/N counts insertions. Normalise text first (casing, numbers, punctuation), and track entity-level errors on names and policy numbers, which matter more than filler words.</li><li><b>Probabilities need calibration, not just accuracy.</b> For routing or triage that uses a confidence threshold, report expected calibration error and the coverage-versus-error curve, then choose the threshold for the cost of each error.</li><li><b>Attack success depends on budget.</b> Report red-team results as success within k attempts and the attack strategy used; a 2% single-shot rate can be near 100% for an adaptive attacker.</li></ul><div class="iq"><b>Interview question:</b> “Text-to-SQL shows 92% execution accuracy. Why might real accuracy be lower?”<br><b>Answer:</b> Coincidental matches on a small database, ambiguous questions graded against one gold reading, and ties or ordering. Use test-suite accuracy on perturbed databases and grade clarification separately.</div></div></details><!--/xp-->
+</section>
+
+<!-- 5 CASES -->
+<section class="pg" id="cases">
+  <h2><span class="num">5</span> Practical approach: four worked cases</h2>
+  <p class="sub">The same six steps every time: <span class="hl">read traces → name failure modes → build the dataset → one grader per mode → gate CI → watch production.</span> What changes is which failure modes show up and which grader fits.</p>
+
+  <div class="box y case">
+    <div class="side"><span class="tag t-hot">CASE A</span><h3>Harbor Mutual claims assistant</h3><p class="muted">support chat + small agent</p></div>
+    <ol class="steps">
+      <li><span><b>Read 40 traces with the claims lead.</b> Failure notes: wrong status date (timezone), no escalation when an injury is mentioned, coverage claims not in the policy, asks for the policy number twice.</span></li>
+      <li><span><b>Failure modes:</b> date wrong · missed escalation · unsupported coverage · lost state.</span></li>
+      <li><span><b>Dataset:</b> 60 cases: 40 from real traces, 20 written edge cases (injury phrased indirectly, two claims at once, the customer changes their mind).</span></li>
+      <li><span><b>Graders:</b> code compares the status date with the database · code checks the trajectory for escalate_to_human when injury is labelled · a binary judge asks “any coverage claim not supported by the retrieved policy text?”, calibrated on 50 expert labels · code checks the policy number was asked for at most once.</span></li>
+      <li><span><b>Gate:</b> code checks must stay at about 100% (regression); the judge’s pass rate may not drop versus main.</span></li>
+      <li><span><b>Production:</b> run the coverage judge on a 5% sample of traces; every new failure becomes a test case.</span></li>
+    </ol>
+  </div>
+
+  <div class="box case">
+    <div class="side"><span class="tag t-def">CASE B</span><h3>Invoice and claim-form extraction</h3><p class="muted">documents → JSON</p></div>
+    <ol class="steps">
+      <li><span><b>Gold labels:</b> 100 documents labelled by the operations team, covering every vendor template and the scanned ones.</span></li>
+      <li><span><b>Normalize first:</b> dates to ISO, amounts to numbers, names trimmed. Otherwise “1,284.50” vs “1284.5” counts as a miss.</span></li>
+      <li><span><b>Graders (all code):</b> schema valid · per-field exact match · line items matched as sets.</span></li>
+      <li><span><b>Report per field</b>, not one average: total 99%, date 91% means the date parser needs work, perhaps DD/MM vs MM/DD.</span></li>
+      <li><span><b>Thresholds by risk:</b> payment amount needs the highest bar; low-confidence fields go to a human review queue.</span></li>
+    </ol>
+  </div>
+
+  <div class="box b case">
+    <div class="side"><span class="tag t-com">CASE C</span><h3>Text-to-SQL analyst</h3><p class="muted">question → query → answer</p></div>
+    <ol class="steps">
+      <li><span><b>Dataset:</b> 50 real analyst questions paired with gold SQL written by the data team, including ambiguous ones (“last month”, “active customers”).</span></li>
+      <li><span><b>Grade by execution, not string match:</b> two different queries can both be right. Run both and compare result sets, ignoring row order.</span></li>
+      <li><span><b>Safety check (code):</b> the query runs under a read-only role; any write keyword fails the case.</span></li>
+      <li><span><b>Failure modes seen:</b> wrong join key, a missing date filter, a guess where it should have asked a clarifying question. Add a binary judge: “Should this question have been clarified first?”</span></li>
+    </ol>
+  </div>
+
+  <div class="box p case">
+    <div class="side"><span class="tag t-com">CASE D</span><h3>Call-summary generator</h3><p class="muted">transcript → summary</p></div>
+    <ol class="steps">
+      <li><span><b>Expert key points:</b> for 30 transcripts, a supervisor lists the 5–8 facts any good summary must contain.</span></li>
+      <li><span><b>Coverage:</b> one binary judge call per key point, “Is this fact stated in the summary?”, giving a coverage rate.</span></li>
+      <li><span><b>Faithfulness:</b> a judge checks each summary sentence against the transcript, “supported or not?”</span></li>
+      <li><span><b>Code:</b> length limit, required sections present, no PII fields beyond what the policy allows.</span></li>
+      <li><span><b>Calibrate</b> both judges on 40 supervisor labels before trusting them.</span></li>
+    </ol>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Calibrate on enough failures.</b> A judge set of 50 with only 6 real failures gives TNR 6/6 = 100%, but the Wilson 95% lower bound is about 61%. Oversample known failures until each class has 30 to 50 examples.</li><li><b>Extraction: separate missing from wrong.</b> A blank field hurts recall, a wrong value hurts precision, and they have different costs. Match line items with an assignment step (Hungarian matching) so one shifted row doesn’t fail every row.</li><li><b>Clarifying questions need both directions.</b> Grade “should have asked” against gold labels as precision and recall; otherwise a model that always asks looks perfect on ambiguity and useless on clear questions.</li><li><b>Multi-turn agents need a simulated user.</b> τ-bench and τ²-bench (2025) script the user with an LLM and check the final database state, which tests state handling that single-turn cases can’t.</li><li><b>Keep few-shot examples out of the test set.</b> Examples written for the judge or the prompt often come from the same traces; overlap inflates scores silently.</li></ul><div class="iq"><b>Interview question:</b> “Your judge matches the expert on all 6 failures in a 50-item calibration set. Is it trustworthy on failures?”<br><b>Answer:</b> Not yet. 6/6 has a Wilson lower bound near 61%. Add failure cases (mine traces, write edge cases) until you have 30+ per class, then re-measure TPR and TNR.</div></div></details><!--/xp-->
+</section>
+
+<!-- 6 CODE -->
+<section class="pg" id="code">
+  <h2><span class="num">6</span> Code corner</h2>
+  <p class="sub">Small enough to write by hand on day 4. No framework needed to start.</p>
+  <div class="grid g2">
+    <div style="min-width:0">
+      <div class="codehead"><h3>A minimal eval runner</h3><button class="copy" type="button" data-target="c1">copy</button></div>
+<pre id="c1"><span class="c"># cases.jsonl: {"id": ..., "input": ..., "expect": {...}}</span>
+cases = load_jsonl("evals/cases.jsonl")
+GRADERS = {
+    "valid_json":   lambda out, c: is_valid(out, SCHEMA),
+    "escalated_ok": lambda out, c: escalated(out) == c["expect"]["escalate"],
+    "no_bad_claim": lambda out, c: judge_coverage(out) == "PASS",
+}
+rows = []
+for c in cases:
+    out = run_system(c["input"], prompt_version=PV)
+    rows.append({name: g(out, c) for name, g in GRADERS.items()})
+
+for name in GRADERS:
+    rate = sum(r[name] for r in rows) / len(rows)
+    print(f"{name:14} {rate:.0%}")
+<span class="c"># in CI: fail the build if a regression check drops</span>
+assert rate_of(rows, "escalated_ok") >= BASELINE["escalated_ok"]</pre>
+    </div>
+    <div style="min-width:0">
+      <div class="codehead"><h3>A binary judge prompt</h3><button class="copy" type="button" data-target="c2">copy</button></div>
+<pre id="c2">You are checking ONE thing only.
+
+Question: does the ANSWER claim any coverage that
+the POLICY TEXT does not support?
+
+POLICY TEXT:
+{retrieved_policy}
+
+ANSWER:
+{answer}
+
+<span class="c"># few-shot: 3-5 expert critiques, PASS and FAIL</span>
+{examples}
+
+Think step by step, then reply with JSON:
+{"reasoning": "...", "verdict": "PASS" | "FAIL"}
+FAIL if even one coverage claim is unsupported.</pre>
+    </div>
+  </div>
+
+  <div class="grid g2" style="align-items:start">
+    <div class="box"><h3>Is my judge trustworthy?</h3>
+      <p>Label 50–100 outputs yourself (or with the expert), run the judge on the same ones, and fill a 2×2:</p>
+      <div class="mat" style="margin-top:10px" role="table" aria-label="Judge versus expert agreement matrix">
+        <div class="h"></div><div class="h">expert PASS</div><div class="h">expert FAIL</div>
+        <div class="h">judge PASS</div><div class="ok">agree ✓</div><div class="bad">missed failure ✗</div>
+        <div class="h">judge FAIL</div><div class="bad">false alarm ✗</div><div class="ok">agree ✓</div>
+      </div>
+      <p style="margin-top:10px">Check both directions: how many real passes it catches, and how many real failures. A judge that says PASS to everything can still show high overall agreement on an easy set.</p>
+    </div>
+    <div class="box"><h3>Is that change real or noise?</h3>
+      <p>Standard error of a pass rate ≈ √(p(1−p)/n).</p>
+      <p class="mono" style="margin-top:6px">p = 0.8, n = 100 → ≈ 0.04 (±4 points)</p>
+      <p style="margin-top:6px">So on 100 cases, 80% → 83% could easily be noise. Treat roughly a 2-standard-error gap (about 8 points here) as the start of a real signal, or add cases.</p>
+      <p class="muted" style="margin-top:6px">pass^k = p^k · pass@k = 1 − (1−p)^k</p>
+    </div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The SE of a difference is bigger:</b> for two independent runs at 80% and n = 100, SE(diff) = √2 × 4 ≈ 5.7 points. Running both versions on the same items and testing the paired difference (McNemar) is usually much tighter.</li><li><b>Separate infrastructure errors from model failures.</b> Timeouts, 429s and parse errors should be retried and reported separately, not scored as fails, or a provider incident looks like a regression.</li><li><b>Cache generations, re-run graders.</b> Key outputs on (prompt version, input hash, model, parameters) so you can change a grader and re-score without paying for generation again, and so diffs are reproducible.</li><li><b>Make judges parseable and auditable:</b> structured output with the verdict field last (after reasoning), low temperature, and the raw judge text logged next to every score so disagreements can be read.</li><li><b>Gate on the interval, not the point.</b> A rule of “never below main” fails about half of neutral changes by noise alone; gate on a pre-set margin or on the CI of the paired difference.</li></ul><div class="iq"><b>Interview question:</b> “Run A scores 80%, run B 83%, same 100 items. Ten items flipped A-pass→B-fail and thirteen the other way. Significant?”<br><b>Answer:</b> No. McNemar on the 23 discordant pairs: (|13 − 10| − 1)²/23 ≈ 0.17, p ≈ 0.7. The 3-point gap is noise at this size.</div></div></details><!--/xp-->
+</section>
+
+<!-- 7 TOOLBOX -->
+<section class="pg" id="toolbox">
+  <h2><span class="num">7</span> The toolbox <span class="tag t-adv">optional deep dive</span></h2>
+  <p class="sub">Which tools exist, how the famous metrics are actually computed, what’s most used, what’s rising, and how to pick one at a customer. <span class="hl">Tools automate the recipe in sections 1–6; they don’t replace reading your own outputs.</span> Adoption figures are dated 2026 snapshots; this market changes monthly.</p>
+
+  <h3 class="pen">7a · The landscape: six kinds of tools (★ = most used in its category)</h3>
+  <div class="grid g3">
+    <div class="box"><h3>Metric libraries</h3><p class="muted">Code-first scorers you call from Python.</p><ul>
+      <li><b>DeepEval ★</b>: pytest-style tests, broad catalog</li>
+      <li><b>Ragas ★</b>: the reference RAG metrics</li>
+      <li>TruLens: “RAG triad” feedback functions</li>
+      <li>ARES: trained judges with confidence intervals</li>
+      <li>openevals / agentevals, Autoevals</li></ul></div>
+    <div class="box"><h3>Test runners &amp; CI</h3><p class="muted">Run a matrix of cases, compare, gate merges.</p><ul>
+      <li><b>promptfoo ★</b>: YAML matrix, any language</li>
+      <li>DeepEval CLI in pytest</li>
+      <li>Inspect AI: agent and safety evals in sandboxes</li>
+      <li><span class="red">OpenAI Evals API: shuts down 30 Nov 2026</span></li></ul></div>
+    <div class="box y"><h3>Tracing + eval platforms</h3><p class="muted">Traces, datasets, experiments, judges, human review.</p><ul>
+      <li><b>Langfuse ★</b> (open source) · <b>LangSmith ★</b> (commercial)</li>
+      <li>Braintrust · Arize Phoenix · Opik</li>
+      <li>W&amp;B Weave · MLflow · Datadog</li></ul></div>
+    <div class="box"><h3>Model benchmarks</h3><p class="muted">Compare base models on public tasks.</p><ul>
+      <li><b>lm-evaluation-harness ★</b></li>
+      <li>Inspect AI (“over 200 pre-built evaluations”) · lighteval</li>
+      <li>HELM: maintenance mode since Jun 2026</li></ul></div>
+    <div class="box"><h3>Red-team testing</h3><p class="muted">Attack your app before attackers do.</p><ul>
+      <li><b>promptfoo red team ★</b></li>
+      <li>garak (NVIDIA) · PyRIT (Microsoft)</li>
+      <li>DeepTeam · Giskard v3</li></ul></div>
+    <div class="box"><h3>Guardrails &amp; judge models</h3><p class="muted">Runtime checks and small, fast graders.</p><ul>
+      <li>Llama Guard 4 · Prompt Guard (open weights)</li>
+      <li>NeMo Guardrails · Guardrails AI</li>
+      <li>OpenAI Moderation (free) · Check Point AI Guardrails (was Lakera)</li>
+      <li>Lynx, Glider (Patronus) · Luna-2 (Galileo)</li></ul></div>
+  </div>
+  <p class="muted">Cloud-native option: <b>Google Vertex AI evaluation</b> (adaptive rubrics), <b>Azure AI Foundry evaluations</b> (groundedness, agent evaluators) and <b>AWS Bedrock Evaluations</b> (RAG evaluation, bring your own app). They keep data in the customer’s cloud and bill on their contract.</p>
+
+  <h3 class="pen">7b · How the famous RAG metrics are computed</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Metric (Ragas)</th><th>Needs a gold answer?</th><th>How it’s computed</th><th>Tells you</th></tr></thead>
+    <tbody>
+      <tr><td>Faithfulness</td><td>No</td><td>An LLM splits the answer into claims, then checks each against the retrieved context. Score = supported ÷ total (1 of 2 → 0.5).</td><td>Is the generator making things up?</td></tr>
+      <tr><td>Answer relevancy</td><td>No</td><td>An LLM writes 3 questions the answer would fit; mean embedding similarity to the real question.</td><td>Did it answer what was asked?</td></tr>
+      <tr><td>Context precision</td><td>Yes</td><td>A judge marks each retrieved chunk relevant or not; average precision over the ranks. [rel, irrel] ≈ 1.0, [irrel, rel] = 0.5.</td><td>Are good chunks ranked first?</td></tr>
+      <tr><td>Context recall</td><td>Yes</td><td>Split the reference answer into claims; share supported by the retrieved context.</td><td>Did retrieval find everything needed?</td></tr>
+      <tr><td>Context entity recall</td><td>Yes</td><td>Entities in both reference and context ÷ entities in the reference.</td><td>Are key names and IDs retrieved?</td></tr>
+      <tr><td>Noise sensitivity</td><td>Yes</td><td>Incorrect claims ÷ total claims (lower is better).</td><td>Do irrelevant chunks mislead it?</td></tr>
+      <tr><td>Agent metrics</td><td>Varies</td><td>Tool-call accuracy (right tools, right args, right order), topic adherence, goal accuracy.</td><td>Did the agent act correctly?</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="grid g2" style="align-items:start">
+    <div class="box b"><h3>TruLens “RAG triad”</h3>
+      <svg class="doodle" width="100%" viewBox="0 0 420 210" role="img" aria-label="Triangle linking query, context and answer: context relevance between query and context, groundedness between context and answer, answer relevance between query and answer">
+        <polygon points="210,28 380,180 40,180" fill="none" stroke="currentColor" stroke-width="3" style="color:var(--ink)"/>
+        <circle cx="210" cy="28" r="14" style="fill:var(--hl);stroke:var(--ink)" stroke-width="2"/>
+        <circle cx="40" cy="180" r="14" style="fill:var(--hl3);stroke:var(--ink)" stroke-width="2"/>
+        <circle cx="380" cy="180" r="14" style="fill:var(--peach);stroke:var(--ink)" stroke-width="2"/>
+        <text x="232" y="34" font-family="Caveat, cursive" font-size="24" style="fill:var(--ink)">query</text>
+        <text x="8" y="208" font-family="Caveat, cursive" font-size="24" style="fill:var(--ink)">context</text>
+        <text x="340" y="208" font-family="Caveat, cursive" font-size="24" style="fill:var(--ink)">answer</text>
+        <text x="40" y="100" font-family="Caveat, cursive" font-size="22" style="fill:var(--pen)">context relevance</text>
+        <text x="282" y="100" font-family="Caveat, cursive" font-size="22" style="fill:var(--pen)">answer relevance</text>
+        <text x="160" y="172" font-family="Caveat, cursive" font-size="22" style="fill:var(--pen)">groundedness</text>
+      </svg>
+      <p>Check all three sides and you’ve covered the main hallucination paths.</p></div>
+    <div class="box"><h3>ARES (Stanford)</h3>
+      <p>Generates synthetic questions from your documents, trains small judges for context relevance, faithfulness and answer relevance, then uses a small human-labelled set (at least 50, ideally several hundred) to correct them. The output comes with a confidence interval, e.g. [0.55, 0.66].</p>
+      <p class="muted" style="margin-top:8px">Strength: statistically sound scores at scale. Cost: research-grade setup with GPU training.</p></div>
+  </div>
+  <p class="sticky">Faithfulness and answer relevancy need no gold answer, so they also work on live traffic. Precision and recall need labels, so they live in your offline set.</p>
+
+  <h3 class="pen">7c · Three tools in code</h3>
+  <div class="grid g2">
+    <div style="min-width:0">
+      <div class="codehead"><h3>Ragas: score one answer</h3><button class="copy" type="button" data-target="c3">copy</button></div>
+<pre id="c3"><span class="c"># pip install ragas==0.4.4 (latest on PyPI, 24 Nov 2026; pin it)</span>
+from openai import AsyncOpenAI
+from ragas.llms import llm_factory
+from ragas.metrics.collections import Faithfulness
+
+judge = llm_factory("&lt;judge-model&gt;", client=AsyncOpenAI())
+scorer = Faithfulness(llm=judge)
+result = await scorer.ascore(
+    user_input="Is flood damage covered?",
+    response=answer,
+    retrieved_contexts=[policy_chunk])
+<span class="c"># opt out of telemetry: RAGAS_DO_NOT_TRACK=true</span></pre>
+    </div>
+    <div style="min-width:0">
+      <div class="codehead"><h3>DeepEval: an eval as a pytest test</h3><button class="copy" type="button" data-target="c4">copy</button></div>
+<pre id="c4">from deepeval import assert_test
+from deepeval.metrics import GEval, FaithfulnessMetric
+from deepeval.test_case import LLMTestCase, SingleTurnParams
+
+correct = GEval(name="Correctness",
+    criteria="Is the output correct vs expected?",
+    evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT,
+                       SingleTurnParams.EXPECTED_OUTPUT],
+    threshold=0.5)
+
+def test_flood_question():
+    case = LLMTestCase(input=q, actual_output=answer,
+        expected_output=gold, retrieval_context=docs)
+    assert_test(case, [correct, FaithfulnessMetric()])
+<span class="c"># deepeval test run test_claims.py</span></pre>
+    </div>
+  </div>
+  <div class="grid g2" style="align-items:start">
+    <div style="min-width:0">
+      <div class="codehead"><h3>promptfoo: a test matrix in YAML</h3><button class="copy" type="button" data-target="c5">copy</button></div>
+<pre id="c5">prompts: [file://prompts/claims_v3.txt]
+providers:
+  - anthropic:&lt;model-a&gt;
+  - openai:&lt;model-b&gt;
+tests:
+  - vars: {question: "Is flood damage covered?"}
+    assert:
+      - type: contains-any
+        value: ["not covered", "excluded"]
+      - type: llm-rubric
+        value: "Cites the policy section"
+      - type: latency
+        threshold: 3000
+<span class="c"># promptfoo eval → promptfoo view</span></pre>
+    </div>
+    <div class="box"><h3>What’s under the hood</h3><ul>
+      <li><b>G-Eval</b> (DeepEval, promptfoo): from your criteria, the judge writes 3–4 evaluation steps, then scores. DeepEval weights the score by token probabilities when the model exposes them.</li>
+      <li><b>DAG metric</b> (DeepEval): a decision tree of yes/no judge nodes, more deterministic than one big rubric.</li>
+      <li><b>promptfoo assertion families:</b> deterministic (equals, contains, regex, is-json with schema, javascript, python) · model-graded (llm-rubric, g-eval, factuality, answer-relevance, context-faithfulness) · agent (tool-call-f1, trajectory tool-sequence, goal-success) · ops (cost, latency).</li>
+      <li><b>Inspect AI:</b> a Task = dataset + solver (a generate step or a full agent) + scorer; agents run in Docker or Kubernetes sandboxes.</li></ul></div>
+  </div>
+
+  <h3 class="pen">7d · Libraries and runners compared</h3>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Tool</th><th>How it works</th><th>Best for</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td>Ragas</td><td>Python metrics using a judge + embeddings</td><td>Diagnosing RAG parts; synthetic test sets</td><td>API changing; telemetry on by default</td></tr>
+      <tr><td>DeepEval</td><td>pytest-style test cases</td><td>Python CI gates; broad metric catalog</td><td>Judge cost; nudges to hosted platform</td></tr>
+      <tr><td>TruLens</td><td>OpenTelemetry tracing + feedback functions</td><td>RAG triad on an instrumented app</td><td>Snowflake-owned; vendor benchmark claims</td></tr>
+      <tr><td>ARES</td><td>Trained judges + human-label correction</td><td>Scores with confidence intervals</td><td>Research-grade; GPU training</td></tr>
+      <tr><td>promptfoo</td><td>YAML matrix CLI</td><td>Prompt/model A/B, red team, any language</td><td>Complex logic ends up in YAML/JS</td></tr>
+      <tr><td>Inspect AI</td><td>Dataset + solver + scorer</td><td>Agent and safety evals in sandboxes</td><td>Built for labs more than product RAG</td></tr>
+      <tr><td>lm-eval-harness</td><td>60+ academic benchmarks</td><td>Choosing or checking open models</td><td>Not your task; never the final word</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 class="pen">7e · Platforms: where traces, datasets and judges meet</h3>
+  <p class="muted">Shared vocabulary: <b>trace</b> · <b>dataset</b> · <b>experiment</b> (a version run over a dataset) · <b>scorer</b> · <b>annotation queue</b> (human review) · <b>online eval</b> (scorers on sampled live traffic).</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Platform</th><th>Open source / self-host</th><th>Owner (2026)</th><th>Best when</th></tr></thead>
+    <tbody>
+      <tr><td>Langfuse</td><td>MIT core (ee/ folders separately licensed); free self-host (turn off usage telemetry)</td><td>ClickHouse (Jan 2026)</td><td>Data residency, open source first</td></tr>
+      <tr><td>LangSmith</td><td>SaaS; self-host on Enterprise plan</td><td>LangChain</td><td>LangChain / LangGraph shops</td></tr>
+      <tr><td>Braintrust</td><td>SaaS; Autoevals library MIT</td><td>Independent</td><td>Experiment-driven product teams</td></tr>
+      <tr><td>Arize Phoenix / AX</td><td>Phoenix source-available (ELv2); AX commercial</td><td>Dynatrace (closed 1 Oct 2026)</td><td>OpenTelemetry / OpenInference first</td></tr>
+      <tr><td>Opik</td><td>Apache-2.0; full self-host</td><td>Comet</td><td>Fully open source on a budget</td></tr>
+      <tr><td>W&amp;B Weave</td><td>Apache SDK; self-managed W&amp;B</td><td>CoreWeave (May 2025)</td><td>Teams already on W&amp;B</td></tr>
+      <tr><td>MLflow GenAI</td><td>Apache-2.0</td><td>Databricks project</td><td>Databricks customers</td></tr>
+      <tr><td>Datadog LLM Obs</td><td>SaaS</td><td>Datadog</td><td>Existing Datadog APM</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 class="pen">7f · Red-team before launch, guard at runtime</h3>
+  <div class="grid g2">
+    <div class="box p"><h3>Red-team testing</h3><ul>
+      <li><b>promptfoo red team ★</b>: most adopted; attack plugins mapped to OWASP, NIST and the EU AI Act; runs in CI.</li>
+      <li><b>garak</b> (NVIDIA): a vulnerability scanner. Probes generate attacks, detectors judge the responses.</li>
+      <li><b>PyRIT</b> (Microsoft AI Red Team): adaptive multi-turn attack campaigns.</li>
+      <li><b>DeepTeam</b>: 50+ vulnerabilities, 20+ attack styles, OWASP-mapped reports.</li>
+      <li><b>Giskard v3</b>: builds scans from a plain-language description of your agent.</li></ul></div>
+    <div class="box b"><h3>Guardrails &amp; small judges</h3><ul>
+      <li><b>Llama Guard 4 / Prompt Guard</b>: open-weight moderation and injection detection you can self-host.</li>
+      <li><b>NeMo Guardrails</b>: programmable rails on input, output, tool calls and RAG.</li>
+      <li><b>Guardrails AI</b>: validators with an on-fail policy; structured output.</li>
+      <li><b>OpenAI Moderation</b> (free) · <b>Check Point AI Guardrails</b> (was Lakera).</li>
+      <li><b>Lynx, Glider</b> (Patronus) · <b>Luna-2</b> (Galileo): small judges fast enough for real-time checks.</li></ul></div>
+  </div>
+  <p class="sticky b">Small judges for real-time guardrails; big models for offline evals. Neither replaces the architecture fixes from the security chapter.</p>
+
+  <h3 class="pen">7g · What’s most used (2026 snapshots)</h3>
+  <div class="grid g3">
+    <div class="box"><h3>Open-source tracing</h3><p><b>Langfuse</b>: 37.6k GitHub stars (langfuse.com); 31.6M PyPI + ~33M npm (langfuse, @langfuse/core) downloads in the last month, in line with the vendor’s “65M+ SDK installs” (read 24 Nov 2026).</p></div>
+    <div class="box"><h3>Commercial platform</h3><p><b>LangSmith</b>: “more than 7,000 organizations” (LangChain Series C post, 13 Nov 2026, vendor-reported); langsmith SDK ~95M PyPI downloads a month, mostly pulled in by LangChain (read 24 Nov 2026).</p></div>
+    <div class="box y"><h3>Code-first evals</h3><p><b>DeepEval</b>: ~3.3M PyPI downloads a month, about 2.8× Ragas; ~19.6k stars (read 24 Nov 2026).</p></div>
+    <div class="box"><h3>RAG metrics</h3><p><b>Ragas</b>: ~1.2M PyPI downloads a month; ~16.4k stars (read 24 Nov 2026); the reference definitions.</p></div>
+    <div class="box"><h3>CI + red team</h3><p><b>promptfoo</b>: ~27.6k stars; ~1.19M npm downloads a week (read 24 Nov 2026); “trusted by over 25 percent of Fortune 500 companies” (OpenAI, Mar 2026; promptfoo’s site now says 156 of the Fortune 500).</p></div>
+    <div class="box"><h3>Model benchmarks</h3><p><b>lm-evaluation-harness</b>: ~14.5k stars; ~1.2M PyPI downloads a month (read 24 Nov 2026); the README calls it the backend for Hugging Face’s Open LLM Leaderboard.</p></div>
+  </div>
+  <p class="muted">Stars measure attention, downloads include automated CI installs, and vendor numbers are unaudited, so read these as rough signals. Worth knowing: <b>Inspect AI</b> now pulls ~3.3M PyPI downloads a month, level with DeepEval, while Opik shows ~2.7M (23.5k stars), Phoenix ~0.58M, TruLens ~24K and garak ~56K (pypistats, read 24 Nov 2026). The more useful finding: in LangChain’s survey of 1,300+ practitioners (late 2025), <span class="hl">89% had observability for their agents, but only 52.4% ran offline evals and 37.3% online evals.</span></p>
+
+  <h3 class="pen">7h · Rising, fading, and who bought whom</h3>
+  <div class="grid g2">
+    <div class="box g"><h3>Rising</h3><ul>
+      <li>LangChain valued $1.25B → $3B in about 13 months: $300M Series C at $3B (13 Nov 2026), alongside a LangSmith rebuild around agents, including “LangSmith Engine”, an in-platform agent that finds errors, proposes fixes and watches production for regressions</li>
+      <li>Braintrust: $80M Series B led by ICONIQ (17 Feb 2026); ~$800M valuation as reported in press, not in Braintrust’s post</li>
+      <li>DeepEval: “Assess” on the ThoughtWorks Radar (Oct 2024), then “Trial” (Nov 2025, kept Apr 2026); the blip is not on the current edition (read 24 Nov 2026)</li>
+      <li>Opik: ~23.5k stars about two years after launch (read 24 Nov 2026)</li>
+      <li>Inspect AI: adopted by government AI safety institutes; “over 200 pre-built evaluations”; ~3.3M PyPI downloads a month</li>
+      <li>Langfuse: launched an open-source AI Gateway (9 Nov 2026) and new SDK majors, Python v5 and JS/TS v6, for Langfuse v4 (14 Oct 2026)</li>
+      <li>Patronus: $50M Series B (Jun 2026, reported) to simulate worlds that stress-test agents</li></ul></div>
+    <div class="box p"><h3>Fading</h3><ul>
+      <li>OpenAI Evals platform (dashboard, API and eval graders): read-only for existing users since 31 Oct, shuts down 30 Nov 2026; OpenAI’s recommended replacement is Promptfoo (notice 3 Jun 2026)</li>
+      <li>HELM: maintenance mode since 1 Jun 2026</li>
+      <li>Humanloop: shut down Sep 2025 after its team joined Anthropic</li>
+      <li>Helicone: maintenance mode (security fixes and new models only) after Mintlify acquired it, 3 Mar 2026</li>
+      <li>Giskard v2 and its RAG test generator: unmaintained</li></ul></div>
+  </div>
+  <div class="box"><h3>The acquisition wave</h3>
+    <p>May 2025 W&amp;B → CoreWeave · Sep 2025 Lakera → Check Point · Jan 2026 Langfuse → ClickHouse · Mar 2026 promptfoo → OpenAI · Mar 2026 Helicone → Mintlify · May 2026 Galileo → Cisco (closed 22 May) · Oct 2026 Arize → Dynatrace ($915M cash and stock, about $815M of it cash; announced 13 Aug, closed 1 Oct; Phoenix and AX still supported)</p>
+    <p class="muted" style="margin-top:6px">Trends: OpenTelemetry becoming the standard · evals merging into observability platforms · agent evals · small specialised judge models · security testing merging with evals.</p></div>
+
+  <h3 class="pen">7i · How to choose at a customer</h3>
+  <div class="grid g2" style="align-items:start">
+    <div class="tbl">
+    <table style="min-width:0">
+      <thead><tr><th>If the customer…</th><th>Reach for</th></tr></thead>
+      <tbody>
+        <tr><td>Must keep data on their own servers</td><td>Self-hosted Langfuse or Opik</td></tr>
+        <tr><td>Builds on LangChain / LangGraph</td><td>LangSmith</td></tr>
+        <tr><td>Runs on Databricks / Datadog / W&amp;B</td><td>MLflow / Datadog / Weave</td></tr>
+        <tr><td>Buys only through their cloud provider</td><td>Vertex, Azure Foundry or Bedrock evals</td></tr>
+        <tr><td>Has a Python team wanting CI tests</td><td>DeepEval</td></tr>
+        <tr><td>Compares prompts and models, any language</td><td>promptfoo</td></tr>
+        <tr><td>Needs to diagnose a RAG pipeline</td><td>Ragas or the TruLens triad</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="col" style="display:flex;flex-direction:column;gap:14px">
+      <div class="box y"><h3>A sane default stack</h3><ol>
+        <li>OpenTelemetry tracing → the customer’s platform</li>
+        <li>Code checks + DeepEval or promptfoo in CI</li>
+        <li>Ragas metrics for RAG</li>
+        <li>Red team before launch (promptfoo, garak)</li>
+        <li>Llama Guard or provider moderation at runtime</li>
+        <li>Online judge on sampled traces</li></ol></div>
+      <div class="box p"><h3>Three rules</h3><ul>
+        <li><b>Portability:</b> instrument with OpenTelemetry and keep datasets and graders in your repo. Seven acquisitions in 18 months means vendors change.</li>
+        <li><b>Pin versions:</b> metric definitions drift between releases, so pin the library and judge model and log both.</li>
+        <li><b>Your data first:</b> Hamel Husain and Eugene Yan both warn that generic ready-made metrics “don’t work” on real tasks and create false confidence.</li></ul></div>
+    </div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Metric scores are not portable.</b> Ragas faithfulness depends on how the judge splits claims; change the judge model or library version and the number moves. Pin both, and never compare scores produced under different settings.</li><li><b>G-Eval’s probability weighting:</b> score = Σ p(s)·s over the score tokens (Liu et al., 2023), which turns a coarse 1–5 judgement into a smoother number. It only works where the API returns log-probs.</li><li><b>Per-chunk metrics scale with k.</b> Context precision costs one judge call per retrieved chunk, so moving from top-5 to top-20 quadruples eval spend; sample, or score retrieval with labelled IDs and plain code.</li><li><b>Keep traces portable:</b> exporting in OpenTelemetry GenAI conventions (or OpenInference) lets you swap platforms without losing history, which matters given how often these vendors are acquired.</li><li><b>Validate the tool against humans before trusting it.</b> Every library metric is itself an LLM judge; run it on 50–100 expert-labelled items from your domain and report TPR and TNR, exactly as for a hand-written judge.</li></ul><div class="iq"><b>Interview question:</b> “Vendor A’s RAG scores 0.92 faithfulness in its tool and vendor B’s 0.85 in another. Is A better?”<br><b>Answer:</b> You can’t tell. Different judges, prompts and claim splitting produce different scales. Run both systems through one pinned metric on the same items, calibrated against human labels.</div></div></details><!--/xp-->
+</section>
+
+<!-- 8 IN THE WILD -->
+<section class="pg" id="wild">
+  <h2><span class="num">8</span> In the wild: incidents, case studies &amp; reports</h2>
+  <p class="sub">Real failures teach evals better than any framework. For each case: what happened, why the existing checks missed it, and <span class="hl">the eval that would have caught it</span>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What happened</th><th>Why checks missed it</th><th>The eval that would have caught it</th></tr></thead>
+    <tbody>
+      <tr><td>GPT-4o sycophancy · OpenAI · Apr 2025</td><td>An update that added user thumbs-up feedback as a reward signal made the model flatter users and validate bad decisions. Rolled back after about 4 days.</td><td>Offline evals and A/B tests looked positive; expert testers said it “felt off” but there was no sycophancy-specific eval, so the launch went ahead.</td><td>A behaviour eval for agreeing with false or harmful user claims, with qualitative red flags allowed to block launch. OpenAI added exactly this.</td></tr>
+      <tr><td>Claude Code quality drop · Anthropic · Mar–Apr 2026</td><td>A lower default reasoning effort, a caching bug that dropped earlier reasoning every turn, and one verbosity line in the system prompt together degraded answers.</td><td>Each change passed code review, unit and end-to-end tests and internal dogfooding.</td><td>Per-model evals on every system-prompt or harness change, ablations (a later ablation showed a 3% drop), soak periods and gradual rollout.</td></tr>
+      <tr><td>Three serving bugs · Anthropic · Aug–Sep 2025</td><td>Routing, TPU and compiler bugs degraded Claude for weeks without any outage.</td><td>Benchmarks pass because the model recovers from isolated errors; symptoms varied by platform.</td><td>Continuous evals on production traffic and output-distribution checks (e.g. unexpected scripts in English replies).</td></tr>
+      <tr><td>DPD (Jan 2024) · Grok (Jul 2025)</td><td>After a “system update” the parcel bot swore at a customer; after a system-prompt edit Grok posted antisemitic content.</td><td>Prompt and config edits shipped without a regression suite.</td><td>A guardrail and tone regression set run on every prompt change, plus staged rollout.</td></tr>
+      <tr><td>Apple notification summaries · Jan 2025</td><td>Summaries invented news, e.g. a false BBC-attributed claim about a murder suspect. Apple paused news summaries.</td><td>Summarising many sources into one line creates new claims that no single source contains.</td><td>Claim-level faithfulness checks against the source notifications, focused on names and events.</td></tr>
+      <tr><td>NYC MyCity chatbot · Mar 2024</td><td>Told businesses they could take workers’ tips and refuse some tenants, both illegal. Stayed online with a disclaimer and kept erring on retest.</td><td>No legal-domain red-team before launch.</td><td>An expert-written set of high-risk legal questions with binary pass/fail by a domain expert.</td></tr>
+      <tr><td>Legal RAG tools · Stanford RegLab · 2024</td><td>Commercial tools marketed as “hallucination-free” hallucinated on more than 1 in 6 benchmark queries.</td><td>Vendor claims weren’t independently tested.</td><td>Your own domain benchmark with citation verification, run before buying.</td></tr>
+      <tr><td>METR developer RCT · Jul 2025</td><td>Experienced developers took 19% longer with AI tools on their own repos; they had forecast a 24% speed-up and still believed afterwards they were 20% faster.</td><td>Productivity was judged by feel.</td><td>A controlled comparison on real tasks before claiming ROI to a customer.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Adoption gap</h3><p>89% of teams observe their agents but only 52% run offline evals; quality is the #1 barrier to production (32%); 57% have agents in production. <span class="muted">LangChain State of Agent Engineering, Dec 2025, 1,300+ respondents.</span></p></div>
+    <div class="box"><h3>Developer trust</h3><p>46% of developers distrust AI accuracy (31% a year earlier); 66% struggle with “almost right” code. <span class="muted">Stack Overflow Developer Survey 2025.</span></p></div>
+    <div class="box"><h3>Benchmarks saturate</h3><p>SWE-bench went from 4.4% to 71.7% solved in one year; on the official SWE-bench Verified leaderboard the top entries now sit around 79% (swebench.com, read 24 Nov 2026), with labs self-reporting higher. Public scores stop telling you about your task. <span class="muted">Stanford AI Index 2025; swebench.com.</span></p></div>
+    <div class="box"><h3>Incidents rising</h3><p>Documented AI incidents: 233 in 2024 (+56%) and 362 in 2025. Counts reflect reporting, not true frequency. <span class="muted">AI Incident Database via AI Index.</span></p></div>
+    <div class="box"><h3>Fabricated citations</h3><p>Since Mata v. Avianca (2023), trackers count over 1,000 court cases with AI-invented citations; Deloitte repaid part of a A$440K report (2025).</p></div>
+    <div class="box p"><h3>Value gap</h3><p>Only 37–39% of firms report any EBIT impact from AI (McKinsey 2025/2026). Without evals, nobody can show the value.</p></div>
+  </div>
+  <p class="sticky">Pattern: every miss was a behaviour nobody wrote a test for, or a change nobody treated as a deploy.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Infrastructure changes are deploys.</b> Two of the Anthropic incidents came from serving and harness changes, not model weights; canary them behind the same evals and output-distribution monitors as a model release.</li><li><b>Optimising for approval breeds sycophancy:</b> Anthropic’s research (Sharma et al., 2023) found preference models and humans sometimes prefer convincing agreement over correct answers, so any reward from user feedback needs a counter-eval.</li><li><b>Read the sample size before the headline.</b> METR’s RCT had 16 developers and 246 tasks: strong design, wide uncertainty. Surveys such as LangChain’s or Stack Overflow’s are self-selected, self-reported samples.</li><li><b>Vendor claims are a hypothesis.</b> The legal-RAG case shows the pattern: test a tool on your own domain set with citation checks before purchase, and write the acceptance criteria into the contract.</li><li><b>Incident counts measure reporting.</b> Rising database counts reflect attention and coverage as much as frequency; don’t use them as a base rate for risk.</li></ul><div class="iq"><b>Interview question:</b> “Offline evals and the A/B test were positive, yet the launch was harmful. What was structurally missing?”<br><b>Answer:</b> An eval for the behaviour the reward was pushing towards (here, agreeing with users), guardrail metrics beyond the target, and a rule that qualitative red flags from experts can block launch.</div></div></details><!--/xp-->
+</section>
+
+<!-- 9 CHEAT -->
+<section class="pg" id="cheat">
+  <h2><span class="num">9</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div>
+      <h3>The recipe</h3>
+      <ul>
+        <li>Eval = dataset + system + grader → rate</li>
+        <li>Start: 20–50 real outputs, ~30 min</li>
+        <li>Traces → notes → failure modes → one binary check each</li>
+        <li>Code checks first, then judges</li>
+        <li>Gate CI on regressions, per slice</li>
+        <li>Sample production → new cases</li>
+      </ul>
+      <h3 style="margin-top:16px">Pick the grader</h3>
+      <ul>
+        <li>Objective? → <b>code</b></li>
+        <li>Need ground truth? → <b>one expert</b></li>
+        <li>Subjective? → <b>binary judge</b>, one criterion, reason then verdict, calibrated</li>
+        <li>Comparing versions? → <b>pairwise</b>, swap the order</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Scorecards</h3>
+      <ul>
+        <li><b>RAG:</b> context precision/recall + faithfulness</li>
+        <li><b>Agent:</b> end state + tools/args + steps/cost + pass^k</li>
+        <li><b>Extraction:</b> per-field F1 after normalizing</li>
+        <li><b>SQL / code:</b> execute it, compare results</li>
+        <li><b>Summary:</b> key-point coverage + faithfulness</li>
+        <li><b>Chat:</b> your own failure modes, not “helpfulness”</li>
+      </ul>
+      <h3 style="margin-top:16px">Numbers</h3>
+      <ul>
+        <li>0.8⁵ ≈ 33% — consistency drops fast</li>
+        <li>n=100, p=0.8 → ±4 pts per standard error</li>
+        <li>Expert-domain judges: 64–68% agreement in one study (vs ~80% on general chat, Zheng et al. 2023)</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="red">Red flags</h3>
+      <ul>
+        <li>“It seems to work” (vibe evals)</li>
+        <li>Off-the-shelf metrics before reading data</li>
+        <li>1–5 scales</li>
+        <li>A judge never compared with humans</li>
+        <li>The developer acting as domain expert</li>
+        <li>Test data that doesn’t look like production</li>
+        <li>100% pass: the suite is too easy</li>
+      </ul>
+      <h3 style="margin-top:16px">Tools in one line</h3>
+      <ul>
+        <li>RAG metrics: Ragas · CI tests: DeepEval or promptfoo</li>
+        <li>Platform: Langfuse (self-host) or LangSmith</li>
+        <li>Red team: promptfoo, garak · Runtime: Llama Guard</li>
+        <li>Instrument with OpenTelemetry; pin versions</li>
+      </ul>
+      <h3 style="margin-top:16px" class="pen">Say it in the interview</h3>
+      <ul>
+        <li>“Before building, I’d agree on a success metric and 30 test cases with the customer’s expert.”</li>
+        <li>“I’d read traces first, then write one binary check per failure mode.”</li>
+        <li>“A model upgrade goes through the same eval gate as code.”</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Twelve problems, from concept checks to client-style interview questions, each in a different industry. Try each one on paper first, then open it. The answer shows the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+  <div class="qa">
+
+    <details><summary>[Retail/e-commerce · Warm-up] A teammate tests a product-description generator with <span class="mono">assert output == "A soft cotton tee in navy."</span>. It passes on Monday and fails on Tuesday with no code change. What is wrong with the test, and what should replace it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Notice the system is probabilistic: many different outputs are acceptable, and the same input can produce a different one each run.</li><li>Ask what “good” actually means for a product description: what must always be true?</li><li>Turn each requirement into its own check, and measure a rate over many products, not one.</li></ol>
+      <p><b>Answer:</b> Exact-match on free text tests the wording, not the quality, so it flips at random. Replace it with an eval: a golden set of, say, 50 real products and several binary checks per output. Code checks: mentions the colour and material from the product record; under 40 words; no price (prices change). A validated judge check: “Does the description claim any feature not in the product record?” Report the pass rate per check and compare it with the last version.</p>
+      <p><b>Common trap:</b> “fixing” it by setting temperature to 0. Outputs may still vary, and you would still be testing wording, not whether the description is correct and safe.</p>
+    </details>
+
+    <details><summary>[Healthcare · Warm-up] A patient-message triage assistant must (a) return valid JSON with an <span class="mono">urgency</span> field, (b) tell the patient to call emergency services when chest pain is mentioned, (c) sound kind, and (d) give clinically correct advice. Pick a grader for each.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each requirement, ask: is it objective and checkable by a program?</li><li>If not, does it need expert knowledge (ground truth) or just a clear rubric?</li><li>In high-stakes domains, start with the expert before any automation.</li></ol>
+      <p><b>Answer:</b> (a) Code: parse the JSON and validate it against the schema. (b) Code on labelled cases: for every test case labelled “chest pain”, check that the emergency instruction (or an <span class="mono">escalate</span> tool call) appears. (c) A binary LLM judge with one criterion (“Is there any dismissive or blaming phrase?”), calibrated against a clinician’s labels. (d) A clinician grades pass/fail on, say, 100 cases first; only automate once a judge agrees with that clinician on both passes and fails. The notebook warns judges agreed with experts only 64–68% in some expert domains.</p>
+      <p><b>Common trap:</b> one judge prompt asking “Is this response good?”. It mixes four criteria, can’t be validated, and hides which one failed.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A maths-tutoring bot’s average “helpfulness” score (1–5, LLM judge) rose from 3.4 to 3.6 after a prompt change. The product manager wants to celebrate. What do you say, and what would you measure instead?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask what a 0.2 rise means in behaviour. Nobody can say.</li><li>Find out what “helpful” means for a tutor by reading real sessions (error analysis).</li><li>Replace the fuzzy score with binary checks per failure mode.</li></ol>
+      <p><b>Answer:</b> A 1–5 average can’t be acted on and the judge was never checked against a teacher. Read 30 sessions with a teacher, list the failures, then check each one with a pass/fail question. For example: “Did it reveal the final answer before the student tried?” (should be no); “Did it ask at least one guiding question?”; “Is every maths step correct?” (often checkable with code). If “reveals answer” drops from 30% to 12% of sessions, that is a real, explainable improvement, provided it is outside the noise (idea 11).</p>
+      <p><b>Common trap:</b> treating a higher average as better learning. A judge may also reward longer, chattier answers (verbosity bias) that help the student less.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A judge checks whether a loan-chat reply makes any promise the bank’s policy doesn’t allow. On 100 expert-labelled replies: expert PASS 80, FAIL 20. The judge passes 76 of the expert passes and 12 of the expert fails. Compute overall agreement, the share of real failures it catches, and Cohen’s kappa. Would you trust it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Fill the 2×2: judge PASS/FAIL × expert PASS/FAIL.</li><li>Overall agreement is misleading on a skewed set, so compute recall on fails separately.</li><li>Compare with a lazy “always PASS” judge as a baseline.</li></ol>
+      <p><b>Answer:</b> 2×2: agree-PASS 76, false alarm 4 (expert PASS, judge FAIL), missed failure 12 (expert FAIL, judge PASS), agree-FAIL 8. Overall agreement = (76 + 8) ÷ 100 = 84%. Pass recall = 76 ÷ 80 = 95%. Fail recall = 8 ÷ 20 = 40%: it misses 60% of the risky promises. A judge that always says PASS would score 80% agreement, so 84% is barely better. Kappa: chance agreement = 0.8 × 0.88 + 0.2 × 0.12 = 0.728 (the judge says PASS 88% of the time). κ = (0.84 − 0.728) ÷ (1 − 0.728) = 0.112 ÷ 0.272 ≈ 0.41, only moderate. Don’t trust it yet. Add the 12 missed failures’ expert critiques as few-shot examples, tighten the rubric (“FAIL if even one promise…”), and re-measure on fresh labels.</p>
+      <p><b>Common trap:</b> reporting “84% agreement” and shipping. In a regulated setting the missed failures are exactly what matters.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A delivery-exception classifier scores 78% on 200 test cases. After a prompt change it scores 82%. Is that a real improvement? How many cases would make a 4-point change clear by the notebook’s 2-standard-error rule?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute the standard error of a pass rate near 0.8 on n = 200.</li><li>Compare the gap with about 2 SE.</li><li>Solve for n, then think about cheaper ways to reduce noise.</li></ol>
+      <p><b>Answer:</b> SE ≈ √(0.8 × 0.2 ÷ 200) = √0.0008 ≈ 0.028, about 2.8 points. Two SE ≈ 5.7 points. A 4-point gain is inside that, so it could be noise. For 4 points to equal 2 SE, SE must be 0.02: n = 0.16 ÷ 0.02² = 400 cases. That rule is optimistic: comparing two separate runs, the difference has SE ≈ √2 × 2.8 ≈ 4 points. The better tool is a paired comparison: run both versions on the same cases and count cases that flipped pass→fail vs fail→pass. That removes the case-to-case variation and is “free variance reduction”.</p>
+      <p><b>Common trap:</b> declaring victory on 4 points, then “losing” it next week and blaming the model.</p>
+    </details>
+
+    <details><summary>[Travel · Applied] A flight-rebooking agent succeeds 90% of the time per attempt. Compute pass@3, pass^3 and pass^5. What per-attempt success would you need for pass^5 ≥ 90%? Which metric belongs in the client’s SLO?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>pass@k = 1 − (1 − p)^k (at least one success); pass^k = p^k (all succeed).</li><li>Ask which one matches the user experience: each traveller gets one run.</li><li>Invert p^5 = 0.9 for the target.</li></ol>
+      <p><b>Answer:</b> pass@3 = 1 − 0.1³ = 0.999 (99.9%). pass^3 = 0.9³ = 0.729 (72.9%). pass^5 = 0.9⁵ ≈ 0.590 (59%). For pass^5 ≥ 0.9: p ≥ 0.9^(1/5) ≈ 0.979, so about 98% per attempt. The SLO should use pass^k (consistency): a traveller who is rebooked correctly only sometimes doesn’t trust the product. pass@k suits tasks where you can generate several tries and automatically test and pick one, like code with unit tests.</p>
+      <p><b>Common trap:</b> quoting pass@3 = 99.9% to the client. It describes a world where the agent gets three silent retries and someone magically knows which one was right.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] You read 40 contract-review traces with a lawyer. Notes on the 20 failures: 9 dates read as MM/DD instead of DD/MM, 6 missed clauses that sat inside tables, 3 named a party that isn’t in the contract, 2 had messy bullet formatting. What do you build first?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Group the notes into failure modes and count them (axial coding).</li><li>Weigh frequency against severity: what does each failure cost the client?</li><li>Pick the cheapest reliable grader for each mode.</li></ol>
+      <p><b>Answer:</b> Shares of failures: dates 9/20 = 45% (22.5% of all traces), table clauses 6/20 = 30%, invented party 3/20 = 15%, formatting 2/20 = 10%. Build: (1) a code check comparing extracted dates with gold labels after normalising to ISO format, and fix the parser; (2) a recall check on clauses, with table-heavy contracts as their own slice; (3) a binary check “is every named party present in the source text?”. It is only 15% of failures but the most dangerous, so it gets a regression gate at 100%. Code can do a string match on party names; add a judge only for paraphrases. (4) Formatting is low risk; a simple length/format assertion is enough.</p>
+      <p><b>Common trap:</b> reaching for a generic “legal accuracy” score. The notebook’s Stanford RegLab example shows marketed “hallucination-free” tools still invented content; only checks tied to your failure modes catch that.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] An assistant extracts defect codes from inspection reports. Across the gold set there are 50 true defect codes. The system outputs 45 codes, 40 of them correct. Compute precision, recall and F1. The overall field accuracy across all fields is 96%. Why is that number not enough?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Precision = correct ÷ predicted; recall = correct ÷ true.</li><li>F1 = 2PR ÷ (P + R).</li><li>Ask what a missed defect costs versus an extra one.</li></ol>
+      <p><b>Answer:</b> Precision = 40 ÷ 45 ≈ 0.889. Recall = 40 ÷ 50 = 0.80. F1 = 2 × 0.889 × 0.80 ÷ (0.889 + 0.80) ≈ 0.842. The 96% average blends easy fields (plant ID, date) with the one that matters. Report per field, and set thresholds by risk: a missed defect (10 of 50) may let a faulty part ship, so recall on this field needs the highest bar. Low-confidence extractions should go to a human review queue, as in the notebook’s extraction case.</p>
+      <p><b>Common trap:</b> comparing codes without normalising (“D-07” vs “D7”), which turns correct answers into false misses and lowers both numbers.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] An agent handles “move me to the cheaper plan”. Design its eval. In one test the final account shows the right plan, but the agent called <span class="mono">cancel_plan</span> then <span class="mono">create_plan</span> instead of <span class="mono">change_plan</span>, and lost the customer’s loyalty discount. Did it pass?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate outcome (end state) from trajectory (the tool path).</li><li>List everything the end state must contain, not just the headline field.</li><li>Add cost and step checks, and consistency over repeated runs.</li></ol>
+      <p><b>Answer:</b> It fails. A complete outcome check would catch it: plan = target, discount still present, no gap in service, exactly one change record. A trajectory check makes the reason obvious: <span class="mono">verify_identity</span> before any write; <span class="mono">change_plan</span> called once; <span class="mono">cancel_plan</span> never called for this intent. Also track steps and cost per task, and run each case several times to report pass^k. Run in a sandbox with a fake billing database so the checks read real state.</p>
+      <p><b>Common trap:</b> grading only the final answer text (“Done! You’re on the Saver plan”). The text was right; the world was wrong.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Interview] A client says: “We launch our support bot next week. Just plug in an off-the-shelf helpfulness metric and we’re fine.” How do you respond, and what plan do you propose for the week?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the goal: what does success mean for them (resolved tickets, correct escalations, no invented policies)?</li><li>Name the risk of generic metrics: false confidence.</li><li>Fit a minimal, credible plan into a week.</li></ol>
+      <p><b>Answer:</b> Agree on a success metric and about 30 test cases with their support lead before building more. Day 1: read 30–50 transcripts from a pilot together, name the failure modes (e.g. invents refund policy, misses angry-customer escalation, wrong product version). Days 2–3: golden set of 50–80 cases (real plus edge cases); code checks (escalation tool called when labelled, required ticket fields); one binary judge per fuzzy mode, calibrated on 50 lead-labelled cases. Day 4: wire the suite into CI as a regression gate. Launch: online judge on a small sample of conversations, thumbs and escalations as extra signals, and new failures added to the set. The notebook cites Husain and Yan: generic ready-made metrics “don’t work” on real tasks.</p>
+      <p><b>Common trap:</b> saying “no” without an alternative. The FDE move is a plan that fits their deadline and still protects them.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A benefits agency wants an assistant that answers eligibility questions in English and Spanish. Errors could deny people money they are owed. How do you design the evals, and when would you let an LLM judge grade without a human?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Classify the stakes: high. Expert labels come first.</li><li>Identify slices that could fail differently: language, benefit type, complex households.</li><li>Decide what the system should do when unsure: refuse or escalate correctly.</li></ol>
+      <p><b>Answer:</b> Start with a caseworker grading pass/fail on about 100 cases per language before any automation. Failure modes likely include wrong threshold, outdated rule, missing “you may still qualify, apply anyway”, and a confident answer where it should escalate. Graders: code for numbers (income limit quoted equals the rules table); citation checks (every rule cited exists in the retrieved policy); a binary judge for “should this have been escalated?”. Let the judge run unsupervised only after it agrees with the caseworker on both passes and fails, per slice, and re-validate whenever the judge model, policy or domain changes. Gate CI per slice so a Spanish regression can’t hide behind a better English average. Online: sample traffic for judge scoring plus regular expert audits. The NYC MyCity example in the notebook shows what happens without an expert-written high-risk set.</p>
+      <p><b>Common trap:</b> a single overall pass rate. Slices with fewer users (often the most vulnerable) get drowned out.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Interview] A utility’s billing assistant is offered a model upgrade. Overall pass rate goes from 89% to 91% on 500 cases. The 40-case Spanish slice drops from 85% (34/40) to 70% (28/40). The vendor says “overall is up, ship it.” What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check whether each change is outside the noise.</li><li>A model upgrade is a release and goes through the same gate as code.</li><li>Look at the actual flipped cases before deciding.</li></ol>
+      <p><b>Answer:</b> Overall: SE ≈ √(0.9 × 0.1 ÷ 500) ≈ 0.013, so 2 SE ≈ 2.7 points; +2 points is within the noise. Spanish slice: SE ≈ √(0.775 × 0.225 ÷ 40) ≈ 0.066, so a 15-point drop is about 2.3 SE, past the rough 2-SE line. Six more failures out of 40 is also too large to wave away. Block the upgrade on the per-slice gate. Read the cases that flipped from pass to fail, name the failure mode (for example, answering in English, or misreading Spanish date formats), fix the prompt or add examples, and re-run several times on the same cases. Grow the Spanish slice so future decisions are less noisy.</p>
+      <p><b>Common trap:</b> trusting the overall average. This is the pattern from the notebook’s incidents: changes that passed the general checks but broke a behaviour nobody measured on its own.</p>
+    </details>
+
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>LLM judges can replace humans once calibrated</td><td>Mixed</td><td>Zheng et al. 2023: GPT-4 ~80% agreement with humans on general chat (≈ human–human), with position, verbosity and self-preference bias; Bavaresco et al. (ACL 2025, 20 datasets): large variance; lower agreement with domain experts (Szymanski et al. 2024).</td><td>Calibrate per task and check pass and fail recall separately.</td></tr>
+<tr><td>Ragas faithfulness is a valid signal</td><td>Mixed</td><td>Ragas’ 0.95 on WikiEval is its own result; independent studies find moderate-to-strong agreement (r ≈ 0.77–0.83 in one small 2026 study vs 0.96 human–human); a 2024 comparison of 7 faithfulness metrics found none consistently best.</td><td>Re-validate whenever the judge model or domain changes.</td></tr>
+<tr><td>G-Eval as a default grader</td><td>Mixed</td><td>Its own paper reports Spearman 0.51 with humans and flags prompt sensitivity and preference for LLM text; no independent replication found.</td><td>Prefer binary, task-specific checks.</td></tr>
+<tr><td>Lynx/Glider, Luna-2 small judges</td><td>Unverified</td><td>Vendor papers on vendor-built HaluBench; docs give conflicting totals.</td><td>Run on your own labelled set first.</td></tr>
+<tr><td>Download-count rankings (DeepEval 2.8× Ragas, Langfuse 65M+)</td><td>Mixed</td><td>PyPA and pypistats: counts inflated by mirrors, CI re-downloads and release spikes.</td><td>Use for orders of magnitude, not adoption ratios.</td></tr>
+<tr><td>LangSmith 7,000+ orgs; promptfoo 156 of the Fortune 500</td><td>Unverified</td><td>Only the companies’ own announcements (funding round, acquisition).</td><td>Don’t use in customer recommendations.</td></tr>
+<tr><td>LangChain survey: 52% offline evals, 37% online</td><td>Mixed</td><td>All comparable surveys are vendor-run (Galileo 2026); community DataTalks.Club survey: 31% don’t evaluate at all.</td><td>Say “about half run offline evals (vendor survey)”.</td></tr>
+<tr><td>Inspect “adopted by government AI safety institutes”</td><td>Mixed</td><td>UK AISI says it is “used by other governments”, without naming them.</td><td>Built by UK AISI; others reportedly use it.</td></tr>
+<tr><td>Legal RAG “hallucination-free”</td><td class="red">Disputed</td><td>Stanford RegLab (revised after vendor objections, 2025): 17–33% hallucination.</td><td>Run your own domain benchmark.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: claims from academic or practitioner sources hold up; metric-validity claims resting on the tool’s own paper are weaker than they sound; adoption counts and vendor surveys can’t be independently checked.</p>
+</section>
+
+<section class="pg" id="readnext">
+  <div class="box y"><h3>Read next: case studies for this topic</h3><ul><li><b>#3</b> · <a href="https://openai.com/index/expanding-on-sycophancy/">OpenAI: what we missed with sycophancy</a></li><li><b>#7</b> · <a href="https://anthropic.com/engineering/april-23-postmortem">Anthropic: Claude Code quality postmortem</a></li><li><b>#5</b> · <a href="https://law.stanford.edu/publications/hallucination-free-assessing-the-reliability-of-leading-ai-legal-research-tools">Stanford: legal RAG hallucination study</a></li><li><b>#19</b> · <a href="https://openai.com/index/introducing-swe-bench-verified/">OpenAI: Introducing SWE-bench Verified</a></li><li><b>#16</b> · <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR: developers with AI tools</a></li></ul>
+  <p class="muted" style="margin-top:6px">Numbers are ranks in the <a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a>, which gives each one’s lesson, what to look for and the interview story.</p></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources these notes are distilled from</h3>
+  <ul class="sources">
+    <li>Hamel Husain: <a href="https://hamel.dev/blog/posts/evals/">Your AI Product Needs Evals</a> · <a href="https://hamel.dev/blog/posts/llm-judge/">Creating a LLM-as-a-Judge</a> · <a href="https://hamel.dev/blog/posts/field-guide/">A Field Guide to Rapidly Improving AI Products</a> · <a href="https://hamel.dev/blog/posts/evals-faq/">Evals FAQ (with Shreya Shankar)</a></li>
+    <li>Shreya Shankar et al.: <a href="https://arxiv.org/abs/2404.12272">Who Validates the Validators?</a> (criteria drift)</li>
+    <li>Eugene Yan: <a href="https://eugeneyan.com/writing/llm-evaluators/">Evaluating the Effectiveness of LLM-Evaluators</a> · <a href="https://eugeneyan.com/writing/evals">Task-Specific LLM Evals</a></li>
+    <li>Anthropic: <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a> · OpenAI: <a href="https://developers.openai.com/api/docs/guides/evaluation-best-practices">Evaluation best practices</a></li>
+    <li>Tools (READMEs and docs): <a href="https://github.com/vibrantlabsai/ragas">Ragas</a> · <a href="https://github.com/confident-ai/deepeval">DeepEval</a> · <a href="https://github.com/truera/trulens">TruLens</a> · <a href="https://github.com/stanford-futuredata/ARES">ARES</a> · <a href="https://github.com/promptfoo/promptfoo">promptfoo</a> · <a href="https://github.com/UKGovernmentBEIS/inspect_ai">Inspect AI</a> · <a href="https://github.com/EleutherAI/lm-evaluation-harness">lm-evaluation-harness</a> · <a href="https://github.com/langfuse/langfuse">Langfuse</a> · <a href="https://github.com/Arize-ai/phoenix">Phoenix</a> · <a href="https://github.com/comet-ml/opik">Opik</a> · <a href="https://github.com/wandb/weave">Weave</a> · <a href="https://github.com/NVIDIA/garak">garak</a> · <a href="https://github.com/microsoft/PyRIT">PyRIT</a> · <a href="https://github.com/confident-ai/deepteam">DeepTeam</a> · <a href="https://github.com/NVIDIA/NeMo-Guardrails">NeMo Guardrails</a> · <a href="https://github.com/guardrails-ai/guardrails">Guardrails AI</a> · <a href="https://github.com/meta-llama/PurpleLlama">PurpleLlama</a></li>
+    <li>Adoption and market (refreshed 24 Nov 2026): download figures read live from the <a href="https://pypistats.org/">pypistats API</a> (last month) and <a href="https://api.npmjs.org/downloads/point/last-week/promptfoo">npm downloads API</a>; star counts from the GitHub repo pages and langfuse.com; latest versions from PyPI JSON. Verified on primary pages: <a href="https://openai.com/index/openai-to-acquire-promptfoo/">OpenAI to acquire Promptfoo</a> (9 Mar 2026) · <a href="https://langfuse.com/blog/joining-clickhouse">Langfuse joins ClickHouse</a> · <a href="https://langfuse.com/blog/introducing-gateway">Langfuse AI Gateway</a> and <a href="https://langfuse.com/changelog">changelog</a> · <a href="https://www.braintrust.dev/blog/announcing-series-b">Braintrust Series B</a> · <a href="https://www.langchain.com/blog/series-c">LangChain Series C</a> (13 Nov 2026) · <a href="https://raw.githubusercontent.com/stanford-crfm/helm/HEAD/README.md">HELM README</a> (maintenance mode) · <a href="https://www.langchain.com/state-of-agent-engineering">LangChain State of Agent Engineering</a> · <a href="https://www.swebench.com/">SWE-bench leaderboard</a>. Also verified on primary pages (24 Nov 2026): Dynatrace press releases (<a href="https://www.dynatrace.com/news/press-release/dynatrace-to-acquire-arize/">to acquire Arize</a>, 13 Aug 2026; <a href="https://www.dynatrace.com/news/press-release/dynatrace-completes-acquisition-of-arize/">completes acquisition</a>, 1 Oct 2026) · OpenAI <a href="https://developers.openai.com/api/docs/deprecations">deprecations page</a> and <a href="https://developers.openai.com/api/docs/guides/evals">evals guide</a> (read-only 31 Oct, shutdown 30 Nov 2026) · <a href="https://www.thoughtworks.com/radar/languages-and-frameworks/deepeval">ThoughtWorks Radar: DeepEval</a>. Via search excerpts only: Cisco–Galileo closing, Patronus Series B, Helicone–Mintlify, CoreWeave and Check Point deals.</li>
+    <li>Incidents and reports: OpenAI “Expanding on what we missed with sycophancy”; Anthropic postmortems (Sep 2025, Apr 2026); ITV, Engadget, TechCrunch, The Markup; Stanford RegLab; METR; LangChain; Stack Overflow 2025; Stanford AI Index 2025/2026; McKinsey State of AI. Read in full on the primary page (24 Nov 2026): the <a href="https://openai.com/index/expanding-on-sycophancy/">OpenAI sycophancy post</a>, the <a href="https://www.anthropic.com/engineering/april-23-postmortem">Anthropic April postmortem</a>, the <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR study</a> and the <a href="https://survey.stackoverflow.co/2025/ai">Stack Overflow 2025 AI section</a>. The rest are via search excerpts.</li>
+    <li>Checked against current docs (24 Nov 2026): Hamel Husain’s quotes (field guide: 66% date failures, “highest-ROI”; FAQ: “30 minutes manually reviewing 20-50 LLM outputs”; evals post: “like you would write in pytest”) · Anthropic’s eval definition and pass^k example · <a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/">Ragas faithfulness docs</a> (collections API) · <a href="https://deepeval.com/docs/metrics-llm-evals">DeepEval G-Eval docs</a> (SingleTurnParams) · <a href="https://inspect.aisi.org.uk/">Inspect AI docs</a></li>
+    <li>Ragas metric definitions · LangChain trajectory evals · <a href="https://arxiv.org/abs/2406.07791">Position bias in LLM judges</a> · <a href="https://www.arxiv.org/pdf/2410.20266">Szymanski et al. 2024</a> (judge vs expert agreement)</li>
+  </ul>
+  <p style="margin-top:10px">Several of these were read through search excerpts rather than in full, so open the originals before quoting them. The worked cases are illustrative; their numbers are examples to adapt, not standards.</p>
+</footer>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var el=document.getElementById(btn.getAttribute('data-target'));
+    var text=el.innerText;
+    var done=function(){btn.textContent='copied';setTimeout(function(){btn.textContent='copy';},1500);};
+    var fallback=function(){var r=document.createRange();r.selectNodeContents(el);var s=window.getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='selected';};
+    try{navigator.clipboard.writeText(text).then(done,fallback);}catch(e){fallback();}
+  });
+});
+</script>

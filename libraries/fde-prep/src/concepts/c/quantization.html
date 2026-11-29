@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quantisation · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>Inference</span></nav>
+  <h1 style="margin-top:14px">Quantisation</h1>
+  <p class="lede">Storing each of a model’s numbers with fewer bits, like measuring with a coarser ruler. The model shrinks to a half or a quarter of its size; the price is a little rounding error, and the craft is keeping that error small.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of quantisation: fewer bits per weight, rounding to a scale, error and outliers"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>A model is billions of numbers (<b>weights</b>). <b>Quantisation</b> stores each one in fewer bits: 16 → 8 → 4.</li>
+      <li>Recipe: pick a <b>scale</b> (the gap between ruler marks), divide, <b>round</b> to a whole number, store that. To use it, multiply back by the scale.</li>
+      <li>Fewer bits means fewer marks, so bigger <b>rounding error</b>. One huge weight (an <b>outlier</b>) stretches the ruler and ruins everyone else’s precision.</li>
+      <li>The fix is a separate scale per small <b>group</b> of weights. 8 bits is nearly free; 4 bits costs a little quality; below that it gets hard.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>70 billion weights: <span class="num">140 GB</span> at 16 bits, <span class="num">70 GB</span> at 8, <span class="num">35 GB</span> at 4</li>
+      <li>8-bit: scale <span class="num">1.27 ÷ 127 = 0.01</span>; <span class="num">0.4237 → 42 → 0.42</span>, error <span class="num">0.0037</span></li>
+      <li>4-bit: scale <span class="num">1.27 ÷ 7 = 0.1814</span>; <span class="num">0.4237 → 2 → 0.3629</span>, error <span class="num">0.0608</span> (about 16× larger)</li>
+      <li>One scale per 32 weights (llama.cpp Q4_0): <span class="num">(32 × 4 + 16) ÷ 32 = 4.5</span> bits per weight</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>The exact mapping.</b> q = clamp(round(w ÷ s) + z, q_min, q_max) and ŵ = s × (q − z). Weights usually use the symmetric form (z = 0, as on this page); activations, which are often one-sided, use a non-zero zero-point z. Signed 4-bit integers span −8…7; the page uses −7…7 to keep the ruler symmetric.</li>
+    <li><b>Noise model.</b> Rounding error is roughly uniform on ±s/2, so its variance is s² ÷ 12. Each bit removed doubles s and quadruples noise power: about 6 dB of signal-to-noise per bit. From 8 to 4 bits the step grows 127 ÷ 7 ≈ 18× and noise power about 330×.</li>
+    <li><b>What good methods minimise.</b> Not the weight error but the layer’s output error ‖WX − ŴX‖² on calibration data. GPTQ (Frantar et al. 2022) rounds one weight at a time and adjusts the rest using second-order information; AWQ (Lin et al. 2023) rescales the channels that activations make important. Both are post-training; quantisation-aware training goes further at much higher cost.</li>
+    <li><b>Subtle misconception.</b> “4-bit” files are rarely 4.0 bits per weight (scales and mixed-precision layers put typical files near 4.5–5), and smaller weights do not automatically mean faster arithmetic: many GPU paths expand to 16-bit floats on the fly, so the win is memory and memory bandwidth. Quantising activations as well (for example W8A8) is a harder, separate problem because activations have heavy outliers (SmoothQuant, Xiao et al. 2022).</li>
+    <li><b>What production systems do (2025–26).</b> Data-centre serving commonly uses 8-bit floating point (FP8) for weights and activations, which current GPUs run natively with negligible loss. 4-bit weight-only formats (AWQ, GPTQ, GGUF K-quants) dominate local and edge use. QLoRA (Dettmers et al. 2023) fine-tunes adapters over a frozen 4-bit base. Evaluate on your task, not only perplexity: rare tokens, long contexts and structured output tend to degrade first.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “Naive rounding works at 8 bits but wrecks a model at 4 bits. Why, quantitatively, and what changes?”<br><b>Answer:</b> The step grows about 18× and noise power s²/12 about 330× (≈ 25 dB), and a single outlier now consumes most of only 15 levels. At 4 bits you need per-group scales or clipping, plus error-compensating rounding against calibration data (GPTQ, AWQ) rather than nearest-value rounding.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does quantisation do?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Stores each weight as a small whole number plus a shared scale, using fewer bits per weight (for example 4 or 8 instead of 16).</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Weights of a 70B model at 16, 8 and 4 bits?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">140 GB, 70 GB and 35 GB. Bits ÷ 8 gives bytes per weight; multiply by 70 billion.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Quantise 0.4237 to 8 bits when the largest weight is 1.27.</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Scale = 1.27 ÷ 127 = 0.01. Round(42.37) = 42. Read back 0.42; error 0.0037.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why do outliers hurt?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The scale must stretch to cover the largest weight, so the marks get far apart and ordinary small weights round to zero or to the same value.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What are per-group scales?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">A separate scale for each row or small block of weights, so one outlier only spoils its own group. Cost: a few extra bits per group.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="https://claude.ai/artifact/L8SSZTjkTCQk5YixZYy5FH" target="_blank" rel="noopener">LLM inference notes</a> · <a href="https://claude.ai/artifact/NumLYKQ2ytnF1Uc4EXALZh" target="_blank" rel="noopener">Fine-tuning notes</a> · related: <a href="kv-cache.html">KV cache</a></span><span>Worked numbers are exact arithmetic on an example weight; bit patterns are the real encodings.</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). */
+const M=Motion, svg=document.querySelector('#stage svg');
+let L;
+function lay(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');L={w,W:w?1000:360,H:w?562:480,f:w?18:14,fs:w?15:12.5};return L;}
+const P=(d,p)=>L.w?d:p;
+const V=n=>`var(--${n})`;
+function txt(p,x,y,s,size,cls='t-ink',anchor='middle',weight=500){return M.el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,class:cls,text:s},p);}
+function ctxt(p,x,y,s,size,col,anchor='middle',weight=600){return M.el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,style:`fill:${V(col)}`,text:s},p);}
+function mono(p,x,y,s,size,cls='t-ink',anchor='middle',weight=600){const e=txt(p,x,y,s,size,cls,anchor,weight);e.setAttribute('font-family','JetBrains Mono, ui-monospace, Menlo, monospace');return e;}
+function box(p,x,y,w,h,fill,stroke,r=10,sw=1.5){return M.el('rect',{x,y,width:Math.max(0,w),height:Math.max(0,h),rx:r,style:`fill:${fill?V(fill):'none'};stroke:${stroke?V(stroke):'none'};stroke-width:${sw}`},p);}
+function chip(p,x,y,w,h,s,fill,stroke,size,weight=500,cls='t-ink'){box(p,x,y,w,h,fill,stroke,Math.min(10,h/3));return txt(p,x+w/2,y+h/2+size*.35,s,size,cls,'middle',weight);}
+function head(s,sp){txt(svg,L.W/2,P(40,26),P(s,sp||s),P(22,16),'t-ink','middle',600);}
+function G(op=1,p=svg){return M.el('g',{opacity:op},p);}
+function ln(p,x1,y1,x2,y2,col,w=2,dash){const a={x1,y1,x2,y2,style:`stroke:${V(col)};stroke-width:${w};stroke-linecap:round`};if(dash)a['stroke-dasharray']=dash;return M.el('line',a,p);}
+function arrow(p,x1,y1,x2,y2,col,w=2){ln(p,x1,y1,x2,y2,col,w);const a=Math.atan2(y2-y1,x2-x1),s=P(9,7);
+  M.el('path',{d:`M${x2} ${y2}L${x2-s*Math.cos(a-.45)} ${y2-s*Math.sin(a-.45)}L${x2-s*Math.cos(a+.45)} ${y2-s*Math.sin(a+.45)}Z`,style:`fill:${V(col)}`},p);}
+function path(p,d,col,w=2,fill){return M.el('path',{d,style:`fill:${fill?V(fill):'none'};stroke:${V(col)};stroke-width:${w};stroke-linecap:round;stroke-linejoin:round`},p);}
+function dot(p,x,y,r,col,op=1){return M.el('circle',{cx:x,cy:y,r,style:`fill:${V(col)}`,opacity:op},p);}
+function fmt(v,d=1){return v.toFixed(d);}
+function bars(t,rows,max,unit,o={}){const x0=o.x0??P(150,15),mw=o.mw??P(620,250),y0=o.y0??P(118,78),gap=o.gap??P(100,86),h=o.h??P(40,28),dec=o.dec??0;
+ rows.forEach((r,k)=>{const y=y0+k*gap,p=M.seg(t,k*.15,k*.15+.5),bw=Math.max(4,mw*(r[1]/max)*p);
+  txt(svg,x0,y-10,P(r[0],r[3]||r[0]),P(16,13),'t-muted','start',500);box(svg,x0,y,mw,h,'line',null,7);box(svg,x0,y,bw,h,r[2],null,7);
+  txt(svg,x0+bw+10,y+h/2+P(7,5),(o.pre||'')+fmt(r[1]*p,dec)+unit,P(19,14.5),'t-ink','start',600);});}
+function mark(p,x,y,ok,s=9){if(ok)path(p,`M${x-s} ${y}L${x-s*.3} ${y+s*.7}L${x+s} ${y-s*.7}`,'olive',3);else path(p,`M${x-s*.75} ${y-s*.75}L${x+s*.75} ${y+s*.75}M${x+s*.75} ${y-s*.75}L${x-s*.75} ${y+s*.75}`,'amber',3);}
+function dchip(p,x,y,w,h,s,fill,stroke,size,weight=500){const r=box(p,x,y,w,h,fill,stroke,Math.min(10,h/3));r.setAttribute('stroke-dasharray','5 4');return txt(p,x+w/2,y+h/2+size*.35,s,size,'t-ink','middle',weight);}
+
+const W=[0.4237,-1.27,0.05,0.90,-0.33];
+function ruler(t,o){ // o: step, maxCode, z0,z1 (zoom range), marks:[values in zoom], code fn, lines
+  const x0=P(80,20),x1=P(920,340),mid=(x0+x1)/2,u=(x1-x0)/2.54,y=P(108,70),X=v=>mid+v*u;
+  ln(svg,x0,y,x1,y,'mid',2);
+  for(let k=-o.maxCode;k<=o.maxCode;k++){const big=o.maxCode<=7||k%10===0;if(o.maxCode<=7||L.w||k%2===0)ln(svg,X(k*o.step),y-(big?9:5),X(k*o.step),y+(big?9:5),'mid',o.maxCode<=7?2:1);}
+  txt(svg,x0,y-P(18,16),'−1.27 = mark −'+o.maxCode,P(15,12.5),'t-muted','start',400);txt(svg,mid,y-P(18,16),'0',P(15,12.5),'t-muted','middle',400);txt(svg,x1,y-P(18,16),'+1.27 = mark +'+o.maxCode,P(15,12.5),'t-muted','end',400);
+  const zx0=P(200,20),zx1=P(800,340),zy=P(170,112),zh=P(156,134),Z=v=>zx0+(v-o.z0)/(o.z1-o.z0)*(zx1-zx0),gz=G(M.seg(t,.1,.3));
+  path(gz,`M${X(o.z0)} ${y+10}L${zx0} ${zy}M${X(o.z1)} ${y+10}L${zx1} ${zy}`,'line',1.5);
+  box(gz,zx0,zy,zx1-zx0,zh,'surface','line',12);const ly=zy+zh*.55;ln(gz,zx0+10,ly,zx1-10,ly,'mid',2);
+  txt(gz,zx0+12,zy+P(22,18),'zoomed in',P(15,12.5),'t-muted','start',400);
+  o.marks.forEach(m=>{ln(gz,Z(m[0]),ly-10,Z(m[0]),ly+10,'ink',2);txt(gz,Z(m[0]),ly+P(32,26),m[1],P(15,12.5),'t-ink','middle',500);});
+  const snap=M.seg(t,.45,.75),wx=M.lerp(Z(0.4237),Z(o.snapTo),snap);
+  const g0=G(M.seg(t,.25,.4));ln(g0,Z(0.4237),ly-P(34,26),Z(0.4237),ly-12,'sky',1.5,'3 3');ctxt(g0,Z(0.4237),ly-P(40,30),'0.4237',P(15,12.5),'sky');
+  dot(g0,wx,ly,P(9,7),'clay');
+  dot(svg,X(0.4237),y,P(6,5),'clay');
+  o.lines.forEach((s,i)=>{const g=G(M.seg(t,.5+i*.12,.65+i*.12));txt(g,L.W/2,P(382,296)+i*P(38,36),P(s[0],s[1]||s[0]),P(17,13),'t-ink','middle',i===o.lines.length-1?600:500);});}
+const steps=[
+{title:'A model is a long list of numbers',body:'A language model’s knowledge lives in billions of numbers called <b>weights</b>. A computer stores each number in a fixed count of <b>bits</b> (ones and zeros). More bits allow finer values, like a ruler with more marks. The usual 16 bits give 65,536 possible values; 8 bits give 256; 4 bits give just 16. <b>Quantisation</b> means choosing to use fewer.',
+ draw(svg,t){lay();head('One weight, stored three ways','One weight, stored three ways');
+  const rows=[['16 bits','0011011011000111','65,536 possible values','stores 0.4236: almost exact','sky'],['8 bits','00101010','256 possible values','stores 42, meaning 0.42','olive'],['4 bits','0010','16 possible values','stores 2, meaning 0.363','clay']];
+  txt(svg,L.W/2,P(84,52),'the weight 0.4237',P(17,13.5),'t-muted','middle',400);
+  rows.forEach((r,i)=>{const g=G(M.seg(t,i*.25,i*.25+.2));
+   if(L.w){const y=112+i*128;txt(g,60,y+28,r[0],21,'t-ink','start',600);txt(g,60,y+56,r[2],15,'t-muted','start',400);
+    [...r[1]].forEach((b,k)=>{const gg=G(M.seg(t,i*.25+k*.012,i*.25+.1+k*.012),g);box(gg,270+k*40,y,36,46,r[4]+'-soft',r[4],7);mono(gg,288+k*40,y+30,b,18);});
+    txt(g,270,y+76,r[3],16,'t-ink','start',500);
+   }else{const y=74+i*118;txt(g,15,y,r[0]+' · '+r[2],13.5,'t-ink','start',600);
+    [...r[1]].forEach((b,k)=>{box(g,15+k*20.7,y+10,18.4,28,r[4]+'-soft',r[4],4,1);mono(g,15+k*20.7+9.2,y+29,b,12.5);});
+    txt(g,15,y+60,r[3],12.5,'t-muted','start',400);}});
+  const e=G(M.seg(t,.8,1));txt(e,L.W/2,P(510,440),P('Fewer bits = fewer possible values = a coarser ruler','Fewer bits = a coarser ruler'),P(18,14),'t-ink','middle',600);
+ }},
+{title:'Why bother? The model has to fit in memory',body:'Take a model with 70 billion weights. At 16 bits (2 bytes) each, the weights alone need <b>140 GB</b>: more than one large graphics chip holds. At 8 bits it is <b>70 GB</b>; at 4 bits, <b>35 GB</b>. Halving the bits halves the memory, and because writing each word means reading every weight, a smaller model is usually faster too.',
+ draw(svg,t){lay();head('70 billion weights: how much memory?','70 billion weights: memory');
+  const rows=[[P('16 bits · 2 bytes each','16 bits · 2 bytes'),140,'mid','does not fit on one 80 GB chip'],['8 bits · 1 byte each',70,'sky','fits, with little room to spare'],['4 bits · half a byte each',35,'olive','fits, with room for many users']];
+  const x0=P(150,15),mw=P(560,230),y0=P(150,104),gap=P(112,96),h=P(42,26),mx=x0+mw*80/140;
+  rows.forEach((r,k)=>{const y=y0+k*gap,p=M.seg(t,k*.18,k*.18+.45),bw=mw*r[1]/140*p;txt(svg,x0,y-10,r[0],P(16,13),'t-muted','start',500);box(svg,x0,y,mw,h,'line',null,7);box(svg,x0,y,Math.max(4,bw),h,r[2],null,7);
+   txt(svg,x0+Math.max(bw,k===0?0:mx-x0)+10,y+h/2+P(7,5),Math.round(r[1]*p)+' GB',P(19,14.5),'t-ink','start',600);txt(G(M.seg(t,k*.18+.4,k*.18+.6)),x0,y+h+P(22,17),r[3],P(15,12.5),'t-muted','start',400);});
+  rows.forEach((r,k)=>ln(svg,mx,y0+k*gap-(k?5:P(34,26)),mx,y0+k*gap+h+5,'clay',2,'6 5'));ctxt(svg,mx,y0-P(42,32),'80 GB: one large graphics chip',P(15,12.5),'clay');
+  const e=G(M.seg(t,.8,1));txt(e,L.W/2,P(520,424),P('70 billion × 2 bytes = 140 GB. Weights only: serving users needs memory on top.','70 billion × 2 bytes = 140 GB'),P(16,13.5),'t-ink','middle',P(400,600));
+  if(!L.w)txt(e,180,446,'Weights only: users need memory on top',12.5,'t-muted','middle',400);
+ }},
+{title:'8 bits: a ruler with 255 marks',body:'How do you squeeze 0.4237 into 8 bits? Lay a ruler over the range of the weights, here −1.27 to +1.27, with 255 evenly spaced marks. The gap between marks is the <b>scale</b>: 1.27 ÷ 127 = 0.01. Snap the weight to the nearest mark (number 42) and store only “42”. To use it, multiply back: 42 × 0.01 = 0.42. The tiny difference is the <b>rounding error</b>.',
+ draw(svg,t){lay();head('8 bits: snap to the nearest of 255 marks','8 bits: 255 marks');
+  ruler(t,{step:.01,maxCode:127,z0:.395,z1:.455,snapTo:.42,marks:[[.40,'40'],[.41,'41'],[.42,'42'],[.43,'43'],[.44,'44'],[.45,'45']],
+   lines:[['scale = 1.27 ÷ 127 = 0.01 (the gap between marks)','scale = 1.27 ÷ 127 = 0.01'],['0.4237 ÷ 0.01 = 42.37  →  round  →  store 42','0.4237 ÷ 0.01 = 42.37 → store 42'],['read back: 42 × 0.01 = 0.42'],['rounding error: 0.4237 − 0.42 = 0.0037','error: 0.4237 − 0.42 = 0.0037']]});
+ }},
+{title:'4 bits: only 15 marks',body:'With 4 bits the same ruler has just 15 marks (−7 to +7), so they sit far apart: scale = 1.27 ÷ 7 = 0.1814. Now 0.4237 lands between mark 2 and mark 3 and snaps to 2. Read back: 2 × 0.1814 = 0.3629. The error is 0.0608, about <b>16 times larger</b> than with 8 bits. Half the memory again, but a much coarser ruler.',
+ draw(svg,t){lay();head('4 bits: snap to the nearest of 15 marks','4 bits: only 15 marks');
+  ruler(t,{step:1.27/7,maxCode:7,z0:.30,z1:.60,snapTo:2*1.27/7,marks:[[2*1.27/7,'mark 2 = 0.363'],[3*1.27/7,'mark 3 = 0.544']],
+   lines:[['scale = 1.27 ÷ 7 = 0.1814 (the gap between marks)','scale = 1.27 ÷ 7 = 0.1814'],['0.4237 ÷ 0.1814 = 2.34  →  round  →  store 2','0.4237 ÷ 0.1814 = 2.34 → store 2'],['read back: 2 × 0.1814 = 0.3629'],['rounding error: 0.0608, about 16× the 8-bit error','error: 0.0608, about 16× 8-bit']]});
+ }},
+{title:'Every weight picks up a small error',body:'Do the same for five weights at 4 bits. Each one is nudged to its nearest mark. The worst possible nudge is half a gap (0.09). Notice the small weight 0.05: it is nearer to mark 0 than mark 1, so it becomes <b>exactly zero</b>. Across billions of weights these nudges act like a faint static added to the model’s thinking.',
+ draw(svg,t){lay();head('Five weights at 4 bits (scale 0.1814)','Five weights at 4 bits');
+  const code=[2,-7,0,5,-2],back=['0.363','−1.270','0.000','0.907','−0.363'],err=[.0608,0,.05,.0071,.0329],orig=['0.4237','−1.27','0.05','0.90','−0.33'];
+  const cx=P([170,400,620,840],[52,136,216,304]),hd=P(['original','stored mark','read back','error'],['original','mark','read back','error']),y0=P(124,84),rh=P(62,50);
+  hd.forEach((s,k)=>txt(svg,cx[k],y0-P(22,16),s,P(16,12.5),'t-muted','middle',500));
+  W.forEach((w,i)=>{const y=y0+i*rh,h=P(44,34),f=P(18,13.5);
+   chip(svg,cx[0]-P(70,38),y,P(140,76),h,orig[i],'sky-soft','sky',f);
+   const g1=G(M.seg(t,.1+i*.06,.25+i*.06));arrow(g1,cx[0]+P(78,40),y+h/2,cx[1]-P(52,24),y+h/2,'mid',1.5);const c=chip(g1,cx[1]-P(44,22),y,P(88,44),h,String(code[i]).replace('-','−'),'clay-soft','clay',f,600);
+   const g2=G(M.seg(t,.4+i*.06,.55+i*.06));arrow(g2,cx[1]+P(52,24),y+h/2,cx[2]-P(78,40),y+h/2,'mid',1.5);chip(g2,cx[2]-P(70,38),y,P(140,76),h,back[i],'olive-soft','olive',f);
+   const g3=G(M.seg(t,.65+i*.05,.8+i*.05)),bw=P(110,56)*err[i]/.0907;box(g3,cx[3]-P(70,36),y+h/2-P(8,6),P(110,56),P(16,12),'line',null,4);box(g3,cx[3]-P(70,36),y+h/2-P(8,6),Math.max(err[i]?3:0,bw),P(16,12),'amber',null,4);
+   if(L.w)txt(g3,cx[3]+50,y+h/2+6,err[i].toFixed(3),16,'t-ink','start',600);});
+  const e=G(M.seg(t,.85,1));
+  if(L.w){txt(e,500,476,'0.05 became exactly 0: small weights vanish on a coarse ruler',18,'t-ink','middle',600);txt(e,500,512,'Error bar full = half a gap (0.0907), the worst case',15,'t-muted','middle',400);}
+  else{txt(e,180,362,'0.05 became exactly 0:',13.5,'t-ink','middle',600);txt(e,180,382,'small weights vanish on a coarse ruler',13.5,'t-ink','middle',600);
+   txt(e,180,416,'Largest error here: 0.061.',12.5,'t-muted','middle',400);txt(e,180,434,'Full bar = half a gap (0.0907), the worst case',12.5,'t-muted','middle',400);}
+ }},
+{title:'One giant weight spoils the ruler; give each group its own',body:'Add a single unusually large weight, 5.08 (an <b>outlier</b>). The ruler must now stretch to cover it, so the gap grows to 5.08 ÷ 7 = 0.726 and the ordinary weights collapse onto two or three marks. The fix: split the weights into small <b>groups</b>, each with its <b>own scale</b>. The outlier only stretches its own group’s ruler; everyone else keeps a fine one.',
+ draw(svg,t){lay();head('Outliers, and a separate scale per group','Outliers and per-group scales');
+  const o=P(['0.4237','−1.27','0.05','0.90','−0.33','5.08'],['0.424','−1.27','0.05','0.90','−0.33','5.08']),bad=['0.726','−1.451','0','0.726','0','5.08'],good=['0.363','−1.270','0','0.907','−0.363','5.08'];
+  const x0=P(170,15),cw=P(118,50),gp=P(14,6),h=P(40,28),f=P(16,12.5),X=k=>x0+k*(cw+gp);
+  const p1=P(96,62),p2=P(296,214);
+  [[p1,bad,'One scale for all six: gap = 5.08 ÷ 7 = 0.726','One scale for all: gap 0.726',0],[p2,good,'A scale per group: 0.181 for the five, 0.726 for the outlier','One scale per group',.45]].forEach((pn,i)=>{const g=G(i?M.seg(t,.4,.55):1),y=pn[0];
+   txt(g,P(60,15),y,P(pn[2],pn[3]),P(17,13.5),'t-ink','start',600);
+   if(L.w){txt(g,160,y+38,'original',15,'t-muted','end',400);txt(g,160,y+90,'read back',15,'t-muted','end',400);}
+   o.forEach((s,k)=>{chip(g,X(k),y+P(12,10),cw,h,s,k===5?'amber-soft':'sky-soft',k===5?'amber':'sky',f);
+    const gg=G(M.seg(t,pn[4]+.1+k*.04,pn[4]+.22+k*.04),g),ok=i===1||k===5;chip(gg,X(k),y+P(64,46),cw,h,pn[1][k],ok?'olive-soft':'amber-soft',ok?'olive':'amber',f,600);});});
+  const g=G(M.seg(t,.8,1));
+  if(L.w){ctxt(G(M.seg(t,.25,.4)),X(2)+cw+7,p1+140,'small weights flattened to 0 or ±0.726',15,'amber');
+   ln(g,X(0),p2+116,X(4)+cw,p2+116,'olive',3);ctxt(g,X(2)+cw/2,p2+138,'group 1 · scale 0.181',15,'olive');ln(g,X(5),p2+116,X(5)+cw,p2+116,'amber',3);ctxt(g,X(5)+cw/2,p2+138,'scale 0.726',15,'amber');
+   txt(g,500,486,'Cost: one extra scale per group. With 32 weights per group: (32 × 4 + 16) ÷ 32 = 4.5 bits each',16,'t-ink','middle',500);
+   txt(g,500,520,'This block-of-32 layout is llama.cpp’s Q4_0 format',15,'t-muted','middle',400);}
+  else{ctxt(G(M.seg(t,.25,.4)),180,p1+96,'small weights flattened to 0 or ±0.726',12.5,'amber');
+   ln(g,X(0),p2+82,X(4)+cw,p2+82,'olive',3);ctxt(g,X(2)+cw/2,p2+100,'group 1 · scale 0.181',12.5,'olive');ln(g,X(5),p2+82,X(5)+cw,p2+82,'amber',3);ctxt(g,X(5)+cw/2-8,p2+100,'0.726',12.5,'amber');
+   txt(g,180,356,'Top row original, bottom row read back',12.5,'t-muted','middle',400);
+   txt(g,180,392,'Cost: one extra scale per group.',13,'t-ink','middle',600);txt(g,180,414,'32 weights a group: (32 × 4 + 16) ÷ 32',12.5,'t-muted','middle',400);txt(g,180,432,'= 4.5 bits each (llama.cpp Q4_0)',12.5,'t-muted','middle',400);}
+ }},
+{title:'The trade: size against quality',body:'Each step down halves the memory and coarsens the ruler. In practice <b>8 bits</b> is almost indistinguishable from the original, <b>4 bits</b> with careful methods loses a little, and below about 3 bits quality usually falls away quickly unless the model was trained for it. Always test the quantised model on your own task before trusting it.',
+ draw(svg,t){lay();head('Smaller model, coarser ruler: choose the balance','Size against quality');
+  const rows=[['16 bits',140,'mid','the reference: full quality'],['8 bits',70,'sky','almost indistinguishable'],['4 bits',35,'olive','a small, measurable loss'],['2 bits',17.5,'amber','usually breaks without retraining']];
+  const x0=P(150,15),mw=P(440,150),y0=P(108,74),gap=P(92,82),h=P(40,26);
+  rows.forEach((r,k)=>{const y=y0+k*gap,p=M.seg(t,k*.14,k*.14+.4),bw=Math.max(4,mw*r[1]/140*p);txt(svg,x0,y-10,r[0],P(16,13),'t-muted','start',500);box(svg,x0,y,mw,h,'line',null,7);box(svg,x0,y,bw,h,r[2],null,7);
+   txt(svg,x0+bw+10,y+h/2+P(7,5),(r[1]*p).toFixed(r[1]%1?1:0)+' GB',P(19,14.5),'t-ink','start',600);
+   const g=G(M.seg(t,k*.14+.35,k*.14+.55));if(L.w)txt(g,x0+mw+96,y+h/2+6,r[3],16,'t-ink','start',500);else txt(g,x0,y+h+17,r[3],12.5,'t-muted','start',400);});
+  const e=G(M.seg(t,.85,1));
+  if(L.w){txt(e,500,484,'Sizes are for 70 billion weights. Quality notes are typical, not guaranteed:',16,'t-muted','middle',400);txt(e,500,514,'test the quantised model on your own task',17,'t-ink','middle',600);}
+  else{txt(e,180,412,'Sizes for 70 billion weights. Quality',12.5,'t-muted','middle',400);txt(e,180,430,'notes are typical, not guaranteed:',12.5,'t-muted','middle',400);txt(e,180,454,'test on your own task',13.5,'t-ink','middle',600);}
+ }}
+];
+M.player({svg,steps,stepMs:3600});M.flips();
+})();
+</script>
+</body></html>

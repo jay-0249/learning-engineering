@@ -1,0 +1,17 @@
+load before start: 5.79
+                    condition  runs  unique_outputs  equal_to_reference
+     t=0 sequential, cache on     6               1                   0
+    t=0 sequential, cache off     6               1                   6
+ t=0 x6 identical, concurrent     6               3                   3
+t=0 with different neighbours     3               1                   0
+     t=0.8 seed=42 sequential     4               1                   0
+                t=0.8 no seed     4               4                   0
+reference: Yes, you can change the delivery address to your office in Leeds. Please provide the new address and the reason for the change. The address can be changed only 
+
+[t=0 x6 identical, concurrent] differing outputs:
+  - Yes, you can change the delivery address to your office in Leeds. Please provide the new address and the postcode. The address can be changed only before the pa
+  - Yes, you can change the delivery address to your office in Leeds. Please provide the new address and the reason for the change. The address can be changed only 
+
+[t=0.8 no seed] differing outputs:
+  - Absolutely, Leeds is a convenient address for your office. Please provide me with the tracking number and photos of the outer packaging. We'll check the trackin
+  - Absolutely, please. The address can be changed before the parcel reaches the "Out for delivery" status. Please provide the tracking number and photos of the out

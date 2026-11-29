@@ -1,0 +1,16 @@
+=== rendered by the chat template ===
+<|im_start|>system
+Extract the Kestrel Freight request as JSON.<|im_end|>
+<|im_start|>user
+Good morning,
+
+I am writing on behalf of Ashdown Adhesives Ltd to arrange a collection from our site, postcode LE2 1XE, with delivery to CF19 0WH on Thu 19 Mar. The consignment is 2 pallets weighing 363 kg in total and contains flammable adhesive, so please ensure your vehicle and driver are suitable for this load. We would also like to ask for express / next-day service on this movement. Kindly confirm the booking and advise of any documentation you require from us.
+
+Regards,
+Daniel Pryce
+Warehouse Manager, Ashdown Adhesives Ltd<|im_end|>
+<|im_start|>assistant
+{"intent":"book_pickup","reference":null,"pickup_date":"2026-03-19","origin_postcode":"LE2 1XE","destination_postcode":"CF19 0WH","pieces":2,"weight_kg":363,"service":"express","hazardous":true}<|im_end|>
+
+=== tokens: 241 total, 77 carry loss, 164 masked (-100) ===
+TRAINED ON: '{"intent":"book_pickup","reference":null,"pickup_date":"2026-03-19","origin_postcode":"LE2 1XE","destination_postcode":"CF19 0WH","pieces":2,"weight_kg":363,"service":"express","hazardous":true}<|im_end|>\n'

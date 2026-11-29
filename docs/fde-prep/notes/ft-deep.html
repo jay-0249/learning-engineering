@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-Tuning Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Fine-tuning in practice <span class="pen">deep notes</span></h1>
+    <p class="lede">When to fine-tune (and when not), the platform landscape after OpenAI’s wind-down, LoRA, QLoRA, preference and RL tuning, how much data, hyperparameters that work, GPU memory maths, a working TRL sketch, evaluating and serving adapters, and a Harbor Mutual build-vs-prompt decision with break-even numbers.</p>
+  </div>
+  <p class="meta"><a href="../index.html" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 9e<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#when">1 · When to fine-tune</a><a href="#platforms">2 · Platforms</a><a href="#methods">3 · Methods</a><a href="#data">4 · Data</a><a href="#hyper">5 · Hyperparameters</a><a href="#memory">6 · Compute &amp; memory</a><a href="#code">7 · Code</a><a href="#eval">8 · Evaluate &amp; serve</a><a href="#harbor">9 · Harbor Mutual</a><a href="#qa">10 · Interview Qs</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>Fine-tuning teaches behaviour, not facts.</b> Format, style, schema, policy, narrow skills. For knowledge, RAG “consistently outperforms” unsupervised fine-tuning (Ovadia et al., EMNLP 2024).</li>
+    <li><b>Order of work:</b> evals → prompting → RAG if knowledge is missing → fine-tune or distil only for a measured gap or a cost/latency target.</li>
+    <li><b>The landscape moved in 2026:</b> OpenAI stops new self-serve jobs on 15 Dec 2026; no Claude model is fine-tunable through a documented route; open-weight models and cloud platforms are where tuning lives.</li>
+    <li><b>LoRA is the default.</b> High-rank LoRA on all layers roughly matches full fine-tuning for typical post-training (Thinking Machines, 2025).</li>
+    <li><b>LoRA’s learning rate is ~10× full fine-tuning’s,</b> and roughly independent of rank.</li>
+    <li><b>LoRA learns less and forgets less</b> (Biderman et al. 2024): weaker on code/maths at scale, better at keeping general ability.</li>
+    <li><b>QLoRA fits a 65B fine-tune on one 48 GB GPU</b> at 16-bit task quality.</li>
+    <li><b>Memory rule:</b> full FT with Adam ≈ 16 bytes/param; LoRA ≈ 2 bytes/param frozen + tiny adapter; QLoRA ≈ 0.5–0.6.</li>
+    <li><b>Quality beats quantity:</b> LIMA aligned with 1,000 curated examples; OpenAI saw gains from 50–100.</li>
+    <li><b>Preference tuning shapes choices; RL needs a checkable reward; distillation is the common money-saver.</b></li>
+    <li><b>Evaluate three ways:</b> held-out task eval, general-capability regression, head-to-head against the best prompted baseline.</li>
+    <li><b>Multi-LoRA serving</b> runs many adapters on one base model: the economics of many small specialised models.</li>
+  </ol>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never trained a model. Read the boxes in order; each builds on the one before. Then the dense sections below will read as reminders, not riddles.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What “weights” are</h3><p>A model is a big function that turns input text into output text. Its behaviour is set by millions or billions of numbers called <b>parameters</b> or <b>weights</b>. Analogy: the knobs on a mixing desk. The wiring is fixed; the knob positions decide the sound.</p><p>Tiny example: a “model” <code>y = w·x + b</code> with <code>w = 2</code>, <code>b = 1</code>. Input 3 gives 7. Turn <code>w</code> to 3 and the same input gives 10. An 8B model is the same idea with 8 billion knobs. <b>Fine-tuning</b> means nudging those knobs (or adding a few new ones) so the model behaves differently. <b>Why it matters:</b> changed weights are permanent until you retrain; a prompt is not.</p></div>
+
+    <div class="box y"><h3>2 · Prompting vs RAG vs fine-tuning</h3><p>Think of a new employee. <b>Prompting</b> is giving instructions: “answer politely, use this format”. <b>RAG</b> (retrieval-augmented generation) is handing them a reference book to look things up in each time. <b>Fine-tuning</b> is sending them on a training course so the habit sticks.</p><p>Example: a bank’s rates change weekly. Train them in and in a week the model is wrong; put them in the reference book (RAG) and you just update the book. But if the model keeps getting your 25-field JSON format wrong, training fixes the habit. <b>Rule from the notebook:</b> fine-tuning teaches behaviour, not facts. Try prompting first, then RAG, then tune.</p></div>
+
+    <div class="box"><h3>3 · Loss: how wrongness is measured</h3><p>Training needs a single number saying “how wrong was that?”. This is the <b>loss</b>. For language models it is roughly “how surprised was the model by the correct next word (<b>token</b>, a word or word-piece)?”.</p><p>Example: the right next token is “Paris”. If the model gave it probability 0.9, loss = −ln 0.9 ≈ 0.11. If it gave 0.1, loss ≈ 2.30. Training lowers the average. <b>Why it matters:</b> the model learns exactly what the loss rewards. The notebook computes loss on the <i>assistant</i> tokens only, so the model learns to write answers, not to parrot users’ questions.</p></div>
+
+    <div class="box"><h3>4 · Gradient and learning rate</h3><p>The <b>gradient</b> tells each weight which way is “downhill” (lower loss) and how steep. The <b>learning rate</b> is the size of each step. Analogy: walking down a foggy hill; the slope under your feet is the gradient, your stride is the learning rate.</p><p>Example: a weight is 0.50, its gradient says loss rises by 4 per unit increase. With learning rate 0.01 you move 0.01 × 4 = 0.04 downhill, to 0.46. Too big a stride and you leap past the valley (training goes unstable); too small and you never arrive. Typical starting points: LoRA 1e-4 to 2e-4 (0.0001–0.0002), full fine-tuning about 10× smaller.</p></div>
+
+    <div class="box y"><h3>5 · A training example</h3><p>Fine-tuning data is usually <b>JSONL</b>: one JSON object per line, each a short conversation showing the behaviour you want.</p><pre>{"messages":[{"role":"system","content":"Extract fields as JSON."},{"role":"user","content":"Order 4471, 2 mugs, ship to Leeds"},{"role":"assistant","content":"{\"order_id\":4471,\"qty\":2,\"city\":\"Leeds\",\"gift_note\":null}"}]}</pre><p>The model is trained to produce the assistant part given the rest. Note <code>"gift_note":null</code>: include “field absent” cases, or the model learns to invent values. Use the exact same <b>chat template</b> (the way messages are stitched into text) that you will serve with.</p></div>
+
+    <div class="box"><h3>6 · Epochs, batch, steps</h3><p>An <b>epoch</b> is one full pass through the training set. A <b>batch</b> is how many examples the model sees before taking one step. Analogy: revising flashcards; a batch is the handful you check before adjusting your notes, an epoch is the whole deck once.</p><p>Example: 1,000 examples, batch 16 → 1,000 ÷ 16 = 62.5, so 63 steps per epoch (the last batch is partial). Three epochs ≈ 189 steps. The notebook suggests 1–3 epochs and an <b>effective batch</b> of 16–128 (built up by <b>gradient accumulation</b>: add up several small batches before stepping, when one big batch will not fit in memory).</p></div>
+
+    <div class="box y"><h3>7 · Overfitting and held-out data</h3><p><b>Overfitting</b> is memorising the training examples instead of learning the pattern. Analogy: a student who memorises last year’s answers and fails new questions. To catch it you hold back data the model never trains on: a <b>validation set</b> (to watch during training) and a frozen <b>test set</b> (for the final score).</p><p>Example: train loss 1.2 → 0.6 → 0.2 → 0.05 over four epochs, while validation loss goes 1.1 → 0.9 → 0.95 → 1.2. Validation is best after epoch 2; after that the model is memorising. Split by customer or by month, not randomly, or near-duplicates leak into the test set and flatter you.</p></div>
+
+    <div class="box y"><h3>8 · LoRA: small add-on adapters</h3><p><b>Full fine-tuning</b> updates every weight. <b>LoRA</b> (low-rank adaptation) freezes them and trains two thin matrices per layer, <code>A</code> and <code>B</code>, whose product is added on. Analogy: instead of reprinting the textbook, you clip in a slim booklet of corrections.</p><p>Parameter count: one 4,096 × 4,096 weight matrix has 16,777,216 numbers. LoRA with <b>rank</b> r = 16 trains 16 × (4,096 + 4,096) = 131,072, about 0.8%. Across a whole 8B model (all linear layers) that is ~42M trainable, ~0.5%. <b>Why it matters:</b> far less memory, a tiny file per task, and less forgetting of general skills (it also learns a little less).</p></div>
+
+    <div class="box"><h3>9 · Memory per parameter</h3><p>Each parameter takes bytes in GPU memory, and training needs more than just the weights. Full fine-tuning with the Adam optimiser stores weights (2 bytes), gradients (2), a full-precision master copy (4) and two Adam running averages (4 + 4) = <b>16 bytes per parameter</b>.</p><p>Example for an 8B model: full FT 8B × 16 = 128 GB (several GPUs). LoRA keeps the frozen base at 2 bytes: 8B × 2 = 16 GB, plus a small adapter, so it fits a 24 GB card with care. Rule of thumb: <i>billions of params × bytes per param = GB</i>. Forget this and your job crashes with “out of memory”.</p></div>
+
+    <div class="box"><h3>10 · Quantization and QLoRA</h3><p><b>Quantization</b> stores each number with fewer bits, like saving a photo as a smaller JPEG: slightly blurrier, much smaller. <b>BF16</b> uses 16 bits (2 bytes); <b>NF4</b> uses 4 bits (0.5 bytes).</p><p><b>QLoRA</b> keeps the frozen base in 4-bit and trains a normal LoRA adapter on top. Example: 8B × 0.5 bytes = 4 GB for the base (the notebook quotes ~6 GB minimum with overheads); a 70B model needs ~41 GB, so one 48 GB card. <b>Trade-off:</b> cheaper hardware, a bit slower, and you should evaluate the quantized model you will actually serve.</p></div>
+
+    <div class="box"><h3>11 · Preference tuning vs RL</h3><p><b>SFT</b> (supervised fine-tuning) shows the model the right answer. <b>Preference tuning</b> (DPO, ORPO, KTO) shows two answers and says which is better; good when many answers are acceptable but some are nicer. <b>RL</b> (reinforcement learning, e.g. GRPO) lets the model try, scores each attempt with a <b>reward</b> function, and reinforces what scored well.</p><p>Analogy: SFT is copying a model essay; preference tuning is a teacher ranking two drafts; RL is practising maths problems with an answer key. Example: SQL that runs and returns the right rows is checkable, so RL fits. Risk: <b>reward hacking</b>, where the model games the scorer (e.g. ever-longer answers).</p></div>
+
+    <div class="box"><h3>12 · Distillation: teacher and student</h3><p>A big, expensive <b>teacher</b> model produces answers; you filter and check them; then you fine-tune a small, cheap <b>student</b> on them. Analogy: a senior consultant writes worked solutions so a junior can handle routine cases alone.</p><p>Example: a frontier model labels 6,000 documents, humans correct the errors, an 8B model is trained on the result. Each later call costs a fraction as much and runs faster. The notebook calls this the most common production saving. <b>Watch:</b> the student cannot beat the checked teacher on what it was taught, and the teacher’s terms and licences must allow it.</p></div>
+
+    <div class="box y"><h3>13 · Evaluating a fine-tune against a baseline</h3><p>A <b>metric</b> is what you report to humans (accuracy, exact match); a loss is what training minimises. They differ, so judge a tune by metrics on a frozen test set.</p><p>Compare on the same test set: base model zero-shot, base + best <b>few-shot</b> prompt (a few examples in the prompt), a frontier model + best prompt, and your fine-tune. Example: prompted frontier 90.4% (452/500), fine-tune 93.6% (468/500). Better, but also run <b>regression</b> checks: did general skills or safety refusals get worse? A tune that wins the task and breaks safety is a loss.</p></div>
+
+    <div class="box"><h3>14 · Why base-model deprecation matters</h3><p>A fine-tune is a set of changes to one specific <b>base model</b>. When the provider retires that base (<b>deprecation</b>), your tune usually dies with it. Analogy: a custom bodykit built for one car model; when the car is discontinued, the kit does not fit the next one.</p><p>The notebook’s live example: OpenAI stops new self-serve fine-tuning jobs on 15 Dec 2026, and tuned models follow their base’s shutdown schedule. <b>So:</b> keep your training data, eval set and scripts as the real asset, and plan to re-run evals and retrain on every new base.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Eval first</b>frozen test set and a metric</div><span class="ar">→</span>
+    <div class="st"><b>Prompt, then RAG</b>cheap baselines to beat</div><span class="ar">→</span>
+    <div class="st"><b>Data</b>hundreds to thousands of clean JSONL examples</div><span class="ar">→</span>
+    <div class="st"><b>Train</b>LoRA/QLoRA, 1–3 epochs, watch validation</div><span class="ar">→</span>
+    <div class="st"><b>Compare</b>vs baselines and regression suite</div><span class="ar">→</span>
+    <div class="st k"><b>Serve &amp; re-run</b>adapters on a base; retest when the base changes</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> Sending live traffic to two versions and comparing business results.</p>
+    <p><b>Activations</b> Intermediate values computed inside the model during a forward pass; they also take GPU memory in training.</p>
+    <p><b>Adam</b> A popular optimiser that keeps two running averages per parameter, which is why full fine-tuning needs ~16 bytes per parameter.</p>
+    <p><b>Adapter</b> A small set of extra trained weights (e.g. LoRA) attached to a frozen base model.</p>
+    <p><b>Alpha (α)</b> LoRA scaling setting; the update is multiplied by α/r. Often set to r or 2r.</p>
+    <p><b>Assistant-only loss</b> Computing loss only on the assistant’s reply tokens, not on the system or user text.</p>
+    <p><b>Base model</b> The pretrained model you start from before fine-tuning.</p>
+    <p><b>Batch / effective batch</b> Examples processed per optimisation step; “effective” includes gradient accumulation.</p>
+    <p><b>BF16</b> A 16-bit (2-byte) number format commonly used for model weights.</p>
+    <p><b>Catastrophic forgetting</b> Losing general abilities after fine-tuning on a narrow task.</p>
+    <p><b>Chat template</b> The exact text format that turns a list of messages into one string for the model.</p>
+    <p><b>Continued pretraining</b> Further training on large raw text (not conversations) to shift a model’s domain.</p>
+    <p><b>Cosine schedule</b> Learning rate that starts high and smoothly decays, like a half cosine wave.</p>
+    <p><b>Deprecation</b> A provider announcing a model will be retired; tunes on it eventually stop working.</p>
+    <p><b>Distillation</b> Training a small student model on outputs from a larger teacher model.</p>
+    <p><b>DoRA</b> A LoRA variant that learns direction and magnitude separately; often slightly better at equal rank.</p>
+    <p><b>DPO</b> Direct Preference Optimisation: tunes on pairs of chosen vs rejected answers.</p>
+    <p><b>Epoch</b> One full pass through the training data.</p>
+    <p><b>Eval</b> A repeatable test that scores a model on a fixed set of examples.</p>
+    <p><b>Few-shot</b> Putting a few worked examples in the prompt; zero-shot means none.</p>
+    <p><b>Fine-tuning</b> Further training a pretrained model on your examples to change its behaviour.</p>
+    <p><b>FLOPs</b> Floating-point operations; a measure of compute. LoRA training ≈ 4 × params × tokens.</p>
+    <p><b>Frontier model</b> The most capable commercial models available, usually via API.</p>
+    <p><b>Full fine-tuning (full FT)</b> Updating every weight of the model.</p>
+    <p><b>GPU</b> Graphics processor; the hardware that trains and serves models. Its memory (GB) is the usual limit.</p>
+    <p><b>Gradient</b> For each weight, the direction and steepness in which loss increases; training steps the other way.</p>
+    <p><b>Gradient accumulation</b> Summing gradients over several small batches before one update, to mimic a bigger batch.</p>
+    <p><b>Gradient checkpointing</b> Recomputing some activations instead of storing them, trading speed for memory.</p>
+    <p><b>GRPO</b> Group Relative Policy Optimisation: an RL method comparing several attempts per prompt, without a separate critic model.</p>
+    <p><b>Held-out data</b> Examples kept out of training so you can measure honestly.</p>
+    <p><b>Hyperparameter</b> A setting you choose before training (learning rate, epochs, rank), not learned.</p>
+    <p><b>Inference</b> Running a trained model to get outputs (serving), as opposed to training it.</p>
+    <p><b>JSONL</b> A file with one JSON object per line; the usual fine-tuning data format.</p>
+    <p><b>KTO</b> A preference method that works with unpaired thumbs-up/down data.</p>
+    <p><b>Latency</b> Time from request to response; p95 is the time 95% of requests beat.</p>
+    <p><b>Learning rate (LR)</b> Step size for each weight update.</p>
+    <p><b>LoRA</b> Low-Rank Adaptation: freeze the model, train two small matrices whose product is added to each weight.</p>
+    <p><b>Loss</b> A single number measuring how wrong the model is on training data; training minimises it.</p>
+    <p><b>Merged weights</b> Adding a LoRA adapter permanently into the base weights, so serving has no extra step.</p>
+    <p><b>Metric</b> A human-meaningful score (accuracy, F1, exact match) used to judge a model.</p>
+    <p><b>MinHash</b> A fast technique for finding near-duplicate texts.</p>
+    <p><b>Mixed precision</b> Training with 16-bit numbers for speed while keeping some 32-bit copies for accuracy.</p>
+    <p><b>Multi-LoRA serving</b> One base model in memory serving many different adapters per request.</p>
+    <p><b>NF4</b> A 4-bit number format designed for model weights; used by QLoRA.</p>
+    <p><b>Open-weight model</b> A model whose weights you can download and run yourself (e.g. Llama, Qwen, Gemma).</p>
+    <p><b>Optimiser</b> The algorithm that turns gradients into weight updates (e.g. Adam).</p>
+    <p><b>ORPO</b> A one-stage method combining SFT with a preference signal (odds ratio).</p>
+    <p><b>Overfitting</b> Memorising training examples; validation performance worsens while training loss keeps falling.</p>
+    <p><b>Packing</b> Joining several short examples into one sequence to waste less compute.</p>
+    <p><b>Parameter / weight</b> One learned number inside the model.</p>
+    <p><b>PEFT</b> Parameter-efficient fine-tuning; methods like LoRA. Also the Hugging Face library of that name.</p>
+    <p><b>PII</b> Personally identifiable information: names, emails, IDs. Scrub it from training data.</p>
+    <p><b>Preference tuning</b> Teaching a model which of two answers is better, rather than one right answer.</p>
+    <p><b>Prompt caching</b> Reusing the processed static part of a prompt across calls to cut cost and latency.</p>
+    <p><b>QLoRA</b> LoRA trained on top of a 4-bit quantized frozen base model.</p>
+    <p><b>Quantization</b> Storing numbers with fewer bits to save memory, at a small quality cost.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and put them in the prompt.</p>
+    <p><b>Rank (r)</b> Width of LoRA’s thin matrices; higher rank means more trainable parameters. 16 is common.</p>
+    <p><b>Regression eval</b> Tests checking that things which used to work still work after a change.</p>
+    <p><b>Reward / reward hacking</b> RL’s score for an attempt; hacking is gaming the scorer without truly improving.</p>
+    <p><b>RFT</b> Reinforcement fine-tuning: managed RL tuning that grades outputs with your function.</p>
+    <p><b>RL</b> Reinforcement learning: learn by trying, being scored and reinforcing what scored well.</p>
+    <p><b>Sequence length</b> Maximum tokens per training example; longer examples get truncated.</p>
+    <p><b>SFT</b> Supervised fine-tuning: train on input → correct output examples.</p>
+    <p><b>Shadow evaluation</b> Running a new model on live traffic silently, without showing users its outputs.</p>
+    <p><b>Structured outputs</b> An API feature forcing replies to match a JSON schema.</p>
+    <p><b>Teacher / student</b> In distillation, the large model that supplies answers and the small model that learns them.</p>
+    <p><b>Test set</b> Frozen held-out examples used once for the final score.</p>
+    <p><b>Token</b> A word or word-piece; models read, write and bill in tokens.</p>
+    <p><b>TRL</b> Hugging Face library for SFT, DPO, GRPO and other post-training.</p>
+    <p><b>Underfitting</b> The model has not learned enough; both training and validation loss stay high.</p>
+    <p><b>Validation set</b> Held-out examples checked during training to spot overfitting.</p>
+    <p><b>vLLM</b> A popular open-source server for running models fast, including many LoRA adapters.</p>
+    <p><b>Warmup</b> Starting with a tiny learning rate and ramping up over the first few % of steps.</p>
+    <p><b>Weight decay</b> A gentle pull of weights towards zero to reduce overfitting.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="when">
+  <h2><span class="num">1</span> When to fine-tune: decision table</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="../concepts/index.html#c=training-pipeline" target="_blank" rel="noopener">Pretraining → SFT → preference tuning</a></p><!--/anim-->
+
+
+  <div class="tbl"><table>
+    <thead><tr><th>Situation</th><th>First move</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Model lacks facts, or they change</td><td>RAG</td><td>Ovadia 2024 (read on arXiv): RAG beats fine-tuning for both known and new knowledge</td></tr>
+      <tr><td>Format, schema or tone inconsistent</td><td>Prompt + few-shot + structured outputs; then fine-tune</td><td>Fine-tuning is good for “syntax, style and rules” (Hamel Husain)</td></tr>
+      <tr><td>Long many-shot prompts make cost/latency too high</td><td>Fine-tune or distil the prompt into weights</td><td>Shorter prompts per call</td></tr>
+      <tr><td>High volume, narrow task a frontier model already does well</td><td>Distil: teacher outputs + human checks → SFT a small model</td><td>The most common production saving</td></tr>
+      <tr><td>Answer is programmatically checkable</td><td>RL fine-tuning (GRPO / managed RFT) with a grader</td><td>Verifiable reward, less hacking</td></tr>
+      <tr><td>Data can’t leave your network</td><td>Open-weight model + LoRA, self-hosted</td><td>A regulatory need, not a quality one</td></tr>
+      <tr><td>&lt;50 examples, no eval set, moving requirements</td><td><b>Don’t fine-tune</b></td><td>Build the eval first</td></tr>
+      <tr><td>Choosing between acceptable answers</td><td>DPO / ORPO / KTO on preference data</td><td>Needs chosen/rejected pairs or thumbs data</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Husain: you can’t fine-tune well without an eval system, and prompt engineering first stress-tests those evals. Fine-tuning is “still very valuable in many situations”; critics are often building general assistants where it won’t help.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Fine-tuning on new facts can raise hallucination.</b> Gekhman et al. (EMNLP 2024, “Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?”) found examples introducing unknown facts are learned slowly and, once learned, make the model more likely to invent answers. Storing a fact so it can be retrieved flexibly also needs many paraphrases of it (Allen-Zhu &amp; Li, “Physics of Language Models 3.1”).</li><li><b>Break-even, written down:</b> fine-tune when (tokens saved per call × calls × price) plus latency value exceeds data labelling + training runs + evals + serving overhead + the cost of redoing it when the base model is deprecated. The last term is the one teams forget.</li><li><b>The moving-target problem:</b> a tune is pinned to one base model, while frontier models improve every few months. A prompt on next quarter’s model often matches last quarter’s tune, so the strongest cases are narrow, high-volume, latency-bound or data-resident tasks.</li><li><b>Senior judgement:</b> list what “better” means before choosing a method. Format and tone failures suggest SFT; preference between acceptable answers suggests DPO; checkable correctness suggests RL with a grader; missing knowledge suggests retrieval. Mixing these up is the usual cause of a tune that does not help.</li></ul><div class="iq"><b>Interview question:</b> “A client wants to fine-tune on a 2,000-page policy manual so the assistant “knows” it. What do you recommend?”<br><b>Answer:</b> Retrieval with citations for the content; fine-tuning on new facts is inefficient, goes stale and tends to increase hallucination. Fine-tune only if needed for the style or format of answers grounded in retrieved text.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="platforms">
+  <h2><span class="num">2</span> Platform status, Nov 2026 (verify live)</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>OpenAI: winding down (read on its deprecations page)</h3><ul><li>7 May 2026: organisations that never ran a job can’t start one</li><li>2 Jul 2026: organisations without fine-tuned-model inference in 60 days can’t train</li><li><b>15 Dec 2026: no new self-serve jobs at all</b> (moved up from 6 Jan 2027)</li><li>Fine-tuned models follow their base model’s shutdown schedule</li><li>The evals dashboard and graders go read-only on 30 Nov 2026; OpenAI points to Promptfoo</li></ul></div>
+    <div class="box"><h3>Anthropic</h3><p>No fine-tuning on the Claude API. Claude 3 Haiku fine-tuning on Bedrock (GA Nov 2024) ended as the model went legacy (Mar 2026) and end-of-life (Sep 2026). No current Claude model has a documented tuning route; ask the account team.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Platform</th><th>What’s offered</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>AWS Bedrock</td><td>SFT, continued pretraining, distillation (GA May 2025, same-family teacher/student), RFT (Dec 2025; open-weight models added Feb 2026)</td><td>AWS claims RFT “66% accuracy gains on average” (vendor)</td></tr>
+      <tr><td>Google Vertex AI</td><td>Gemini SFT (2.5 family documented); open-model SFT and distillation (Gemma, Llama)</td><td>Billed per training token × epochs; check which Gemini versions are still alive</td></tr>
+      <tr><td>Azure AI Foundry</td><td>SFT for GPT-4.1 family; open models on Foundry resources</td><td>Possibly the remaining managed route for OpenAI-model tuning; confirm</td></tr>
+      <tr><td>Together · Fireworks</td><td>SFT, DPO, LoRA, full FT; Fireworks adds RFT</td><td>LoRA SFT roughly $0.3–0.5 per 1M training tokens for small models (aggregators)</td></tr>
+      <tr><td>Tinker (Thinking Machines)</td><td>API: you write the SFT/RL loop, they run distributed LoRA on open models</td><td>GA Dec 2025; model list rotates</td></tr>
+      <tr><td>Open source</td><td>Hugging Face TRL (SFT, DPO, ORPO, KTO, GRPO) + PEFT; Unsloth (single-GPU speed); Axolotl, LLaMA-Factory</td><td>torchtune is no longer actively maintained</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">OpenPipe (now CoreWeave) and Predibase (now Rubrik) were acquired in 2025.</p>
+</section>
+
+<section class="pg" id="methods">
+  <h2><span class="num">3</span> Methods</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="../concepts/index.html#c=lora" target="_blank" rel="noopener">LoRA fine-tuning</a></p><!--/anim-->
+
+
+  <div class="grid g2">
+    <div class="box y"><h3>LoRA (Hu et al. 2021)</h3><p class="mono">W′ = W + (α/r)·B·A, B starts at 0</p><ul><li>r = 8–64 (16 common); α = r or 2r; dropout 0–0.1</li><li>target_modules = all linear layers (q, k, v, o, gate, up, down)</li><li>LR 1e-4 to 2e-4</li><li>Mergeable: no extra inference latency</li></ul><p><b>Llama-3 8B, r = 16, all linear:</b> per layer q, o 131K each; k, v 82K each; gate, up, down 295K each → 1.31M/layer → <b>41.9M total, ~0.5% of 8B</b>.</p></div>
+    <div class="box"><h3>“LoRA Without Regret” (read directly)</h3><ul><li>Full-FT optimal LR is “lower by a factor of 10” than high-rank LoRA; similar across ranks</li><li>Apply to all weight matrices, especially MLP/MoE: “attention-only LoRA underperforms even when we match the number of trainable parameters”</li><li>“LoRA performs equivalently to FullFT for reinforcement learning even with small ranks”</li><li>Sometimes “less tolerant of large batch sizes”, not fixed by more rank</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>What</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td>Full FT</td><td>Update all weights</td><td>Continued pretraining; LoRA demonstrably underfits</td></tr>
+      <tr><td>QLoRA (Dettmers 2023)</td><td>Frozen 4-bit NF4 base + LoRA; double quantization; paged optimizers</td><td>Big model, small GPU (65B on one 48 GB card)</td></tr>
+      <tr><td>DoRA (2024)</td><td>LoRA on the direction, separate magnitude</td><td>Often slightly better at equal rank (use_dora=True)</td></tr>
+      <tr><td>DPO · ORPO · KTO</td><td>Preference pairs · one-stage SFT + odds ratio · unpaired thumbs data</td><td>Subjective quality; binary feedback logs (KTO)</td></tr>
+      <tr><td>GRPO / RFT</td><td>Group-relative advantage, no critic; managed versions grade with your function</td><td>Checkable answers; watch reward hacking and length drift</td></tr>
+      <tr><td>Distillation</td><td>Teacher outputs → filter → SFT student</td><td>Cost and latency; check teacher’s terms and model licences</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box b"><h3>Catastrophic forgetting</h3><p>Biderman et al. 2024 (read on arXiv): full fine-tuning learns perturbations with rank “10–100× greater than typical LoRA configurations”. Mitigate with LoRA, lower LR, fewer epochs, mixing in 5–20% general data (heuristic) and regression evals.</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The α/r trap:</b> the update is scaled by α/r, so raising r with α fixed shrinks the adapter’s effective step size. rsLoRA (Kalajdzievski, 2023) argues the right factor is α/√r, which keeps learning stable at high rank; many libraries expose it as <code>use_rslora=True</code>.</li><li><b>A and B are not symmetric.</b> A starts random and B at zero, so the first steps only move B. LoRA+ (Hayou et al., 2024) gives B a higher learning rate than A and reports faster convergence; PiSSA initialises from the top singular vectors of W instead of noise.</li><li><b>QLoRA details that matter:</b> NF4 places its 16 levels at quantiles of a normal distribution, which suits pretrained weights; double quantisation saves about 0.37 bits per parameter (~3 GB on a 65B model). An adapter trained on an NF4 base has learned to correct a slightly different model, so merging it into BF16 weights can shift behaviour: re-evaluate after merging.</li><li><b>DPO needs an SFT start and a small β</b> (0.1 is a common default). Both chosen and rejected log-probabilities usually fall during training; if the chosen one falls a lot, quality can drop even as the preference margin improves, so track it alongside the loss.</li><li><b>RL fine-tuning caveat:</b> the claim that small-rank LoRA matches full RL works because RL extracts few bits per episode; the same rank can underfit SFT on large, information-dense datasets.</li></ul><div class="iq"><b>Interview question:</b> “You raised LoRA rank from 16 to 64 with α kept at 16, and results got worse. Why?”<br><b>Answer:</b> The α/r factor fell from 1 to 0.25, so the adapter’s effective update shrank and it under-trained at the same learning rate. Scale α with r, retune the learning rate, or use rsLoRA’s α/√r.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="data">
+  <h2><span class="num">4</span> Data</h2>
+  <div class="grid g3">
+    <div class="box"><h3>How much</h3><ul><li>OpenAI: minimum 10, clear gains at 50–100, roughly linear per doubling; if 50 do nothing, rethink</li><li>LIMA: 1,000 curated examples on LLaMA-65B</li><li>Heuristics: format/style hundreds; narrow extraction 500–5,000; new skill 10K–100K+</li></ul></div>
+    <div class="box"><h3>Format</h3><p>Chat JSONL, one example per line: {"messages":[system, user, assistant]}. Loss on assistant tokens only (TRL assistant_only_loss). Use the exact chat template you’ll serve with.</p></div>
+    <div class="box y"><h3>Hygiene</h3><ul><li>Exact and near-duplicate removal (MinHash)</li><li>PII scrubbing; expert spot-check of 50–100</li><li>Include “field absent → null” cases, or the model learns to invent fields</li><li>Split by entity or time, not randomly; 80/10/10; frozen test set</li><li>Check overlap with any benchmark you report</li></ul></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Annotation agreement caps accuracy.</b> If two experts agree on 85% of fields, a model cannot meaningfully exceed that against either of them. Measure inter-annotator agreement (Cohen’s κ for labels, field-level agreement for extraction) and fix the guidelines before adding data.</li><li><b>Packing without masking leaks.</b> Concatenating examples into one sequence saves padding, but unless attention is blocked across boundaries (position_ids reset with FlashAttention variable-length kernels), each example can attend to the previous one; TRL’s padding-free packing handles this when enabled correctly.</li><li><b>The commonest silent bug is template mismatch:</b> training with one chat template and serving with another (missing BOS, different system header, no generation prompt). Render both paths with <code>apply_chat_template</code> and diff the token IDs, not the strings.</li><li><b>Synthetic data has a failure mode:</b> training recursively on a model’s own outputs narrows the distribution and loses the tails (Shumailov et al., Nature 2024, “model collapse”); keeping real data in the mix and accumulating rather than replacing data largely avoids it (Gerstgrasser et al., 2024).</li><li><b>Deduplicate on inputs, not just outputs:</b> near-duplicate prompts across train and test inflate scores as much as duplicated answers, especially for templated business documents.</li></ul><div class="iq"><b>Interview question:</b> “Your tuned model scores well offline but in production starts answers with stray tokens. Likely cause?”<br><b>Answer:</b> A chat template mismatch between training and serving. Tokenise one example through both paths, diff the token IDs, and fix the serving template (or retrain with the one you serve).</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="hyper">
+  <h2><span class="num">5</span> Hyperparameters: starting points</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Setting</th><th>Start</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Learning rate</td><td>LoRA 1e-4–2e-4 · full FT 1e-5–2e-5 · DPO 5e-7–5e-6</td><td>LoRA ≈ 10× full FT</td></tr>
+      <tr><td>Epochs</td><td>1–3</td><td>More only for tiny data; watch validation loss</td></tr>
+      <tr><td>Effective batch</td><td>16–128 sequences via accumulation</td><td>LoRA dislikes very large batches</td></tr>
+      <tr><td>Schedule</td><td>Cosine or linear, 3–10% warmup</td><td>Weight decay 0–0.1</td></tr>
+      <tr><td>Sequence length</td><td>Cover p95–p99 of examples</td><td>Truncation silently drops labels</td></tr>
+      <tr><td>Packing</td><td>On, with proper masking</td><td>Big throughput gain; changes step count</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box p"><h3>Overfitting signs</h3><p>Train loss falls while validation rises after epoch 1–2; train loss near 0; outputs copy training phrasing; general evals regress.</p></div>
+    <div class="box"><h3>Underfitting signs</h3><p>Both losses flat: raise LR or rank, or check the loss mask isn’t masking everything. Judge by task metrics, not loss.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The gradient-accumulation bug:</b> if each micro-batch’s loss is averaged over its own tokens and the micro-batch means are then averaged, short sequences get overweighted, so 4 × 4 accumulation is not equal to batch 16. Hugging Face fixed this in transformers in late 2024 after Unsloth reported it; the correct loss is total token loss ÷ total tokens across all micro-batches. Check your version and your custom loops.</li><li><b>Batch and learning rate with Adam:</b> the square-root scaling rule (Malladi et al., NeurIPS 2022) is a better default than linear scaling when you change batch size: multiply the learning rate by √k for k× the batch, within limits.</li><li><b>Read loss against a baseline.</b> Compute the base model’s loss on your validation set (assistant tokens only) before training. A tune whose validation loss barely moves from that has learned little, whatever the absolute number.</li><li><b>Cheap regularisers:</b> NEFTune (Jain et al., 2023) adds noise to embeddings during SFT and reported large gains on conversational benchmarks; it helps chat style more than exact-match tasks, so verify on your metric.</li><li><b>Packing changes the step count,</b> and with it warmup length and the number of evaluations. Re-derive schedules in tokens, not steps, when you toggle packing or sequence length.</li></ul><div class="iq"><b>Interview question:</b> “Why might gradient accumulation of 4 × 4 give a different result from a true batch of 16?”<br><b>Answer:</b> If the loss is normalised per micro-batch and those means are averaged, tokens in short micro-batches count more than in the full batch. Normalise by the total number of loss tokens across all micro-batches (plus small floating-point differences).</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="memory">
+  <h2><span class="num">6</span> Compute and memory</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="../concepts/index.html#c=lora" target="_blank" rel="noopener">LoRA fine-tuning</a> · <a href="../concepts/index.html#c=quantization" target="_blank" rel="noopener">Quantisation</a></p><!--/anim-->
+
+
+  <div class="grid g3">
+    <div class="box"><h3>Full FT (Adam, mixed precision)</h3><p>2 (BF16 weights) + 2 (grads) + 4 (FP32 master) + 4 + 4 (Adam m, v) = <b>16 bytes/param</b> + activations.</p><p>8B → 128 GB (multi-GPU); 70B → 1.12 TB (16–32 GPUs with sharding).</p></div>
+    <div class="box"><h3>LoRA</h3><p>BF16 base 2 bytes/param + 42M-param adapter × 16 B ≈ 0.7 GB.</p><p>8B fits a 24 GB GPU with checkpointing (Unsloth: 22 GB); 70B ≈ 164 GB.</p></div>
+    <div class="box y"><h3>QLoRA</h3><p>NF4 ≈ 0.5 bytes/param.</p><p>8B ≈ 6 GB minimum; 70B ≈ 41 GB minimum (Unsloth), so one 48 or 80 GB card. Claims of 70B in 24 GB conflict with this.</p></div>
+  </div>
+  <div class="box b"><h3>Time and cost, worked</h3><p>5,000 examples × 800 tokens × 3 epochs = 12M training tokens. LoRA ≈ 4·N·T FLOPs = 4 × 8e9 × 12e6 ≈ 3.8×10¹⁷. At 40% of an H100 (~4×10¹⁴ FLOP/s): ~16 minutes of compute, 30–60 minutes wall-clock. Under $5 of GPU, or ~$6 on a per-token platform. <b>The real costs are labelled data, evals, 5–20 iteration runs, and serving.</b></p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The logits tensor is the surprise.</b> At 32K tokens with Qwen3’s 151,936-token vocabulary, FP32 logits for one sequence are 32,768 × 151,936 × 4 bytes ≈ 19.9 GB before gradients. Chunked or fused cross-entropy (Liger Kernel, Unsloth, recent PyTorch) computes the loss without materialising it.</li><li><b>Why LoRA costs ≈ 4·N·T, not 6·N·T:</b> the backward pass still computes gradients with respect to activations through every frozen layer (2N per token) but skips the weight gradients for frozen weights (another 2N), so you save about a third of compute, not most of it.</li><li><b>Activations dominate at long context.</b> With LoRA, weights and optimiser states are fixed, but activation memory grows with sequence length × batch; gradient checkpointing (and offloading checkpoints to CPU) is what makes 8K–32K sequences fit.</li><li><b>Sharding beats the single-card limit:</b> Answer.AI’s FSDP + QLoRA (2024) trained a 70B model on two 24 GB consumer GPUs by sharding the 4-bit base across them, consistent with the section’s point that it cannot fit on one 24 GB card.</li><li><b>Cost in practice</b> is dominated by iteration: 10–20 runs to tune data and hyperparameters, plus evals after each, often cost more than the final training run.</li></ul><div class="iq"><b>Interview question:</b> “Your LoRA job fits at 4K context but runs out of memory at 32K, even with checkpointing. What do you check first?”<br><b>Answer:</b> The logits and loss: at 32K tokens × ~150K vocabulary, FP32 logits are about 20 GB per sequence. Switch to a chunked or fused cross-entropy kernel, then check attention is FlashAttention and the micro-batch is 1 with accumulation.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="code">
+  <h2><span class="num">7</span> Code sketch: LoRA SFT with TRL + PEFT</h2>
+<pre class="mono" style="white-space:pre-wrap;font-size:15px;line-height:1.45;overflow-wrap:anywhere">from datasets import load_dataset
+from peft import LoraConfig
+from trl import SFTConfig, SFTTrainer
+
+ds = load_dataset("json", data_files={"train": "train.jsonl", "validation": "val.jsonl"})
+peft_cfg = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
+                      target_modules="all-linear", task_type="CAUSAL_LM")
+args = SFTConfig(output_dir="out", num_train_epochs=2, learning_rate=2e-4,
+                 per_device_train_batch_size=4, gradient_accumulation_steps=4,
+                 lr_scheduler_type="cosine", warmup_ratio=0.03, bf16=True,
+                 max_length=4096, assistant_only_loss=True, gradient_checkpointing=True,
+                 eval_strategy="steps", eval_steps=50, logging_steps=10)
+trainer = SFTTrainer(model="Qwen/Qwen3-8B", args=args, peft_config=peft_cfg,
+                     train_dataset=ds["train"], eval_dataset=ds["validation"])
+trainer.train()
+trainer.save_model("out/adapter")   # saves the adapter only</pre>
+  <p class="muted">Argument names vary by TRL version (older: max_seq_length). assistant_only_loss needs a chat template with generation tags. Pass the LoraConfig you defined, not a fresh one.</p>
+</section>
+
+<section class="pg" id="eval">
+  <h2><span class="num">8</span> Evaluate and serve</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Eval plan</h3><ol><li>Task eval on a frozen, deduplicated test set (per-field exact match/F1; execution accuracy for SQL)</li><li>Baselines on the same set: base zero-shot; base + best few-shot prompt; frontier + best prompt; RAG variant</li><li>Regression: general capability, safety/refusals</li><li>Robustness: new templates, OCR noise, adversarial and out-of-period data</li><li>Shadow or A/B in production with business metrics</li><li>Re-run on every new base model: tunes are tied to bases that get deprecated</li></ol></div>
+    <div class="box"><h3>Serving</h3><ul><li><b>Merged weights:</b> simplest, one model per deployment</li><li><b>Multi-LoRA in vLLM:</b> --enable-lora, --max-loras, --max-lora-rank (set to your largest), --max-cpu-loras</li><li><b>S-LoRA:</b> thousands of adapters via unified paging (4× vs 2023 vLLM’s naive LoRA)</li><li><b>LoRAX:</b> LoRA Land served 25 Mistral-7B adapters on one A100-80GB (read on arXiv)</li><li>Evaluate quantized serving of QLoRA-trained adapters</li></ul></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Small test sets have wide error bars.</b> At 80% accuracy on 200 items the 95% interval is about ±5.5 points; on 300 items about ±4.3. When comparing two models on the same items use a paired test (McNemar on the items where they disagree), which is far more sensitive than comparing two intervals.</li><li><b>LLM judges have known biases:</b> position, verbosity and self-preference (Zheng et al., 2023, MT-Bench). Validate the judge against a few hundred human labels, randomise answer order, and report agreement before trusting its verdicts.</li><li><b>Fine-tuning erodes safety, even on benign data.</b> Qi et al. (2023, “Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!”) jailbroke GPT-3.5 Turbo with 10 adversarial examples for under $0.20, and benign datasets also reduced refusals. Keep a refusal and policy regression suite in every eval run.</li><li><b>Multi-LoRA serving mechanics:</b> batching requests that use different adapters needs gather-style kernels (Punica’s SGMV, S-LoRA); padding every adapter to <code>--max-lora-rank</code> wastes compute, so keep ranks uniform where you can.</li><li><b>Ship gates, not scores:</b> require the tune to beat the best prompt baseline on the task metric with a significant paired difference, not regress on general and safety suites, and win on cost or latency, then confirm with a shadow or A/B test.</li></ul><div class="iq"><b>Interview question:</b> “Your tune scores 84% and the base model with your best prompt 81% on 300 items. Do you ship?”<br><b>Answer:</b> Not on that alone: each interval is about ±4 points. Run McNemar on the disagreeing items; if significant, weigh the gain against training, serving and re-tuning costs, and check the regression and safety suites.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="harbor">
+  <h2><span class="num">9</span> Harbor Mutual: fine-tune for claims extraction?</h2>
+  <p class="sub">Task: 25 fields from claim emails, PDFs and notes into strict JSON. Assumptions: 200K claims/month; 3,000 input tokens + 2,000-token prompt; 400 output tokens.</p>
+  <div class="grid g2">
+    <div class="box"><h3>Option A · prompt a frontier model</h3><p>At an illustrative $3 / $15 per 1M: 5,000 × $3/1M + 400 × $15/1M = <b>$0.021 per claim → $4,200/month</b>. Caching the static prompt cuts input. ~2 weeks to build.</p></div>
+    <div class="box y"><h3>Option B · LoRA on an 8B open model</h3><ul><li>Data: 6,000 historical claims labelled by distillation (frontier extracts, adjusters correct): ~200 hours × $60 ≈ $12K</li><li>Split by template and month: 4,800 / 600 / 600; ~15% hard cases (handwriting, multi-vehicle, absent fields)</li><li>Training: ~33M tokens per run ≈ $16; budget 10–15 runs &lt; $500</li><li>Serving: 2 H100s ≈ $3,650/month (or smaller GPUs)</li><li>6–8 weeks of engineering plus retraining as templates change</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Volume</th><th>A · frontier</th><th>B · LoRA 8B</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>200K claims/month</td><td>~$4.2K</td><td>~$3.7K + labelling and engineering</td><td>B doesn’t pay back</td></tr>
+      <tr><td>2M claims/month</td><td>~$42K</td><td>~$3.7–7K</td><td>B saves ~$35K/month; $60–100K upfront pays back in 2–3 months</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>Eval gate</h3><p>Per-field exact match (normalised dates and amounts), null-handling precision/recall, JSON validity. Critical fields (policy number, loss date, injury flag) ≥ 99%. Compare four systems on the same 600-claim test set plus a robustness slice and 100 human-reviewed disagreements. LoRA must be within 1 point on critical fields and no worse on nulls.</p></div>
+    <div class="box b"><h3>Decision</h3><p>Today: ship A with structured outputs and caching; log adjuster corrections as free labels. Switch to B if volume passes ~600K/month, residency forbids external APIs, p95 latency must drop under ~1 s, or the frontier plateaus below target on Harbor’s templates while a LoRA pilot beats it on the held-out month.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="qa">
+  <h2><span class="num">10</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>“Fine-tune so the model knows our 10,000-page policy manual?”</summary><p>RAG first: fine-tuning is poor at injecting knowledge and goes stale (Ovadia 2024). Fine-tune only for behaviour on top of retrieval, such as citation format. Prove it with a ~200-question QA eval.</p></details>
+    <details><summary>“Why does LoRA need a higher learning rate, and what rank?”</summary><p>The update is scaled by α/r and starts at zero; empirically the optimum is ~10× full fine-tuning and roughly rank-independent. r = 16–64 on all linear layers for SFT on thousands of examples; low rank is enough for RL.</p></details>
+    <details><summary>“Our fine-tune scores 95% but customers complain.”</summary><p>Near-duplicate leakage from a random split; distribution shift; training/serving template mismatch; metric not matching what users value. Re-split by entity or time, shadow-evaluate fresh production samples, add a regression suite.</p></details>
+    <details><summary>“A client’s GPT-4.1-mini fine-tune is in production. OpenAI stops new jobs on 15 Dec 2026. Plan?”</summary><p>The tuned model serves until its base shuts down, so that’s the deadline. Export training data and evals now; benchmark prompted current models (with caching), distillation into an open model (Together, Fireworks, Bedrock, Tinker), and Azure if it still offers tuning; choose by evals, cost and residency.</p></details>
+    <details><summary>“Serve 200 per-customer adapters?”</summary><p>One base on vLLM with LoRA enabled; max-lora-rank = largest rank; max-loras sized to concurrent diversity; adapters cached on CPU/disk with LRU (the S-LoRA/LoRAX pattern); watch tail latency when many adapters share a batch.</p></details>
+  </div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] A hospital wants its assistant to “know” the drug formulary, which pharmacy updates every week. The team proposes fine-tuning on the formulary. Good idea?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: is this a gap in <i>facts</i> or in <i>behaviour</i>? A formulary is facts.</li><li>Ask how often the facts change: weekly. A tune would be stale within days and need retraining every week.</li><li>Recall the notebook’s rule: for knowledge, RAG beats fine-tuning (Ovadia 2024).</li><li>Look for a behaviour gap that tuning could fix later, e.g. always citing the formulary entry in a fixed format.</li></ol>
+      <p><b>Answer:</b> No. Use RAG over the current formulary, with the entry and its date cited. Build a ~200-question eval first. Only if the format or tone is still inconsistent after prompting would you fine-tune, and then for behaviour on top of retrieval.</p>
+      <p><b>Common trap:</b> thinking “fine-tuning = teaching the model our data”. It mostly teaches habits; facts baked into weights go stale and can be confidently wrong.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] An essay-feedback tune logs these losses. Train: 1.20, 0.60, 0.20, 0.05 after epochs 1–4. Validation: 1.10, 0.90, 0.95, 1.20. Which checkpoint do you keep, and what is happening?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Training loss always tends to fall; it is not the judge. Look at validation.</li><li>Find the validation minimum: 0.90 at epoch 2.</li><li>Notice the gap: train 0.05 vs validation 1.20 at epoch 4, train loss near zero. Classic overfitting signs from the notebook.</li><li>Confirm with task metrics, not loss alone.</li></ol>
+      <p><b>Answer:</b> Keep the epoch-2 checkpoint. After that the model memorises the training essays. Next run: 2 epochs, maybe a lower learning rate, more varied examples, and check feedback quality on the frozen test set.</p>
+      <p><b>Common trap:</b> celebrating the epoch-4 train loss of 0.05. A loss near zero on training data usually means memorisation, and outputs start copying training phrasing.</p>
+    </details>
+
+    <details><summary>[Legal · Warm-up] Match each need to prompting, RAG, SFT, preference tuning or RL: (a) answer questions about 40,000 contracts; (b) always output clauses in the firm’s house JSON; (c) of two correct summaries, prefer the one partners like; (d) produce a citation that a script can check exists in the document.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Sort by type: knowledge, format, taste, checkable correctness.</li><li>For each, ask what the cheapest working tool is.</li></ol>
+      <p><b>Answer:</b> (a) RAG: knowledge, and contracts change. (b) Prompting with structured outputs first; SFT if it still drifts. (c) Preference tuning (DPO on chosen/rejected pairs, or KTO on thumbs data). (d) RL with a grader, because the reward is programmatically checkable; or simply a validation step at runtime.</p>
+      <p><b>Common trap:</b> reaching for RL because it sounds powerful. RL needs a reward you can compute reliably; taste-based quality fits preference tuning better.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] A bank wants to tune a 14B open-weight model on-premises for transaction-dispute summaries. It has 24 GB, 48 GB and 80 GB GPUs. Which methods fit on one card? Use the notebook’s bytes-per-parameter rules.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Rule: billions of params × bytes/param = GB (before activations).</li><li>Full FT ≈ 16 B/param; LoRA ≈ 2 B/param + small adapter; QLoRA ≈ 0.5 B/param + overhead.</li><li>Leave headroom for activations, adapter and optimiser state.</li></ol>
+      <p><b>Answer:</b> Full FT: 14 × 16 = 224 GB, so multiple GPUs. LoRA: 14 × 2 = 28 GB for the frozen base, plus adapter and activations: fits an 80 GB card, tight or impossible on 24 GB, plausible on 48 GB with gradient checkpointing. QLoRA: 14 × 0.5 = 7 GB base: fits a 24 GB card with room. Start with LoRA on 48/80 GB, or QLoRA on 24 GB, and evaluate the quantized model you will serve.</p>
+      <p><b>Common trap:</b> counting only the weights for full FT (14 × 2 = 28 GB) and forgetting gradients, the master copy and two Adam states.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A route-planning team tunes an 8B model whose layers each have q and o matrices of 4,096 × 4,096, k and v of 4,096 × 1,024, and gate, up, down of 4,096 × 14,336 (32 layers). How many LoRA parameters at rank 8 on all linear layers, and what fraction of 8B?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>A LoRA pair for a d_in × d_out matrix adds r × (d_in + d_out) parameters.</li><li>Compute each matrix type, sum per layer, multiply by 32.</li><li>Sanity-check against the notebook: rank 16 gives 41.9M, so rank 8 should be half.</li></ol>
+      <p><b>Answer:</b> q, o: 8 × (4,096 + 4,096) = 65,536 each. k, v: 8 × (4,096 + 1,024) = 40,960 each. gate, up, down: 8 × (4,096 + 14,336) = 147,456 each. Per layer: 2 × 65,536 + 2 × 40,960 + 3 × 147,456 = 655,360. × 32 = 20,971,520 ≈ 21.0M, about 0.26% of 8B. Exactly half the notebook’s rank-16 figure of 41.9M.</p>
+      <p><b>Common trap:</b> computing r × d_in × d_out (that is a full matrix, not LoRA). The whole point is that thin A and B add r × (d_in + d_out).</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service tunes a LoRA on an 8B model to write show synopses in house style: 20,000 examples × 600 tokens, 2 epochs, effective batch 32. Estimate training tokens, steps, compute time on one H100 at 40% utilisation (~4×10¹⁴ FLOP/s), and cost at ~$0.5 per 1M training tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Training tokens = examples × tokens × epochs.</li><li>Steps = examples ÷ batch × epochs.</li><li>Use the notebook’s LoRA rule: FLOPs ≈ 4 × N × T.</li><li>Then remember compute is rarely the big cost.</li></ol>
+      <p><b>Answer:</b> Tokens: 20,000 × 600 × 2 = 24M. Steps: 20,000 ÷ 32 = 625 per epoch → 1,250 steps. FLOPs: 4 × 8×10⁹ × 24×10⁶ = 7.68×10¹⁷; ÷ 4×10¹⁴ = 1,920 s ≈ 32 minutes of compute (more wall-clock). Platform cost: 24 × $0.5 ≈ $12 per run. Even 15 iteration runs are under $200; writing and checking 20,000 good synopses costs far more.</p>
+      <p><b>Common trap:</b> budgeting the GPU and forgetting labelled data, evals and repeated runs, which the notebook names as the real costs.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Applied] A SaaS firm drafts replies for 1M tickets/month: 2,500 input + 300 output tokens on a frontier model at an illustrative $3 / $15 per 1M tokens. A distilled 8B model would cost ~$3,650/month to serve and ~$40K upfront (labels and engineering). Payback? What if volume is 300K/month?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Per-ticket cost = input tokens × input price + output tokens × output price.</li><li>Monthly saving = frontier bill − serving bill.</li><li>Payback = upfront ÷ monthly saving.</li><li>Repeat at the lower volume; and check prompt caching first, since it cuts the frontier bill.</li></ol>
+      <p><b>Answer:</b> Per ticket: 2,500 × $3/1M + 300 × $15/1M = $0.0075 + $0.0045 = $0.012. At 1M/month: $12,000. Saving: $12,000 − $3,650 = $8,350/month → payback 40,000 ÷ 8,350 ≈ 4.8 months. At 300K/month: $3,600 vs $3,650, so no saving at all; keep the frontier model.</p>
+      <p><b>Common trap:</b> ignoring maintenance. The small model needs retraining when products change and must still match quality on the eval set; if it loses on critical cases the saving is fictional.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] A defect-report classifier: on a 500-item frozen test set the best prompted frontier model gets 452 right; your LoRA gets 468. On a safety-refusal regression suite, the base scored 98% and the tune 91%. Ship it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute accuracies and a rough uncertainty: ±1.96 × √(p(1−p)/n).</li><li>Check the regression suite: a general-capability drop counts against the tune.</li><li>Ask which errors matter most to the factory (missed critical defects?).</li></ol>
+      <p><b>Answer:</b> 452/500 = 90.4% (±~2.6 pts); 468/500 = 93.6% (±~2.1 pts). The intervals overlap, so the gain is promising but not certain; a paired comparison on the same items is the better test. The safety drop of 7 points is a clear regression. Do not ship yet: mix 5–20% general/safety data into training, lower the learning rate or epochs, re-run both suites, and check per-class recall on critical defects.</p>
+      <p><b>Common trap:</b> reporting only the task score. The notebook’s three-way eval exists precisely because tunes can win the task and quietly forget other skills.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom client’s fine-tuned model on a hosted API handles plan-change requests. The provider announces the base model will be retired in nine months. The CTO asks, “Do we just retrain?” What do you advise?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the deadline: tuned models follow their base’s shutdown schedule, so nine months is the hard stop.</li><li>Inventory the real assets: training data, eval set, graders, prompts. Are they exported and versioned?</li><li>List options: prompted current model (maybe no tune needed now), re-tune on a newer base if the provider still allows it, distil into an open-weight model on another platform or self-hosted.</li><li>Decide by evals, cost, latency and data residency, not by habit.</li></ol>
+      <p><b>Answer:</b> Export data and evals now. Benchmark three candidates on the same frozen test set: best prompted current model with caching, a tune on whatever managed route remains, and a LoRA on an open-weight model. Pick the cheapest that meets the quality bar, and choose a route that will not leave you stranded again (open weights you control). The notebook’s OpenAI example shows routes can close fast.</p>
+      <p><b>Common trap:</b> treating the tuned model as the asset. The weights are disposable; the dataset and eval harness are what survive base changes.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A government department wants a benefits-letter assistant. Citizen data cannot leave its network, it has one 48 GB GPU, and letters must follow a strict template. Design the approach.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate the needs: rules and facts (knowledge) vs template compliance (behaviour) vs residency (constraint).</li><li>Residency rules out external APIs: use an open-weight model, self-hosted.</li><li>Knowledge of benefit rules changes: RAG over the official guidance.</li><li>Template compliance: prompting first; LoRA/QLoRA if it still drifts. Check hardware fit.</li></ol>
+      <p><b>Answer:</b> Self-host an open-weight model with RAG over current guidance. Build an eval: template validity, correct rule citations, and human review of a sample. If template errors persist, train a LoRA on a few hundred to a few thousand reviewed letters (PII scrubbed). On one 48 GB card, an 8B LoRA fits (~16 GB base) and QLoRA could take a much larger model (70B ≈ 41 GB minimum). Note that the motivation is regulatory, not quality, as the notebook’s decision table says.</p>
+      <p><b>Common trap:</b> fine-tuning the benefit rules into the model. When a rule changes, every letter is wrong until you retrain.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An online travel agency labels 3M customer emails a month into 40 intents using a frontier model. Leadership asks whether distillation could cut cost. Walk through how you would decide and run it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Confirm the target: high volume, narrow task, frontier already good. That is the notebook’s textbook distillation case.</li><li>Check legal first: does the teacher’s terms of service allow training on its outputs? Licence of the student model?</li><li>Plan data: teacher labels a sample, humans correct the hard and rare intents, deduplicate and split by time.</li><li>Define the gate: per-intent recall on a frozen month, especially rare but costly intents (cancellations, complaints).</li></ol>
+      <p><b>Answer:</b> Run a pilot: teacher labels ~5,000–10,000 emails, humans review disagreements and rare classes, SFT a small open model with LoRA, and compare with the frontier on a held-out later month. Ship only if it is within an agreed margin on critical intents; route low-confidence cases back to the frontier. Re-distil when intents or the teacher change.</p>
+      <p><b>Common trap:</b> training on unchecked teacher labels. The student copies the teacher’s mistakes and cannot beat the labels it was given.</p>
+    </details>
+
+    <details><summary>[Gaming · Interview] A game studio wants NPC dialogue that players find more fun, and also wants NPCs to give correct quest hints that a script can verify against the quest state. Preference tuning or RL? Both?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split the two goals: “fun” is taste with many acceptable answers; “correct hint” is checkable.</li><li>Taste → preference data (which of two lines did players or writers prefer). Checkable → a reward function.</li><li>Name the risks of each: noisy preferences; reward hacking (e.g. hints that just recite all quest state).</li></ol>
+      <p><b>Answer:</b> Use both, in stages. First SFT on writer-approved dialogue for voice. Then DPO on writer-ranked pairs (or KTO on player thumbs logs) for “fun”. For hints, either RL (GRPO) with the quest-state checker as reward, or simply validate hints at runtime and regenerate on failure, which may be enough. Evaluate with writer review plus the automated hint check, and watch length drift and spoilers.</p>
+      <p><b>Common trap:</b> using RL on “fun” with an LLM judge as reward. Without a trustworthy checker, the model learns to please the judge, not players.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>OpenAI training ends 15 Dec 2026</td><td>Supported</td><td>OpenAI deprecations page (read): moved up from 6 Jan 2027</td></tr>
+      <tr><td>RAG beats fine-tuning for knowledge</td><td>Supported</td><td>Ovadia et al. (read on arXiv)</td></tr>
+      <tr><td>LoRA matches full fine-tuning</td><td>Mixed</td><td>Yes at typical post-training scale with high rank on all layers; weaker on code/maths at scale (Biderman)</td></tr>
+      <tr><td>LoRA LR ≈ 10× full FT</td><td>Supported</td><td>Thinking Machines (read); Biderman Figure S1</td></tr>
+      <tr><td>65B on one 48 GB GPU</td><td>Supported</td><td>QLoRA abstract (read)</td></tr>
+      <tr><td>Guanaco reaches 99.3% of ChatGPT</td><td>Mixed</td><td>Only on the GPT-4-judged Vicuna benchmark; weak and dated</td></tr>
+      <tr><td>Fine-tuned 7B models beat GPT-4 by 10 points</td><td>Mixed (vendor)</td><td>LoRA Land average over 31 narrow tasks vs an older GPT-4</td></tr>
+      <tr><td>1,000 examples suffice</td><td>Mixed</td><td>For style alignment of a strong base, yes; not for new skills or knowledge</td></tr>
+      <tr><td>Bedrock RFT: +66% accuracy</td><td>Unverified</td><td>AWS announcement only</td></tr>
+      <tr><td>Small RL-tuned model beats o3 on an agent task</td><td>Mixed (vendor)</td><td>OpenPipe ART·E: narrow task, conflicting figures</td></tr>
+      <tr><td>70B QLoRA in 24 GB</td><td>Disputed</td><td>Unsloth states a 41 GB minimum</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read directly (25 Nov 2026):</b> OpenAI deprecations page and supervised fine-tuning guide · Thinking Machines, “LoRA Without Regret” · arXiv abstracts: Ovadia et al. (2312.05934), Biderman et al. (2405.09673), QLoRA (2305.14314), LoRA Land (2405.00732)</li>
+    <li><b>Secondary (search excerpts):</b> Anthropic and AWS Claude 3 Haiku fine-tuning posts; Bedrock distillation and RFT announcements; Vertex and Azure tuning docs and pricing; Together and Fireworks pricing; Tinker docs; Unsloth requirements; TRL and vLLM LoRA docs; Hamel Husain on fine-tuning; OpenPipe ART; Anyscale case studies; CoreWeave/OpenPipe and Rubrik/Predibase coverage</li>
+    <li><b>From the papers:</b> LoRA (2106.09685), DoRA, DPO, ORPO, KTO, LIMA, DeepSeekMath/GRPO, S-LoRA</li>
+  </ul>
+  <p style="margin-top:10px">Prices and platform availability change monthly; Harbor Mutual numbers are illustrative.</p>
+</footer>
+</div>

@@ -1,0 +1,31 @@
+# CPU serving with the official llama.cpp server image (same build family as the binary we tested).
+# NOT run in the lab environment (no Docker daemon); `docker compose -f ... config` validates it.
+services:
+  chat-llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-b12723   # pin a build tag, never :server alone
+    # (no image was published for b12728, the binary we tested; nearest tag checked 25 Nov 2026)
+    command: >
+      -m /models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      --host 0.0.0.0 --port 8080
+      -c 12288 -np 8 -t 2
+      -n 512
+      --metrics --no-webui
+      --api-key-file /run/secrets/llm_keys
+      --timeout 120
+    # note: -n is only the default when a request omits max_tokens; cap max_tokens at the gateway
+    volumes:
+      - ../models:/models:ro
+    ports: ["8080:8080"]
+    secrets: [llm_keys]
+    cpus: 2.0                 # match -t: oversubscribed threads collapse decode speed
+    mem_limit: 2g             # model (~0.5 GB) + KV (~144 MiB at -c 12288) + buffers, with margin
+    healthcheck:              # /health is 503 while loading, 200 when ready; it needs no API key
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+secrets:
+  llm_keys:
+    file: ./llm_keys.txt      # one key per line; keep out of git

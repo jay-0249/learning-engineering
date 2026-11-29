@@ -1,0 +1,91 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open the answer. Answers show the thinking trail (clarify the goal and metric, find the bottleneck, estimate, compare options, decide, name the risk). Prices and loads are illustrative; hardware figures come from the notes above.</p>
+  <div class="qa">
+
+    <details><summary>[SaaS customer support · Warm-up] A support copilot reads a 6,000-token ticket history and writes a 60-token reply suggestion. Agents complain it is “slow to start”. Which phase is the likely culprit, and what is the cheapest fix to try first?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>“Slow to start” is TTFT, not TPOT.</li><li>TTFT is mostly queueing plus prefill, and prefill grows with prompt length.</li><li>Here the prompt is 100× the output, so prefill dominates.</li><li>Look for repeated content that could be cached.</li></ol>
+      <p><b>Answer:</b> Prefill (plus any queueing). The 60-token decode is short. First fix: prefix caching. Put the fixed instructions and the older, unchanging part of the ticket history first, so follow-up suggestions on the same ticket skip re-reading it. Also check queue time in traces before buying hardware, and trim history the model doesn’t need.</p>
+      <p><b>Common trap:</b> quantising or speculating to “speed it up”. Those mainly help decode, which isn’t the problem here.</p>
+    </details>
+
+    <details><summary>[Travel · Warm-up] A booking assistant must output JSON for flight changes. A developer sets temperature to 1.2 “to sound friendlier” and another sets it to 0 “to be deterministic”. Logits for the next field value are 2, 1, 0. What does each setting do, and what would you actually use?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute softmax(z/T) for each temperature.</li><li>Separate “wording” from “structure”: JSON validity should not depend on luck.</li><li>Recall the notes: T = 0 isn’t fully deterministic on shared servers.</li></ol>
+      <p><b>Answer:</b> T = 1.2 → logits 1.67, 0.83, 0 → probabilities ≈ 0.62, 0.27, 0.12: the third option still turns up ~1 time in 9. T = 0 → always the first option (greedy). Use T = 0 (or low) for the JSON fields, plus constrained decoding against the JSON schema so the output is always valid. Don’t promise byte-identical repeats: batch effects can change outputs; if repeatability is required, cache responses by prompt hash. Friendliness belongs in a separate, human-facing message.</p>
+      <p><b>Common trap:</b> believing T = 0 plus a seed guarantees the same output. A seed fixes the random numbers, not the floating-point order.</p>
+    </details>
+
+    <details><summary>[Agriculture · Warm-up] An agritech firm wants an 8B model on a rugged field device with an 8 GB GPU (no internet). Can it run in BF16? In FP8? In INT4? Leave ~2 GB for runtime and cache.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Weights = 8B × bytes per parameter.</li><li>Compare with 8 GB − 2 GB = 6 GB available.</li><li>Then ask about quality.</li></ol>
+      <p><b>Answer:</b> BF16: 8B × 2 = 16 GB → <b>no</b>. FP8: 8 GB → <b>no</b> (nothing left for the cache). INT4: 8B × 0.5 = 4 GB → <b>yes</b>, with ~2 GB for the KV cache (≈ 15K tokens at 128 KiB each). Check quality on real queries in the local languages (pest names, dosages), since 4-bit hurts multilingual and reasoning tasks more; a smaller model in higher precision is the alternative to test.</p>
+      <p><b>Common trap:</b> sizing only the weights and forgetting the KV cache and runtime.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A hospital serves Llama 3 8B (BF16, 128 KiB of KV per token) on one H100 with ~56 GB left for KV cache. Discharge summaries need 16K-token contexts. How many concurrent requests fit? What changes with FP8 KV?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>KV per request = 128 KiB × 16,384 tokens.</li><li>Convert units carefully (KiB/GiB are powers of 2; GB are powers of 10).</li><li>Concurrency = free memory ÷ KV per request.</li></ol>
+      <p><b>Answer:</b> 131,072 bytes × 16,384 = 2 GiB = 2.15 GB per request. 56 ÷ 2.15 = 26.1 → <b>26 concurrent</b>. FP8 KV halves it to 1.07 GB → <b>52</b>. (At 8K context with BF16 KV it would also be 52, matching the notes.) If traffic needs more, add replicas or test FP8 KV quality at the longest notes first.</p>
+      <p><b>Common trap:</b> mixing GiB and GB; here it changes the answer by ~7%, enough to tip a capacity plan.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] An e-commerce site generates 300-token product descriptions with Llama 3 8B on an H100 (3.35 TB/s) at batch 1. Estimate the best-case time per description in BF16 and FP8, assuming real systems reach 70% of the bandwidth bound.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Decode bound: tokens/s ≤ bandwidth ÷ bytes of weights.</li><li>Apply 70% efficiency.</li><li>Time = tokens ÷ tokens/s (ignore the short prompt).</li></ol>
+      <p><b>Answer:</b> BF16: 16 GB ÷ 3.35 TB/s = 4.78 ms → 209 tokens/s bound → 146.6 at 70% → 300 ÷ 146.6 ≈ <b>2.0 s</b>. FP8: 8 GB → 2.39 ms → 419 bound → 293 at 70% → ≈ <b>1.0 s</b>. Batch generation overnight would raise throughput far more than this; batch 1 only makes sense if a merchant is waiting.</p>
+      <p><b>Common trap:</b> using FLOPs to estimate decode speed. 8B needs ~16 GFLOPs per token, trivial for a 989 TFLOP/s chip; bytes are the limit.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] A banking assistant shows TTFT 0.8 s and TPOT 40 ms. A typical answer is 250 tokens. How long until the answer is complete? Does the user wait that long?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>E2E ≈ TTFT + TPOT × (N − 1).</li><li>Distinguish waiting for the whole answer from reading a stream.</li><li>Compare token speed with reading speed.</li></ol>
+      <p><b>Answer:</b> 0.8 + 0.04 × 249 = 0.8 + 9.96 = <b>10.76 s</b>. With streaming, the user starts reading at 0.8 s; 40 ms per token is 25 tokens/s ≈ 19 words/s, much faster than people read, so the stream feels smooth. Without streaming (e.g. a backend that waits for full JSON), the user stares at a spinner for ~11 s. Then fix TTFT and shorten answers, not TPOT.</p>
+      <p><b>Common trap:</b> reporting only the average. Check p99 TTFT: a queue spike at month-end payday can push it far above 0.8 s.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A dispatch assistant peaks at 3 requests/s, each generating 300 output tokens at a 50 ms TPOT target. How many sequences are decoding at once? If each needs ~0.7 GB of KV cache, how much KV memory is that?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Little’s law: concurrency = arrival rate × time in system.</li><li>Decode time per request = 300 × 0.05 s = 15 s.</li><li>Multiply concurrency by KV per sequence.</li></ol>
+      <p><b>Answer:</b> 3 × 15 = <b>45 concurrent sequences</b>. KV ≈ 45 × 0.7 = <b>31.5 GB</b>, which fits beside an 8B model on one H100 but must be planned beside a 70B model. Add headroom (N+1 replicas) for failures and bursts above peak.</p>
+      <p><b>Common trap:</b> sizing by requests per second alone. Long outputs keep sequences resident, so memory is set by concurrency, not arrival rate.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A subtitle-translation service tries speculative decoding: acceptance rate α = 0.7, γ = 3 drafted tokens, each draft step costing 0.05 of a target step. Estimate the speed-up. What if creative “localised” rewrites drop α to 0.4?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tokens per target pass = (1 − α^(γ+1)) ÷ (1 − α).</li><li>Cost per round = 1 target step + γ × draft cost.</li><li>Speed-up = tokens per pass ÷ cost per round.</li></ol>
+      <p><b>Answer:</b> α = 0.7: (1 − 0.7⁴) ÷ 0.3 = (1 − 0.2401) ÷ 0.3 = 2.53 tokens; cost 1 + 3 × 0.05 = 1.15 → <b>≈ 2.2×</b>. α = 0.4: (1 − 0.4⁴) ÷ 0.6 = 1.62 tokens → 1.62 ÷ 1.15 ≈ <b>1.4×</b>. Translation is a good fit; free rewriting is weaker. The gain also shrinks at large batch sizes, so measure at production load.</p>
+      <p><b>Common trap:</b> quoting the paper’s best-case speed-up without measuring your acceptance rate and batch size.</p>
+    </details>
+
+    <details><summary>[Education · Interview] An online tutoring platform runs 50,000 sessions a day, each ~3,000 input and ~500 output tokens. Option A: a hosted open-model API at an illustrative $0.50 / $1.50 per 1M input/output tokens. Option B: self-host on 2 H100s at $3/hour 24/7, plus ~0.5 FTE of operations (illustrative $8,000/month). Which do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute daily tokens, then the API bill.</li><li>Compute the self-host bill including people, not just GPUs.</li><li>Compare monthly; then list non-price factors.</li></ol>
+      <p><b>Answer:</b> Tokens: 150M input + 25M output per day. API: 150 × $0.50 + 25 × $1.50 = $112.50/day ≈ <b>$3,375/month</b>. Self-host: 2 × $3 × 24 = $144/day = $4,320/month + $8,000 ops ≈ <b>$12,320/month</b>, about 3.7× more. Recommend the API, with a data-processing agreement for student data. Revisit self-hosting if volume grows several-fold, if a fine-tuned model is needed, or if a regulator requires in-country hosting.</p>
+      <p><b>Common trap:</b> comparing GPU rent with the API bill and forgetting on-call, evals, upgrades and idle night-time capacity.</p>
+    </details>
+
+    <details><summary>[Legal · Interview] A law firm wants a 70B model (FP8 weights, ~70 GB) to answer questions over whole 128K-token contracts on one 8×H100 server (640 GB). KV is 320 KiB per token in BF16; allow ~64 GB for runtime. How many contracts can be open at once, and what would you propose?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>KV per contract = 320 KiB × 131,072 tokens.</li><li>Free memory = 640 − 70 − 64.</li><li>Compare with alternatives: FP8 KV, retrieval.</li><li>Consider latency too: prefill of 128K tokens is expensive.</li></ol>
+      <p><b>Answer:</b> KV = 40 GiB = 42.9 GB per contract. Free = 506 GB → 506 ÷ 42.9 = <b>11 contracts</b> at once. FP8 KV → <b>23</b>. With retrieval feeding ~8K relevant tokens instead (2.7 GB each), it is ~188. Each full 128K prefill also costs ~4×10¹⁶ FLOPs, seconds of GPU time per question. Propose: retrieve clauses for most questions; keep full-context mode for whole-document tasks (consistency checks), with prefix caching so follow-up questions on the same contract skip re-prefill. Evaluate both on the firm’s real questions.</p>
+      <p><b>Common trap:</b> assuming long context is free once the window allows it. Memory and prefill cost scale with every token, and quality degrades in the middle.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A benefits agency piloting an LLM to draft eligibility letters finds the same case at temperature 0 sometimes gets different wording, and once a different conclusion. Officials ask whether the system is “broken”. How do you explain and fix it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Explain the cause in plain words: server load changes batch sizes, which changes the order of additions; floating-point addition isn’t associative.</li><li>Separate wording drift (tolerable) from decision drift (not tolerable).</li><li>Decide where determinism must live: in the decision logic, not in free text.</li></ol>
+      <p><b>Answer:</b> Not broken, but not fit for decisions as built. On shared servers T = 0 isn’t deterministic (Thinking Machines: 80 unique outputs from 1,000 identical runs). Fixes: make the eligibility decision in rules or a structured, constrained-JSON step that is checked by code; use the LLM only to draft wording around a fixed decision; enable batch-invariant mode if exact repeats are needed (accept the slowdown); pin the engine version, hardware and parallelism; log the prompt, model version and output for audit; and keep human sign-off.</p>
+      <p><b>Common trap:</b> promising “it will always say the same thing”. Promise reproducible <i>decisions</i> and an audit trail instead.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom’s chatbot SLO is TPOT &lt; 50 ms. Load tests on one GPU ($3/hour) show: batch 8 → 60 tokens/s per user; batch 64 → 25 tokens/s per user. Which batch size do you run, and what does it do to cost per 1M tokens?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Convert per-user speed to TPOT and check the SLO.</li><li>Aggregate throughput = batch × per-user speed.</li><li>Cost per 1M tokens = hourly price ÷ millions of tokens per hour.</li><li>Check the tail, not just the average.</li></ol>
+      <p><b>Answer:</b> Batch 8: TPOT 16.7 ms, 480 tokens/s total → 1.73M tokens/hour → <b>$1.74 per 1M</b>. Batch 64: TPOT 40 ms (meets the SLO), 1,600 tokens/s → 5.76M/hour → <b>$0.52 per 1M</b>, 3.3× cheaper. Run near batch 64 with a scheduler cap, but verify p99 TPOT stays under 50 ms when long prompts arrive (enable chunked prefill), and alert on preemptions. Optimise goodput, not raw tokens/s.</p>
+      <p><b>Common trap:</b> picking the fastest per-user setting “for quality of service” when users can’t tell 17 ms from 40 ms, and paying 3× for it.</p>
+    </details>
+
+  </div>
+</section>

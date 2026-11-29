@@ -1,0 +1,33 @@
+<section id="r-retries">
+<div class="head">
+<p class="eyebrow">RELIABILITY · DEEP DIVE</p>
+<h2>Retries are the most dangerous “fix”</h2>
+</div>
+<div class="g2" style="gap:32px">
+<div class="card o pop" style="--i:1">
+<p class="tag" style="background:#FCFAF5">✗ NAIVE</p>
+<ul class="txt" style="color:#1D2740">
+<li>Retry immediately, in a tight loop</li>
+<li>Every layer retries: SDK, agent and gateway</li>
+<li>Retry any error, including a spend-cap 429 or a 400</li>
+<li>Re-run write tools blindly</li>
+<li>No overall deadline</li>
+</ul>
+<p class="so">→ retry storms and double payouts</p>
+</div>
+<div class="card b pop" style="--i:2">
+<p class="tag" style="background:#FCFAF5">✓ SAFE</p>
+<ul class="txt" style="color:#1D2740">
+<li>Exponential backoff with jitter; honour retry-after</li>
+<li>Retry at one layer only, with a retry budget</li>
+<li>Retry only retryable errors: 429, 5xx, timeouts</li>
+<li>Idempotency key on writes: same key, same result</li>
+<li>A deadline for the whole task</li>
+</ul>
+<p class="so">→ load stays bounded; writes happen once</p>
+</div>
+</div>
+<div class="card y pop" style="--i:3"><p class="bt">How an idempotency key works</p><p class="sm">The caller sends a unique token with the write, such as payout:claim-4417:v1. The server stores the token and the result together. A repeat with the same token returns the stored result instead of paying again; a reused token with different parameters is rejected.</p></div>
+<p class="src">Sources: AWS Builders’ Library, “Timeouts, retries, and backoff with jitter” and “Making retries safe with idempotent APIs” (via summaries); Anthropic error docs.</p>
+<aside>AWS describes retries as “selfish”: each retry asks more of a dependency that is already struggling, and retries at several layers multiply. Jitter spreads retries out so clients don’t all retry at the same moment. In agents this matters even more, because one loop step can trigger a real-world action. This is the fix for the double payout at Harbor Mutual.</aside>
+</section>

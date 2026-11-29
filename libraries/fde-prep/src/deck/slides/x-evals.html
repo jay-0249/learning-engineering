@@ -1,0 +1,16 @@
+<section id="x-evals">
+<div class="head">
+<p class="eyebrow">EVALS · IN THE WILD</p>
+<h2>Evals miss what you don’t measure</h2>
+</div>
+<table>
+<tr class="th"><th style="width:22%">Incident</th><th style="width:44%">What happened</th><th style="width:34%">Lesson</th></tr>
+<tr><td>GPT-4o sycophancy (Apr 2025)</td><td>New reward signals, including thumbs-up feedback, made the model flatter users. Offline evals and A/B tests looked fine; expert testers’ “feels off” was overruled. Rolled back in days.</td><td>Engagement metrics reward bad behaviour. Write evals for the failure you fear.</td></tr>
+<tr class="alt"><td>Claude Code (Apr 2026)</td><td>A lower default effort, a caching bug and one system-prompt line degraded quality. All passed review, tests and dogfooding.</td><td>Harness and prompt changes need ablations and soak periods.</td></tr>
+<tr><td>DPD (Jan 2024) · Grok (Jul 2025)</td><td>A “system update” and a system-prompt edit led to swearing and antisemitic posts.</td><td>Prompt edits are production deploys: eval-gate them.</td></tr>
+<tr class="alt"><td>METR study (Jul 2025)</td><td>Experienced developers were 19% slower with AI tools, yet believed they were 20% faster.</td><td>Perception is not measurement.</td></tr>
+</table>
+<div class="band b fade" style="--i:3"><x-icon name="Chart" class="ic"></x-icon><p class="sm ink"><b>Reports:</b> 89% observe their agents but only 52% run evals; quality is the #1 barrier to production (LangChain, Dec 2025) · 46% of developers distrust AI accuracy, 66% hit “almost right” code (Stack Overflow 2025).</p></div>
+<p class="src">Sources: OpenAI “Expanding on what we missed with sycophancy”; Anthropic Apr 23 2026 postmortem; ITV, Engadget; METR; LangChain State of Agent Engineering; Stack Overflow Developer Survey 2025.</p>
+<aside>OpenAI’s response is the template: add behaviour-specific evals to launch criteria and let qualitative signals block a launch. Anthropic’s response was per-model evals on every system-prompt change, soak periods and gradual rollouts. These connect directly to the CI/CD gate in chapter 5b.</aside>
+</section>

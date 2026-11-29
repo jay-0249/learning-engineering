@@ -1,0 +1,135 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never built an agent. Read the boxes in order; each one uses only ideas from the boxes before it. Then the expert sections below will read as a set of design rules you understand.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What an LLM call is</h3><p>A <b>large language model</b> (LLM) is a program that reads text and predicts the text that should come next. An <b>LLM call</b> is one request: you send text in (the <b>prompt</b>), you get text back. Text is counted in <b>tokens</b>, chunks of roughly three-quarters of an English word.</p><p>Analogy: posting a letter to a very well-read pen pal who has no memory of earlier letters. Example: a 300-word question is about 300 ÷ 0.75 = 400 tokens. You pay per token, in and out. <b>Why it matters:</b> each call is <b>stateless</b>. The model remembers nothing between calls, so your code must resend everything it needs every time.</p></div>
+
+    <div class="box y"><h3>2 · The context window</h3><p>The <b>context window</b> is the maximum number of tokens one call can hold: instructions, tool descriptions, conversation history and tool results, all together. The <b>system prompt</b> is the standing instructions at the top.</p><p>Analogy: a desk. Only what fits on the desk can be looked at. Example: a 200K-token window, minus a 3K system prompt and 55K of tool definitions (the notebook’s five-server example), leaves about 142K for the actual work. <b>Why it matters:</b> agents fill the desk quickly with tool output, and recall gets worse as it fills (<b>context rot</b>). Hence <b>compaction</b> (summarising old turns) and truncating tool results.</p></div>
+
+    <div class="box y"><h3>3 · A tool (function) call</h3><p>A <b>tool</b> is a function your code offers the model, described by a name, a description and a <b>JSON Schema</b> (a formal list of allowed arguments). The model cannot run anything itself. It replies with a structured request, your code runs the function, and you send the result back.</p>
+<pre>{"type": "tool_use",
+ "name": "get_order_status",
+ "input": {"order_id": "A-1042"}}</pre>
+<p>Your code then returns <code>{"status": "shipped", "eta": "Thu"}</code> as the <b>tool result</b>. Analogy: the model is the manager writing a request slip; your code is the clerk who does the job. <b>Why it matters:</b> a schema-valid call can still be wrong (the wrong order ID), so validate on the server.</p></div>
+
+    <div class="box y"><h3>4 · The agent loop: observe → think → act</h3><p>An <b>agent</b> is a model in a loop with tools. Each turn it <b>observes</b> what it has (the task plus earlier results), <b>thinks</b> (decides the next step), and <b>acts</b> (calls a tool or gives a final answer). This pattern is called <b>ReAct</b> (reason + act).</p><p>Example, “Where is my parcel?”: turn 1 calls <code>find_customer</code>; turn 2 calls <code>get_order_status</code>; turn 3 sees “shipped, Thu” and answers. Three calls of the model, two tool runs. <b>Why it matters:</b> the loop needs <b>stop conditions</b> (a final answer, a maximum number of turns, a token or money budget), or a confused agent loops forever.</p></div>
+
+    <div class="box"><h3>5 · Workflow vs agent</h3><p>A <b>workflow</b> runs LLM calls along a path your code fixes in advance. An agent lets the model choose its own steps and tools. Analogy: a recipe vs a chef improvising with what is in the fridge.</p><p>Example: “translate each incoming email, then file it” has known steps, so build a workflow: two calls, predictable cost. “Investigate why this customer was double-charged” needs an unknown number of lookups, so an agent fits. <b>Why it matters:</b> workflows are cheaper, faster and easier to test. Start with the simplest thing that works and add autonomy only when tests show it helps.</p></div>
+
+    <div class="box"><h3>6 · The harness</h3><p>The <b>harness</b> is everything around the model: the loop, the tools, how context is assembled, permissions, memory, budgets and logging. The <b>Claude Agent SDK</b> and <b>OpenAI Agents SDK</b> are ready-made harness kits.</p><p>Analogy: the model is an engine; the harness is the rest of the car (steering, brakes, dashboard). The same engine in a badly built car is dangerous. Example from the notebook: three harness changes, not a model change, degraded Claude Code quality in April 2026. <b>Why it matters:</b> when you evaluate “the agent”, you are testing model and harness together.</p></div>
+
+    <div class="box y"><h3>7 · Why errors compound over steps</h3><p>If each step succeeds with probability <i>p</i>, and the task needs <i>n</i> steps to all go right, the whole task succeeds with probability <i>p</i><sup>n</sup> (assuming independent steps).</p><p>Worked: 95% per step. After 5 steps: 0.95<sup>5</sup> ≈ 0.77. After 10: ≈ 0.60. After 20: ≈ 0.36. So a step that is “right 19 times in 20” gives a 20-step task that fails nearly two-thirds of the time. Analogy: a relay race where any dropped baton loses the race. <b>Why it matters:</b> fewer steps, better tools, verifying each step before a destructive one, and checkpoints all beat a slightly smarter model.</p></div>
+
+    <div class="box"><h3>8 · Designing tools for a model</h3><p>The tool interface is the agent’s user interface, called the <b>ACI</b> (agent–computer interface). Design it for the agent’s tasks, not your API’s endpoints.</p><p>Example: instead of <code>list_slots</code> + <code>create_booking</code> (two calls, two chances to fail), offer one <code>schedule_event</code>. Return “Dr Patel, 10:30” not a <b>UUID</b> (a long random ID like <code>9f1c…</code>). Errors should say how to fix: “date must be YYYY-MM-DD, e.g. 2026-12-01”. <b>Why it matters:</b> the notebook reports that description changes alone moved a model to state of the art on a coding benchmark.</p></div>
+
+    <div class="box"><h3>9 · Many tools cost tokens and accuracy</h3><p>Every tool definition sits in the context window on every call. The notebook’s example: 58 tools ≈ 55K tokens, roughly 950 tokens per tool.</p><p>Worked: 12 model calls per task × 55K = 660K tokens spent just re-reading tool menus. And selection accuracy drops past roughly 30–50 tools. The fix is <b>tool search</b> (deferred loading): keep a few tools loaded and let the model search for the rest, about 500 tokens upfront plus ~3K for what it finds. Analogy: a waiter who reads you three specials, not the full 40-page menu. <b>Why it matters:</b> fewer, consolidated tools are cheaper and more accurate.</p></div>
+
+    <div class="box y"><h3>10 · Memory</h3><p>Because calls are stateless, “memory” is something you build. <b>Short-term memory</b> is the conversation in the context window. <b>Long-term memory</b> is a store outside the model (files, a database) that the agent reads from and writes to across sessions.</p><p>Analogy: a doctor’s notes in the patient file, read before each visit. Example: the agent saves “prefers email, not phone” with a date and source; next month it reads it first. <b>What goes wrong:</b> stale facts, private data kept too long, and <b>memory poisoning</b>: one malicious instruction saved as a “fact” and replayed every session. Store facts with provenance, update rather than append, expire old entries.</p></div>
+
+    <div class="box y"><h3>11 · Guardrails and permissions</h3><p>A <b>guardrail</b> is a check that stops the agent doing something harmful. Telling the model “never delete files” in the prompt is a request, not a lock. A <b>hook</b> is your own code that runs at fixed moments (e.g. before every tool call) and can block it: “prompts guide, hooks enforce”.</p><p>Example of <b>tiered approvals</b>: reading a file runs automatically; editing inside the project is auto-accepted; deleting, sending email or spending money always asks a human. <b>Why it matters:</b> the notebook’s incidents (a deleted production database, a deleted volume) came from agents that had permissions they should not have had.</p></div>
+
+    <div class="box"><h3>12 · Evals for agents</h3><p>An <b>eval</b> is an automated test of AI behaviour. For agents: a <b>task</b> (a goal plus a starting environment), a <b>trial</b> (one attempt), a <b>grader</b> (code, a model, or a human that scores it), the <b>transcript</b> (everything the agent did) and the <b>outcome</b> (the final state, e.g. was the refund actually issued?).</p><p>Worked: an agent that succeeds 75% of the time per try succeeds three times in a row only 0.75<sup>3</sup> ≈ 42% of the time. That is <b>pass^k</b> (all k tries pass), which measures consistency; <b>pass@k</b> (any one passes) is more forgiving. <b>Why it matters:</b> customers notice the bad day, so measure consistency, not best case.</p></div>
+
+    <div class="box"><h3>13 · MCP in plain words</h3><p>The <b>Model Context Protocol</b> (MCP) is a standard way to plug tools and data into any agent. A company writes one <b>MCP server</b> (say, for its ticketing system) and any MCP-aware agent (the <b>client</b>) can use it.</p><p>Analogy: USB-C. Before it, every device needed its own cable; now one plug works everywhere. Example: a GitHub MCP server exposes “search issues” and “open pull request” to Claude Code, Cursor or your own agent without new code for each. <b>Why it matters:</b> it saves integration work, but each server adds tool definitions to your context, and hints in it (like “this tool is destructive”) are claims you should not blindly trust.</p></div>
+
+    <div class="box"><h3>14 · Cost per resolved task</h3><p>Agents use about 4× the tokens of a chat, multi-agent systems about 15×. Each turn re-sends the growing history, so long runs get expensive. <b>Prompt caching</b> lets the provider reuse an unchanged prefix (system prompt, tool list) at a fraction of the price.</p><p>Worked: agent A costs $0.40 per attempt and solves 90%; agent B costs $0.15 and solves 50%. If each failure goes to a human costing $6 (illustrative), A costs 0.40 + 0.10 × 6 = $1.00 per task; B costs 0.15 + 0.50 × 6 = $3.15. <b>Why it matters:</b> the cheap agent is the expensive one. Measure cost per <i>resolved</i> task, not per call.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Task</b>a user goal arrives</div><span class="ar">→</span>
+    <div class="st"><b>Context</b>harness assembles prompt, tools, memory</div><span class="ar">→</span>
+    <div class="st"><b>Think</b>model picks a tool or answers</div><span class="ar">→</span>
+    <div class="st"><b>Act</b>hooks check; your code runs the tool</div><span class="ar">→</span>
+    <div class="st"><b>Observe</b>result goes back; loop until a stop condition</div><span class="ar">→</span>
+    <div class="st k"><b>Evaluate</b>grade the outcome and read transcripts</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>ACI</b> Agent–computer interface: how tools look to the model (names, descriptions, arguments, returns, errors).</p>
+    <p><b>Agent</b> A model in a loop that chooses its own steps and tools until a goal or stop condition is reached.</p>
+    <p><b>Agent loop</b> Repeat: observe the context, decide, call a tool, add the result; stop on an answer or budget.</p>
+    <p><b>AGENTS.md / CLAUDE.md</b> Files in a repository telling coding agents the project’s conventions and build and test commands.</p>
+    <p><b>Archival / core memory</b> Letta’s split: core memory sits in the context; archival memory is searched on demand.</p>
+    <p><b>Autonomy slider</b> A product control letting the user choose how independently the AI acts, from suggestions to a full agent.</p>
+    <p><b>Background agent</b> An agent running in an isolated cloud container that delivers its work as a branch and pull request.</p>
+    <p><b>Benchmark</b> A public, fixed test set used to compare models or agents, e.g. SWE-bench or Terminal-Bench.</p>
+    <p><b>BFCL</b> Berkeley Function Calling Leaderboard: a benchmark for how well models call functions and tools.</p>
+    <p><b>Blast radius</b> How much damage a single wrong action could do.</p>
+    <p><b>Cache read</b> Reusing a previously processed prompt prefix, billed at a fraction of normal input price.</p>
+    <p><b>Checkpoint / rewind</b> A saved snapshot of a session you can roll back to; session-level undo, not a substitute for git.</p>
+    <p><b>Claude Agent SDK</b> Anthropic’s library version of Claude Code’s harness: built-in tools, loop, hooks, subagents, permissions.</p>
+    <p><b>Client vs server tools</b> Client tools run in your application; server tools (e.g. web search) run at the model provider.</p>
+    <p><b>Compaction</b> Summarising older parts of a conversation so it fits the context window.</p>
+    <p><b>Computer-use agent</b> An agent that operates a desktop or browser by reading screenshots and sending clicks and keystrokes.</p>
+    <p><b>Context editing</b> Removing or replacing stale content (such as old tool results) in the context between turns.</p>
+    <p><b>Context rot</b> Recall and accuracy getting worse as the context window fills up.</p>
+    <p><b>Context window</b> The maximum tokens one model call can hold, input and output together.</p>
+    <p><b>Deferred loading / tool search</b> Loading tool definitions only when the model searches for them, instead of all upfront.</p>
+    <p><b>Deny rule</b> A permission rule that always blocks a matching action, even in permissive modes.</p>
+    <p><b>destructiveHint</b> An MCP annotation saying a tool may destroy data; a hint only, not a guarantee.</p>
+    <p><b>Durable execution</b> Running a long process so it survives crashes and resumes where it stopped.</p>
+    <p><b>Eval</b> An automated test of AI behaviour, scored by a grader.</p>
+    <p><b>Eval harness</b> The code that runs tasks, records transcripts and applies graders.</p>
+    <p><b>Grader</b> What scores a trial: code checks, a model acting as judge, or a human.</p>
+    <p><b>Guardrail</b> Any check that prevents or halts harmful inputs, outputs or actions.</p>
+    <p><b>Hallucination</b> Confident output that is false or unsupported, e.g. an invented policy.</p>
+    <p><b>Handoff</b> One agent passing control of the conversation to another.</p>
+    <p><b>Harness</b> Everything around the model: loop, tools, context, permissions, memory, budgets, logging.</p>
+    <p><b>Hook</b> Your own code that runs at fixed lifecycle events (e.g. before a tool call) and can block or change it.</p>
+    <p><b>Human-in-the-loop</b> A design where a person approves, edits or rejects certain agent actions.</p>
+    <p><b>Idempotent</b> Safe to repeat: doing it twice has the same effect as once.</p>
+    <p><b>Initializer agent</b> A first agent run that writes the plan, feature list and progress log for a long task.</p>
+    <p><b>input_examples</b> Example arguments attached to a tool definition to show the model correct usage.</p>
+    <p><b>isError</b> An MCP flag marking a tool result as an error so the model can correct itself.</p>
+    <p><b>JSON Schema</b> A formal description of what fields and types a JSON object may contain.</p>
+    <p><b>LLM</b> Large language model: a model trained on huge amounts of text to predict the next token.</p>
+    <p><b>LLM-as-judge</b> Using a model with a rubric to grade another model’s output.</p>
+    <p><b>Managed Agents</b> Anthropic’s hosted agent runtime, billed per session-hour of running time plus tokens.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard client–server way to connect agents to tools, data and prompts.</p>
+    <p><b>Memory poisoning</b> A malicious instruction saved into long-term memory and replayed in later sessions.</p>
+    <p><b>Memory tool</b> Anthropic’s client-side file directory that the model reads and edits as memory.</p>
+    <p><b>METR time horizon</b> The length of task (in expert-human time) a model completes 50% of the time.</p>
+    <p><b>Namespacing</b> Prefixing tool names by service and resource, e.g. <code>asana_projects_search</code>.</p>
+    <p><b>OSWorld</b> A benchmark of real desktop tasks for computer-use agents.</p>
+    <p><b>p95 latency</b> The response time that 95% of requests beat; the slow tail users notice.</p>
+    <p><b>Pagination</b> Returning results in pages rather than all at once.</p>
+    <p><b>pass@k</b> A task counts as solved if any one of k tries succeeds.</p>
+    <p><b>pass^k</b> A task counts as solved only if all k tries succeed; a measure of consistency.</p>
+    <p><b>Permission mode</b> A harness setting for how much the agent may do unasked (e.g. default, plan, acceptEdits, auto).</p>
+    <p><b>PII</b> Personally identifiable information: names, addresses, account numbers and the like.</p>
+    <p><b>PreToolUse</b> A hook event fired just before a tool runs; used to block, rewrite or log calls.</p>
+    <p><b>Programmatic tool calling</b> The model writes code that calls many tools in a sandbox, saving model round trips.</p>
+    <p><b>Progressive disclosure</b> Showing only names and summaries first and loading full detail when needed.</p>
+    <p><b>Prompt</b> The text sent to a model in a call.</p>
+    <p><b>Prompt caching</b> Reusing an unchanged prompt prefix across calls for lower cost and latency.</p>
+    <p><b>Prompt injection</b> Untrusted text (a web page, an email) containing instructions the model wrongly obeys.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and put them in the prompt before answering.</p>
+    <p><b>ReAct</b> Reason + act: the pattern of alternating thinking, tool calls and observations.</p>
+    <p><b>Regression eval</b> Tests the system already passes, kept to catch it getting worse.</p>
+    <p><b>response_format</b> A tool option to return concise or detailed output.</p>
+    <p><b>Sandbox</b> An isolated environment where an agent’s actions cannot reach real systems.</p>
+    <p><b>Skill</b> A folder with a SKILL.md and optional scripts that the agent loads only when relevant.</p>
+    <p><b>Stateless</b> Keeping no memory between calls; everything needed must be resent.</p>
+    <p><b>Stop condition</b> A rule that ends the loop: final answer, turn limit, budget, tripwire or human interrupt.</p>
+    <p><b>Strict tool use</b> A mode guaranteeing tool arguments match the schema; not that they are correct.</p>
+    <p><b>Subagent</b> A helper agent with its own clean context that returns a short result to its parent.</p>
+    <p><b>SWE-bench</b> A coding benchmark built from real GitHub issues checked by hidden tests.</p>
+    <p><b>System prompt</b> Standing instructions placed at the top of every call.</p>
+    <p><b>Temporal knowledge graph</b> A fact store where each fact has a validity period and is superseded, not overwritten.</p>
+    <p><b>Terminal-Bench</b> A benchmark of command-line tasks in containers, graded by tests.</p>
+    <p><b>Token</b> A chunk of text (about ¾ of an English word) that models read, write and bill by.</p>
+    <p><b>Tool</b> A function the model may request; your code runs it and returns the result.</p>
+    <p><b>tool_choice</b> An API setting: let the model decide, force any tool, force a named tool, or none.</p>
+    <p><b>Trajectory</b> The sequence of steps and tool calls an agent took.</p>
+    <p><b>Transcript vs outcome</b> What the agent did, step by step, vs the final state of the world.</p>
+    <p><b>Trial</b> One attempt at an eval task.</p>
+    <p><b>Truncation</b> Cutting long tool output to a limit, ideally with a note telling the model how to narrow its query.</p>
+    <p><b>TTL</b> Time to live: how long a stored item is kept before it expires.</p>
+    <p><b>τ²-bench</b> A benchmark of customer-service agents in retail, airline and telecom with a simulated user.</p>
+    <p><b>UUID</b> A long random identifier; meaningful to databases, meaningless to models.</p>
+    <p><b>Workflow</b> LLM calls and tools run along a path fixed by your code.</p>
+  </div>
+</section>

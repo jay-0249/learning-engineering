@@ -1,0 +1,13 @@
+<section id="rl-ex">
+<div class="head">
+<p class="eyebrow">CHAPTER 5B · EXERCISES · RELIABILITY</p>
+<h2>Three problems: retry it, time it, survive it</h2>
+</div>
+<div class="g3" style="gap:24px">
+<div class="card pop" style="--i:1"><p class="tag def">TRAVEL · WARM-UP</p><p class="bt">Retry or not?</p><p class="txt">A trip-planning assistant gets these errors. Which should it retry?<br>(a) 429 with retry-after: 3<br>(b) 400 invalid request<br>(c) 529 overloaded<br>(d) a timeout after 20 s<br>(e) 429 “monthly spend limit reached”</p></div>
+<div class="card y pop" style="--i:2"><p class="tag def">BANKING · APPLIED</p><p class="bt">Budgets in seconds and errors</p><p class="txt">(a) SLO 99.5% success; 2,000,000 requests a month. How many failures are allowed? Week 1 used 6,000. What share is left?<br>(b) Each attempt times out at 5 s; backoff 0.5, 1, 2, 4 s; max 4 retries. Worst-case total time? The app’s deadline is 15 s.</p></div>
+<div class="card o pop" style="--i:3"><p class="tag def">LOGISTICS · INTERVIEW</p><p class="bt">Keep the trucks booked</p><p class="txt">A dispatch agent books trucks through a carrier API. The model provider is 99.5% available; the COO wants 99.9%. “Design it so an outage never loses or double-books a shipment.”</p></div>
+</div>
+<p class="note fade" style="--i:4">Try first — answers on the next slide.</p>
+<aside>The warm-up checks which errors are temporary. The applied problem is pure arithmetic, and the second half reveals that retries can blow a latency deadline. The interview question combines fallbacks, idempotency and a healthy scepticism about adding up availability numbers.</aside>
+</section>

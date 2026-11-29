@@ -1,0 +1,14 @@
+<section id="r-recap" class="notebook">
+<div class="mline"></div>
+<div class="head">
+<p class="eyebrow">NOTEBOOK · CHAPTER 5B RECAP</p>
+<p class="ntitle">Reliability, in my own words</p>
+</div>
+<div class="g3" style="gap:36px">
+<div class="stk sy r1 pop" style="--i:1"><p class="sh">REMEMBER</p><p class="sl">Timeouts everywhere. Backoff + jitter. Retry at one layer.</p><p class="sl">Writes need idempotency keys.</p></div>
+<div class="stk sb r2 pop" style="--i:2"><p class="sh">DEFAULT MOVE</p><p class="sl">Pin models, version prompts, run evals in CI, canary, keep a one-line rollback.</p></div>
+<div class="stk so2 r3 pop" style="--i:3"><p class="sh">SAY IN THE INTERVIEW</p><p class="sl">“A model upgrade is a code change: same eval gate, same canary.”</p></div>
+</div>
+<div class="bridge fade" style="--i:5"><p class="bl">NEXT PROBLEM →</p><p class="bx">The agent is now reliable and capable, and that is what makes it dangerous. A claim PDF contains hidden instructions.</p></div>
+<aside>Hands-on for day 5, part two: add a timeout and backoff-with-jitter retry around your LLM call, an idempotency key on your write tool, and a GitHub Actions workflow that runs your day-4 eval suite and fails the build if the pass rate drops.</aside>
+</section>

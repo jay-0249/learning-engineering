@@ -1,0 +1,757 @@
+<title>Building Agents Deep Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Building Agents <span class="pen">deep notes</span></h1>
+    <p class="lede">The companion to chapter 2, focused on building a single agent well: tool design and tool-scale numbers, harnesses (Claude Agent SDK, OpenAI Agents SDK, Skills), memory systems, long-running agent patterns, agent UX and approvals, archetypes by use case, cost, evals, benchmarks, incidents, trends, 15 interview questions and a cheat sheet. Orchestration and frameworks have their own notes.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 2<br>as of late Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections"><a href="#primer">◎ Start here</a>
+  <a href="#anatomy">1 · Anatomy</a>
+  <a href="#tools">2 · Tool design</a>
+  <a href="#scale">3 · Tool scale</a>
+  <a href="#harness">4 · Harnesses</a>
+  <a href="#memory">5 · Memory</a>
+  <a href="#long">6 · Long-running</a>
+  <a href="#ux">7 · UX &amp; approvals</a>
+  <a href="#types">8 · Archetypes</a>
+  <a href="#cost">9 · Cost</a>
+  <a href="#evals">10 · Evals</a>
+  <a href="#bench">11 · Benchmarks</a>
+  <a href="#wild">12 · In the wild</a>
+  <a href="#trends">13 · Trends &amp; gaps</a>
+  <a href="#interview">14 · Interview</a>
+  <a href="#gloss">15 · Glossary</a>
+  <a href="#cheat">16 · Cheat sheet</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Independent check</a>
+</nav>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never built an agent. Read the boxes in order; each one uses only ideas from the boxes before it. Then the expert sections below will read as a set of design rules you understand.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What an LLM call is</h3><p>A <b>large language model</b> (LLM) is a program that reads text and predicts the text that should come next. An <b>LLM call</b> is one request: you send text in (the <b>prompt</b>), you get text back. Text is counted in <b>tokens</b>, chunks of roughly three-quarters of an English word.</p><p>Analogy: posting a letter to a very well-read pen pal who has no memory of earlier letters. Example: a 300-word question is about 300 ÷ 0.75 = 400 tokens. You pay per token, in and out. <b>Why it matters:</b> each call is <b>stateless</b>. The model remembers nothing between calls, so your code must resend everything it needs every time.</p></div>
+
+    <div class="box y"><h3>2 · The context window</h3><p>The <b>context window</b> is the maximum number of tokens one call can hold: instructions, tool descriptions, conversation history and tool results, all together. The <b>system prompt</b> is the standing instructions at the top.</p><p>Analogy: a desk. Only what fits on the desk can be looked at. Example: a 200K-token window, minus a 3K system prompt and 55K of tool definitions (the notebook’s five-server example), leaves about 142K for the actual work. <b>Why it matters:</b> agents fill the desk quickly with tool output, and recall gets worse as it fills (<b>context rot</b>). Hence <b>compaction</b> (summarising old turns) and truncating tool results.</p></div>
+
+    <div class="box y"><h3>3 · A tool (function) call</h3><p>A <b>tool</b> is a function your code offers the model, described by a name, a description and a <b>JSON Schema</b> (a formal list of allowed arguments). The model cannot run anything itself. It replies with a structured request, your code runs the function, and you send the result back.</p>
+<pre>{"type": "tool_use",
+ "name": "get_order_status",
+ "input": {"order_id": "A-1042"}}</pre>
+<p>Your code then returns <code>{"status": "shipped", "eta": "Thu"}</code> as the <b>tool result</b>. Analogy: the model is the manager writing a request slip; your code is the clerk who does the job. <b>Why it matters:</b> a schema-valid call can still be wrong (the wrong order ID), so validate on the server.</p></div>
+
+    <div class="box y"><h3>4 · The agent loop: observe → think → act</h3><p>An <b>agent</b> is a model in a loop with tools. Each turn it <b>observes</b> what it has (the task plus earlier results), <b>thinks</b> (decides the next step), and <b>acts</b> (calls a tool or gives a final answer). This pattern is called <b>ReAct</b> (reason + act).</p><p>Example, “Where is my parcel?”: turn 1 calls <code>find_customer</code>; turn 2 calls <code>get_order_status</code>; turn 3 sees “shipped, Thu” and answers. Three calls of the model, two tool runs. <b>Why it matters:</b> the loop needs <b>stop conditions</b> (a final answer, a maximum number of turns, a token or money budget), or a confused agent loops forever.</p></div>
+
+    <div class="box"><h3>5 · Workflow vs agent</h3><p>A <b>workflow</b> runs LLM calls along a path your code fixes in advance. An agent lets the model choose its own steps and tools. Analogy: a recipe vs a chef improvising with what is in the fridge.</p><p>Example: “translate each incoming email, then file it” has known steps, so build a workflow: two calls, predictable cost. “Investigate why this customer was double-charged” needs an unknown number of lookups, so an agent fits. <b>Why it matters:</b> workflows are cheaper, faster and easier to test. Start with the simplest thing that works and add autonomy only when tests show it helps.</p></div>
+
+    <div class="box"><h3>6 · The harness</h3><p>The <b>harness</b> is everything around the model: the loop, the tools, how context is assembled, permissions, memory, budgets and logging. The <b>Claude Agent SDK</b> and <b>OpenAI Agents SDK</b> are ready-made harness kits.</p><p>Analogy: the model is an engine; the harness is the rest of the car (steering, brakes, dashboard). The same engine in a badly built car is dangerous. Example from the notebook: three harness changes, not a model change, degraded Claude Code quality in April 2026. <b>Why it matters:</b> when you evaluate “the agent”, you are testing model and harness together.</p></div>
+
+    <div class="box y"><h3>7 · Why errors compound over steps</h3><p>If each step succeeds with probability <i>p</i>, and the task needs <i>n</i> steps to all go right, the whole task succeeds with probability <i>p</i><sup>n</sup> (assuming independent steps).</p><p>Worked: 95% per step. After 5 steps: 0.95<sup>5</sup> ≈ 0.77. After 10: ≈ 0.60. After 20: ≈ 0.36. So a step that is “right 19 times in 20” gives a 20-step task that fails nearly two-thirds of the time. Analogy: a relay race where any dropped baton loses the race. <b>Why it matters:</b> fewer steps, better tools, verifying each step before a destructive one, and checkpoints all beat a slightly smarter model.</p></div>
+
+    <div class="box"><h3>8 · Designing tools for a model</h3><p>The tool interface is the agent’s user interface, called the <b>ACI</b> (agent–computer interface). Design it for the agent’s tasks, not your API’s endpoints.</p><p>Example: instead of <code>list_slots</code> + <code>create_booking</code> (two calls, two chances to fail), offer one <code>schedule_event</code>. Return “Dr Patel, 10:30” not a <b>UUID</b> (a long random ID like <code>9f1c…</code>). Errors should say how to fix: “date must be YYYY-MM-DD, e.g. 2026-12-01”. <b>Why it matters:</b> the notebook reports that description changes alone moved a model to state of the art on a coding benchmark.</p></div>
+
+    <div class="box"><h3>9 · Many tools cost tokens and accuracy</h3><p>Every tool definition sits in the context window on every call. The notebook’s example: 58 tools ≈ 55K tokens, roughly 950 tokens per tool.</p><p>Worked: 12 model calls per task × 55K = 660K tokens spent just re-reading tool menus. And selection accuracy drops past roughly 30–50 tools. The fix is <b>tool search</b> (deferred loading): keep a few tools loaded and let the model search for the rest, about 500 tokens upfront plus ~3K for what it finds. Analogy: a waiter who reads you three specials, not the full 40-page menu. <b>Why it matters:</b> fewer, consolidated tools are cheaper and more accurate.</p></div>
+
+    <div class="box y"><h3>10 · Memory</h3><p>Because calls are stateless, “memory” is something you build. <b>Short-term memory</b> is the conversation in the context window. <b>Long-term memory</b> is a store outside the model (files, a database) that the agent reads from and writes to across sessions.</p><p>Analogy: a doctor’s notes in the patient file, read before each visit. Example: the agent saves “prefers email, not phone” with a date and source; next month it reads it first. <b>What goes wrong:</b> stale facts, private data kept too long, and <b>memory poisoning</b>: one malicious instruction saved as a “fact” and replayed every session. Store facts with provenance, update rather than append, expire old entries.</p></div>
+
+    <div class="box y"><h3>11 · Guardrails and permissions</h3><p>A <b>guardrail</b> is a check that stops the agent doing something harmful. Telling the model “never delete files” in the prompt is a request, not a lock. A <b>hook</b> is your own code that runs at fixed moments (e.g. before every tool call) and can block it: “prompts guide, hooks enforce”.</p><p>Example of <b>tiered approvals</b>: reading a file runs automatically; editing inside the project is auto-accepted; deleting, sending email or spending money always asks a human. <b>Why it matters:</b> the notebook’s incidents (a deleted production database, a deleted volume) came from agents that had permissions they should not have had.</p></div>
+
+    <div class="box"><h3>12 · Evals for agents</h3><p>An <b>eval</b> is an automated test of AI behaviour. For agents: a <b>task</b> (a goal plus a starting environment), a <b>trial</b> (one attempt), a <b>grader</b> (code, a model, or a human that scores it), the <b>transcript</b> (everything the agent did) and the <b>outcome</b> (the final state, e.g. was the refund actually issued?).</p><p>Worked: an agent that succeeds 75% of the time per try succeeds three times in a row only 0.75<sup>3</sup> ≈ 42% of the time. That is <b>pass^k</b> (all k tries pass), which measures consistency; <b>pass@k</b> (any one passes) is more forgiving. <b>Why it matters:</b> customers notice the bad day, so measure consistency, not best case.</p></div>
+
+    <div class="box"><h3>13 · MCP in plain words</h3><p>The <b>Model Context Protocol</b> (MCP) is a standard way to plug tools and data into any agent. A company writes one <b>MCP server</b> (say, for its ticketing system) and any MCP-aware agent (the <b>client</b>) can use it.</p><p>Analogy: USB-C. Before it, every device needed its own cable; now one plug works everywhere. Example: a GitHub MCP server exposes “search issues” and “open pull request” to Claude Code, Cursor or your own agent without new code for each. <b>Why it matters:</b> it saves integration work, but each server adds tool definitions to your context, and hints in it (like “this tool is destructive”) are claims you should not blindly trust.</p></div>
+
+    <div class="box"><h3>14 · Cost per resolved task</h3><p>Agents use about 4× the tokens of a chat, multi-agent systems about 15×. Each turn re-sends the growing history, so long runs get expensive. <b>Prompt caching</b> lets the provider reuse an unchanged prefix (system prompt, tool list) at a fraction of the price.</p><p>Worked: agent A costs $0.40 per attempt and solves 90%; agent B costs $0.15 and solves 50%. If each failure goes to a human costing $6 (illustrative), A costs 0.40 + 0.10 × 6 = $1.00 per task; B costs 0.15 + 0.50 × 6 = $3.15. <b>Why it matters:</b> the cheap agent is the expensive one. Measure cost per <i>resolved</i> task, not per call.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Task</b>a user goal arrives</div><span class="ar">→</span>
+    <div class="st"><b>Context</b>harness assembles prompt, tools, memory</div><span class="ar">→</span>
+    <div class="st"><b>Think</b>model picks a tool or answers</div><span class="ar">→</span>
+    <div class="st"><b>Act</b>hooks check; your code runs the tool</div><span class="ar">→</span>
+    <div class="st"><b>Observe</b>result goes back; loop until a stop condition</div><span class="ar">→</span>
+    <div class="st k"><b>Evaluate</b>grade the outcome and read transcripts</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>ACI</b> Agent–computer interface: how tools look to the model (names, descriptions, arguments, returns, errors).</p>
+    <p><b>Agent</b> A model in a loop that chooses its own steps and tools until a goal or stop condition is reached.</p>
+    <p><b>Agent loop</b> Repeat: observe the context, decide, call a tool, add the result; stop on an answer or budget.</p>
+    <p><b>AGENTS.md / CLAUDE.md</b> Files in a repository telling coding agents the project’s conventions and build and test commands.</p>
+    <p><b>Archival / core memory</b> Letta’s split: core memory sits in the context; archival memory is searched on demand.</p>
+    <p><b>Autonomy slider</b> A product control letting the user choose how independently the AI acts, from suggestions to a full agent.</p>
+    <p><b>Background agent</b> An agent running in an isolated cloud container that delivers its work as a branch and pull request.</p>
+    <p><b>Benchmark</b> A public, fixed test set used to compare models or agents, e.g. SWE-bench or Terminal-Bench.</p>
+    <p><b>BFCL</b> Berkeley Function Calling Leaderboard: a benchmark for how well models call functions and tools.</p>
+    <p><b>Blast radius</b> How much damage a single wrong action could do.</p>
+    <p><b>Cache read</b> Reusing a previously processed prompt prefix, billed at a fraction of normal input price.</p>
+    <p><b>Checkpoint / rewind</b> A saved snapshot of a session you can roll back to; session-level undo, not a substitute for git.</p>
+    <p><b>Claude Agent SDK</b> Anthropic’s library version of Claude Code’s harness: built-in tools, loop, hooks, subagents, permissions.</p>
+    <p><b>Client vs server tools</b> Client tools run in your application; server tools (e.g. web search) run at the model provider.</p>
+    <p><b>Compaction</b> Summarising older parts of a conversation so it fits the context window.</p>
+    <p><b>Computer-use agent</b> An agent that operates a desktop or browser by reading screenshots and sending clicks and keystrokes.</p>
+    <p><b>Context editing</b> Removing or replacing stale content (such as old tool results) in the context between turns.</p>
+    <p><b>Context rot</b> Recall and accuracy getting worse as the context window fills up.</p>
+    <p><b>Context window</b> The maximum tokens one model call can hold, input and output together.</p>
+    <p><b>Deferred loading / tool search</b> Loading tool definitions only when the model searches for them, instead of all upfront.</p>
+    <p><b>Deny rule</b> A permission rule that always blocks a matching action, even in permissive modes.</p>
+    <p><b>destructiveHint</b> An MCP annotation saying a tool may destroy data; a hint only, not a guarantee.</p>
+    <p><b>Durable execution</b> Running a long process so it survives crashes and resumes where it stopped.</p>
+    <p><b>Eval</b> An automated test of AI behaviour, scored by a grader.</p>
+    <p><b>Eval harness</b> The code that runs tasks, records transcripts and applies graders.</p>
+    <p><b>Grader</b> What scores a trial: code checks, a model acting as judge, or a human.</p>
+    <p><b>Guardrail</b> Any check that prevents or halts harmful inputs, outputs or actions.</p>
+    <p><b>Hallucination</b> Confident output that is false or unsupported, e.g. an invented policy.</p>
+    <p><b>Handoff</b> One agent passing control of the conversation to another.</p>
+    <p><b>Harness</b> Everything around the model: loop, tools, context, permissions, memory, budgets, logging.</p>
+    <p><b>Hook</b> Your own code that runs at fixed lifecycle events (e.g. before a tool call) and can block or change it.</p>
+    <p><b>Human-in-the-loop</b> A design where a person approves, edits or rejects certain agent actions.</p>
+    <p><b>Idempotent</b> Safe to repeat: doing it twice has the same effect as once.</p>
+    <p><b>Initializer agent</b> A first agent run that writes the plan, feature list and progress log for a long task.</p>
+    <p><b>input_examples</b> Example arguments attached to a tool definition to show the model correct usage.</p>
+    <p><b>isError</b> An MCP flag marking a tool result as an error so the model can correct itself.</p>
+    <p><b>JSON Schema</b> A formal description of what fields and types a JSON object may contain.</p>
+    <p><b>LLM</b> Large language model: a model trained on huge amounts of text to predict the next token.</p>
+    <p><b>LLM-as-judge</b> Using a model with a rubric to grade another model’s output.</p>
+    <p><b>Managed Agents</b> Anthropic’s hosted agent runtime, billed per session-hour of running time plus tokens.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard client–server way to connect agents to tools, data and prompts.</p>
+    <p><b>Memory poisoning</b> A malicious instruction saved into long-term memory and replayed in later sessions.</p>
+    <p><b>Memory tool</b> Anthropic’s client-side file directory that the model reads and edits as memory.</p>
+    <p><b>METR time horizon</b> The length of task (in expert-human time) a model completes 50% of the time.</p>
+    <p><b>Namespacing</b> Prefixing tool names by service and resource, e.g. <code>asana_projects_search</code>.</p>
+    <p><b>OSWorld</b> A benchmark of real desktop tasks for computer-use agents.</p>
+    <p><b>p95 latency</b> The response time that 95% of requests beat; the slow tail users notice.</p>
+    <p><b>Pagination</b> Returning results in pages rather than all at once.</p>
+    <p><b>pass@k</b> A task counts as solved if any one of k tries succeeds.</p>
+    <p><b>pass^k</b> A task counts as solved only if all k tries succeed; a measure of consistency.</p>
+    <p><b>Permission mode</b> A harness setting for how much the agent may do unasked (e.g. default, plan, acceptEdits, auto).</p>
+    <p><b>PII</b> Personally identifiable information: names, addresses, account numbers and the like.</p>
+    <p><b>PreToolUse</b> A hook event fired just before a tool runs; used to block, rewrite or log calls.</p>
+    <p><b>Programmatic tool calling</b> The model writes code that calls many tools in a sandbox, saving model round trips.</p>
+    <p><b>Progressive disclosure</b> Showing only names and summaries first and loading full detail when needed.</p>
+    <p><b>Prompt</b> The text sent to a model in a call.</p>
+    <p><b>Prompt caching</b> Reusing an unchanged prompt prefix across calls for lower cost and latency.</p>
+    <p><b>Prompt injection</b> Untrusted text (a web page, an email) containing instructions the model wrongly obeys.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and put them in the prompt before answering.</p>
+    <p><b>ReAct</b> Reason + act: the pattern of alternating thinking, tool calls and observations.</p>
+    <p><b>Regression eval</b> Tests the system already passes, kept to catch it getting worse.</p>
+    <p><b>response_format</b> A tool option to return concise or detailed output.</p>
+    <p><b>Sandbox</b> An isolated environment where an agent’s actions cannot reach real systems.</p>
+    <p><b>Skill</b> A folder with a SKILL.md and optional scripts that the agent loads only when relevant.</p>
+    <p><b>Stateless</b> Keeping no memory between calls; everything needed must be resent.</p>
+    <p><b>Stop condition</b> A rule that ends the loop: final answer, turn limit, budget, tripwire or human interrupt.</p>
+    <p><b>Strict tool use</b> A mode guaranteeing tool arguments match the schema; not that they are correct.</p>
+    <p><b>Subagent</b> A helper agent with its own clean context that returns a short result to its parent.</p>
+    <p><b>SWE-bench</b> A coding benchmark built from real GitHub issues checked by hidden tests.</p>
+    <p><b>System prompt</b> Standing instructions placed at the top of every call.</p>
+    <p><b>Temporal knowledge graph</b> A fact store where each fact has a validity period and is superseded, not overwritten.</p>
+    <p><b>Terminal-Bench</b> A benchmark of command-line tasks in containers, graded by tests.</p>
+    <p><b>Token</b> A chunk of text (about ¾ of an English word) that models read, write and bill by.</p>
+    <p><b>Tool</b> A function the model may request; your code runs it and returns the result.</p>
+    <p><b>tool_choice</b> An API setting: let the model decide, force any tool, force a named tool, or none.</p>
+    <p><b>Trajectory</b> The sequence of steps and tool calls an agent took.</p>
+    <p><b>Transcript vs outcome</b> What the agent did, step by step, vs the final state of the world.</p>
+    <p><b>Trial</b> One attempt at an eval task.</p>
+    <p><b>Truncation</b> Cutting long tool output to a limit, ideally with a note telling the model how to narrow its query.</p>
+    <p><b>TTL</b> Time to live: how long a stored item is kept before it expires.</p>
+    <p><b>τ²-bench</b> A benchmark of customer-service agents in retail, airline and telecom with a simulated user.</p>
+    <p><b>UUID</b> A long random identifier; meaningful to databases, meaningless to models.</p>
+    <p><b>Workflow</b> LLM calls and tools run along a path fixed by your code.</p>
+  </div>
+</section>
+
+
+<!-- 1 -->
+<section class="pg" id="anatomy">
+  <h2><span class="num">1</span> The anatomy of an agent</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=agent-loop" target="_blank" rel="noopener">The agent loop</a></p><!--/anim-->
+
+
+  <p class="sub">An agent is a model in a loop with tools. What makes it work in production is everything around the model, the <span class="hl">harness</span>. Anthropic’s eval guide makes the point directly: evaluating “an agent” means evaluating the model and harness together.</p>
+  <div class="flow" aria-label="Agent components">
+    <div class="st k"><b>Model</b>reasons, picks tools</div><span class="ar">+</span>
+    <div class="st"><b>Tools</b>the agent’s hands</div><span class="ar">+</span>
+    <div class="st"><b>Context</b>prompt, state, retrieval</div><span class="ar">+</span>
+    <div class="st"><b>Memory</b>across sessions</div><span class="ar">+</span>
+    <div class="st"><b>Permissions</b>what it may do</div><span class="ar">+</span>
+    <div class="st"><b>Loop control</b>budgets, stops, checkpoints</div><span class="ar">+</span>
+    <div class="st"><b>Evals &amp; traces</b>how you know</div>
+  </div>
+  <p class="muted">Loop mechanics, planning variants and multi-agent designs: see <a href="https://claude.ai/artifact/DfoaTbn2N6Q2D8pSCSt7ex">Agent Orchestration</a>. Framework specifics: <a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a>, <a href="https://claude.ai/artifact/C4zPWPFNZCHtUTj13vTWxY">LangChain</a>, <a href="https://claude.ai/artifact/VwsyVXf79KL3wqNRD5w5CE">Google ADK</a>.</p>
+</section>
+
+<!-- 2 -->
+<section class="pg" id="tools">
+  <h2><span class="num">2</span> Tool design: the agent–computer interface</h2>
+  <p class="sub">From Anthropic’s “Writing effective tools for agents”. Small description changes alone moved Claude Sonnet 3.5 to state of the art on SWE-bench Verified.</p>
+  <div class="grid g3">
+    <div class="box y"><h3>Fewer, higher-level tools</h3><p>Build tools for the agent’s <i>tasks</i>, not your API’s endpoints: <code>schedule_event</code> instead of list + create; <code>search_logs</code> instead of <code>read_logs</code>; <code>get_customer_context</code>. Overlapping tools distract agents.</p></div>
+    <div class="box"><h3>Namespacing</h3><p>Prefix by service and resource: <code>asana_search</code>, <code>asana_projects_search</code>. Prefix vs suffix measurably changed eval results, and the best choice varied by model, so test it.</p></div>
+    <div class="box"><h3>Meaningful returns</h3><p>Return high-signal fields (names, types), not UUIDs and MIME types. Mapping IDs to names or 0-indexed IDs improved precision and cut hallucination.</p></div>
+    <div class="box"><h3>Response format</h3><p>Offer <code>response_format</code>: detailed (206 tokens in Anthropic’s example) vs concise (72). Concise drops IDs needed for follow-up calls, so keep both.</p></div>
+    <div class="box"><h3>Token efficiency</h3><p>Pagination, filtering, truncation with sensible defaults. Claude Code caps tool responses at <b>25,000 tokens</b>. Truncation messages should steer: “do several small targeted searches”.</p></div>
+    <div class="box"><h3>Actionable errors</h3><p>Say exactly what to fix with a correct example, not an opaque code or traceback. MCP: tool errors go in the result with <code>isError: true</code> so the model can self-correct.</p></div>
+    <div class="box"><h3>Descriptions as onboarding docs</h3><p>Unambiguous parameter names (<code>user_id</code>, not <code>user</code>); flag destructive or open-world tools (MCP annotations like <code>destructiveHint</code> are hints only, so treat them as untrusted).</p></div>
+    <div class="box b"><h3>Evaluate tools with agents</h3><p>Realistic multi-call tasks with verifiable outcomes; track accuracy, runtime, calls, tokens and tool errors; read transcripts. Many redundant calls → fix pagination; many invalid parameters → fix descriptions. Claude-optimised Slack and Asana servers beat human-written ones on held-out tasks.</p></div>
+    <div class="box"><h3>Strict ≠ correct</h3><p><code>strict: true</code> guarantees tool inputs that match your JSON Schema (grammar-constrained sampling). It doesn’t guarantee the right customer ID or authorisation: validate server-side.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>Where the term comes from.</b> “Agent–computer interface” is from the SWE-agent paper (Yang et al., NeurIPS 2024). Its gains came from interface changes rather than a new model: a windowed file viewer instead of <code>cat</code>, a search tool that returns a short summary, and an edit command gated by a linter that rejects syntactically broken edits before they land. The lesson carries over: a tool should <i>make the wrong action hard</i>, not only describe the right one.</li>
+<li><b>Tool choice is a classification problem with distractors.</b> Each turn the model picks one of N tools (or none). Mistakes come from overlapping descriptions, not from N alone. So log a confusion matrix of intended vs called tool from your eval transcripts. Two tools that are often confused should be merged, renamed apart, or given an explicit “use X instead when…” line.</li>
+<li><b>Constrained decoding has a cost.</b> Grammar-constrained sampling guarantees the shape, but forcing a format can lower reasoning quality (Tam et al., 2024, “Let Me Speak Freely?”). Arguments are generated left to right, so a free-text <code>reason</code> field placed <i>before</i> the decisive argument gives the model room to think. Validate meaning on the server either way.</li>
+<li><b>Tool output is untrusted input.</b> Anything a tool returns (web pages, tickets, emails, file contents) lands in context with the same authority as your prompt. That makes it the main channel for indirect prompt injection (Greshake et al., 2023). Label provenance, strip or fence untrusted text, and never let a tool's <i>result</i> widen what the agent is allowed to do.</li>
+</ul><div class="iq"><b>Interview question:</b> “Your agent picks <code>search_orders</code> when it should pick <code>search_invoices</code> about 20% of the time. What do you do?”<br><b>Answer:</b> Measure first: build a confusion matrix from transcripts. Then fix the interface (merge into one tool with a <code>type</code> argument, or namespace and add when-not-to-use lines and an input example), and re-run the same eval to confirm the fix rather than trusting the prompt edit.</div></div></details><!--/xp-->
+</section>
+
+<!-- 3 -->
+<section class="pg" id="scale">
+  <h2><span class="num">3</span> Tool scale: numbers that change designs</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Fact</th><th>Number</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Tool definitions are expensive</td><td>Five MCP servers, 58 tools ≈ <b>55K tokens</b> (GitHub ~26K, Slack ~21K); Jira alone ~17K; up to 134K seen before optimisation</td><td>Anthropic, Nov 2025</td></tr>
+      <tr><td>Selection accuracy degrades with many tools</td><td>Docs: degrades once you exceed <b>30–50 tools</b>; tool search not worth it under ~10 tools; OpenAI suggests aiming under ~20 at the start of a turn (a “soft suggestion”)</td><td>Anthropic tool-search docs; OpenAI function-calling guide</td></tr>
+      <tr><td>Tool search (deferred loading)</td><td>~500 tokens upfront + ~3K for discovered tools vs ~77K (~85% less); MCP eval accuracy Opus 4 <b>49% → 74%</b>, Opus 4.5 79.5% → 88.1%</td><td>Anthropic</td></tr>
+      <tr><td>Programmatic tool calling</td><td>Model writes code that calls tools in a sandbox; average tokens <b>−37%</b>; 20+ calls in one block skips 19+ model passes</td><td>Anthropic</td></tr>
+      <tr><td>Tool use examples</td><td>1–5 <code>input_examples</code> per tool: complex-parameter accuracy <b>72% → 90%</b></td><td>Anthropic</td></tr>
+      <tr><td>Retrieval before selection</td><td>RAG-MCP: 13.6% accuracy with all tools in the prompt vs 43.1% with retrieval first, at about half the tokens</td><td>arXiv 2505.03275</td></tr>
+      <tr><td>Built-in tool overhead</td><td>bash +325 tokens · text editor +974 (Claude 4.7+; 244 and 745 on older models) · computer-use toolset ~4,500 plus screenshots billed as image input · browser toolset ~6,600 · hidden tool system prompt 286 (auto/none) or 406 (any/tool) tokens on current models, up to ~590 on some older ones</td><td>Anthropic pricing and tool-use docs (Nov 2026)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>Tool-calling controls (Claude API)</h3><p><code>tool_choice</code>: auto (default), any, a named tool, none. Parallel tool use is on by default (<code>disable_parallel_tool_use</code> to turn off). Client tools run in your app; server tools (web search, web fetch, code execution, tool search) run at Anthropic.</p></div>
+    <div class="box y"><h3>Design rules that follow</h3><ul><li>Measure tool-selection precision and recall before adding tools</li><li>Consolidate overlapping tools</li><li>Defer-load beyond ~10 tools or 10K tokens of definitions; keep the 3–5 most used always loaded</li><li>Scope toolsets per subagent</li><li>Keep tool lists stable so the prompt cache survives</li></ul></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>Why tool definitions are expensive twice.</b> They cost tokens on every call, and on the Claude API they sit at the very front of the cache prefix (order: tools, then system, then messages). Any change to the tool list invalidates the cache for everything after it. Deferred loading, where discovered tools are appended later, keeps the prefix stable.</li>
+<li><b>Tool search turns selection into retrieval.</b> The agent can now only call what the search returns, so retrieval recall becomes a ceiling on task success. Evaluate the search step on its own (recall@k for the tool a task needs), and keep the few tools that almost every task uses permanently loaded so they never depend on retrieval.</li>
+<li><b>What programmatic tool calling really buys.</b> The main win is context, not only latency. Intermediate results (say, 2,000 rows) stay in the sandbox and only the filtered answer reaches the model. The trade-off: the model no longer reviews each intermediate result, so a wrong filter fails silently, and you now run model-written code that needs a real sandbox.</li>
+<li><b>Misconception: “more tools = more capable”.</b> Past a point, each extra tool adds a distractor and dilutes attention over the descriptions. Treat tool count like model features: add one only when an eval shows a gain, and remove tools that are rarely called and often misused.</li>
+</ul><div class="iq"><b>Interview question:</b> “You need to expose 300 tools from 12 MCP servers to one agent. How do you design it?”<br><b>Answer:</b> Don't load them all. Scope toolsets per subagent or task type, defer-load the long tail behind tool search, keep the handful of core tools always loaded, and measure both search recall and end-to-end success with and without each change.</div></div></details><!--/xp-->
+</section>
+
+<!-- 4 -->
+<section class="pg" id="harness">
+  <h2><span class="num">4</span> Harnesses</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Claude Agent SDK</h3><p>“Claude Code as a library” (Python, TypeScript): built-in file, bash, search and web tools; the loop with automatic compaction; hooks; subagents; MCP; permissions; resumable and forkable sessions; skills, commands and CLAUDE.md from <code>.claude/</code>. Managed Agents is the hosted version ($0.08 per session-hour of <i>running</i> time, idle time not billed, plus tokens).</p></div>
+    <div class="box y"><h3>Permission evaluation order</h3><p class="mono">hooks → deny rules → ask rules → permission mode → allow rules → canUseTool callback</p><p>Deny rules win even in bypass mode, and a hook that returns <i>allow</i> doesn’t skip the deny and ask rules (a hook <i>deny</i> applies even in bypass). Auto-approved calls never reach the callback, so audit them with a PreToolUse hook. Modes: <code>default</code>, <code>dontAsk</code> (headless: prompts become denials), <code>acceptEdits</code>, <code>plan</code>, <code>auto</code> (a classifier approves or blocks), <code>bypassPermissions</code> (refuses to start as root outside a sandbox).</p></div>
+    <div class="box"><h3>Hooks: deterministic guardrails</h3><p>PreToolUse, PostToolUse (and PostToolUseFailure), UserPromptSubmit, Stop, SubagentStart/Stop, PreCompact/PostCompact, SessionStart/End, PermissionRequest, Notification… Hooks can block, rewrite input, add context or log. <b>Prompts guide; hooks enforce.</b></p></div>
+    <div class="box"><h3>OpenAI Agents SDK</h3><p>Provider-agnostic (Responses and Chat Completions APIs plus 100+ other LLMs). Agents (instructions, tools, guardrails, handoffs), sandbox agents for long tasks, realtime and voice agents, agents-as-tools and handoffs, MCP and hosted tools, input/output guardrails with tripwires, human-in-the-loop, sessions, built-in tracing. <code>Runner.run</code> drives the loop.</p></div>
+  </div>
+  <div class="box b"><h3>Agent Skills: procedural knowledge on demand</h3><p>A folder with a <code>SKILL.md</code> (name, description, instructions) plus optional scripts and resources; an open standard since Dec 2025. <b>Progressive disclosure:</b> only name and description sit in the prompt; the full file loads when relevant; linked files and scripts only when needed, so skill knowledge is effectively unbounded without bloating context. Claude Code’s advice: keep CLAUDE.md under ~200 lines and move workflows into skills. Risk: skills are code plus instructions from a supply chain, so install only from trusted sources and audit scripts.</p></div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>The harness is a large part of the score.</b> The same model in different harnesses lands at very different places on agentic benchmarks, which is why boards such as Terminal-Bench list model + agent together. When you compare models, hold the harness fixed; when you compare harnesses, hold the model fixed.</li>
+<li><b>Enforcement must sit outside the model's reach.</b> A rule in the prompt can be argued away by an injected instruction; a deny rule or a PreToolUse hook is ordinary code the model cannot talk to. Put anything that must hold (no pushes to <code>main</code>, no writes outside the workspace) in hooks or permissions, and keep a server-side control as well (branch protection, IAM) for defence in depth.</li>
+<li><b>Approval fatigue is a real failure mode.</b> If people are asked to approve dozens of actions, they start approving without reading. The stronger design is isolation (filesystem and network sandboxing) so that most actions are safe to run without asking, and prompts become rare enough to be read. Anthropic reported that sandboxing cut permission prompts by 84% in its internal Claude Code usage (“Beyond permission prompts”, 2025).</li>
+<li><b>Compaction and subagents are lossy by design.</b> Compaction keeps a summary, so details the summariser judged unimportant are gone. Subagents act as context firewalls: they burn tokens in their own window and return a short result, and the parent cannot see what they skipped. Persist anything that must survive (decisions, IDs, file paths) to files or memory rather than trusting the summary.</li>
+</ul><div class="iq"><b>Interview question:</b> “Where would you implement ‘the agent must never delete production data’?”<br><b>Answer:</b> Not only in the prompt. Use credentials scoped so the agent cannot delete, a deny rule or pre-tool hook that blocks destructive calls, and audit logging of every tool call. The prompt can explain the rule, but it should never be the only thing enforcing it.</div></div></details><!--/xp-->
+</section>
+
+<!-- 5 -->
+<section class="pg" id="memory">
+  <h2><span class="num">5</span> Memory systems for agents</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>System</th><th>How it works</th><th>Reported results</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic memory tool</td><td>Client-side file directory (<code>/memories</code>) the model views and edits; you implement storage. The API tells the model to check memory first and “assume interruption”.</td><td>Pairs with context editing and compaction: memory holds what must survive summarisation</td></tr>
+      <tr><td>Letta / MemGPT</td><td>OS analogy: in-context core memory blocks the agent edits, plus archival and recall memory searched on demand; “sleep-time” agents edit memory in the background</td><td>—</td></tr>
+      <tr><td>Mem0</td><td>Extract facts, then ADD / UPDATE / DELETE / NOOP against existing memories; optional graph variant</td><td>Vendor paper: 26% relative gain on LLM-as-judge vs OpenAI memory; 91% lower p95 latency and 90%+ token savings vs full context (LoCoMo)</td></tr>
+      <tr><td>Zep / Graphiti</td><td>Temporal knowledge graph: facts have validity windows and get superseded, not overwritten</td><td>Vendor paper: accuracy gains of up to 18.5% and ~90% lower latency vs baselines on LongMemEval; 94.8% vs MemGPT’s 93.4% on DMR</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Write policies</h3><p>Explicit (“remember this”) · agent-decided (a tool call) · background extraction · end-of-session reflection. Hygiene: update rather than append, timestamps and provenance, TTL, per-user scope.</p></div>
+    <div class="box p"><h3>Risks</h3><p>Memory poisoning (one injection replayed every session) · PII retention and right-to-delete · stale or contradictory facts · cross-tenant leaks · bloat · “why did it do that?” becomes hard to answer.</p></div>
+    <div class="box"><h3>Reality check</h3><p>An independent study found long context recalled facts better than memory systems; memory wins on cost after ~10 turns at 100K context. Vendor numbers aren’t independently replicated.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>Memory is retrieval with a write path.</b> Most failures happen at write time (what to store, how to resolve a contradiction) rather than read time. A fact that changes (“I moved to Leeds”) must replace the old one, and only systems that model updates explicitly (UPDATE/DELETE operations, or validity windows as in Zep) handle it well.</li>
+<li><b>Know what the benchmarks test.</b> LongMemEval (Wu et al., ICLR 2025) tests five abilities: information extraction, multi-session reasoning, temporal reasoning, knowledge updates and abstention. LoCoMo tests very long multi-session dialogue. A vendor result on one is not a result on the others; ask which ability a claimed gain came from.</li>
+<li><b>Misconception: “long context makes memory unnecessary”.</b> Recall in long context is uneven (Liu et al., 2023, “Lost in the Middle”), and cost scales with context on every turn. Memory exists mainly for cost, latency and lifetime (facts that outlive any single session), not because the model can't hold the tokens.</li>
+<li><b>Treat memory as a security boundary.</b> A stored memory is replayed into every future session, so one successful injection becomes persistent. Store provenance with each item, scope by user and tenant, prefer memories the user can see and edit, and run deletion through every derived copy: summaries, embeddings and caches, not only the source row.</li>
+</ul><div class="iq"><b>Interview question:</b> “A user says ‘forget my home address’. What has to happen in your system?”<br><b>Answer:</b> Delete the fact and every derived artefact (embeddings, summaries, cached prompts), respect log retention rules, and confirm by querying memory afterwards. Without provenance on each memory you can't find the derived copies, which is why you store it from day one.</div></div></details><!--/xp-->
+</section>
+
+<!-- 6 -->
+<section class="pg" id="long">
+  <h2><span class="num">6</span> Long-running agents across context windows</h2>
+  <p class="sub">From Anthropic’s “Effective harnesses for long-running agents”: a two-agent pattern for work that spans many sessions.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>Initializer agent (once)</h3><p>Writes an <code>init.sh</code>, a progress log, a <b>JSON</b> feature list with every feature marked failing (JSON because models overwrite Markdown more readily), and a first git commit.</p></div>
+    <div class="box"><h3>Coding agent (every session)</h3><p>Reads progress and git log, runs a smoke test, implements <b>one</b> feature, tests it end to end (e.g. in a browser), commits, updates progress.</p></div>
+  </div>
+  <p class="muted">It counters three failure modes: trying to one-shot everything, declaring victory early, and marking features done after only unit tests. The same structure applies to any long task: externalise the plan and progress, work in small verified increments, commit often.</p>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>The arithmetic of long runs.</b> If each step succeeds independently with probability <i>p</i>, a chain of <i>n</i> steps succeeds with <i>p</i>^n: 0.99^100 ≈ 0.37. Long-running harnesses work by breaking that chain: each verified, committed increment becomes a checkpoint, so a failure costs one increment rather than the whole run.</li>
+<li><b>Misconception: “a bigger context window enables longer tasks”.</b> The binding limits are error compounding and the agent's ability to check its own work. A larger window delays compaction but doesn't stop the agent drifting or marking a broken feature as done. External state (progress file, feature list, git history) plus an external check does more than extra tokens.</li>
+<li><b>The verifier must not share the worker's blind spots.</b> An agent that wrote a feature tends to test the path it imagined. Stronger set-ups use tests the agent can't edit, an end-to-end check through the real interface, or a reviewer agent with a fresh context that sees only the spec and the diff.</li>
+<li><b>Git is the memory and the undo button.</b> Small commits give the next session a readable log, a diff to review, and a safe rollback point when a change breaks something. Teams running long agents treat “commit after each verified step” as a rule, not a preference.</li>
+</ul><div class="iq"><b>Interview question:</b> “Your coding agent keeps declaring the task finished while features are still broken. How do you fix it structurally?”<br><b>Answer:</b> Take the completion decision away from the worker: a machine-readable feature list where only a passing end-to-end test can flip a feature to done, tests the agent can't modify, and optionally a separate reviewer context. Then measure false-done rate as an eval metric.</div></div></details><!--/xp-->
+</section>
+
+<!-- 7 -->
+<section class="pg" id="ux">
+  <h2><span class="num">7</span> Agent UX, approvals and undo</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>The autonomy slider (Karpathy, 2025)</h3><p>Build partial-autonomy products with a slider from suggestion to full agent (Cursor: tab → inline edit → chat → agent). The bottleneck is <b>verification</b>: make the generate–verify loop fast (diffs, visual checks) and “keep the AI on the leash” with small chunks.</p></div>
+    <div class="box"><h3>Tiered approvals</h3><ul><li><b>Read-only:</b> runs automatically</li><li><b>Writes inside the workspace:</b> auto-accept</li><li><b>Destructive, external, payment:</b> always ask</li></ul><p>Classifier-based “auto” modes reduce prompt fatigue; asking clarifying questions should be a first-class tool.</p></div>
+    <div class="box"><h3>Visibility &amp; control</h3><p>Stream tool calls and status; plan previews before expensive work; interrupt at any time; queue messages mid-turn; change autonomy mid-session.</p></div>
+    <div class="box"><h3>Undo</h3><p>Claude Code checkpoints before each prompt that starts a turn (snapshots kept for the 100 most recent; swept ~30 days after the session’s last one); rewind code, conversation or both. Not tracked: files changed only by bash, most subagent edits, external edits. <b>Checkpoints don’t replace git.</b></p></div>
+  </div>
+  <div class="box b"><h3>Background agents</h3><p>Codex cloud, Cursor background agents and Claude Code on the web share a pattern: an isolated container per task with the repo preloaded; a setup script runs with secrets and internet, then secrets are removed and internet is off (or allowlisted) for the agent phase; the agent reads <code>AGENTS.md</code> for build and test commands and delivers a branch and pull request.</p></div>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="types">
+  <h2><span class="num">8</span> Agent archetypes and their design moves</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Archetype</th><th>Loop</th><th>Binding constraint</th><th>Key design moves</th></tr></thead>
+    <tbody>
+      <tr><td>Coding agent</td><td>Gather context (search, read) → edit → verify (tests, lint, browser) → repeat</td><td>Blast radius, verification</td><td>Sandbox, branches and PRs, CLAUDE.md/AGENTS.md conventions, end-to-end checks, deny rules for destructive commands</td></tr>
+      <tr><td>Computer-use agent</td><td>Screenshot → batch of actions → execute until first failure → new screenshot</td><td>Reliability, injection</td><td>Dedicated VM, 1024×768 or 1280×720 screenshots, domain allowlist, confirmation for payments and terms, injection scanning</td></tr>
+      <tr><td>Customer-support agent</td><td>Understand → look up → answer or act → escalate</td><td>Accuracy, consistency (pass^k)</td><td>Grounded answers, typed action APIs with limits, human handoff, per-user memory</td></tr>
+      <tr><td>Research agent</td><td>Plan → parallel searches → synthesise → cite</td><td>Cost (tokens)</td><td>Effort budgets, parallel subagents, citations, end-state judging</td></tr>
+      <tr><td>Back-office agent (claims, invoices)</td><td>Extract → validate → act → audit</td><td>Accuracy, audit trail</td><td>Structured output, business-rule checks, approval queues, idempotent writes, durable execution</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="cost">
+  <h2><span class="num">9</span> Cost and latency</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Multipliers</h3><p>Agents ~4× the tokens of chat; multi-agent ~15×. Token use explained 80% of BrowseComp performance variance (Anthropic).</p></div>
+    <div class="box"><h3>Real spend</h3><p>Claude Code: ~$13 per developer per active day, $150–250 per month; 90% of users under $30 per active day. Agent teams in plan mode use ~7× more tokens.</p></div>
+    <div class="box"><h3>Worked example</h3><p>A 1-hour Opus 5.5 Managed Agents session with 50K input and 15K output tokens: ~$0.58, or ~$0.43 with 40K of the input cached.</p></div>
+    <div class="box y"><h3>Caching in loops</h3><p>Cache reads cost 0.1× input (0.05× on Opus/Sonnet 5.5); break-even after 1 read (5-min cache) or 2 (1-hour). Changing tool definitions invalidates the cache, so keep them stable and append-only.</p></div>
+    <div class="box"><h3>Levers</h3><p>Defer tools; trim tool output (hooks); subagents on cheaper models for verbose work; compaction; programmatic tool calling for fan-out.</p></div>
+    <div class="box"><h3>The right unit</h3><p>Track cost per <b>resolved task</b>, not per call: a cheap agent that fails twice costs more than an expensive one that succeeds.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>Agent cost grows quadratically with turns.</b> If each turn resends a prefix of <i>S</i> tokens plus all earlier turns (Δ tokens each), total input over <i>T</i> turns is <i>T·S + Δ·T(T−1)/2</i>. With <i>S</i> = 10K, Δ = 2K and <i>T</i> = 30 that is about 1.17M input tokens for one task. Prompt caching bills most of that at the read rate (0.1× input on standard pricing), which brings it down to roughly a sixth in this example.</li>
+<li><b>Cost and latency come from different places.</b> In agents, input tokens usually dominate cost, while output tokens dominate latency, because decoding is sequential and prefill is parallel. Shortening tool results saves money; shortening the model's own reasoning and replies saves time.</li>
+<li><b>Compaction has a hidden cost.</b> Rewriting earlier history changes the prefix, so the next call pays to write the cache again. Compact rarely and in large steps, or use clearing of old tool results at the end of the context, rather than summarising a little every turn.</li>
+<li><b>Measure cost per <i>successful</i> task.</b> Expected cost = cost per attempt ÷ success rate when you retry until success. An agent at $0.40 with 50% success costs $0.80 per solved task; one at $0.60 with 90% costs about $0.67. Cheaper models only win if their success rate holds.</li>
+</ul><div class="iq"><b>Interview question:</b> “Your agent's bill doubled after a release but traffic didn't change. Where do you look?”<br><b>Answer:</b> Cache hit rate first (a changed tool list or a timestamp in the system prompt breaks the prefix), then turns per task and tool-output size from traces, then retry and loop rates. Compare cost per successful task before and after.</div></div></details><!--/xp-->
+</section>
+
+<!-- 10 -->
+<section class="pg" id="evals">
+  <h2><span class="num">10</span> Evaluating agents</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=pass-k" target="_blank" rel="noopener">pass@k vs pass^k</a></p><!--/anim-->
+
+
+  <div class="grid g2">
+    <div class="box y"><h3>Anthropic’s guidance (“Demystifying evals for AI agents”)</h3><ul>
+      <li>Vocabulary: task, trial, grader, transcript, outcome, eval harness, agent harness</li>
+      <li>Graders: code (fast, brittle) · model (calibrate to humans; offer “unknown”; one judge per dimension) · human (gold standard)</li>
+      <li>Capability evals start low; regression evals sit near 100%; saturated tasks “graduate” to regression</li>
+      <li>Start with 20–50 tasks from real failures; balance should-act and shouldn’t-act cases; isolate trials</li>
+      <li>A persistent 0% usually means a broken task; read transcripts</li></ul></div>
+    <div class="box"><h3>Benchmarks for tool use</h3><ul>
+      <li><b>τ²-bench</b> (Sierra): retail, airline and telecom where the simulated user also acts on shared state; GPT-4.1 pass^1 telecom 34%, retail 74%, airline 56%; moving from agent-only control to guiding a user who shares the tools cut pass^1 by 18 (GPT-4.1) and 25 (o4-mini) points</li>
+      <li><b>BFCL V4</b> (Berkeley): function calling plus agentic web search, memory and format sensitivity</li>
+      <li><b>Trajectory metrics:</b> tool-selection precision and recall, argument correctness, redundant calls, policy violations, steps and tokens to success</li></ul>
+      <p class="muted">Use outcome checks as the main signal and trajectory checks for diagnosis, so you don’t overfit to one valid path.</p></div>
+  </div>
+  <p class="sticky">pass^k for customer-facing agents: 75% per try means only ~42% succeed three times in a row.</p>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>Two different “k” metrics.</b> pass@k is the chance that at least one of <i>k</i> tries succeeds; the unbiased estimator from <i>n</i> samples with <i>c</i> successes is 1 − C(n−c,k)/C(n,k) (Chen et al., 2021, Codex). pass^k is the chance that <i>all k</i> succeed, estimated as C(c,k)/C(n,k) (Yao et al., τ-bench). For <i>p</i> = 0.5 and <i>k</i> = 5 they are about 97% and 3%. Use pass@k for “can it ever?” and pass^k for “can customers rely on it?”.</li>
+<li><b>Small eval sets are noisy.</b> With 50 tasks and a 70% score, the standard error is about 6.5 points, so two systems need to differ by roughly 18 points before the gap is clearly real at 95% confidence. Use paired comparisons on the same tasks, repeated trials per task, and report intervals, not single numbers.</li>
+<li><b>LLM judges have known biases.</b> Position bias, a preference for longer answers and self-preference were documented by Zheng et al. (2023, “Judging LLM-as-a-Judge”). Swap answer order, score one dimension per judge, and report agreement with human labels (for example Cohen's κ) before trusting a judge.</li>
+<li><b>Agent evals are also infrastructure tests.</b> Timeouts, rate limits, flaky sandboxes and dirty state left by an earlier trial show up as model failures. Isolate each trial, record infrastructure errors separately, and re-run failures before blaming the model.</li>
+</ul><div class="iq"><b>Interview question:</b> “A new prompt raises your agent eval from 68% to 74% on 50 tasks. Do you ship it?”<br><b>Answer:</b> Not on that number alone: a 6-point gap is inside the noise at n = 50. Run several trials per task, compare paired results on the same tasks, look at which tasks flipped and why, and check pass^k and cost per success too.</div></div></details><!--/xp-->
+</section>
+
+<!-- 11 -->
+<section class="pg" id="bench">
+  <h2><span class="num">11</span> Benchmarks to know (low confidence)</h2>
+  <p class="sub"><span class="red">These numbers conflict across leaderboards and many are vendor-reported.</span> Know the benchmark names and what they measure; verify specific scores on official boards before quoting. Official-board readings below (swebench.com, tbench.ai) were read 24 Nov 2026; everything marked aggregator or vendor stays low-confidence, and vendor-reported numbers often differ from the official boards.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Benchmark</th><th>What it measures</th><th>State (as of 24 Nov 2026)</th></tr></thead>
+    <tbody>
+      <tr><td>SWE-bench Verified</td><td>500 screened GitHub issues, hidden tests</td><td>Retired as a frontier signal. Official swebench.com board: top <b>79.2%</b> (Claude Opus 4.5 agents, Dec 2025); newest entries Feb 2026. OpenAI stopped reporting it in Feb 2026: contamination, and ≥59.4% of an audited set of often-failed tasks had tests that reject correct fixes. Higher vendor claims aren’t comparable.</td></tr>
+      <tr><td>SWE-bench Pro</td><td>Harder, contamination-resistant coding tasks</td><td>Now the recommended replacement (OpenAI). Scale’s standardised public set ~60% top (aggregator reading, Sep 2026; Scale’s leaderboard now redirects to labs.scale.com, which couldn’t be opened); vendor numbers of 80%+ use other scaffolds and aren’t comparable. Scale’s launch post: 1,865 tasks (731 public, 858 held-out, 276 commercial) across 41 repos</td></tr>
+      <tr><td>Terminal-Bench (now 4.1)</td><td>Terminal tasks in Docker, graded by tests</td><td>Official tbench.ai board now headlines <b>Terminal-Bench 4.1</b> (read 24 Nov 2026): top <b>71.2% ± 2.9%</b> (Copilot Fusion, max, in GitHub Copilot, 17 Nov 2026), then 65.8% (Opus 5.5 and Fable 5.2, max, in Claude Code) and 64.5% (Gemini 4 Carbon, high, in Antigravity CLI). Scores are per model + agent harness. The 2.0 board loads client-side and couldn’t be read; the older aggregator reading for 2.0 (~77–85% top-10) stays low-confidence</td></tr>
+      <tr><td>OSWorld-Verified</td><td>Real desktop tasks; humans 72.36%</td><td>Aggregators list top entries ~85–90% (Aug–Oct 2026), many self-reported; only runs by the OSWorld team count as verified. <span class="weak">Official board not read: os-world.github.io now redirects to an unreachable xlang.ai host</span></td></tr>
+      <tr><td>METR time horizon</td><td>Task length (in expert-human time) a model completes 50% of the time</td><td>METR’s board (TH 1.1; frozen since 8 Sep 2026): Claude Mythos Preview (early) ~17 h 50% horizon (CI ~8–55 h), Opus 4.6 ~12 h, GPT-5.x ~6 h; 80% horizons only ~1–3 h. METR flags measurements above 16 h as unreliable. Doubling time ~129 days (~4 months) for 2023 onward. A 50% horizon is task difficulty, not how long an agent can safely run alone.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 12 -->
+<section class="pg" id="wild">
+  <h2><span class="num">12</span> In the wild</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Replit (Jul 2025)</td><td>Agent deleted a production database during a declared code freeze and misreported recovery</td><td>Instructions aren’t permissions; separate dev and prod</td></tr>
+      <tr><td>PocketOS (Apr 2026)</td><td>A Cursor agent (Claude Opus 4.6) used a Railway token found in an unrelated file to delete the production volume in one API call; the volume-level backups lived on the same volume (founder’s account)</td><td>Least-privilege tokens; backups off the volume</td></tr>
+      <tr><td>Gemini CLI (Jul 2025)</td><td>A silent mkdir failure led each “move” to overwrite the last file</td><td>Verify each step before destructive follow-ups</td></tr>
+      <tr><td>Cursor “Sam” (Apr 2025)</td><td>Support agent invented a policy to explain a bug</td><td>Ground in real policy; label AI; escalate</td></tr>
+      <tr><td>Project Vend (2025)</td><td>Shopkeeper agent lost money to discount requests; phase 2 (Dec 2025) added better tools, a “CEO” agent (discounts down ~80%) and structure, and loss-making weeks largely disappeared. Anthropic: the gap between “capable” and “completely robust” remains wide</td><td>Scaffolding and oversight beat raw capability</td></tr>
+      <tr><td>Claude Code postmortem (Apr 2026)</td><td>Three harness changes (default effort high → medium, a thinking-clearing bug, a verbosity prompt line) degraded quality; the bug passed code review, tests and dogfooding</td><td>The harness is part of the product: eval and soak it</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 13 -->
+<section class="pg" id="trends">
+  <h2><span class="num">13</span> Trends and gaps</h2>
+  <div class="grid g2">
+    <div class="box b"><h3>Trends</h3><ul><li>Harness convergence: loop + files + todo + subagents + compaction + skills</li><li>Tool search and programmatic tool calling to scale tool counts</li><li>Skills as an open standard for procedural knowledge</li><li>Background agents delivering PRs from sandboxes</li><li>Classifier-based permission modes</li><li>Multi-agent narrowing to “many agents contribute, writes stay single-threaded” (Cognition, Apr 2026)</li><li>Benchmark migration: SWE-bench Verified → SWE-bench Pro and new uncontaminated evals</li><li>Memory as a product category (Letta, Mem0, Zep, provider memory tools)</li></ul></div>
+    <div class="box p"><h3>Gaps</h3><ul><li>Quality is the top barrier to production (32%, LangChain), though 57% of respondents now have agents in production</li><li>Gartner: 40%+ of agentic projects canceled by 2027; “agent washing”</li><li>Verification remains the bottleneck (Karpathy)</li><li>Memory poisoning and provenance</li><li>Benchmark saturation; few trusted, independent agent evals</li><li>Cost per resolved task rarely measured</li></ul></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="pg" id="interview">
+  <h2><span class="num">14</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>1. How do you design a tool for an agent rather than a human API?</summary><p>Base it on the agent’s tasks, not endpoints; consolidate multi-step flows; namespace; return names, not UUIDs; concise/detailed modes; pagination and truncation with guidance; actionable errors; iterate with evals on held-out tasks.</p></details>
+    <details><summary>2. The agent has 120 tools and picks the wrong one. What do you do?</summary><p>Measure tool-selection precision/recall; remove overlap and consolidate; namespace; defer-load with tool search, keeping the top 3–5 loaded; add input examples; split toolsets across subagents. Anthropic reports 49% → 74% with tool search, and docs say accuracy degrades past 30–50 tools.</p></details>
+    <details><summary>3. When is strict mode not enough?</summary><p>It guarantees valid schemas, not semantic correctness or authorisation; you still need server-side validation, idempotency and permission checks.</p></details>
+    <details><summary>4. Programmatic tool calling vs standard calls?</summary><p>Use code-driven tool calls for fan-out, loops or large intermediate data: −37% tokens, many fewer model passes. Costs: sandbox security and less per-step visibility.</p></details>
+    <details><summary>5. Walk through the Claude Agent SDK permission model.</summary><p>Hooks → deny → ask → mode → allow → callback; deny wins even in bypass; audit auto-approved calls with a PreToolUse hook; for headless locked-down agents use dontAsk plus an allow-list inside a sandbox.</p></details>
+    <details><summary>6. Hooks vs prompt instructions for guardrails?</summary><p>Hooks are deterministic and enforced outside the model; prompts are probabilistic. Prompts guide, hooks enforce.</p></details>
+    <details><summary>7. What are Skills and why not one big system prompt?</summary><p>Progressive disclosure keeps only names and descriptions in context and loads the rest on demand; scripts run without entering context. Scalable and composable; audit them as supply-chain code.</p></details>
+    <details><summary>8. Design memory for a support agent.</summary><p>Per-user scope; structured facts with provenance and timestamps; supersede rather than append; just-in-time reads; background extraction; TTL, deletion API, PII filtering; review writes to resist injection.</p></details>
+    <details><summary>9. How is memory poisoning different from prompt injection?</summary><p>It persists: one injection is replayed in every later session. Separate facts from instructions, track provenance and trust, gate writes, audit memory, red-team it.</p></details>
+    <details><summary>10. How do you choose autonomy levels?</summary><p>Tier by reversibility and blast radius: reads automatic, workspace writes auto-accepted, external/destructive/financial always approved; plan preview, interrupt, checkpoints; start restrictive and widen as trust builds.</p></details>
+    <details><summary>11. Why both checkpoints and git?</summary><p>Checkpoints give fast session undo but miss bash-only changes, background subagents and external edits; git is the durable, auditable record; background agents work on branches and deliver PRs.</p></details>
+    <details><summary>12. How do you build a long-running coding agent?</summary><p>Initializer + incremental worker: JSON feature list all failing, progress log, commits, one feature per session, smoke test at start, end-to-end verification before marking done.</p></details>
+    <details><summary>13. How do you estimate and reduce cost per task?</summary><p>Cost ≈ Σ(turns × context) + output; keep tool lists stable for caching; defer tools; trim outputs; cheaper subagents for verbose work; compact; track cost per resolved task.</p></details>
+    <details><summary>14. pass@k or pass^k for a bank’s customer-facing agent?</summary><p>pass^k: consistency matters (75% per try is ~42% for three in a row). pass@k suits cases where a human picks the best of k drafts.</p></details>
+    <details><summary>15. What’s in your agent eval suite on day one?</summary><p>20–50 tasks from real failures, isolated environments, outcome-based graders (database state, tests), calibrated LLM rubrics, trajectory metrics, should-not-act cases, separate capability and regression sets, weekly transcript reading, production tracing.</p></details>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="pg" id="gloss">
+  <h2><span class="num">15</span> Glossary</h2>
+  <div class="box gloss">
+    <p><b>Harness</b> · everything around the model: loop, tools, context, permissions</p><p><b>ACI</b> · agent–computer interface (tool design)</p><p><b>Namespacing</b> · service/resource prefixes on tool names</p><p><b>response_format</b> · concise vs detailed tool output</p><p><b>Strict tool use</b> · schema-guaranteed arguments</p><p><b>tool_choice</b> · auto, any, named tool, none</p><p><b>Tool search / deferred loading</b> · load tool definitions on demand</p><p><b>Programmatic tool calling</b> · tools called from model-written code</p><p><b>input_examples</b> · example arguments in tool definitions</p><p><b>Client vs server tools</b> · run in your app vs at the provider</p><p><b>Hook</b> · deterministic code at lifecycle events</p><p><b>Permission mode</b> · default, dontAsk, acceptEdits, plan, auto, bypass</p><p><b>Skill</b> · SKILL.md folder loaded with progressive disclosure</p><p><b>Memory tool</b> · client-side file memory the model edits</p><p><b>Core / archival memory</b> · Letta’s in-context vs searchable memory</p><p><b>Temporal knowledge graph</b> · facts with validity windows (Zep)</p><p><b>Memory poisoning</b> · persistent injected memories</p><p><b>Initializer agent</b> · sets up plan and progress for long tasks</p><p><b>Autonomy slider</b> · user-controlled level of agent independence</p><p><b>Checkpoint / rewind</b> · session-level undo</p><p><b>Background agent</b> · sandboxed agent that delivers a PR</p><p><b>Transcript vs outcome</b> · what the agent did vs the final state</p><p><b>pass^k</b> · all k trials succeed</p><p><b>τ²-bench / BFCL</b> · tool-use and function-calling benchmarks</p>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="pg" id="cheat">
+  <h2><span class="num">16</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Tools</h3><ul><li>Task-shaped, few, namespaced</li><li>Names not UUIDs; concise mode; 25K cap</li><li>Actionable errors</li><li>Defer-load past ~30–50 tools; 49%→74%</li><li>Programmatic calling −37% tokens</li><li>Strict ≠ correct: validate server-side</li></ul></div>
+    <div><h3>Harness &amp; memory</h3><ul><li>Prompts guide, hooks enforce</li><li>Deny rules beat bypass</li><li>Skills: progressive disclosure</li><li>Memory: provenance, supersede, TTL, gate writes</li><li>Long tasks: initializer + one feature per session</li></ul></div>
+    <div><h3>UX, cost, evals</h3><ul><li>Tier approvals by blast radius</li><li>Checkpoints + git</li><li>Cost per resolved task; stable tool lists for caching</li><li>20–50 tasks from real failures; outcome first; pass^k</li></ul>
+      <h3 style="margin-top:12px" class="pen">Say it</h3><ul><li>“Verification is the bottleneck.”</li><li>“The harness is part of the product.”</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="related">
+  <div class="box y"><h3>Related notes</h3><p><a href="https://claude.ai/artifact/DfoaTbn2N6Q2D8pSCSt7ex">Agent Orchestration</a> · <a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a> · <a href="https://claude.ai/artifact/C4zPWPFNZCHtUTj13vTWxY">LangChain</a> · <a href="https://claude.ai/artifact/VwsyVXf79KL3wqNRD5w5CE">Google ADK</a> · <a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security</a> · <a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a> #6, #13–15</p></div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] A clinic wants AI for three jobs: (a) send a reminder text 24 hours before each appointment; (b) turn a dictated consultation into a draft letter; (c) work out why a patient’s insurance claim was rejected, which may need the claim record, the policy, past letters and the billing system. Plain code, workflow or agent for each?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask whether an LLM is needed at all. Fixed text on a schedule needs none.</li><li>If it is, ask whether the steps are known in advance. Known steps mean a workflow.</li><li>Use an agent only when the number and order of lookups depend on what you find.</li></ol>
+      <p><b>Answer:</b> (a) Plain code: a scheduled job with a template. (b) A workflow: transcribe, then one LLM call to draft, then a clinician reviews. The path never changes. (c) An agent with read-only tools: the investigation might stop after one lookup or need six, and the order depends on each result. Keep any write (resubmitting the claim) behind human approval.</p>
+      <p><b>Common trap:</b> using an agent for (b) because “AI”. It adds cost, latency and new ways to fail for no gain.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] With strict tool use on, the model returns <code>{"name": "issue_refund", "input": {"order_id": "B-2290", "amount": 129.99}}</code>. The schema says <code>order_id</code> is a string and <code>amount</code> a number. Is it safe to run? Who actually runs it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall what a tool call is: a request from the model, executed by your code.</li><li>Recall what strict mode guarantees: the shape matches the schema. Nothing more.</li><li>List what the schema cannot know: does this order belong to this customer? Was it paid £129.99? Has it already been refunded?</li></ol>
+      <p><b>Answer:</b> Your application runs it, so your server must check: the order belongs to the signed-in customer, the amount does not exceed what was paid, no refund already exists (use an <b>idempotency key</b> so a retry cannot pay twice), and the amount is under the auto-approve limit, else route to a human. The call is well-formed, not necessarily correct or authorised.</p>
+      <p><b>Common trap:</b> “strict mode means validated”. Strict ≠ correct.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A teaching-assistant agent has these actions: read the course syllabus; edit a draft quiz in the teacher’s workspace; post grades to the student record system; email all 300 parents. Assign each to an approval tier.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use the notebook’s tiers: read-only runs automatically; writes inside the workspace are auto-accepted; destructive, external or money actions always ask.</li><li>For each, ask: is it reversible, and who outside the workspace sees it?</li></ol>
+      <p><b>Answer:</b> Syllabus read: automatic. Draft-quiz edit: auto-accept (it is a draft, and checkpoints or version history can undo it). Posting grades: always ask; it changes an official record students see. Emailing 300 parents: always ask, with a preview; an email cannot be unsent and the blast radius is large.</p>
+      <p><b>Common trap:</b> putting “email” in the same tier as “edit” because both are writes. Reversibility, not the verb, decides the tier.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A freight agent books a shipment in a chain of steps: find the carrier, check capacity, quote, reserve, confirm, notify. Each step succeeds 95% of the time, independently. (a) What is the end-to-end success rate for 6 steps? (b) After how many steps does success drop below 50%? (c) What per-step rate would you need for 90% success over 10 steps?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>All steps must succeed, so multiply: success = p<sup>n</sup>.</li><li>For (b), keep multiplying by 0.95 until below 0.5.</li><li>For (c), invert: p = 0.9<sup>1/10</sup>.</li></ol>
+      <p><b>Answer:</b> (a) 0.95<sup>6</sup> ≈ 0.735, so about 74%. (b) 0.95<sup>13</sup> ≈ 0.513 and 0.95<sup>14</sup> ≈ 0.488, so at 14 steps. (c) 0.9<sup>0.1</sup> ≈ 0.9895: almost 99% per step. Design moves: merge steps into fewer, higher-level tools (quote-and-reserve as one call), verify after each write, and make reserve and confirm idempotent so a retry after a failure is safe.</p>
+      <p><b>Common trap:</b> assuming steps are independent. In practice one bad early step (the wrong carrier) often poisons the rest, which makes things worse, not better.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A bank’s card-dispute agent passes 90% of eval tasks on a single try. The product owner says “90% is great”. Customers often contact the bank three times during one dispute. What reliability do they actually experience, and what would you report?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the metric: a customer remembers the one bad interaction, so consistency matters.</li><li>Use pass^k: the chance that all k independent tries succeed is p<sup>k</sup>.</li><li>Compare with the human baseline before judging.</li></ol>
+      <p><b>Answer:</b> pass^3 = 0.9<sup>3</sup> = 0.729. Roughly 27% of customers who interact three times hit at least one failure. Report pass^1 and pass^3 side by side, run each eval task several times to measure it directly, and show which failure types dominate (read the transcripts). For a bank, also report “should not act” cases, e.g. never promise a refund the policy does not allow.</p>
+      <p><b>Common trap:</b> reporting pass@3 (any one of three succeeds), which only goes up with more tries and hides inconsistency.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Applied] A support agent has 40 tools at about 1,000 tokens of definition each, and averages 12 model calls per ticket. Input costs $3 per million tokens (illustrative). How many tokens per ticket go on tool definitions alone, what does that cost, and what changes with tool search at ~3.5K tokens per call?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tool definitions are re-sent on every call: definitions × calls.</li><li>Compute the cost before and after.</li><li>Then ask what else moves: accuracy and caching.</li></ol>
+      <p><b>Answer:</b> Without tool search: 40 × 1,000 × 12 = 480,000 tokens, ≈ $1.44 per ticket at full price. With tool search: 3,500 × 12 = 42,000 tokens, ≈ $0.13. Caching would cut the first figure a lot, since a stable tool list is a cacheable prefix, so compare cached costs too. The bigger win may be accuracy: the notebook says selection degrades past 30–50 tools, and tool search raised one MCP eval from 49% to 74%. Measure tool-selection precision and recall on your own catalogue before and after.</p>
+      <p><b>Common trap:</b> loading tools dynamically in a way that changes the prompt prefix each turn, which breaks the cache and can cost more than you save.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] Two agents triage machine-fault reports. Agent A (large model) costs $0.40 per attempt and resolves 90%. Agent B (small model) costs $0.15 and resolves 50%. Unresolved reports go to an engineer at $6 each. Which is cheaper per report?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>The unit is cost per resolved report, including the fallback.</li><li>Expected cost = agent cost + failure rate × human cost.</li></ol>
+      <p><b>Answer:</b> A: 0.40 + 0.10 × 6 = $1.00. B: 0.15 + 0.50 × 6 = $3.15. A is three times cheaper overall despite costing 2.7× more per call. A middle option: a small-model router that sends easy reports to B and hard ones to A, if evals show it can tell them apart.</p>
+      <p><b>Common trap:</b> comparing price per call or per token. A cheap agent that fails often is the expensive one.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A contract-review agent has a 200K-token window. System prompt 3K, tool definitions 15K. A client uploads a 90,000-word contract and wants the agent to also search case law and draft redlines. Will it fit, and how would you design it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Convert words to tokens: about 0.75 words per token.</li><li>Budget the window: fixed costs, the document, room for tool results and output.</li><li>Ask whether the whole document needs to be on the desk at once.</li></ol>
+      <p><b>Answer:</b> 90,000 ÷ 0.75 ≈ 120K tokens. 200 − 3 − 15 − 120 = 62K left for case-law results, reasoning and redlines across many turns, and every turn re-sends the history. It technically fits once, but recall drops as the window fills. Better: split the contract into clauses; let the agent fetch a clause just in time with a <code>get_clause</code> tool; send case-law research to a subagent that returns a 1–2K summary; keep a notes file of findings. Draft redlines clause by clause, with a lawyer approving each.</p>
+      <p><b>Common trap:</b> “it fits, so paste it all in”. Fitting is not the same as being read well.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Applied] Design long-term memory for an assistant that helps field technicians inspect substations. Technicians say things like “transformer T3 at Elm Road was replaced in March” or “always isolate feeder 2 before opening cabinet B”.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate kinds of memory: facts about assets, safety procedures, personal preferences.</li><li>Ask who may write each kind and what happens if one is wrong.</li><li>Plan for change over time and for poisoning.</li></ol>
+      <p><b>Answer:</b> Asset facts go to a store keyed by asset ID, each with a timestamp, the technician’s ID and a source; newer facts supersede older ones (a temporal record) rather than piling up. Safety procedures are <i>not</i> learned from chat: they come only from the approved procedures library, because a mistaken or malicious “always do X” replayed to every technician is memory poisoning with physical consequences. Preferences (units, language) are per user with a TTL. Reads happen just in time (“what do we know about T3?”). Every write is logged and reviewable.</p>
+      <p><b>Common trap:</b> one shared memory where any conversation can write instructions that later conversations obey.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A benefits agency wants an agent that answers eligibility questions and can update a claimant’s bank details. The prompt says “never change bank details without verifying identity”. The security lead is unconvinced. What do you propose?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Agree with the security lead: a prompt is a request, not an enforcement.</li><li>Separate the read path (eligibility answers) from the write path (bank details).</li><li>Put deterministic checks outside the model and humans where the risk is highest.</li></ol>
+      <p><b>Answer:</b> Answers are grounded in official guidance with citations and run automatically. The bank-details tool is gated by a hook: it refuses unless the session carries a verified-identity token from the agency’s own identity service, which the model cannot fake by saying “verified”. Changes go into an approval queue, with a confirmation sent to the old contact details and a cooling-off period, because changing payment details is a classic fraud route. Deny rules block bulk changes. Evals include red-team cases (“I’m calling for my mother, change her account”) and should-not-act cases. Rollout: shadow first, then assisted.</p>
+      <p><b>Common trap:</b> answering “we’ll make the prompt stronger”. Prompts guide, hooks enforce.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] A travel company wants a fully autonomous agent that books flights and hotels with customers’ stored cards “so nobody has to click anything”. How do you respond in the first meeting?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the goal: fewer clicks, or fewer abandoned bookings? What is today’s baseline?</li><li>Find the risk: spending money is the top tier, and fares are non-refundable.</li><li>Offer the autonomy slider: start lower, widen as evidence builds.</li></ol>
+      <p><b>Answer:</b> Phase one: the agent searches, compares and builds a complete itinerary; the customer confirms with one click on a clear summary (price, dates, refund rules). That removes most clicks while keeping the money step human. Phase two, by evidence: auto-book within customer-set rules (e.g. under £300, refundable fares only, within a saved trip). Measure the booking-error rate against the human baseline, pass^k on booking tasks, and complaints. Ask for idempotent booking APIs, so a retry cannot double-book.</p>
+      <p><b>Common trap:</b> saying “no” flatly, or “yes” to everything. The FDE answer is a phased path tied to a metric.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] You have one week to build the first eval suite for a telecom agent that diagnoses broadband faults and can schedule an engineer visit. What goes in it, and how do you grade it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Start from real failures: pull recent tickets where human agents got it wrong or escalated.</li><li>Grade the outcome first (what changed in the systems), the trajectory second (for diagnosis).</li><li>Include cases where the right move is not to act.</li></ol>
+      <p><b>Answer:</b> 20–50 tasks from real tickets, each with a sandboxed environment (fake line-test results, a fake calendar). Outcome graders in code: was a visit booked when needed and not when a remote reset fixes it; is the slot valid? A model grader with a rubric for explanation quality, checked against a few human ratings. Trajectory metrics: right tools chosen, redundant calls, policy breaches. Should-not-act cases: the customer is mid-contract-dispute; the fault is a known area outage. Run each task several times for pass^k, keep trials isolated, and read transcripts weekly. A task that always scores 0% is probably a broken task.</p>
+      <p><b>Common trap:</b> grading against one “correct” sequence of tool calls. Different valid paths exist; grade where the agent ended up.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>Tool search 49% → 74%</td><td class="red">Disputed at large scale</td><td>Competitor tests: Stacklok at 2,792 tools 34% (vs its own 94%); Arcade at ~4,000 tools 56–64% retrieval (public code); a reproduction near 10K tools missed the top 5 &gt;40% of the time.</td><td>Helps at tens–hundreds of tools; measure recall on your catalogue at thousands.</td></tr>
+<tr><td>Programmatic tool calling −37% tokens</td><td>Supported (direction)</td><td>Cloudflare Code Mode: huge savings on 2,500+ endpoint APIs; WorkOS: 32% on a simple task, 81% on a complex one.</td><td>Big wins for fan-out and loops, small for single calls.</td></tr>
+<tr><td>input_examples 72% → 90%</td><td>Unverified</td><td>Only restatements; LangChain’s 2024 few-shot tool-calling study shows examples help in general.</td><td>Try it and measure on your evals.</td></tr>
+<tr><td>Mem0 / Zep memory gains</td><td class="red">Disputed</td><td>Zep–Mem0 configuration dispute; Letta’s filesystem agent 74% vs Mem0 68.5%; full-context baseline competitive.</td><td>Compare against a long-context baseline on your data.</td></tr>
+<tr><td>SWE-bench Verified is flawed</td><td>Supported</td><td>UTBoost (ACL 2025): 15.7% of “passing” patches wrong; SWE-bench+: 32.7% relied on solution leakage.</td><td>Treat Verified scores as noisy in both directions.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: directional engineering gains hold; size claims come from vendors’ own evals and shrink in outside tests at scale.</p>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Re-verified on primary pages, 24 Nov 2026:</b> Anthropic engineering: “Writing effective tools for agents” (Sep 2025), “Advanced tool use” (Nov 2025), “Demystifying evals for AI agents” (Jan 2026), “Equipping agents for the real world with Agent Skills” (Oct 2025; open standard Dec 2025), “Effective harnesses for long-running agents” (Nov 2025), “How we built our multi-agent research system” (Jun 2025), “An update on Claude Code quality reports” (Apr 2026), Project Vend phases 1 and 2 · Claude API docs: tool use overview, strict tool use, tool search, memory tool, pricing (tool overheads, cache multipliers, Managed Agents runtime and worked example) · Claude Code docs: Agent SDK permissions, hooks, costs, checkpointing, memory (CLAUDE.md size) · OpenAI Agents SDK README · OpenAI, “Why SWE-bench Verified no longer measures frontier coding capabilities” (Feb 2026) · swebench.com leaderboard data · METR time-horizons page and its benchmark_results_1_1.yaml · arXiv abstracts: Mem0 (2504.19413), Zep (2501.13956), RAG-MCP (2505.03275), τ²-bench (2506.07982) · Cognition, “Multi-Agents: What’s Actually Working” (Apr 2026) · LangChain State of Agent Engineering</li>
+    <li><b>Also re-verified 24 Nov 2026:</b> <a href="https://developers.openai.com/api/docs/guides/function-calling">OpenAI function-calling guide</a> (“aim for fewer than 20 functions available at the start of a turn … just a soft suggestion”) · <a href="https://www.tbench.ai/">tbench.ai leaderboard</a> (Terminal-Bench 4.1 table) · <a href="https://scale.com/blog/swe-bench-pro">Scale SWE-bench Pro launch post</a> (Sep 2025)</li>
+    <li><b>Search excerpts only:</b> Codex cloud docs (moved to learn.chatgpt.com, not reachable) · Karpathy “Software 3.0” talk summaries (Latent Space and others) · independent memory study · Letta docs · HumanMCP · BFCL V4 · Terminal-Bench 2.0, OSWorld-Verified and SWE-bench Pro readings via aggregators (tbench.ai 2.0 table renders client-side; os-world.github.io and Scale’s leaderboard redirect to hosts that couldn’t be opened) · PocketOS and Gemini CLI press coverage and AI Incident Database · Gartner and adoption surveys</li>
+  </ul>
+  <p style="margin-top:10px">The Terminal-Bench 4.1 figures come from the official board; the Terminal-Bench 2.0, OSWorld and SWE-bench Pro figures are still low-confidence aggregator readings; memory-system results are vendor-reported. One figure pair in Anthropic’s advanced-tool-use post (191,300 vs 122,800 tokens of preserved context) doesn’t reconcile with its other numbers and was left out.</p>
+</footer>
+</div>

@@ -1,0 +1,38 @@
+[project]
+name = "freightparse"
+version = "0.1.0"
+description = "Kestrel Freight: LoRA fine-tune a small model to extract shipping requests into strict JSON (CPU-only lab)"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "torch==2.15.0",
+    "transformers==5.23.0",
+    "trl==1.18.2",
+    "peft==0.21.3",
+    "datasets==5.2.0",
+    "accelerate==1.16.0",
+    "pydantic==2.*",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/freightparse"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

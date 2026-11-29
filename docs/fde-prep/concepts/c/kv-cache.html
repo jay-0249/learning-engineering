@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>Inference</span></nav>
+  <h1 style="margin-top:14px">KV cache</h1>
+  <p class="lede">Why an LLM doesn’t re-read the whole conversation for every new word, and why that memory is what limits how many users one GPU can serve.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of the KV cache"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>Each token’s <b>keys and values</b> never change once computed, so the model stores them: that store is the KV cache.</li>
+      <li>With the cache, each new token costs <b>one token of work</b> plus reading the cache; without it, every step redoes the whole prefix.</li>
+      <li>Size per token = 2 × layers × KV heads × head dim × bytes. Llama 3 8B: <span class="num">128 KiB</span>/token, <span class="num">1 GiB</span> at 8K tokens.</li>
+      <li>At scale the cache, not the weights, caps concurrent users. GQA, FP8 KV and paging (vLLM) shrink or pack it.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>Llama 3 8B: 32 layers · 8 KV heads · 128 dims · 2 bytes → <span class="num">2·32·8·128·2 = 131,072 B</span></li>
+      <li>8K context → <span class="num">1 GiB</span> per user; 128K → <span class="num">16 GiB</span></li>
+      <li>Without GQA (32 KV heads) it would be <span class="num">4×</span> bigger</li>
+      <li>One H100 (80 GB) with 16 GB of weights fits ≈ <span class="num">52</span> users at 8K in BF16 (using ~90% of memory), ≈ <span class="num">104</span> with FP8 KV</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>Exact, not approximate.</b> Caching K and V gives the same output as recomputing (up to floating-point noise), because causal attention means earlier tokens’ K and V never depend on later ones. Queries are not cached: each is used once.</li>
+    <li><b>Why decode is memory-bound.</b> Each new token must read every weight once plus its whole cache, doing only a few FLOPs per byte read. Batching amortises the weight reads across users, but each user’s cache is read separately, so long contexts eat the gains.</li>
+    <li><b>Shrinking it architecturally.</b> MQA/GQA share K and V across query heads (Llama 3 8B: 32 query heads, 8 KV heads). DeepSeek-V2’s multi-head latent attention caches a compressed latent instead and reports a 93.3% smaller KV cache than DeepSeek 67B. Sliding-window or interleaved local/global layers (Mistral 7B, Gemma) cap how much is kept.</li>
+    <li><b>Managing it in the server.</b> PagedAttention (vLLM) stores the cache in fixed-size blocks, so memory isn’t lost to fragmentation. Prefix caching (vLLM automatic prefix caching, SGLang RadixAttention) shares blocks between requests with the same prefix, which is what makes provider prompt caching cheap.</li>
+    <li><b>Lossy tricks are different.</b> Evicting or compressing entries (attention sinks / StreamingLLM, H2O, KV quantisation below 8 bits) trades accuracy for memory. Measure it on long-context evals; don’t assume it’s free.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “Our 8B model serves 50 users fine at 2K context but falls over at 32K. Why, and what would you try?”<br><b>Answer:</b> The KV cache grows 16× per user (from about 0.25 GiB to 4 GiB in BF16), so far fewer requests fit in GPU memory and the batch shrinks. Try an FP8 KV cache, paged memory with prefix caching, capping or routing long-context traffic, or a model with GQA/MLA. Then re-measure throughput and quality.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What exactly is stored in the KV cache?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The key and value vectors for every previous token, at every layer and KV head. Queries aren’t stored: only the newest token needs one.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why is decode memory-bound?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Each new token does little maths but must read all the weights plus that user’s whole KV cache from memory.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">KV cache for 1,000 tokens on Llama 3 8B (BF16)?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">128 KiB × 1,000 ≈ 125 MiB (about 131 MB).</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Three ways to fit more users?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Fewer KV heads (GQA/MQA/MLA), smaller numbers (FP8/INT4 KV), and paging to avoid wasted space (PagedAttention). Prefix caching shares identical prompts.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="../../notes/inf-deep.html" target="_blank" rel="noopener">LLM inference notes</a> · <a href="../../notes/tf-deep.html" target="_blank" rel="noopener">Transformers notes</a></span><span>Numbers: Llama 3.1 8B config (Hugging Face)</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). Text stays 13–22px. */
+const M=Motion, svg=document.querySelector('#stage svg');
+const words=['The','cat','sat','on'], next=['the','mat','.'], all=words.concat(next);
+function lay(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');
+ return w?{w,W:1000,H:562,f:18,fs:15,head:36,tokX:90,tokY:62,tokW:96,tokH:42,tokGap:14,cols:7,cX:90,cY:170,rowH:44,lab:52,kw:170,qx:820,qy:250}
+         :{w,W:360,H:480,f:15,fs:12.5,head:28,tokX:16,tokY:48,tokW:76,tokH:34,tokGap:10,cols:4,cX:16,cY:180,rowH:36,lab:40,kw:118,qx:290,qy:412};}
+function txt(p,x,y,s,size,cls='t-ink',anchor='middle',weight=500){return M.el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,class:cls,text:s},p);}
+function box(p,x,y,w,h,fill,stroke,r=10){return M.el('rect',{x,y,width:w,height:h,rx:r,style:`fill:${fill};stroke:${stroke};stroke-width:1.5`},p);}
+function heading(L,s){txt(svg,L.W/2,L.head,s,L.w?22:16,'t-ink','middle',600);}
+function tokens(L,n,hiAlpha){for(let k=0;k<n;k++){const x=L.tokX+(k%L.cols)*(L.tokW+L.tokGap),y=L.tokY+Math.floor(k/L.cols)*(L.tokH+10);
+  const isNew=k>=4,isLast=k===n-1&&hiAlpha!==undefined;const g=M.el('g',{opacity:isLast?hiAlpha:1},svg);
+  box(g,x,y,L.tokW,L.tokH,isNew?'var(--clay-soft)':'var(--surface)',isLast?'var(--clay)':'var(--mid)');txt(g,x+L.tokW/2,y+L.tokH/2+L.f*.35,all[k],L.f);}}
+function rowY(L,r){return L.cY+r*L.rowH;}
+function cache(L,rows,label=true,parent=svg){if(label)txt(parent,L.cX,L.cY-12,'KV cache · one layer shown',L.fs,'t-muted','start');
+  for(let r=0;r<rows;r++){const y=rowY(L,r);const h=L.rowH-8;
+   txt(parent,L.cX+L.lab-8,y+h/2+L.fs*.35,all[r],L.fs,'t-muted','end',400);
+   box(parent,L.cX+L.lab,y,L.kw,h,'var(--sky-soft)','var(--sky)',7);txt(parent,L.cX+L.lab+L.kw/2,y+h/2+L.fs*.35,'K · '+all[r],L.fs);
+   box(parent,L.cX+L.lab+L.kw+8,y,L.kw,h,'var(--olive-soft)','var(--olive)',7);txt(parent,L.cX+L.lab+L.kw*1.5+8,y+h/2+L.fs*.35,'V · '+all[r],L.fs);}}
+function bars(L,t,title,rows,max,unit,colors){heading(L,title);const x0=L.w?150:16,maxW=L.w?620:250,y0=L.w?120:90,gap=L.w?120:110,h=L.w?38:30;
+  rows.forEach((r,k)=>{const y=y0+k*gap,p=M.seg(t,k*.18,k*.18+.5),bw=Math.max(6,maxW*(r[1]/max)*p);
+   txt(svg,x0,y-10,r[0],L.fs+1,'t-muted','start',500);M.el('rect',{x:x0,y,width:maxW,height:h,rx:8,style:'fill:var(--line)'},svg);
+   M.el('rect',{x:x0,y,width:bw,height:h,rx:8,style:`fill:${colors[k]}`},svg);
+   const v=r[1]*p;txt(svg,x0+bw+10,y+h/2+L.f*.35,(v<10&&r[1]%1?v.toFixed(1):Math.round(v))+' '+unit,L.f,'t-ink','start',600);});}
+const steps=[
+{title:'A prompt arrives',body:'The user sends “The cat sat on”. The model splits it into <b>tokens</b> and must turn each into internal vectors before it can predict the next word.',
+ draw(svg,t){const L=lay();heading(L,'Prompt: 4 tokens');for(let k=0;k<4;k++){const x=L.tokX+k*(L.tokW+L.tokGap);const g=M.el('g',{opacity:M.seg(t,k*.15,k*.15+.4)},svg);box(g,x,L.tokY,L.tokW,L.tokH,'var(--surface)','var(--mid)');txt(g,x+L.tokW/2,L.tokY+L.tokH/2+L.f*.35,words[k],L.f);}
+  txt(svg,L.W/2,L.H*0.6,'Next word?  ▢',L.w?26:20,'t-muted','middle',500);}},
+{title:'Prefill: every prompt token at once',body:'In the <b>prefill</b> phase all prompt tokens go through the layers in parallel. Each produces a <b>key</b> (what I contain, for matching) and a <b>value</b> (what I pass on). They never change, so they are written into the <b>KV cache</b>.',
+ draw(svg,t){const L=lay();heading(L,'Prefill fills the cache in one parallel pass');tokens(L,4);
+  for(let k=0;k<4;k++){const sx=L.tokX+k*(L.tokW+L.tokGap)+L.tokW/2,sy=L.tokY+L.tokH,ex=L.cX+L.lab+L.kw,ey=rowY(L,k)+(L.rowH-8)/2,p=M.seg(t,0,.6);
+   M.el('circle',{cx:M.lerp(sx,ex,p),cy:M.lerp(sy,ey,p),r:L.w?7:5,style:'fill:var(--clay)',opacity:1-M.seg(t,.6,.75)},svg);}
+  const g=M.el('g',{opacity:M.seg(t,.45,.9)},svg);cache(L,4,true,g);}},
+{title:'Decode: one new token, reuse the rest',body:'To generate the next word, only the <b>newest token</b> computes a <b>query</b>. It is compared with every cached key (the lines), the matching values are mixed, the model predicts “the”, and <b>one row is appended</b>. Nothing earlier is recomputed.',
+ draw(svg,t){const L=lay();heading(L,'Decode step: one token of new work');tokens(L,5,M.seg(t,.6,.85));cache(L,4);
+  const qw=L.w?120:62,qh=L.w?40:30;box(svg,L.qx-qw/2,L.qy-qh/2,qw,qh,'var(--clay-soft)','var(--clay)');txt(svg,L.qx,L.qy+L.f*.35,'Q · on',L.f);
+  for(let r=0;r<4;r++){const y=rowY(L,r)+(L.rowH-8)/2,x=L.cX+L.lab+L.kw*2+8,p=M.seg(t,r*.08,.35+r*.08);
+   M.el('line',{x1:L.w?L.qx-qw/2:L.qx,y1:L.w?L.qy:L.qy-qh/2,x2:M.lerp(L.w?L.qx-qw/2:L.qx,x,p),y2:M.lerp(L.w?L.qy:L.qy-qh/2,y,p),style:`stroke:var(--clay);stroke-width:${1+r*.8};opacity:.8`},svg);}
+  if(t>.8){const g=M.el('g',{opacity:M.seg(t,.8,1)},svg);const L2=Object.assign({},L);cache(L2,5,false,g);}}},
+{title:'Keep going: one row per token',body:'Every further step repeats the same move: one new query, read all cached keys and values, append one row. After 3 generated tokens the cache holds <b>7 rows</b>, at every layer of the model.',
+ draw(svg,t){const L=lay();heading(L,'The cache grows one row per token');const n=5+Math.min(2,Math.floor(t*2.4));tokens(L,n,1);cache(L,n);}},
+{title:'Why bother? Count the work',body:'Without a cache every step re-processes the whole prefix: generating 3 tokens after a 4-token prompt costs <b>4 + 5 + 6 = 15</b> token-passes. With the cache it costs <b>4 + 1 + 1 = 6</b>. For a 2,000-token chat the gap is huge.',
+ draw(svg,t){const L=lay();heading(L,'Token-passes to generate 3 tokens');const data=[[4,4],[5,1],[6,1]];const base=L.w?470:380,sc=L.w?52:40,bw=L.w?60:34,x0=L.w?260:40,gx=L.w?170:100;
+  data.forEach((d,k)=>{const x=x0+k*gx,p=M.seg(t,k*.15,k*.15+.5);
+   M.el('rect',{x,y:base-d[0]*sc*p,width:bw,height:d[0]*sc*p,rx:6,style:'fill:var(--mid)'},svg);M.el('rect',{x:x+bw+8,y:base-d[1]*sc*p,width:bw,height:d[1]*sc*p,rx:6,style:'fill:var(--clay)'},svg);
+   txt(svg,x+bw/2,base-d[0]*sc*p-8,String(d[0]),L.f,'t-ink');txt(svg,x+bw*1.5+8,base-d[1]*sc*p-8,String(d[1]),L.f,'t-ink');txt(svg,x+bw+4,base+L.f+8,'step '+(k+1),L.fs,'t-muted');});
+  const lx=L.w?780:40,ly=L.w?200:72;M.el('rect',{x:lx,y:ly-14,width:16,height:16,rx:3,style:'fill:var(--mid)'},svg);txt(svg,lx+24,ly,'no cache: 15 passes',L.f,'t-ink','start',500);
+  M.el('rect',{x:L.w?lx:200,y:(L.w?ly+34:ly)-14,width:16,height:16,rx:3,style:'fill:var(--clay)'},svg);txt(svg,(L.w?lx:200)+24,L.w?ly+34:ly,'cache: 6',L.f,'t-ink','start',600);}},
+{title:'The price: memory per token',body:'Each cached token costs <b>2 × layers × KV heads × head dim × bytes</b>. For Llama 3 8B in BF16 that is <b>128 KiB per token</b>: 1 GiB at 8K tokens, 16 GiB at 128K. That memory, per user, limits how many people one GPU can serve.',
+ draw(svg,t){const L=lay();bars(L,t,'Llama 3 8B · KV cache per user',[['8K tokens',1],['32K tokens',4],['128K tokens',16]],16,'GiB',['var(--clay)','var(--clay)','var(--clay)']);
+  txt(svg,L.W/2,L.H-(L.w?40:30),L.w?'H100: 72 GB usable − 16 GB weights ≈ 52 users at 8K':'H100 ≈ 52 users at 8K',L.f,'t-ink','middle',600);}},
+{title:'Shrink it: GQA and FP8',body:'Models share each key/value head across several query heads (<b>grouped-query attention</b>): Llama 3 8B has 8 KV heads for 32 query heads, a <b>4×</b> saving. Storing the cache in <b>FP8</b> halves it again, and paging (vLLM’s PagedAttention) stops memory being reserved but unused.',
+ draw(svg,t){const L=lay();bars(L,t,'KiB per token · Llama 3 8B',[['32 KV heads, BF16',512],['GQA 8 heads, BF16',128],['GQA 8 heads, FP8',64]],512,'KiB',['var(--mid)','var(--olive)','var(--olive)']);}}
+];
+M.player({svg,steps,stepMs:3200});M.flips();
+})();
+</script>
+</body></html>

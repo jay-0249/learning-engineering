@@ -1,0 +1,6 @@
+[agent] calls get_shipment{"shipment_id": "LK-1005"}, get_tracking{"shipment_id": "LK-1005"}
+[tools] tool: {"id": "LK-1005", "customer_id": "C-202", "service": "economy", "status": "delivered", "dest_postcode": "M14 5RT", "current_depot": null, "declared_value_gbp":  | tool: [{"ts": "2026-11-22T13:02", "code": "DELIVERED", "depot": null, "note": "Left with neighbour at no. 12; signed 'R. Patel'"}]
+[agent] ai: I've looked up LK-1005 (Amara Okafor, economy, destination M14 5RT). The carrier's tracking shows it was delivered on 22 November 2026 at 13:02. The driver left
+[finalize] status=needs_human
+RESOLUTION: {"shipment_id": "LK-1005", "category": "delivered_dispute", "summary": "Customer Amara Okafor (C-202) says LK-1005 (economy, to M14 5RT, GBP 25.00 declared) was not received. Tracking shows DELIVERED on 2026-11-22 at 13:02, left with a neighbour at no. 12 and signed 'R. Patel'. No credit or reroute has been issued. No trace has been opened; the earlier reply saying one would be opened 
+steps=2 cost_usd=0.0017

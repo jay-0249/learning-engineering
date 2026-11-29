@@ -1,0 +1,18 @@
+<section id="o-mental">
+<div class="head">
+<p class="eyebrow">OBSERVABILITY · FIRST PRINCIPLES</p>
+<h2>Monitoring answers known questions; observability answers new ones</h2>
+</div>
+<div class="g4" style="gap:22px">
+<div class="card pop" style="--i:1"><p class="tag def">★ DEFAULT</p><h3>Logs</h3><p class="sm">Discrete events. Write them as structured JSON with a request_id.</p><p class="so">“What happened in request 8f3a?”</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">★ DEFAULT</p><h3>Metrics</h3><p class="sm">Cheap numbers over time, good for dashboards and alerts. Lose per-request detail.</p><p class="so">“Is it getting worse?”</p></div>
+<div class="card pop" style="--i:3"><p class="tag def">★ DEFAULT</p><h3>Traces</h3><p class="sm">A tree of timed spans for one request across every step.</p><p class="so">“Where did the 9 seconds go?”</p></div>
+<div class="card y pop" style="--i:4"><p class="tag def">★ DEFAULT</p><h3>LLM extras</h3><p class="sm">Model, tokens, cost, tool calls, prompt version, eval scores, user feedback.</p><p class="so">“Why did it say that?”</p></div>
+</div>
+<div class="g2" style="gap:24px">
+<div class="card b pop" style="--i:5"><p class="bt">Wide events (Charity Majors)</p><p class="sm">“Observability 2.0” means one source of truth: wide, structured events with many fields, sliced by user, build or prompt version. Metrics and traces are derived from them.</p></div>
+<div class="card o pop" style="--i:6"><p class="bt">Why LLM apps are harder</p><p class="sm">A 200 OK can still be a wrong answer. The SRE book already counts wrong responses as errors. One call costs real money, latency varies widely, and agents take many steps.</p></div>
+</div>
+<p class="src">Sources: Charity Majors / Honeycomb; Google SRE book, “Monitoring Distributed Systems”; Phillip Carter (Honeycomb) on observing LLM features.</p>
+<aside>Honeycomb’s Phillip Carter describes a natural-language query feature with roughly 40 steps in its RAG pipeline, where tweaking one step changed outputs a lot. His argument is that you cannot fully test such systems up front: you instrument them, watch production, and feed what you learn back into evals. That is the bridge between chapters 4 and 5.</aside>
+</section>

@@ -1,0 +1,89 @@
+{
+ "env": {
+  "when": "2026-11-25 20:15",
+  "llama_cpp": "b12728",
+  "cpus": 4,
+  "loadavg_1m": 10.32,
+  "python": "3.13.18"
+ },
+ "length": [
+  {
+   "history_events": 0,
+   "prompt_tok": 542,
+   "ttft_s": 5.912,
+   "prefill_tok_per_s": 91.9
+  },
+  {
+   "history_events": 0,
+   "prompt_tok": 552,
+   "ttft_s": 5.961,
+   "prefill_tok_per_s": 92.7
+  },
+  {
+   "history_events": 20,
+   "prompt_tok": 1186,
+   "ttft_s": 13.627,
+   "prefill_tok_per_s": 87.1
+  },
+  {
+   "history_events": 20,
+   "prompt_tok": 1205,
+   "ttft_s": 13.566,
+   "prefill_tok_per_s": 88.9
+  },
+  {
+   "history_events": 40,
+   "prompt_tok": 1828,
+   "ttft_s": 22.265,
+   "prefill_tok_per_s": 82.2
+  },
+  {
+   "history_events": 40,
+   "prompt_tok": 1847,
+   "ttft_s": 21.351,
+   "prefill_tok_per_s": 86.6
+  },
+  {
+   "history_events": 80,
+   "prompt_tok": 3149,
+   "ttft_s": 43.768,
+   "prefill_tok_per_s": 72.0
+  },
+  {
+   "history_events": 80,
+   "prompt_tok": 3148,
+   "ttft_s": 43.349,
+   "prefill_tok_per_s": 72.7
+  }
+ ],
+ "caching": [
+  {
+   "scenario": "cache off",
+   "prompt_tok": 789,
+   "first_ttft_s": 8.594,
+   "later_ttft_mean_s": 8.434,
+   "later_cached_tok_mean": 0
+  },
+  {
+   "scenario": "cache on, shared system prompt",
+   "prompt_tok": 789,
+   "first_ttft_s": 3.525,
+   "later_ttft_mean_s": 3.776,
+   "later_cached_tok_mean": 486
+  },
+  {
+   "scenario": "cache on, unique first line",
+   "prompt_tok": 801,
+   "first_ttft_s": 9.042,
+   "later_ttft_mean_s": 8.417,
+   "later_cached_tok_mean": 4
+  },
+  {
+   "scenario": "multi-turn follow-up",
+   "prompt_tok": 861,
+   "first_ttft_s": 3.3,
+   "later_ttft_mean_s": 0.374,
+   "later_cached_tok_mean": 839
+  }
+ ]
+}

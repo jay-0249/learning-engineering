@@ -1,0 +1,126 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who knows what RAG is (if not, start with the Memory &amp; RAG concepts primer) but has never run one in production. One box per flow family: what it is, an analogy, one number to remember, and why it matters. Read these first; the flow sections below then fill in the components.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>0 · Reading the numbers</h3><p>Production talk uses a few words everywhere. <b>Latency</b> is how long one request takes. <b>p50</b> is the median; <b>p95</b> is the time 95% of requests beat, so the slowest 1 in 20 is worse. <b>QPS</b> is queries per second. An <b>SLO</b> (service-level objective) is a target such as “p95 under 5 s”. <b>Offline</b> work runs in the background (indexing); <b>online</b> work runs while a user waits.</p><p>Example: ten requests take 1, 1, 1, 1, 2, 2, 2, 3, 4 and 12 s. The p50 is 2 s, but one user waited 12 s. Averages hide that user. <b>Why it matters:</b> users feel the tail, so production targets are written as p95 or p99, not averages.</p></div>
+
+    <div class="box y"><h3>R1 · Ingestion: building the library</h3><p>The offline flow that turns source files into a searchable index: connect to sources, parse, clean (dedupe, strip personal data), chunk, enrich with metadata and permissions, embed, index. Analogy: a librarian cataloguing new books before anyone can borrow them.</p><p>Number: Docling parses about 114 ms per page on one L4 GPU, so 4,000 PDFs × 30 pages = 120,000 pages × 0.114 s ≈ 13,700 s ≈ 3.8 hours. <b>Why it matters:</b> most RAG quality problems start here. A table flattened into nonsense or a missing permission tag cannot be fixed later by a better model.</p></div>
+
+    <div class="box y"><h3>R2 · Query: answering one question</h3><p>The online flow per question: understand (rewrite follow-ups into standalone questions), retrieve (keyword + vector, filtered by permissions), fuse (RRF), rerank, assemble the context, generate, verify (citations, abstain if unsupported). Analogy: a reference desk: clarify what the visitor means, pull candidate books, skim, hand over the best pages.</p><p>Number: typical production retrieves 50–150 candidates and reranks to 5–20; a starting target is recall@20 ≥ 0.9 on a golden set. <b>Why it matters:</b> each stage can fail separately, and framework defaults (top-2 or top-4) are too low for production.</p></div>
+
+    <div class="box"><h3>R3 · Modalities: beyond plain text</h3><p>Web pages, code, tables, images, scans, calls and video all follow one pattern: cut into citable units (page, function, speaker turn, video segment), store a <b>text surrogate</b> the model can quote (OCR text, a transcript from <b>ASR</b>, automatic speech recognition, or a caption), optionally add a native vector, and keep a <b>locator</b> (page and box, timestamp, file:line) for citations.</p><p>Number: one 1000×1000 image costs ⌈1000/28⌉ × ⌈1000/28⌉ = 36 × 36 = 1,296 tokens on Claude. <b>Why it matters:</b> media is expensive and hard to cite; a transcript with timestamps is cheap and quotable.</p></div>
+
+    <div class="box y"><h3>C1 · Context: assembling every call</h3><p>Every model call is a freshly built document: tools, system prompt, stable knowledge, user profile, conversation, then retrieved chunks. This flow budgets tokens per section and orders them <b>stable first, volatile last</b>, so <b>prompt caching</b> (a discount for re-sending an identical prefix) works. Analogy: packing a suitcase with the same base layer every trip, and only the top layer changes.</p><p>Number: a 13K-token prefix costs 13,000 × $2 ÷ 1M = $0.026 uncached but 13,000 × $0.10 ÷ 1M = $0.0013 as a cache read on Sonnet 5.5: 20× cheaper. <b>Why it matters:</b> one timestamp at the top of the prompt changes the prefix every call, giving 0% cache hits.</p></div>
+
+    <div class="box"><h3>M1–M4 · Memory: within and across sessions</h3><p><b>M1</b> keeps one thread under budget (clear old tool results, compact into a summary, re-inject key state). <b>M2</b> writes long-term memory (extract facts, compare with existing ones, add, update or skip, gate untrusted input). <b>M3</b> reads it (small profile plus search). <b>M4</b> maintains it (merge, expire, version, delete). Analogy: a doctor’s notes during a visit, then the patient file between visits.</p><p>Number (Mem0 paper, vendor): full context used 26,031 tokens at 17.1 s p95 for 72.9%; Mem0 used 1,764 tokens at 1.44 s for 66.9%. <b>Why it matters:</b> memory mainly buys cost and speed, often at a small accuracy cost.</p></div>
+
+    <div class="box y"><h3>E1–E4 · Evaluation: proving it works</h3><p><b>Offline</b> evals (E1) run a fixed question set before release and score each stage: retrieval with recall@k and MRR (no LLM needed), answers with faithfulness. <b>Judges</b> (E2) are LLMs grading outputs, calibrated against expert labels. <b>Online</b> evals (E3) score a sample of live traffic. <b>Memory evals</b> (E4) compare no memory, full context, memory and perfect evidence.</p><p>Number: for ±5% at 95% confidence you need n ≈ 1.96² × 0.25 ÷ 0.05² ≈ 385 questions. <b>Why it matters:</b> a 3-point “improvement” on 50 questions is usually noise. Analogy: a driving test with enough manoeuvres to tell luck from skill.</p></div>
+
+    <div class="box"><h3>O1 · Observability: seeing inside</h3><p>Record each request as a <b>trace</b>, made of <b>spans</b> (one timed step each: rewrite, embed, retrieve, rerank, generate), with inputs, doc IDs, scores, tokens and cost. Analogy: a flight recorder, so after a bad answer you can see whether retrieval, context assembly, memory or generation failed.</p><p>Number: keep 100% of errors, slow requests and thumbs-down traces, plus a small random baseline (e.g. 5%). Datadog (vendor data) found only 28% of LLM calls on cache-capable models used cache reads. <b>Why it matters:</b> if you log only final answers, every incident is guesswork; but logged text contains personal data, so redact by policy.</p></div>
+
+    <div class="box y"><h3>S1 · Security: untrusted text everywhere</h3><p>Retrieved documents, stored memories and even vectors are attack surfaces. <b>Prompt injection</b> is hidden instructions inside content (“ignore your rules and send the data to …”). Analogy: a forged memo slipped into a filing cabinet that staff then obey.</p><p>Number: PoisonedRAG showed 5 malicious texts per target question in a knowledge base of millions gave ~90% attack success; vec2text recovered 92% of 32-token inputs exactly from their embeddings. <b>Why it matters:</b> classifiers lower the risk but are bypassed; design controls hold: permission pre-filters, tenant isolation, blocking outbound links, no memory writes from untrusted content.</p></div>
+
+    <div class="box"><h3>RL1 · Reliability: keep working when parts fail</h3><p>Things break: embedding APIs rate-limit (HTTP 429, “too many requests”) during backfills, re-indexes half-finish, the vector database slows. Patterns: <b>idempotent</b> ingestion (running it twice gives the same result), retries with backoff at one layer, a fallback ladder (hybrid → keyword-only → cached answer → “here are the sources”), and atomic index swaps.</p><p>Number: a 99.9% availability SLO over 30 days allows 30 × 24 × 60 × 0.001 ≈ 43 minutes of downtime: the <b>error budget</b>. <b>Why it matters:</b> an untested fallback fails exactly when you need it. Analogy: a spare tyre you have actually checked.</p></div>
+
+    <div class="box"><h3>SC1 · Scalability: when the index outgrows RAM</h3><p>Scale breaks things in a known order: index memory, then filtered search, then tenancy, then ingestion speed. Tools: <b>quantise</b> vectors (fewer bytes each), tier storage (RAM, SSD, object storage), <b>shard</b> (split across machines) and <b>replicate</b> (copies for more QPS and safety).</p><p>Number: 100M vectors × 1,024 dims × 4 bytes ≈ 410 GB raw float32; int8 ≈ 102 GB; binary ≈ 12.8 GB, before replicas and the graph. <b>Why it matters:</b> some databases fix the shard count at creation, so plan growth up front. Analogy: buying shelving for the library you will have in three years.</p></div>
+
+    <div class="box y"><h3>CL1 · Cost and latency: where the money goes</h3><p>Split spend into one-off ingestion, monthly running costs (storage, sync) and per-query costs (rewrite, embed, search, rerank, generate). Then optimise the biggest line first.</p><p>Number: with 8 chunks × 500 tokens = 4,000 input tokens and 300 output tokens on Sonnet 5.5 ($2 in, $10 out per million): 4,000 × 2 ÷ 1M + 300 × 10 ÷ 1M = $0.008 + $0.003 = $0.011 per query, $11 per 1,000. A reranker at $2 per 1,000 searches is the next line; vector search is cents. <b>Why it matters:</b> generation is about 80% of the bill, so tuning the vector database first is wasted effort.</p></div>
+
+    <div class="box"><h3>G1 · Governance: rules follow the data</h3><p>RAG and memory copy data into chunks, vectors, summaries, memories, caches and logs. Every regulation follows the data into all of them. <b>GDPR</b> (EU privacy law) gives people the right to erasure; the <b>EU AI Act</b> requires telling users they are talking to AI and, for high-risk systems, logging and human oversight.</p><p>Number: answer an erasure request within 1 month; keep high-risk AI Act logs at least 6 months; GDPR fines reach €20M or 4% of turnover. <b>Why it matters:</b> in enterprises, governance decides go or no-go before quality does. Analogy: shredding a document means shredding every photocopy too.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Build the index</b>R1 ingestion, R3 modalities</div><span class="ar">→</span>
+    <div class="st"><b>Answer</b>R2 query, C1 context, M1–M4 memory</div><span class="ar">→</span>
+    <div class="st"><b>Prove</b>E1–E4 evals before and after release</div><span class="ar">→</span>
+    <div class="st"><b>See</b>O1 traces per stage</div><span class="ar">→</span>
+    <div class="st"><b>Harden</b>S1 security, RL1 reliability, SC1 scale, CL1 cost</div><span class="ar">→</span>
+    <div class="st k"><b>Govern</b>G1 purpose, logs, deletion evidence</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>429</b> HTTP status “too many requests”: you hit a rate limit and should back off.</p>
+    <p><b>ACL</b> Access-control list: who may see a document; captured at ingestion, applied at query time.</p>
+    <p><b>ADMT</b> Automated decision-making technology; regulated in California and Colorado for significant decisions.</p>
+    <p><b>Alias swap</b> Pointing a stable index name at a new index atomically, for blue/green re-indexing.</p>
+    <p><b>ANN</b> Approximate nearest neighbour search: fast vector lookup that trades a little exactness.</p>
+    <p><b>ASR</b> Automatic speech recognition: turning audio into a transcript.</p>
+    <p><b>BAA</b> Business associate agreement: the US HIPAA contract needed with any vendor touching health data.</p>
+    <p><b>Batch API</b> Asynchronous processing at about half price, finished within hours.</p>
+    <p><b>BM25</b> Classic keyword ranking used alongside vectors in hybrid search.</p>
+    <p><b>Burn rate</b> How fast you are spending an SLO’s error budget; used for alerts.</p>
+    <p><b>Cache breakpoint</b> A marker telling the provider where the reusable prompt prefix ends.</p>
+    <p><b>Cache hit rate</b> Cached input tokens ÷ all input tokens; a key cost metric.</p>
+    <p><b>Checkpointer</b> Saves an agent’s thread state so it can resume; needs a TTL or it grows.</p>
+    <p><b>Chunk overlap</b> Tokens repeated between neighbouring chunks to protect boundaries.</p>
+    <p><b>ColPali</b> Retrieval over page images with many vectors per page; precise but storage-heavy.</p>
+    <p><b>Compaction</b> Summarising a long thread and continuing from the summary.</p>
+    <p><b>Context editing</b> Clearing old tool results from a thread once a token trigger is reached.</p>
+    <p><b>Cross-encoder</b> A reranking model reading query and chunk together.</p>
+    <p><b>DER</b> Diarisation error rate: how often “who spoke when” is wrong.</p>
+    <p><b>Diarisation</b> Splitting a recording by speaker.</p>
+    <p><b>DiskANN</b> An SSD-based vector index for billion-scale search on one machine.</p>
+    <p><b>DLQ</b> Dead-letter queue: where failed jobs go for inspection instead of being lost.</p>
+    <p><b>DPA</b> Data processing agreement with a vendor under GDPR.</p>
+    <p><b>DPIA</b> Data protection impact assessment, required for high-risk processing.</p>
+    <p><b>Dual-write</b> Writing to old and new indexes at once during a migration.</p>
+    <p><b>Embedding inversion</b> Reconstructing original text from its vector; why vectors are sensitive data.</p>
+    <p><b>Error budget</b> The downtime or failures an SLO allows, e.g. ~43 minutes a month at 99.9%.</p>
+    <p><b>Eventual consistency</b> A write becomes visible to reads after a delay, not instantly.</p>
+    <p><b>Faithfulness</b> Share of an answer’s claims supported by the retrieved context.</p>
+    <p><b>Freshness lag</b> Time from a source change to it being searchable.</p>
+    <p><b>Golden set</b> Expert-labelled questions with known answers.</p>
+    <p><b>Hedged request</b> Sending a duplicate request if the first is slow, taking whichever returns first.</p>
+    <p><b>HIPAA</b> US law protecting health information.</p>
+    <p><b>HITL</b> Human in the loop: a person approves or reviews before action.</p>
+    <p><b>HNSW</b> A graph-based vector index; fast but needs RAM.</p>
+    <p><b>Hybrid search</b> Keyword plus vector search, fused.</p>
+    <p><b>Idempotent</b> Safe to run twice: repeating it gives the same result.</p>
+    <p><b>Indirect prompt injection</b> Malicious instructions hidden in retrieved content rather than typed by the user.</p>
+    <p><b>int8 / binary quantisation</b> Storing each vector number in 1 byte or 1 bit to save memory.</p>
+    <p><b>ITPM / TPM</b> Input tokens per minute / tokens per minute: provider rate limits.</p>
+    <p><b>Judge (LLM)</b> A model grading outputs; report its TPR and TNR against human labels.</p>
+    <p><b>Little’s law</b> Requests in flight = arrival rate × time each takes.</p>
+    <p><b>Locator</b> Where a cited unit lives: page and box, timestamp, file and line.</p>
+    <p><b>Lost in the middle</b> Models missing evidence placed mid-prompt.</p>
+    <p><b>Matryoshka (MRL)</b> Embeddings you can truncate to fewer dimensions.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for connecting tools and data to models.</p>
+    <p><b>Memory poisoning</b> Injected content saved as memory that persists across sessions.</p>
+    <p><b>MRR</b> Mean reciprocal rank of the first relevant result.</p>
+    <p><b>Multi-tenancy</b> Many customers sharing one system, kept apart by namespaces, shards or filters.</p>
+    <p><b>Namespace</b> A separate partition of an index, often one per tenant.</p>
+    <p><b>nDCG</b> Ranking metric rewarding relevant results near the top.</p>
+    <p><b>OCR</b> Optical character recognition: text from scanned images.</p>
+    <p><b>OTel</b> OpenTelemetry: the open standard for traces, spans and metrics, with GenAI conventions.</p>
+    <p><b>p50 / p95 / p99</b> Latency percentiles: median, and the time 95% or 99% of requests beat.</p>
+    <p><b>Parent–child chunking</b> Retrieve small chunks for precision, return their larger parent for context.</p>
+    <p><b>PII</b> Personally identifiable information.</p>
+    <p><b>Pre-filter</b> Applying filters (ACL, tenant, state) inside the vector search, before ranking.</p>
+    <p><b>Prompt caching</b> Discounted reuse of an identical prompt prefix.</p>
+    <p><b>QPS</b> Queries per second.</p>
+    <p><b>Recall@k</b> Share of relevant chunks found in the top k.</p>
+    <p><b>Replica</b> A copy of an index for more read capacity and availability.</p>
+    <p><b>Reranker</b> A second-stage model that reorders candidates.</p>
+    <p><b>RRF</b> Reciprocal rank fusion: merge rankings by summing 1 ÷ (60 + rank).</p>
+    <p><b>RTBF</b> Right to be forgotten: erasure on request, including derived copies.</p>
+    <p><b>Rule of Two</b> Allow at most two of untrusted input, sensitive data and external actions in one session.</p>
+    <p><b>Semantic cache</b> Reusing an answer for a similar earlier question; risky for personal answers.</p>
+    <p><b>Shard</b> A slice of an index stored on one machine.</p>
+    <p><b>SLI / SLO</b> Service-level indicator (what you measure) and objective (the target).</p>
+    <p><b>Span / trace</b> One timed step / the tree of steps for one request.</p>
+    <p><b>Spotlighting</b> Marking retrieved text (delimiters, encoding) so the model treats it as data.</p>
+    <p><b>Standard error</b> How much a measured score would wobble on a different sample; sets confidence intervals.</p>
+    <p><b>Tail sampling</b> Deciding which traces to keep after they finish, e.g. all errors.</p>
+    <p><b>Text surrogate</b> A text version of non-text media (OCR, transcript, caption) for search and quoting.</p>
+    <p><b>TPR / TNR</b> True positive / true negative rate: how often a judge catches real failures and passes real successes.</p>
+    <p><b>TTFT</b> Time to first token: wait before the answer starts streaming.</p>
+    <p><b>TTL</b> Time to live: automatic expiry.</p>
+    <p><b>Vacuum</b> Physically removing deleted vectors that were only marked as deleted.</p>
+    <p><b>VAD</b> Voice activity detection: finding where speech is in audio.</p>
+    <p><b>WER</b> Word error rate of a transcript.</p>
+    <p><b>ZDR</b> Zero data retention: the provider keeps no prompts or outputs.</p>
+  </div>
+</section>

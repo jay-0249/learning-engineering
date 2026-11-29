@@ -1,0 +1,18 @@
+<section id="e-measure">
+<div class="head">
+<p class="eyebrow">EVALS · WHAT TO MEASURE</p>
+<h2>Each system type has its own scorecard</h2>
+</div>
+<table>
+<tr class="th"><th style="width:17%">System</th><th style="width:53%">Measure this</th><th style="width:30%">Typical grader</th></tr>
+<tr><td>RAG</td><td>Retriever: context precision and recall. Generator: faithfulness (claims supported by context) and answer relevance.</td><td>Code for retrieval; LLM judge for faithfulness</td></tr>
+<tr class="alt"><td>Agent</td><td>Task success on the final state; right tools with right arguments; steps and cost per task.</td><td>Code on end state; judge on the trajectory</td></tr>
+<tr><td>Extraction</td><td>Per-field precision, recall and F1; schema validity; exact match on normalised values.</td><td>Code</td></tr>
+<tr class="alt"><td>Chat / support</td><td>Product-specific failure modes: missed escalation, policy violations, invented facts.</td><td>Binary LLM judges + expert sample</td></tr></table>
+<div class="row" style="gap:28px;align-items:center">
+<div class="card b pop" style="--i:3;flex:1"><p class="bt">Reliability: pass@k vs pass^k</p><p class="sm">pass@k = at least one of k tries succeeds. pass^k = all k succeed. At 80% per try, pass^5 = 0.8⁵ ≈ 33%. Customers feel pass^k.</p></div>
+<p class="note fade" style="--i:5">a 100% pass rate means the test is too easy</p>
+</div>
+<p class="src">Sources: Ragas metric definitions; LangChain trajectory evals; Hamel Husain’s gas-smell example; Anthropic agent evals (pass@k / pass^k).</p>
+<aside>Husain has a memorable example: a support reply about a gas smell scored as “helpful” on a generic metric, but it broke the rule that gas leaks are urgent. Generic scores hide the failures your customer actually cares about. That is why the chat row says “product-specific failure modes” rather than “helpfulness.”</aside>
+</section>

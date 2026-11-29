@@ -1,0 +1,110 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who knows what a chatbot is but not how voice, image, video, code or document products work underneath. Read the boxes in order; then each chapter below will read as one more instance of the same few ideas.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Everything becomes tokens</h3><p>A <b>token</b> is a small chunk the model reads or writes. For text, it is a word-piece (“unbeliev” + “able”). The trick behind every product here is to cut other media into tokens too: an image into 28×28-pixel <b>patches</b>, audio into <b>codec tokens</b> (compressed sound snippets), video into <b>spacetime patches</b> (a patch of image across a few frames).</p><p>Analogy: chopping any food into bite-sized pieces so one mouth can eat it all. Example: a 1000×1000 photo → about 36 × 36 = 1,296 patches = 1,296 tokens. <b>Why it matters:</b> tokens decide cost and speed. More pixels, longer audio or more frames means more tokens, more money and more waiting.</p></div>
+
+    <div class="box y"><h3>2 · Three families: generate, understand, act</h3><p><b>Generate</b>: the output is media or code (text-to-speech, images, video, code completion). <b>Understand</b>: the input is media, the output is an answer (read a PDF, transcribe a call, describe a photo). <b>Act</b>: the model works in a loop with tools (coding agents, computer-use agents, phone agents).</p><p>Example: “turn this script into a voiceover” is generate; “what did the customer complain about on this call?” is understand; “handle the call and book the appointment” is act. <b>Why it matters:</b> the family tells you how to evaluate. Generation is often taste (humans judge); understanding has right answers (compare with labels); action is judged by the end state (did the booking appear in the database?).</p></div>
+
+    <div class="box"><h3>3 · Two ways to generate</h3><p><b>Autoregressive</b>: write one token at a time, each based on the ones before, like typing. Used for text, code and some voice models. It can <b>stream</b>: you hear or see the start while the rest is still coming.</p><p><b>Diffusion / flow matching</b>: start from random noise and refine the whole output over several steps, like a photo slowly coming into focus. Used for images, video and some voice. Example: 30 refinement steps cost roughly twice as much compute as 15; fewer steps is faster but can look worse. <b>Why it matters:</b> streaming feels fast; diffusion usually delivers everything at once at the end, so long jobs like video run as background jobs with a queue.</p></div>
+
+    <div class="box y"><h3>4 · Speech-to-text and WER</h3><p><b>Speech-to-text</b> (STT, also ASR, automatic speech recognition) turns audio into words. Whisper, for example, slices audio into 30-second windows, turns each into a <b>spectrogram</b> (a picture of which pitches are loud when) and decodes text.</p><p>It is scored with <b>word error rate</b>: WER = (substitutions + deletions + insertions) ÷ words in the correct transcript. Worked example: reference “please cancel order four five six” (6 words). Heard: “please cancel the order four five”. One insertion (“the”), one deletion (“six”): WER = 2 ÷ 6 ≈ 33%. <b>Why it matters:</b> the average hides what counts. Missing “six” breaks the order number. That is why the notebook adds <b>entity WER</b> on names, numbers and amounts.</p></div>
+
+    <div class="box"><h3>5 · Text-to-speech</h3><p><b>Text-to-speech</b> (TTS) turns text into audio, often in a chosen or cloned voice. A <b>codec</b> compresses sound into tokens; the model generates those tokens; a decoder turns them back into a waveform. A 3-second voice sample can be enough to imitate a voice, which is why consent checks matter.</p><p>Key numbers: <b>time to first audio</b> (how long before sound starts) and <b>real-time factor</b> (RTF = generation time ÷ audio length). Example: 10 s of speech generated in 1.5 s → RTF 0.15, i.e. faster than real time. Quality is scored by WER (transcribe the output and compare), <b>speaker similarity</b>, and <b>MOS</b>: humans rate naturalness 1–5. <b>Why it matters:</b> a voice that is perfect but starts late feels broken.</p></div>
+
+    <div class="box y"><h3>6 · Latency: p50, p95 and the one-second budget</h3><p><b>Latency</b> is waiting time. <b>p50</b> is the median; <b>p95</b> is the time 95% of requests beat, so 1 in 20 is slower. Users remember the slow ones, so targets use p95.</p><p>Voice agents add stages. Notebook budget: transcription and end-of-turn detection ≈ 300 ms + LLM first token ≈ 350 ms + TTS first byte ≈ 120 ms = 770 ms, before microphone, network and jitter buffer. That is why about one second voice-to-voice is typical. A plain silence timer that waits 500 ms for the user to finish eats half the budget; “semantic” turn detection guesses from meaning instead. <b>Why it matters:</b> for voice, latency is the product.</p></div>
+
+    <div class="box"><h3>7 · Vision models</h3><p>A <b>vision-language model</b> answers questions about images. Pipeline: resize the image to a token budget → a <b>vision encoder</b> (often CLIP-style) turns patches into number lists called <b>embeddings</b> → a <b>projector</b> maps them into the language model’s token space → the LLM reads image tokens plus your question.</p><p>Example: a phone photo of a receipt at 1,000×1,000 px costs about 1,296 tokens; crop to the 500×500 total area and it is about 18 × 18 = 324 tokens, a quarter. <b>Why it matters:</b> resolution trades against cost. Too small and fine print is misread; models can also “see” things that aren’t there, so test with questions whose true answer is “no”.</p></div>
+
+    <div class="box y"><h3>8 · Document AI: PDFs, OCR and F1</h3><p><b>OCR</b> (optical character recognition) reads text from images of pages. Claude, for example, turns each PDF page into an image and also sends the page’s extracted text, roughly 1,500–3,000 text tokens per page plus the image. Big documents use <b>retrieval</b>: find the right pages first, send only those.</p><p>Quality is measured per field with <b>precision</b> (of the values extracted, how many are right) and <b>recall</b> (of the true values, how many were found); <b>F1</b> combines them. Example: 100 true invoice fields; the model outputs 90, of which 81 are right. Precision 81/90 = 0.90, recall 81/100 = 0.81, F1 = 2×0.9×0.81/(0.9+0.81) ≈ 0.85. <b>Why it matters:</b> tables, handwriting and rotated scans are where systems fail.</p></div>
+
+    <div class="box"><h3>9 · Video: frames and tokens per second</h3><p>To understand a video, systems <b>sample frames</b> (Gemini: 1 per second), treat each as an image, add the audio track, and give it all to a long-context model.</p><p>Worked example from the notebook figures: about 258 tokens per frame + 32 per second of audio = 290 tokens per second (the notebook rounds to ~300), so one hour ≈ 1M tokens. Halve the frame rate and you save about 45%: 129 + 32 = 161 tokens per second. <b>Why it matters:</b> sampling rate is the key choice. A goal in football or a hand slipping on a machine can happen between frames. Long context also finds one fact well but many facts poorly.</p></div>
+
+    <div class="box"><h3>10 · Judging generated media</h3><p>For images and video there is rarely one right answer. Options from cheapest to most trusted: <b>automatic metrics</b> (FID compares overall image statistics; CLIPScore checks text–image similarity), <b>detector checks</b> (count the objects, OCR the text), <b>preference models</b> trained on human choices, and <b>blind side-by-side</b> human votes reported as a win rate or <b>Elo</b> rating.</p><p>Example: 100 prompts, raters prefer model A on 58, B on 42 → A’s win rate 58%. With only 100 votes that gap could be noise, so report a confidence interval. <b>Why it matters:</b> FID can rank a model well that people dislike. Humans have the final word on taste.</p></div>
+
+    <div class="box"><h3>11 · Code models: completion and agents</h3><p><b>Code completion</b> shows grey “ghost text” as you type. A small, fast model does <b>fill-in-the-middle</b>: it sees code before and after the cursor and fills the gap. Speed is everything. It is measured by <b>acceptance rate</b> (share of suggestions accepted) and by <b>pass@k</b>: generate k attempts, does at least one pass the unit tests?</p><p><b>Coding agents</b> read a repo, edit files, run tests and repeat. Example: SWE-bench gives a real GitHub issue; the agent’s patch must pass hidden tests that prove the fix and keep everything else working. <b>Why it matters:</b> code is the one generated output you can grade by running it, but public benchmarks get memorised, so build tasks from the customer’s own repo.</p></div>
+
+    <div class="box y"><h3>12 · Agents: grade the end state, run it k times</h3><p>An agent’s transcript can say “booked!” when nothing was booked. So grade the <b>end state</b>: check the database, the file, the submitted form.</p><p>And run each task several times. <b>pass^k</b> is the chance that all k runs succeed. Worked example: an agent succeeds 90% of the time on one try. If runs are independent, all 8 of 8 succeed with probability 0.9<sup>8</sup> ≈ 43%. τ-bench saw this pattern: GPT-4o about 61% on one try in retail, under 25% when all 8 had to succeed. <b>Why it matters:</b> a customer runs the workflow thousands of times. Reliability, not one lucky demo, is the product.</p></div>
+
+    <div class="box"><h3>13 · Pipelines and metrics per archetype</h3><ul><li><b>Voice agent / support line:</b> turn detection → STT → LLM + tools → TTS. Metrics: p95 voice-to-voice latency, task completion, entity WER, <b>containment</b> (calls finished without a human).</li><li><b>Image / video gen:</b> prompt rewrite → diffusion steps → decode → watermark. Metrics: human win rate, detector checks, cost and p95 time per output.</li><li><b>Document AI:</b> parse/OCR → retrieve pages → extract → cite. Metrics: field F1, grounding, “not in the document” accuracy, human override rate.</li><li><b>Code:</b> context → model → run tests. Metrics: pass@k, acceptance, merge rate, reverts.</li><li><b>Computer agent:</b> screenshot → decide → act → observe. Metrics: end-state success, pass^k, cost per task.</li></ul></div>
+
+    <div class="box"><h3>14 · Production signals and safety</h3><p>Offline tests are not enough. Real users tell you quality through behaviour: <b>accept</b>, <b>regenerate</b>, <b>edit</b>, <b>escalate</b> to a human, <b>abandon</b>. Example: if 30% of generated product photos are regenerated, something is wrong even if FID looks fine.</p><p>Safety differs by medium: voice cloning needs consent; generated images and video carry <b>provenance</b> marks (C2PA metadata, invisible watermarks like SynthID) that help but aren’t foolproof; text hidden inside an image or PDF is untrusted input that could carry instructions. <b>Why it matters:</b> the notebook’s universal recipe ends by feeding production failures back into the test set.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Medium in</b>audio, pixels, frames, code, pages</div><span class="ar">→</span>
+    <div class="st"><b>Tokenise</b>patches, codec tokens, word-pieces</div><span class="ar">→</span>
+    <div class="st"><b>Model</b>autoregressive or diffusion; maybe a tool loop</div><span class="ar">→</span>
+    <div class="st"><b>Output</b>media, answer or changed world</div><span class="ar">→</span>
+    <div class="st"><b>Evaluate</b>execution, metrics, judges, humans</div><span class="ar">→</span>
+    <div class="st k"><b>Production</b>latency, cost, pass^k, user signals</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> Showing two versions to random user groups and comparing outcomes.</p>
+    <p><b>Acceptance rate</b> Share of shown code suggestions the developer accepts.</p>
+    <p><b>Arena / Elo</b> Public or private head-to-head voting; Elo turns wins into a ranking score.</p>
+    <p><b>ASR (speech)</b> Automatic speech recognition: same as speech-to-text.</p>
+    <p><b>Autoregressive</b> Generating one token at a time, each conditioned on the previous ones.</p>
+    <p><b>Barge-in</b> The caller interrupting while the voice agent is speaking.</p>
+    <p><b>C2PA</b> A metadata standard recording how a piece of media was made and edited.</p>
+    <p><b>Cascaded pipeline</b> Voice agent built from separate STT, LLM and TTS stages.</p>
+    <p><b>CER</b> Character error rate: like WER but per character, for languages without spaces.</p>
+    <p><b>Classifier-free guidance</b> A diffusion knob: higher follows the prompt more closely but varies less.</p>
+    <p><b>CLIP / CLIPScore</b> A model linking images and text / a score of how well an image matches its prompt.</p>
+    <p><b>Codec</b> Software that compresses audio into compact tokens and back again.</p>
+    <p><b>ColPali</b> A retrieval method that embeds page images directly, skipping OCR.</p>
+    <p><b>Containment rate</b> Share of calls or chats completed without transfer to a human.</p>
+    <p><b>Contamination</b> Benchmark tasks leaking into training data, inflating scores.</p>
+    <p><b>Context window</b> The maximum tokens a model can consider at once.</p>
+    <p><b>Diffusion</b> Generating by refining random noise step by step into an output.</p>
+    <p><b>Embedding</b> A list of numbers representing meaning, so similar things are close together.</p>
+    <p><b>End-state grading</b> Checking the real result (database, file) rather than the agent’s claims.</p>
+    <p><b>Entity WER</b> Error rate on the words that matter: names, numbers, amounts.</p>
+    <p><b>F1</b> The harmonic mean of precision and recall.</p>
+    <p><b>FID / FVD</b> Distance between real and generated image (or video) feature statistics; weak proxy for human taste.</p>
+    <p><b>Fill-in-the-middle</b> A code model filling a gap using code both before and after the cursor.</p>
+    <p><b>Flow matching</b> A diffusion-like method that learns a direct path from noise to output, often in fewer steps.</p>
+    <p><b>fps</b> Frames per second.</p>
+    <p><b>GenEval</b> Image benchmark using object detectors to check counts, colours and positions.</p>
+    <p><b>Hallucination</b> Confident output not supported by the input or reality.</p>
+    <p><b>Latency</b> Time a user waits, e.g. until the first sound or token arrives.</p>
+    <p><b>Latent space</b> A compressed representation where diffusion runs more cheaply than on pixels.</p>
+    <p><b>LLM</b> Large language model, predicting the next token.</p>
+    <p><b>LLM judge</b> A model used to grade outputs against a rubric; calibrate it on human labels.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for plugging tools into agents.</p>
+    <p><b>MOS / CMOS</b> Mean opinion score: humans rate naturalness 1–5 / compare two clips.</p>
+    <p><b>Multimodal</b> Handling several media types, such as text, images and audio.</p>
+    <p><b>Needle test</b> Hiding a fact in a long input and checking the model finds it.</p>
+    <p><b>OCR</b> Optical character recognition: reading text from images.</p>
+    <p><b>p50 / p95</b> The median / the value 95% of measurements fall below.</p>
+    <p><b>pass@k</b> Chance at least one of k attempts passes the tests.</p>
+    <p><b>pass^k</b> Chance all k repeated runs succeed: a reliability measure.</p>
+    <p><b>Patch</b> A small square of an image (or video volume) treated as one token.</p>
+    <p><b>Precision / recall</b> Share of outputs that are right / share of true items found.</p>
+    <p><b>Preference model</b> A model trained on human pairwise choices to score outputs.</p>
+    <p><b>Projector</b> A small network mapping vision features into the language model’s token space.</p>
+    <p><b>Prompt injection</b> Instructions hidden in input (even in images) that hijack the model.</p>
+    <p><b>Provenance</b> Evidence of where content came from and whether AI made it.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant content, then answer from it.</p>
+    <p><b>Real-time factor (RTF)</b> Generation time ÷ audio duration; below 1 is faster than real time.</p>
+    <p><b>Recaptioning</b> Rewriting training captions in detail with a model to improve prompt following.</p>
+    <p><b>Speaker similarity (SIM)</b> How close a generated voice is to a reference, via embeddings.</p>
+    <p><b>Spectrogram</b> An image of sound: frequencies over time.</p>
+    <p><b>Speech-to-speech</b> One realtime model that takes audio in and gives audio out.</p>
+    <p><b>Streaming</b> Sending output in pieces as it is produced.</p>
+    <p><b>STT</b> Speech-to-text: converting spoken audio into written words.</p>
+    <p><b>SWE-bench</b> Benchmark of real GitHub issues graded by hidden tests.</p>
+    <p><b>Token</b> The unit a model reads and writes: a word-piece, patch or codec chunk.</p>
+    <p><b>Transformer</b> The neural-network architecture behind modern LLMs and many media models.</p>
+    <p><b>TTS</b> Text-to-speech: converting written text into spoken audio.</p>
+    <p><b>Turn detection / VAD</b> Deciding when the user has finished speaking / detecting any voice activity.</p>
+    <p><b>Vision encoder</b> The model part turning image patches into embeddings.</p>
+    <p><b>Watermark</b> A hidden signal in generated media marking it as AI-made (e.g. SynthID, AudioSeal).</p>
+    <p><b>WER</b> Word error rate: (substitutions + deletions + insertions) ÷ reference words.</p>
+    <p><b>Win rate</b> Share of head-to-head comparisons a model wins.</p>
+  </div>
+</section>

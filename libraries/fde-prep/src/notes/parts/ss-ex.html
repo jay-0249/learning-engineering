@@ -1,0 +1,170 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Role-plays and scenarios. Decide what you would do and say before opening the answer. Each answer shows the thinking trail, gives example phrases you could actually use, and names the common trap. Organisations and numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Hospital IT · Warm-up] You have 30 minutes with a ward manager about AI for shift handovers. Your draft questions: “Would AI handover notes save you time?”, “What features would you want?”, “Do you think nurses would use it?” Rewrite them.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Spot the pattern: all three are hypotheticals or opinions. Polite people say yes, which tells you nothing.</li>
+        <li>Swap each for a question about a specific past event.</li>
+        <li>Add a number question (time, frequency, errors) and an implication question (who is affected).</li>
+        <li>End by asking for a small commitment, which tests real interest.</li>
+      </ol>
+      <p><b>Answer:</b> Replace them with past-behaviour questions and a close.</p>
+      <p><b>Say it like this:</b> “Walk me through last night’s handover, from the first patient to the last.” · “How long did it take? Where did information get lost?” · “When did a missed detail last cause a problem? What happened next, and who had to fix it?” · “What have you already tried, like templates or whiteboards? Why didn’t it stick?” · “Could I sit in on two handovers next week?”</p>
+      <p><b>Common trap:</b> leaving encouraged by “that would be amazing!” Enthusiasm is not commitment; a yes to the shadowing visit is.</p>
+    </details>
+
+    <details><summary>[Retailer · Warm-up] A fashion retailer wants an AI stock-replenishment assistant. Who is who: the Chief Operating Officer who approved the budget; a regional manager who keeps emailing you useful data; 300 store managers; the data-protection officer, who hasn’t replied to two emails; the merchandising team, whose spreadsheets the tool replaces.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Ask of each person: who owns the money and the outcome? Who spends effort helping? Whose work changes? Who can stop it?</li>
+        <li>Notice that “blocker” can mean two different things: a formal gatekeeper, and a group that feels threatened.</li>
+        <li>Decide what each needs from you.</li>
+      </ol>
+      <p><b>Answer:</b> COO = sponsor (economic buyer): keep informed with short answer-first updates. Regional manager = likely champion: test it by asking them to set up a meeting with a sceptic. Store managers = end users: interview a few and include them in testing. Data-protection officer = formal blocker: book a meeting now and ask what they need. Merchandising team = potential blocker: their status and work change, so involve them early as experts who define the rules.</p>
+      <p><b>Say it like this:</b> (to the DPO) “Before we touch any data, I’d like to understand what you’d need to be comfortable. Could we take 30 minutes this week?” (to merchandising) “Your rules are what make replenishment work. We need you to help define what ‘good’ looks like.”</p>
+      <p><b>Common trap:</b> relying on one friendly contact. If the regional manager moves on, you have no one.</p>
+    </details>
+
+    <details><summary>[School district · Warm-up] Rewrite this update to the district superintendent: “This week we met the IT team, tested the attendance-letter generator on last term’s data, had issues with Spanish translations, fixed most of them, and we’ll need sign-off on the parent-data request to go live on 3 February.”</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>What is the answer? Status plus the decision needed: sign-off for the data request.</li>
+        <li>Put it first, with a date for the decision.</li>
+        <li>Then progress against a number, risks with owners, and next steps.</li>
+        <li>Remove the chronology.</li>
+      </ol>
+      <p><b>Answer:</b> Lead with status and the ask.</p>
+      <p><b>Say it like this:</b> “AMBER: on track for 3 Feb launch if the parent-data request is signed by Fri 24 Jan. Decision needed: approve the request (attached, reviewed by IT). Progress: letters correct for 96% of last term’s test cases in English; Spanish now at 91% after fixes, target 95%. Risk: remaining Spanish errors; all Spanish letters get a staff check until we hit target. Owner: attendance office lead. Next: final Spanish test on 22 Jan.”</p>
+      <p><b>Common trap:</b> hiding the request at the end, so the superintendent reads two lines, thinks “fine”, and the deadline slips.</p>
+    </details>
+
+    <details><summary>[Bank · Applied] A bank’s operations head says the success criterion for a complaint-classification model is “it needs to be accurate”. Turn this into acceptance criteria for the SOW.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Clarify what a wrong answer costs. Missing a regulatory complaint (a vulnerable customer, a fraud allegation) is far worse than a mis-filed routine one.</li>
+        <li>Pick a measurable metric per risk tier, on an agreed test set, with a threshold.</li>
+        <li>Say who builds and labels the test set, and when.</li>
+        <li>Remember outputs are probabilistic: acceptance is statistical, so name the sample size.</li>
+        <li>Add operational criteria: latency, routing, human review.</li>
+      </ol>
+      <p><b>Answer:</b> For example: “(1) On an agreed set of 1,200 real complaints labelled by two senior handlers, recall ≥ 0.95 for the ‘regulatory’ category and macro-F1 ≥ 0.85 overall. (2) Any complaint with confidence below the agreed threshold goes to a person. (3) p95 latency under 3 s. (4) Test set delivered by the bank by 15 April; thresholds re-checked if the model version changes.”</p>
+      <p><b>Say it like this:</b> “When you say accurate, which mistake worries you most: missing a complaint the regulator cares about, or putting a routine one in the wrong queue?” · “Let’s agree how we’ll judge it before we build, so sign-off isn’t a debate.”</p>
+      <p><b>Common trap:</b> accepting a single overall accuracy number. It can look high while missing the rare, costly category.</p>
+    </details>
+
+    <details><summary>[Logistics firm · Applied] Week 6 of 10. The logistics firm’s project lead asks: “While you’re in there, can the delivery-exception agent also handle customs paperwork? Should be quick.” You estimate it at three weeks.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Acknowledge the value behind the ask; it may be a real pain.</li>
+        <li>Check the SOW: it’s out of scope.</li>
+        <li>Size it honestly (three weeks) before committing anything.</li>
+        <li>Offer options with trades: swap, add time or money, or phase 2.</li>
+        <li>Get the decision in writing as a change order.</li>
+      </ol>
+      <p><b>Answer:</b> Don’t say yes or no on the spot. Show the cost and let them choose.</p>
+      <p><b>Say it like this:</b> “That’s a good idea, and I can see why customs delays hurt. It’s outside what we agreed, and my estimate is about three weeks, not a quick add. Three options: swap it for the carrier-scorecard work, extend by three weeks, or make it the first item in phase 2. Which works best? I’ll write up whichever you pick as a change request so your sponsor sees it.”</p>
+      <p><b>Common trap:</b> absorbing it to be helpful. You’ll miss week 10, and the client will remember the miss, not the favour.</p>
+    </details>
+
+    <details><summary>[Law firm · Applied] Your clause-extraction tool missed a termination clause in a contract summary a partner sent to a client. The partner found it before any harm, but is angry. Plan the conversation.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Move fast: call before they escalate. Bad news early beats a perfect explanation late.</li>
+        <li>Own it without excuses. Responsibility is the strongest part of an apology.</li>
+        <li>Explain the cause only as far as you know it; don’t guess.</li>
+        <li>Mitigate first: check every other summary from the same period.</li>
+        <li>Offer a concrete repair and a time for the follow-up.</li>
+      </ol>
+      <p><b>Answer:</b> Own, explain, repair, in that order.</p>
+      <p><b>Say it like this:</b> “You’re right to be concerned, and that’s on us. The tool missed the termination clause in the Harland summary. We think it’s because the clause was in a schedule rather than the main body; I’ll confirm by 4 pm. Right now we’re re-checking every summary from the past two weeks, and I’ll send you the list by end of day. We’re adding schedules to the test set, and until that passes, summaries will flag ‘schedules not reviewed’. I’ll walk you through the write-up on Thursday.”</p>
+      <p><b>Common trap:</b> leading with the explanation (“The model wasn’t trained on schedules…”) or a defence (“It says to review the output”). It sounds like blame-shifting.</p>
+    </details>
+
+    <details><summary>[Factory · Applied] You are running a half-day workshop with a car-parts factory to choose where AI could help on the line. The plant director will attend for the first hour only; the shift supervisors are sceptical and quiet. Design the session.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Who decides? The plant director. Get the decision done while they are present, or have them name a delegate decider.</li>
+        <li>Who knows the work? The supervisors. Make it easy for them to speak before the senior voice dominates.</li>
+        <li>Structure: map the current process, rank pains by frequency × cost, generate options, prioritise value vs effort, assign owners.</li>
+        <li>Use “work alone together”: silent sticky-note writing, then dot-voting, so quiet people count equally.</li>
+        <li>Send a recap within 24 hours.</li>
+      </ol>
+      <p><b>Answer:</b> Send a one-page pre-read with the goal. Open with the director stating the outcome they want and naming a decider for later decisions. Map the line with supervisors leading; silent writing of pains; dot-vote; score the top five on frequency and cost. Close with two pilots, an owner each, and the decider’s approval.</p>
+      <p><b>Say it like this:</b> (opening) “You know this line far better than I do. I’m here to learn where time and scrap actually go.” · (to draw out supervisors) “When did this last cost you a shift? What happened?” · (close) “Can we agree these two pilots, with Dave and Amina as owners, and review in four weeks?”</p>
+      <p><b>Common trap:</b> pitching a solution in the first ten minutes, or letting the most senior person rank the pains.</p>
+    </details>
+
+    <details><summary>[Utility · Applied] An energy utility’s customer-comms director wants your outage assistant to send SMS messages to customers automatically from next week, with no human review. Your eval shows 4% of messages have the wrong restoration time. Respond.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Find the interest behind the position: is it speed during storms, staff overload, a target?</li>
+        <li>Make the risk concrete in their terms: at 10,000 messages in a storm, 4% is about 400 customers told the wrong time, including possibly vulnerable ones on medical equipment.</li>
+        <li>Say no to the request, yes to the goal: offer options that meet the interest safely.</li>
+        <li>Propose a measurable path to full automation, with criteria.</li>
+      </ol>
+      <p><b>Answer:</b> Decline full automation now; offer staged automation tied to evidence.</p>
+      <p><b>Say it like this:</b> “I want to get you to automatic sending; let’s make sure it doesn’t backfire. Right now about 4 in 100 messages give the wrong restoration time. In a big storm that’s hundreds of customers. What I can do by next week: one-click approval in batches, so one person can clear a thousand messages an hour. And we can auto-send the simple message types, like ‘we’re aware of the outage’, which tested at 100% on our 500 cases. When restoration-time errors fall below the threshold we agree, we switch the rest on.”</p>
+      <p><b>Common trap:</b> a flat “no, it’s unsafe”, which leaves them with nothing, or agreeing to avoid conflict and owning the incident later.</p>
+    </details>
+
+    <details><summary>[Streaming company · Interview] A streaming company’s VP of Content wants your metadata-tagging system live across the whole back catalogue four weeks early, for an investor day. The plan was 12 weeks for 40,000 titles with human spot-checks. Negotiate.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Label the pressure, then ask calibrated questions to find the interest: what must investors see?</li>
+        <li>Know both BATNAs. Yours: hold the original plan. Theirs: present nothing new, or use a slower manual process.</li>
+        <li>Use objective criteria: eval results, spot-check capacity, integration estimates.</li>
+        <li>Build a package that trades across issues: smaller scope by the date, in exchange for their resources.</li>
+        <li>Close with a written next step.</li>
+      </ol>
+      <p><b>Answer:</b> A likely package: by investor day, the top 5,000 most-watched titles tagged and live, with a dashboard showing quality and the impact on search, plus a credible plan for the rest. In return: two of their editors at half time for spot-checks and API access to the catalogue by a set date. Full catalogue follows on the original plan.</p>
+      <p><b>Say it like this:</b> “It sounds like investor day is the real deadline, and you need something visible.” · “What would investors need to see to call this a success?” · “Here’s what the evals say we can stand behind by then.” · “Yes, we can hit that date, if we get two editors at 50% and catalogue access by the 10th.” · “Shall I write that up as a change order for sign-off by Friday?”</p>
+      <p><b>Common trap:</b> splitting the difference (“we’ll do it in 10 weeks”) without changing scope or getting anything back. That is a concession, not a trade.</p>
+    </details>
+
+    <details><summary>[SaaS · Interview] Midway through rolling out an AI support assistant at a SaaS company, your champion, the Head of Support, resigns. Their replacement starts in two weeks and already has “views on AI”. What do you do?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Secure what exists: document what has been delivered and its measured value.</li>
+        <li>Use the departing champion: ask for a warm introduction and a handover note in their own words.</li>
+        <li>Treat the successor as a new discovery: their goals may differ. Ask, don’t pitch.</li>
+        <li>Re-confirm success metrics with them and the sponsor.</li>
+        <li>Fix the root cause: multi-thread so one person never again holds the project.</li>
+      </ol>
+      <p><b>Answer:</b> A one-page value summary this week; an introduction from the departing champion; a listening session with the new head in their first week; re-agree metrics; build relationships with two team leads and the sponsor.</p>
+      <p><b>Say it like this:</b> (to the departing champion) “Would you introduce me to your successor and share what you think they should know?” · (to the new head) “Before I tell you anything about the project, what are you hoping to change in your first 90 days?” · “Here’s what’s live, what it’s measured to do, and what’s next. What would you want to change?”</p>
+      <p><b>Common trap:</b> treating the newcomer as an obstacle to manage. They are the new champion or the new blocker, depending on your first meeting.</p>
+    </details>
+
+    <details><summary>[City government · Interview] On Saturday a city’s resident chatbot told several people the wrong bin-collection dates after a holiday change. It’s on local social media. The council’s communications head calls you Sunday morning. Talk through the first 24 hours.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Mitigate first: pull or fence the affected answers (e.g. show the official calendar link), then find the root cause.</li>
+        <li>Communicate fast and on a cadence, even before you know the cause: what happened, impact, next update time.</li>
+        <li>Coordinate: one incident lead, one channel, clear roles (the 3Cs).</li>
+        <li>Own it to the client; don’t blame their data publicly, even if the holiday change reached you late.</li>
+        <li>Help them with public messaging; they own the voice to residents.</li>
+        <li>Postmortem within days: timeline, causes, actions with owners, shared with the council.</li>
+      </ol>
+      <p><b>Answer:</b> Within an hour: bin-date questions now answered with the official schedule link only. Within two: a short note to the comms head with impact and the next update time. Same day: root cause (for example, the holiday schedule wasn’t in the knowledge source). Within a week: a blameless postmortem with a fix (a calendar-change checklist, a test for holiday weeks, monitoring).</p>
+      <p><b>Say it like this:</b> “We’ve confirmed the chatbot gave wrong dates for the holiday week. As of 10:15 it now gives only the official calendar link for bin questions. That’s our responsibility. I’ll update you at 2 pm with the cause.” · “Would a short line for residents help? Something like: ‘Some online answers gave the wrong dates this week; the correct schedule is here.’”</p>
+      <p><b>Common trap:</b> waiting to have the full story before calling, or saying “only a few residents were affected” to a comms head looking at angry posts.</p>
+    </details>
+
+    <details><summary>[Airline · Interview] An airline’s operations director wants your contract to promise “60% of disruption rebookings fully automated” because that number is already in her board paper. Your shadow-mode results support about 40%. Your own account team would love the bigger deal. What do you do?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Notice the competing pressures: the client’s position, your company’s sales interest, and the evidence.</li>
+        <li>Find her interest: credibility with the board, not the number itself.</li>
+        <li>Don’t overpromise in week one; it poisons every later estimate. And don’t quietly side with the client against your own company either: raise it with your account team.</li>
+        <li>Offer a framing that is honest and still helps her: a range, a phased target, criteria for reaching 60%.</li>
+        <li>Align internally before the client meeting, so you speak with one voice.</li>
+      </ol>
+      <p><b>Answer:</b> Talk to your account lead first: “Committing to 60% risks a public miss; here’s a version that still sells.” Then propose to the client: phase 1 commits to about 40% on the agreed test set, with a path to 60% tied to specific additions (fare-rule integration, more disruption types), each with a measured gate.</p>
+      <p><b>Say it like this:</b> “I want your board paper to land well six months from now, not just next week.” · “Here’s what I’m confident about and what I’m not: on today’s data we can stand behind about 40%. Getting to 60% depends on the fare-rule integration.” · “Could the paper say ‘40% in phase 1, 60% targeted by Q3 with these milestones’? That’s a number we can beat rather than miss.”</p>
+      <p><b>Common trap:</b> agreeing to 60% because everyone in the room wants it. The miss arrives later, and it lands on you.</p>
+    </details>
+  </div>
+</section>

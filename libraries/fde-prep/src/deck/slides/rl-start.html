@@ -1,0 +1,15 @@
+<section id="rl-start">
+<div class="head">
+<p class="eyebrow">CHAPTER 5B · START HERE · PLAIN ENGLISH</p>
+<h2>Reliability from zero: plan for the call that fails</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">1 · RELIABLE ≠ PERFECT</p><p class="bt">Reliable for a dice-roller</p><p class="sm">An LLM can give a different answer each time, and its API sometimes fails. Reliable means: failures are rare, measured, bounded and recoverable, like an airline that plans for delayed flights.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">2 · SLO &amp; ERROR BUDGET</p><p class="bt">Agree how much failure is OK</p><p class="sm">SLO: 99.9% of requests succeed this month. Out of 1,000,000 requests, that allows 1,000 failures: your error budget. In time, 0.1% of 30 days ≈ 43 minutes down.</p></div>
+<div class="card pop" style="--i:3"><p class="fhead">3 · TIMEOUTS, RETRIES, BACKOFF</p><p class="bt">Wait, then try again, politely</p><p class="sm">Give every call a timeout. On a temporary error, retry after 1 s, then 2 s, then 4 s (exponential backoff), plus a random wobble (jitter) so clients don’t all retry together.</p></div>
+<div class="card b pop" style="--i:4"><p class="fhead">4 · FALLBACKS</p><p class="bt">Always have a plan B</p><p class="sm">If the main model is down: switch to a second model or provider, serve a cached or simpler answer, or say “we’ll email you” and queue the job. A worse answer beats an error page.</p></div>
+<div class="card o pop" style="--i:5"><p class="fhead">5 · IDEMPOTENCY</p><p class="bt">Doing it twice = doing it once</p><p class="sm">Pressing a lift button twice doesn’t call two lifts. Give every write (pay, book, send) a unique key; a repeat with the same key returns the first result instead of paying again.</p></div>
+<div class="card pop" style="--i:6"><p class="fhead">6 · EVAL GATES IN CI</p><p class="bt">Tests for prompts</p><p class="sm">Every prompt or model change runs your eval set automatically before release. If the pass rate drops, say from 92% to 85%, the build fails, just like a broken unit test.</p></div>
+</div>
+<aside>A traditional program does the same thing every time; an LLM system does not, and it depends on remote services that are slow and sometimes overloaded. So reliability is not about never failing: it is about agreeing a target (the SLO), measuring against it, and engineering so each failure is small and recoverable. The error budget is the useful twist: if you have budget left you can ship changes; if you have spent it, you slow down and fix things. Retries help with temporary errors but are dangerous for writes, which is why idempotency keys matter. The 92% and 85% pass rates are illustrative. Ten-minute hands-on: write a function that calls an LLM with a 10-second timeout and up to 3 retries using backoff of 1, 2 and 4 seconds plus random jitter, retrying only on 429, 5xx or timeout. Force a failure with a bad URL and watch the waits in your log.</aside>
+</section>

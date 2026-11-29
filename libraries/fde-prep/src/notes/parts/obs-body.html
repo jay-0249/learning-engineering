@@ -1,0 +1,442 @@
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.kv{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:4px 16px;font-size:16.5px}
+.kv dt{font-family:var(--mono);font-size:14.5px;font-weight:600;color:var(--pen);overflow-wrap:anywhere}
+.kv dd{margin:0}
+@media (max-width:640px){.kv{grid-template-columns:1fr}}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Observability <span class="pen">deep notes</span></h1>
+    <p class="lede">The detailed companion to chapter 5a of the one-week deck. Fundamentals first, then the industry standard (OpenTelemetry GenAI), architecture patterns, agents, SLOs, six solution designs, trade-offs, tools, trends, what the industry still lacks, a glossary, interview questions and a cheat sheet.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 5a<br>as of late Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#fund">1 · Fundamentals</a>
+  <a href="#otel">2 · The standard</a>
+  <a href="#arch">3 · Architecture</a>
+  <a href="#capture">4 · What to capture</a>
+  <a href="#slo">5 · Metrics &amp; SLOs</a>
+  <a href="#agents">6 · Agents</a>
+  <a href="#debug">7 · Debug loop</a>
+  <a href="#designs">8 · Solution designs</a>
+  <a href="#tradeoffs">9 · Trade-offs</a>
+  <a href="#tools">10 · Tools</a>
+  <a href="#trends">11 · Trends</a>
+  <a href="#gaps">12 · Gaps</a>
+  <a href="#gloss">13 · Glossary</a>
+  <a href="#interview">14 · Interview</a>
+  <a href="#cheat">15 · Cheat sheet</a>
+  <a href="#indep">✓ Independent check</a>
+</nav>
+
+<!-- 1 -->
+<section class="pg" id="fund">
+  <h2><span class="num">1</span> Fundamentals from first principles</h2>
+  <p class="sub">Observability is being able to answer a <span class="hl">new question</span> about production (“why did customer 8812 get a wrong coverage answer at 14:02?”) from data you already collect, without shipping new code. Monitoring answers questions you predicted in advance (“is p95 latency above 3 s?”). You need both.</p>
+  <div class="grid g3">
+    <div class="box"><h3>Logs</h3><p>Discrete events. Write them as <b>structured</b> JSON with a request or trace ID, never free text you have to grep.</p></div>
+    <div class="box"><h3>Metrics</h3><p>Cheap numeric aggregates over time. Great for dashboards and alerts; they lose per-request detail. <b>Never sampled</b>, so they are your source of truth for totals like cost.</p></div>
+    <div class="box"><h3>Traces</h3><p>A tree of timed <b>spans</b> for one request across services. The parent–child structure is what makes agents debuggable.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box b"><h3>Wide events (“observability 2.0”)</h3><p>Charity Majors’s framing: instead of three separate pillars in three tools, emit one wide, structured event per unit of work with many fields: user, tenant, prompt version, model, tokens, cost, eval score. Then slice by any of them. Fields with many distinct values, like user ID or build ID, are called <b>high-cardinality</b>, and they are exactly the ones that explain one customer’s bad experience.</p></div>
+    <div class="box p"><h3>Why LLM apps are harder</h3><ul>
+      <li><b>200 OK ≠ correct.</b> A wrong answer looks healthy to classic monitoring. The SRE book already counts wrong responses as errors.</li>
+      <li><b>Nondeterministic:</b> the same input can produce different outputs, so you debug from recorded traces, not reproductions.</li>
+      <li><b>Every call costs money</b>, so cost is a first-class signal.</li>
+      <li><b>Slow and variable:</b> seconds to minutes; agents run many steps.</li>
+      <li><b>The payload is sensitive:</b> prompts contain PII, so logging them is a privacy decision.</li></ul></div>
+  </div>
+  <p class="sticky">The job in one line: for any bad outcome, get from the alert to the exact prompt, context, tool call and model version that caused it, in minutes.</p>
+</section>
+
+<!-- 2 -->
+<section class="pg" id="otel">
+  <h2><span class="num">2</span> The industry standard: OpenTelemetry GenAI</h2>
+  <p class="sub"><b>OpenTelemetry (OTel)</b> is the vendor-neutral standard for traces, metrics and logs. Its <b>GenAI semantic conventions</b> (“semconv”) standardise the names of LLM telemetry, so any backend can read your spans. <span class="red">Status, Nov 2026:</span> the conventions moved to their own repo, <code>open-telemetry/semantic-conventions-genai</code>, first released as <b>v0.1.0 on 21 Nov 2026</b> (it builds on core semconv v1.45.0). Everything is still <b>Development</b> status and names are still changing. v0.1.0 dropped the spec’s own <code>OTEL_SEMCONV_STABILITY_OPT_IN</code> transition guidance, but instrumentations such as OTel Python contrib still gate newer names behind <code>OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental</code>, so many deployed libraries still emit older names.</p>
+
+  <h3 class="pen">2a · Span types</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Span</th><th>Name pattern</th><th>When</th><th>Key attributes</th></tr></thead>
+    <tbody>
+      <tr><td>Inference</td><td><code>chat gpt-4</code> ({operation} {model})</td><td>Every model call</td><td>operation.name, provider.name, request/response model, usage tokens, finish_reasons, prompt.name/version</td></tr>
+      <tr><td>Embeddings</td><td><code>embeddings {model}</code></td><td>Embedding calls</td><td>model, input tokens</td></tr>
+      <tr><td>Retrieval</td><td><code>retrieval</code></td><td>RAG search step</td><td>retrieval.top_k; opt-in: documents [{id, score}], query text</td></tr>
+      <tr><td>Tool</td><td><code>execute_tool {tool}</code></td><td>Each tool call</td><td>tool.name, tool.call.id, tool.type; opt-in: arguments and result</td></tr>
+      <tr><td>Agent</td><td><code>invoke_agent {name}</code></td><td>One agent run</td><td>agent.name, conversation.id; children are inference + tool spans</td></tr>
+      <tr><td>Plan</td><td><code>plan {agent}</code></td><td>Planning step</td><td>—</td></tr>
+      <tr><td>MCP / A2A</td><td>protocol spans</td><td>Calls over MCP or agent-to-agent</td><td>trace context carried in MCP <code>params._meta</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">The spec distinguishes agents where the <b>model</b> drives control flow (e.g. OpenAI Agents SDK <code>Agent</code>) from workflows where <b>your code</b> defines the flow (e.g. LangGraph <code>StateGraph</code>). In v0.1.0 both use the same in-process agent span: <code>gen_ai.operation.name</code> = <code>invoke_agent</code> when the model drives, <code>invoke_workflow</code> when your code does, and <code>invoke_runner</code> for framework entry points such as <code>Runner.run</code>; <code>gen_ai.workflow.name</code> was replaced by <code>gen_ai.agent.name</code>. A call to a remote agent service gets a separate CLIENT span, <code>gen_ai.client.invoke_agent</code>.</p>
+
+  <h3 class="pen">2b · Attributes worth memorising</h3>
+  <dl class="kv">
+    <dt>gen_ai.operation.name</dt><dd>Required. chat, embeddings, execute_tool, invoke_agent, retrieval, plan…</dd>
+    <dt>gen_ai.provider.name</dt><dd>Required. openai, anthropic, gcp.vertex_ai, ollama…</dd>
+    <dt>gen_ai.request.model / response.model</dt><dd>What you asked for vs what actually served the call. Log both.</dd>
+    <dt>gen_ai.usage.input_tokens / output_tokens</dt><dd>Totals, billed counts where the provider reports them.</dd>
+    <dt>gen_ai.usage.cache_read.input_tokens</dt><dd>Prompt-cache hits (renamed family; <code>cache_write</code> replaced <code>cache_creation</code>).</dd>
+    <dt>gen_ai.usage.reasoning.output_tokens</dt><dd>Thinking tokens, included in output tokens.</dd>
+    <dt>gen_ai.request.reasoning.level</dt><dd>New in v0.1.0: the requested thinking/reasoning effort level. Log it next to reasoning tokens to explain latency and cost jumps.</dd>
+    <dt>gen_ai.response.finish_reasons</dt><dd>Why generation stopped: stop, length (truncated), error, interrupted.</dd>
+    <dt>gen_ai.conversation.id</dt><dd>A real conversation or session ID, not a generated UUID. Groups traces into a session.</dd>
+    <dt>gen_ai.prompt.name / prompt.version</dt><dd>Which prompt template and version produced this call.</dd>
+    <dt>error.type</dt><dd>Ideally the provider’s error code: rate_limit_error, overloaded_error, timeout…</dd>
+  </dl>
+  <p class="muted">Anthropic detail from the spec: Anthropic’s <code>input_tokens</code> excludes cached tokens, so the OTel total = input + cache read + cache write.</p>
+
+  <h3 class="pen">2c · Metrics (new names, v0.1.0)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th>What it measures</th><th>Older name you’ll still see</th></tr></thead>
+    <tbody>
+      <tr><td>gen_ai.client.inference.duration</td><td>End-to-end model call time</td><td>gen_ai.client.operation.duration</td></tr>
+      <tr><td>gen_ai.client.inference.time_to_first_chunk</td><td>TTFT for streaming (includes auth and retries)</td><td>gen_ai.client.operation.time_to_first_chunk</td></tr>
+      <tr><td>gen_ai.client.inference.time_per_output_chunk</td><td>Streaming speed (≈ TPOT)</td><td>gen_ai.client.operation.time_per_output_chunk</td></tr>
+      <tr><td>gen_ai.client.inference.operation.input_tokens / output_tokens</td><td>Token histograms per call, including failures (0 if no usage)</td><td>gen_ai.client.token.usage</td></tr>
+      <tr><td>gen_ai.client.inference.usage.* counters</td><td>Token totals for cost, incl. cache and reasoning; tagged with <code>gen_ai.token.modality</code></td><td>—</td></tr>
+      <tr><td>gen_ai.invoke_agent.duration / inference_calls / tool_calls</td><td>Agent run length and steps (in-process agents; buckets up to 24 h)</td><td>new</td></tr>
+      <tr><td>gen_ai.execute_tool.duration · gen_ai.retrieval.duration · gen_ai.client.invoke_agent.duration</td><td>Per-tool time, framework retrieval time, remote-agent call time</td><td>gen_ai.client.operation.duration (no longer used for these)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Server-side metrics are separate and still defined for model servers: <code>gen_ai.server.request.duration</code>, <code>gen_ai.server.time_to_first_token</code>, <code>gen_ai.server.time_per_output_token</code>.</p>
+  <p class="sticky b">“Don’t sum gen_ai.usage.* over all spans without filtering by operation name.” Spans are sampled; metrics are not. Compute cost from metrics.</p>
+
+  <h3 class="pen">2d · Prompt and response content: off by default</h3>
+  <div class="grid g2">
+    <div class="box"><p>“OpenTelemetry instrumentations SHOULD NOT capture them by default, but SHOULD provide an option for users to opt in.” Content attributes (<code>gen_ai.input.messages</code>, <code>output.messages</code>, <code>system_instructions</code>, <code>tool.definitions</code>) are opt-in.</p>
+      <p style="margin-top:8px">Switch: <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT</code> = NO_CONTENT (default) · SPAN_ONLY · EVENT_ONLY · SPAN_AND_EVENT. Older Python instrumentations use <code>…_CAPTURE_MESSAGE_CONTENT</code>.</p></div>
+    <div class="box y"><h3>The production pattern</h3><p>Store content in object storage and put only a <b>reference URI</b> (<code>*_ref</code>, e.g. <code>s3://…</code>) on the span. Separate access control, retention and cost; redaction can run in the upload hook. Don’t put signed credentials in the URI.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Evaluation event</h3><p><code>gen_ai.evaluation.result</code> with <code>evaluation.name</code>, <code>score.value</code>, <code>score.label</code>, <code>explanation</code>, attached to the evaluated span. This is where online eval scores and thumbs-down live in OTel.</p></div>
+    <div class="box"><h3>OpenInference (Arize) — the other convention</h3><p>Built on OTel spans with a required <code>openinference.span.kind</code>: LLM · CHAIN · TOOL · RETRIEVER · RERANKER · EMBEDDING · AGENT · GUARDRAIL · EVALUATOR · PROMPT. Attributes like <code>llm.token_count.*</code>, <code>llm.cost.*</code>, <code>llm.prompt_template.*</code>, <code>session.id</code>. Can also emit <code>gen_ai.*</code> attributes (experimental flag).</p></div>
+  </div>
+  <p class="muted">Vendor data models map onto the same ideas: Langfuse has traces → observations (generation, span, tool, retriever, agent, guardrail…) → sessions, plus <b>scores</b> attached to any level; LangSmith has runs typed llm, chain, tool, retriever, embedding, prompt, parser.</p>
+</section>
+
+<!-- 3 -->
+<section class="pg" id="arch">
+  <h2><span class="num">3</span> Architecture patterns</h2>
+  <h4>The reference pipeline</h4>
+  <div class="flow" aria-label="Telemetry pipeline from app to backends">
+    <div class="st"><b>App + SDKs</b>auto-instrument model and framework calls; manual spans for your own steps</div><span class="ar">→</span>
+    <div class="st k"><b>OTel Collector</b>receivers → processors → exporters</div><span class="ar">→</span>
+    <div class="st"><b>Redact</b>allow-list attributes, mask PII patterns</div><span class="ar">→</span>
+    <div class="st"><b>Tail-sample</b>keep the interesting traces</div><span class="ar">→</span>
+    <div class="st"><b>Fan out</b>LLM tool + APM + metrics store</div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Instrumentation</h3><ul>
+      <li><b>Auto</b>: OTel contrib, OpenLLMetry, OpenInference instrumentors patch SDKs.</li>
+      <li><b>Manual</b>: your tools, business steps, guardrails.</li>
+      <li><b>Gateway</b>: LiteLLM, Portkey, Cloudflare/Kong AI gateways see every call centrally, but not in-process agent steps.</li>
+      <li class="red">Don’t double-instrument: two patchers = duplicate spans.</li></ul></div>
+    <div class="box"><h3>Redaction</h3><p>The Collector’s redaction processor keeps only <code>allowed_keys</code> (fails closed if empty), masks <code>blocked_values</code> regexes such as card numbers, can hash instead of mask, and reports what it removed. Its README: “one line of defence rather than the only compliance measure.” Message bodies are structured, so PII inside them may need the transform processor or an SDK hook.</p></div>
+    <div class="box"><h3>Sampling</h3><p><b>Head</b>: decide at the start, cheap, but blind to outcome. <b>Tail</b>: decide after the trace ends. Keep all errors (<code>status_code</code>), slow (<code>latency</code>), expensive (<code>numeric_attribute</code> on tokens or cost), low eval score (<code>string_attribute</code>), long agent runs (<code>span_count</code>); sample the healthy rest.</p></div>
+  </div>
+  <div class="box p"><h3>Tail-sampling gotchas</h3><ul>
+    <li>Stateful: “This processor requires all spans for a given trace to be sent to the same collector instance.” Run two tiers with the <b>load-balancing exporter</b>.</li>
+    <li>Default <code>decision_wait</code> is 30 s, which cuts long agent runs short. Raise it for agents.</li>
+    <li>Newer options: <code>decision_wait_after_root_received</code> decides early once the root span arrives (useful with a long wait), and <code>sampling_strategy: span-ingest</code> decides per batch at ingest with less memory but rejects stateful policies.</li>
+    <li>Sampling breaks totals, so compute tokens and cost from unsampled metrics.</li></ul></div>
+</section>
+
+<!-- 4 -->
+<section class="pg" id="capture">
+  <h2><span class="num">4</span> What to capture: the checklist</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Group</th><th>Capture</th><th>Why</th><th>Tag</th></tr></thead>
+    <tbody>
+      <tr><td>Identity</td><td>trace ID, conversation/session ID, user and tenant ID</td><td>Find one customer’s bad session</td><td>★</td></tr>
+      <tr><td>Model call</td><td>provider, request + response model, params, finish reason, error type</td><td>Explain behaviour; catch silent model swaps</td><td>★</td></tr>
+      <tr><td>Tokens &amp; cost</td><td>input, output, cache read/write, reasoning tokens; cost from a versioned price table</td><td>Cost per task, per tenant, per feature</td><td>★</td></tr>
+      <tr><td>Latency</td><td>end-to-end, TTFT, per step</td><td>Find the slow step</td><td>★</td></tr>
+      <tr><td>Versioning</td><td>prompt name + version, app build/commit, eval-suite version</td><td>Tie regressions to a change</td><td>★</td></tr>
+      <tr><td>RAG</td><td>query, retrieved doc IDs + scores, reranker output</td><td>Retrieval vs generation failures</td><td>◐</td></tr>
+      <tr><td>Tools</td><td>tool name, args (or hash), result size, error</td><td>Agent debugging</td><td>◐</td></tr>
+      <tr><td>Guardrails</td><td>which check fired, decision, latency</td><td>Security audit, false-positive rate</td><td>◐</td></tr>
+      <tr><td>Quality</td><td>online judge scores, thumbs, user edits, escalations</td><td>Quality SLI; new eval cases</td><td>◐</td></tr>
+      <tr><td>Content</td><td>prompts and responses, redacted, ideally by reference</td><td>Deep debugging, eval datasets</td><td>◐</td></tr>
+      <tr><td>Business outcome</td><td>claim filed, ticket resolved, purchase, linked by session ID</td><td>Prove value; few teams do this yet</td><td>○</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 5 -->
+<section class="pg" id="slo">
+  <h2><span class="num">5</span> Metrics, SLOs and alerting</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Latency, precisely</h3><ul>
+      <li><b>TTFT</b>: time to first token or chunk; what users feel in chat.</li>
+      <li><b>TPOT / ITL</b>: time per output token, inter-token latency; streaming smoothness. vLLM: TPOT = (end-to-end − TTFT) ÷ (output tokens − 1).</li>
+      <li><b>End-to-end</b>: the whole request, including tools and retries.</li>
+      <li>Report p50/p95/p99, and chart failed requests separately: a fast error skews averages.</li></ul></div>
+    <div class="box"><h3>Error taxonomy</h3><ul>
+      <li><b>429</b> rate limit: yours; honour retry-after. Datadog found rate limits were 60% of LLM-span errors in Feb 2026.</li>
+      <li><b>529</b> overloaded: provider-wide.</li>
+      <li>Timeouts · refusals · <b>finish_reason = length</b> (truncated) · schema / JSON parse failures · tool errors.</li>
+      <li>MCP: a tool can fail while JSON-RPC reports success, so check results, not just protocol errors.</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box y"><h3>SLIs for an LLM app</h3><ul>
+      <li>Availability: share of requests without system error.</li>
+      <li>Latency: p95 TTFT under a target.</li>
+      <li><b>Quality</b>: share of sampled responses passing the online judge.</li>
+      <li>Cost: tokens or dollars per task under a budget.</li></ul>
+      <p class="muted" style="margin-top:6px">No industry-standard quality SLI exists yet; you define it from your eval failure modes.</p></div>
+    <div class="box"><h3>Burn-rate alerting (Google SRE Workbook)</h3>
+      <p>Error budget = 1 − SLO. <b>Burn rate</b> = how fast you’re spending it vs an even pace.</p>
+      <ul><li>Page: <b>14.4×</b> burn over 1 h, confirmed over 5 min (spends 2% of a 30-day budget). For a 99.9% SLO: error rate above 1.44%.</li>
+      <li>Second page: 6× over 6 h, confirmed over 30 min (5% of budget). Ticket: 1× over 3 days, confirmed over 6 h (10%).</li>
+      <li>Short window = 1/12 of the long one, so alerts stop soon after recovery.</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Alert on symptoms, debug with causes</h3><p>Page on what users feel: SLI burn, TTFT p95, quality-score drop. Keep causes (429 share, cache hit rate, KV-cache saturation, a provider’s status) on diagnosis dashboards, not pagers. Grafana’s 2026 survey: alert fatigue is the #2 observability concern (34%).</p></div>
+    <div class="box"><h3>Drift signals</h3><p>Input and output length distributions, topic or embedding-cluster shift, finish-reason mix, refusal rate, cache-hit ratio. Drift doesn’t mean broken; it means “re-run your evals on recent traffic”.</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="pg" id="agents">
+  <h2><span class="num">6</span> Observability for agents</h2>
+  <div class="flow" aria-label="Agent trace shape">
+    <div class="st k"><b>invoke_agent</b>root span for the run</div><span class="ar">→</span>
+    <div class="st"><b>plan</b>optional</div><span class="ar">→</span>
+    <div class="st"><b>chat {model}</b>model decides</div><span class="ar">→</span>
+    <div class="st"><b>execute_tool</b>search, DB, MCP</div><span class="ar">→</span>
+    <div class="st"><b>invoke_agent (sub)</b>nested subagent</div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Keep it one trace</h3><p>Propagate W3C <code>traceparent</code> across processes. For MCP, inject it into <code>params._meta</code>, because HTTP headers cover the connection, not each JSON-RPC message. A handoff where one agent calls another as a tool nests the target under the tool span.</p></div>
+    <div class="box"><h3>Catch runaways</h3><p>Alert on p99 of <code>invoke_agent.inference_calls</code> and <code>tool_calls</code>, on repeated identical tool + arguments, on span count and on cost per run. These are the observability side of the step caps from chapter 2.</p></div>
+    <div class="box"><h3>Replay, don’t reproduce</h3><p>Nondeterminism means re-running live rarely reproduces a bug. Record inputs, tool definitions, tool results, model + version, seed; replay a step against a new prompt with the recorded tool outputs.</p></div>
+  </div>
+  <p class="muted">Datadog’s 2026 telemetry from more than a thousand customers: agent-framework adoption roughly doubled (≈9% → ≈18% of organisations), 59% of agentic requests make one service call and 18% make three or more, and median tokens per request more than doubled.</p>
+</section>
+
+<!-- 7 -->
+<section class="pg" id="debug">
+  <h2><span class="num">7</span> The debugging loop (observability-driven development)</h2>
+  <ol class="steps">
+    <li><span><b>Alert</b> fires: quality burn rate, TTFT p95, or cost per task.</span></li>
+    <li><span><b>Filter traces</b> by error.type, low score, high cost, tenant or prompt version.</span></li>
+    <li><span><b>Drill into the span</b>: prompt version, messages, retrieved docs, tool calls, finish reason.</span></li>
+    <li><span><b>Annotate</b>: send to a review queue; the expert labels it (a score with source = annotation).</span></li>
+    <li><span><b>Add to the dataset</b>: the failing trace becomes an eval case (chapter 4).</span></li>
+    <li><span><b>Fix and gate</b>: change prompt or code, run the offline eval, ship through canary (chapter 5b).</span></li>
+    <li><span><b>Watch the next 24 hours</b> of production data. Phillip Carter at Honeycomb describes exactly this: ship small daily fixes, then check real usage.</span></li>
+  </ol>
+  <p class="sticky">LangChain’s advice: failed production traces are the best source of offline eval cases.</p>
+  <p class="muted">Canonical write-up: Hamel Husain, <a href="https://hamel.dev/blog/posts/field-guide/">“A Field Guide to Rapidly Improving AI Products”</a>. “The most common mistake” is skipping error analysis, and “a simple data viewer” is the most important AI investment: the human side of this loop.</p>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="designs">
+  <h2><span class="num">8</span> Solution designs for six scenarios</h2>
+  <p class="sub">Syntheses built from the standards and vendor docs above. In an interview, start from the scenario’s binding constraint, then pick components.</p>
+
+  <div class="box case" style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px">
+    <div><span class="tag t-def">A</span><h3>Startup SaaS chatbot</h3><p class="muted">constraint: speed, small team</p></div>
+    <div><p><b>Design:</b> OTel/OpenInference SDK → hosted Langfuse, LangSmith or Phoenix. One trace per turn, keyed by conversation ID. Full content in pre-production, sampled content in production.</p><p><b>Watch:</b> TTFT, p95, cost per conversation, thumbs, a sampled LLM judge, prompt version.</p><p><b>Trade-off:</b> fast now vs lock-in; instrument with OTel so the backend can change.</p></div>
+  </div>
+  <div class="box y case" style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px">
+    <div><span class="tag t-def">B</span><h3>Regulated insurer (Harbor Mutual)</h3><p class="muted">constraint: data residency, audit</p></div>
+    <div><p><b>Design:</b> in-region OTel Collector with redaction and PII detection → self-hosted Langfuse or Phoenix; content stored by reference in an in-region bucket with its own retention; metadata-only copy to the corporate APM.</p><p><b>Watch:</b> guardrail hits, redaction counts, every model + version used (audit trail), human-verification rate, quality SLI.</p><p><b>Trade-off:</b> you now operate ClickHouse, Postgres and Collectors; turn off vendor telemetry.</p></div>
+  </div>
+  <div class="box case" style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px">
+    <div><span class="tag t-com">C</span><h3>High-volume consumer app</h3><p class="muted">constraint: cost of telemetry itself</p></div>
+    <div><p><b>Design:</b> metrics first (token histograms, TTFT, cost per feature and tenant), low head sampling plus tail sampling on a load-balanced Collector tier: keep errors, slow, expensive and low-score traces; rate and byte limits.</p><p><b>Watch:</b> cache-hit ratio (Datadog: only 28% of LLM spans showed cached reads although 69% of input tokens were system prompts), rate-limit share.</p><p><b>Trade-off:</b> lose detail on healthy traffic; keep metrics unsampled.</p></div>
+  </div>
+  <div class="box case" style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px">
+    <div><span class="tag t-com">D</span><h3>Multi-agent or coding agent</h3><p class="muted">constraint: huge, long traces</p></div>
+    <div><p><b>Design:</b> invoke_agent → plan → inference / execute_tool spans; MCP context propagation so the loop is one trace; trajectory evals attached as evaluation events.</p><p><b>Watch:</b> run duration, inference and tool calls per run, loops, tool error rate measured separately from protocol errors, cost per task.</p><p><b>Trade-off:</b> raise tail-sampling wait; summarise at agent level.</p></div>
+  </div>
+  <div class="box case" style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px">
+    <div><span class="tag t-com">E</span><h3>Voice agent</h3><p class="muted">constraint: perceived latency</p></div>
+    <div><p><b>Design:</b> one trace per call, a span per turn with STT, LLM and TTS children (LiveKit and Pipecat emit OTel).</p><p><b>Watch:</b> p95 “user stopped speaking → agent starts” time = end-of-turn delay + LLM TTFT + TTS time-to-first-byte; barge-ins; audio gaps.</p><p><b>Trade-off:</b> averages hide stutter; use percentiles per turn.</p></div>
+  </div>
+  <div class="box case" style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px">
+    <div><span class="tag t-adv">F</span><h3>Self-hosted models on GPUs</h3><p class="muted">constraint: GPU saturation</p></div>
+    <div><p><b>Design:</b> vLLM <code>/metrics</code> → Prometheus → Grafana, plus NVIDIA DCGM exporter for GPU metrics; correlate with app spans.</p><p><b>Watch:</b> <code>vllm:time_to_first_token_seconds</code>, <code>inter_token_latency_seconds</code>, <code>num_requests_waiting</code>, <code>kv_cache_usage_perc</code> (saturation), prefix-cache hit rate, preemptions, GPU utilisation and power.</p><p><b>Trade-off:</b> cost per token now means GPU-hour amortisation, not a list price.</p></div>
+  </div>
+  <style>@media (max-width:760px){.case{grid-template-columns:1fr!important}}</style>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="tradeoffs">
+  <h2><span class="num">9</span> The big trade-offs</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Decision</th><th>Option A</th><th>Option B</th><th>Common answer</th></tr></thead>
+    <tbody>
+      <tr><td>Build vs buy</td><td>Buy: fast, polished</td><td>OTel + open-source backend: portable, more ops</td><td>Buy the UI, own the instrumentation</td></tr>
+      <tr><td>OTel-native vs vendor SDK</td><td>OTel: instrument once, send anywhere; spec still moving</td><td>Vendor SDK: faster features</td><td>OTel at the core, vendor extras at the edge</td></tr>
+      <tr><td>Gateway vs SDK</td><td>Gateway: central cost, keys, budgets, no code change; blind to agent internals; supply-chain risk</td><td>SDK: full span tree</td><td>Both, joined by trace context</td></tr>
+      <tr><td>Full prompts vs metadata</td><td>Full: best debugging and eval data</td><td>Metadata: privacy, cheap</td><td>Opt-in content by reference, redacted, sampled</td></tr>
+      <tr><td>Head vs tail sampling</td><td>Head: cheap, stateless, misses rare failures</td><td>Tail: keeps what matters, stateful</td><td>Tail for traces, no sampling for metrics</td></tr>
+      <tr><td>Single pane vs AI tool</td><td>APM vendor: correlates with infra</td><td>AI-specific: evals, prompts, datasets</td><td>Market is converging; Majors calls separation “doomed”</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Gateway caution: malicious LiteLLM releases reached PyPI twice in 2026: 1.82.7–1.82.8 in March (PyPI token stolen via a compromised Trivy CI action) and 1.107.0 in October (release pipeline compromised). A gateway sees every key and prompt, so pin versions and verify supply chain.</p>
+</section>
+
+<!-- 10 -->
+<section class="pg" id="tools">
+  <h2><span class="num">10</span> Tools and frameworks</h2>
+  <div class="grid g3">
+    <div class="box"><h3>LLM tracing + eval platforms</h3><p>Langfuse ★ (MIT, ClickHouse) · LangSmith ★ · Braintrust · Arize Phoenix / AX (Dynatrace) · Opik · W&amp;B Weave · MLflow · Datadog LLM Observability · HoneyHive</p><p class="muted">Details and how to choose: Evals notes, section 7.</p></div>
+    <div class="box"><h3>Instrumentation</h3><p>OTel contrib GenAI instrumentations · OpenInference (Arize) · OpenLLMetry (Traceloop, now ServiceNow) · OpenLIT (behind Grafana Cloud AI Observability) · OTel Collector · Weaver live-check to validate emitted telemetry</p></div>
+    <div class="box"><h3>Gateways</h3><p>LiteLLM (open source; per-team budgets, OTel callbacks) · Portkey (now Palo Alto Networks) · Cloudflare AI Gateway · Kong AI Gateway. Gateway cost figures are estimates unless you configure prices.</p></div>
+    <div class="box"><h3>Classic stack</h3><p>Prometheus + Grafana · Loki / Tempo · Jaeger · Datadog · Honeycomb · New Relic · Dynatrace · Splunk</p></div>
+    <div class="box"><h3>GPU / inference</h3><p>vLLM and TGI metrics endpoints · NVIDIA DCGM exporter · node exporter</p></div>
+    <div class="box"><h3>AI SRE agents</h3><p>Datadog Bits AI SRE (GA Dec 2025) · Resolve AI · Cleric · incident.io AI SRE · New Relic SRE Agent · AWS DevOps Agent</p></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="pg" id="trends">
+  <h2><span class="num">11</span> Trends: where the industry is moving</h2>
+  <div class="grid g2">
+    <div class="box b"><h3>Standardisation on OTel</h3><p>GenAI semconv got its own repo and first release (v0.1.0, Nov 2026), adding agent, retrieval, MCP and evaluation conventions. Datadog ingests GenAI semconv v1.37+ natively; LangSmith, Langfuse, Phoenix, Braintrust and others accept OTLP.</p></div>
+    <div class="box b"><h3>Evals merge into observability</h3><p>Every platform now bundles traces, datasets, online judges and annotation queues; the OTel spec has an evaluation event. The tool you trace with is increasingly the tool you evaluate with.</p></div>
+    <div class="box"><h3>AI for operations (“AI SRE”)</h3><p>Agents that investigate incidents. Trust is the limit: in a 2026 survey of 300 leaders, 85% were comfortable with AI doing read-only investigation, only 50% with AI deploying to production.</p></div>
+    <div class="box"><h3>FinOps for AI</h3><p>State of FinOps 2026: 98% of respondents manage AI spend, up from 31% two years earlier. Unclear cost attribution across models and teams is the most-cited AI-observability challenge (25%).</p></div>
+    <div class="box"><h3>Consolidation</h3><p>All in 2026: Langfuse → ClickHouse (Jan) · Traceloop → ServiceNow · Helicone → Mintlify (now maintenance mode) · Galileo → Cisco/Splunk · Portkey → Palo Alto Networks · Arize → Dynatrace ($915M, closed Oct). Incumbents are buying the AI feedback loop.</p></div>
+    <div class="box"><h3>Analyst view</h3><p>Gartner (2026): LLM observability investment to reach 50% of GenAI deployments by 2028, up from 15%; 40% of organisations deploying AI to use dedicated AI observability tools by 2028.</p></div>
+  </div>
+  <p class="sticky p">“The next wave of agent failures won’t be about what agents can’t do. It’ll be about what teams can’t observe.” Guillermo Rauch (Vercel), quoted in Datadog’s State of AI Engineering 2026</p>
+</section>
+
+<!-- 12 -->
+<section class="pg" id="gaps">
+  <h2><span class="num">12</span> What the industry says is still missing</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Plans vs reality</h3><ul>
+      <li>Elastic / Dimensional Research: 85% plan LLM observability; only 8% have finished, 41% haven’t started.</li>
+      <li>New Relic forecast 2026: about 47% deploy AI application monitoring; 25% have agents in production with no monitoring.</li>
+      <li>LangChain: 89% observe their agents, but only 52% run offline evals and 37% online evals.</li></ul></div>
+    <div class="box"><h3>What builders actually monitor (Grafana/ETR)</h3><ul>
+      <li>Output quality 63% · LLM call tracing 53%</li>
+      <li>Cost attribution 44% · hallucination rate 42%</li>
+      <li>User feedback loops 41% · prompt versioning 39%</li></ul></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>No stable standard</h3><p>All GenAI conventions are Development status with breaking renames; teams fear re-instrumenting.</p></div>
+    <div class="box"><h3>No standard quality SLI</h3><p>The eval event exists, but labels are evaluator-specific. Everyone invents their own.</p></div>
+    <div class="box"><h3>Privacy vs debugging</h3><p>The spec warns content means “high storage costs, regulatory requirements”. Logging prompts safely is still hard.</p></div>
+    <div class="box"><h3>Agent debugging</h3><p>Huge traces, nondeterministic replays, multi-agent context loss. Trust and lack of observability are top barriers to production (Dynatrace, 2026).</p></div>
+    <div class="box"><h3>Cost attribution</h3><p>Per team, tenant and feature; cache and reasoning tokens priced differently; gateways only estimate.</p></div>
+    <div class="box"><h3>Business outcomes</h3><p>Few teams link telemetry to resolved claims or revenue. Datadog buying the experimentation company Eppo hints at where this goes.</p></div>
+  </div>
+  <p class="muted">For an FDE, every gap is a deliverable: a quality SLI, a cost-per-tenant dashboard, a redaction pipeline, or a trace-to-dataset loop.</p>
+</section>
+
+<!-- 13 -->
+<section class="pg" id="gloss">
+  <h2><span class="num">13</span> Glossary of industry terms</h2>
+  <div class="box gloss">
+    <p><b>Span / trace</b> · one timed operation / the tree of spans for one request</p>
+    <p><b>Semantic conventions (semconv)</b> · standard attribute names so any backend understands your data</p>
+    <p><b>gen_ai.*</b> · the OTel GenAI attribute namespace</p>
+    <p><b>OpenInference</b> · Arize’s OTel-based LLM conventions with span kinds</p>
+    <p><b>OTLP</b> · the OpenTelemetry wire protocol</p>
+    <p><b>Collector</b> · OTel’s pipeline service: receivers, processors, exporters</p>
+    <p><b>Auto-instrumentation</b> · libraries that patch SDKs to emit spans without code changes</p>
+    <p><b>High cardinality</b> · fields with many distinct values (user ID, build ID)</p>
+    <p><b>Wide event</b> · one structured record per unit of work with many fields</p>
+    <p><b>Head / tail sampling</b> · keep-or-drop decided at the start / after the trace completes</p>
+    <p><b>Load-balancing exporter</b> · routes all spans of a trace to one tail sampler</p>
+    <p><b>Redaction processor</b> · Collector component that allow-lists and masks attributes</p>
+    <p><b>Content capture (opt-in)</b> · recording prompts and responses; off by default</p>
+    <p><b>Content reference (*_ref)</b> · URI to content stored outside telemetry</p>
+    <p><b>TTFT</b> · time to first token/chunk</p>
+    <p><b>TPOT / ITL</b> · time per output token / inter-token latency</p>
+    <p><b>Cache read / write tokens</b> · prompt-cache hits / cache creation, priced differently</p>
+    <p><b>Reasoning tokens</b> · thinking tokens, counted in output</p>
+    <p><b>finish_reason</b> · why generation stopped: stop, length, error, interrupted</p>
+    <p><b>Golden signals</b> · latency, traffic, errors, saturation</p>
+    <p><b>SLI / SLO / error budget</b> · measurement / target / allowed failure (1 − SLO)</p>
+    <p><b>Burn rate</b> · speed of spending the error budget vs an even pace</p>
+    <p><b>Multiwindow alert</b> · long and short windows must both exceed the burn threshold</p>
+    <p><b>Quality SLI</b> · share of sampled responses passing your judge</p>
+    <p><b>Online eval</b> · scoring sampled production traces</p>
+    <p><b>Annotation queue</b> · human review workflow over traces</p>
+    <p><b>Session / conversation ID</b> · groups traces of one multi-turn interaction</p>
+    <p><b>traceparent / baggage</b> · W3C headers that carry trace context across services</p>
+    <p><b>MCP _meta propagation</b> · trace context carried inside MCP JSON-RPC messages</p>
+    <p><b>KV-cache usage</b> · share of GPU memory blocks used for attention cache; the saturation signal</p>
+    <p><b>Prefix-cache hit rate</b> · reuse of already-computed prompt prefixes</p>
+    <p><b>DCGM</b> · NVIDIA’s GPU metrics exporter</p>
+    <p><b>LLM gateway</b> · proxy in front of model APIs for keys, routing, budgets and logging</p>
+    <p><b>AI SRE</b> · AI agents that investigate incidents</p>
+    <p><b>Observability-driven development</b> · using production telemetry to drive daily iteration</p>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="pg" id="interview">
+  <h2><span class="num">14</span> Interview questions, with answer sketches</h2>
+  <div class="qa">
+    <details><summary>“Users say the assistant is slow. Walk me through how you’d investigate.”</summary><p>Check the latency SLI by route and tenant; split TTFT from end-to-end. Open slow traces and look at the waterfall: is it model calls, a tool, retrieval, or retries after 429s? Check output-token growth (say less), cache-hit ratio (stable prefix), and provider status. Fix the biggest span first; confirm on the next day’s p95.</p></details>
+    <details><summary>“How would you know the bot is giving wrong answers if nobody complains?”</summary><p>A quality SLI: an online judge on a sample of traces, built from our eval failure modes and calibrated to an expert; attach scores to traces as evaluation events; alert on burn of that SLI; send low-score traces to an annotation queue and into the eval dataset.</p></details>
+    <details><summary>“The customer is a bank. Can we log prompts?”</summary><p>Default no content. If needed for debugging: opt-in content stored by reference in an in-region bucket with short retention and access control, PII redaction in the Collector or upload hook, a metadata-only copy to their APM, and an audit of who reads content. Redaction is one line of defence, not the whole answer.</p></details>
+    <details><summary>“Our tracing bill exploded. What do you do?”</summary><p>Move to tail sampling: keep all errors, slow, expensive and low-score traces, sample the rest; rate and byte limits; content by reference; compute cost and token totals from unsampled metrics so dashboards stay correct.</p></details>
+    <details><summary>“How do you trace a multi-agent system across services and MCP servers?”</summary><p>OTel GenAI agent spans, W3C traceparent between services, trace context in MCP <code>params._meta</code>, one conversation ID; agent metrics for steps and tool calls; longer tail-sampling wait; trajectory evals on the trace.</p></details>
+    <details><summary>“OTel or a vendor SDK?”</summary><p>OTel for instrumentation so the backend is swappable (six AI-observability acquisitions in 2026 alone); accept that the GenAI spec is still in development and pin the convention version; use vendor features on top.</p></details>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="pg" id="cheat">
+  <h2><span class="num">15</span> Cheat sheet</h2>
+  <div class="cheat" style="border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+    <div><h3>Fundamentals</h3><ul><li>Monitoring = known questions; observability = new ones</li><li>Wide, high-cardinality events</li><li>200 OK ≠ correct</li><li>Metrics unsampled; traces sampled</li></ul>
+      <h3 style="margin-top:14px">The standard</h3><ul><li>OTel GenAI semconv v0.1.0, Development</li><li>chat · execute_tool · invoke_agent · retrieval</li><li>tokens incl. cache read/write, reasoning</li><li>content opt-in, by reference in prod</li></ul></div>
+    <div><h3>Pipeline</h3><ul><li>SDK auto + manual spans (+ gateway)</li><li>Collector: redact → tail-sample → fan out</li><li>Keep errors, slow, expensive, low-score</li></ul>
+      <h3 style="margin-top:14px">SLOs</h3><ul><li>Availability · p95 TTFT · quality · cost per task</li><li>Page at 14.4× burn (1 h / 5 min)</li><li>Alert on symptoms, debug with causes</li></ul></div>
+    <div><h3>Agents</h3><ul><li>One trace across services and MCP</li><li>Steps and tool calls per run; loop alerts</li><li>Replay with recorded tool outputs</li></ul>
+      <h3 style="margin-top:14px" class="pen">Say it</h3><ul><li>“I’d define a quality SLI from our eval failure modes.”</li><li>“Instrument with OTel, keep the backend swappable.”</li><li>“Content off by default; by reference and redacted when needed.”</li></ul></div>
+  </div>
+  <style>@media (max-width:900px){#cheat .cheat{grid-template-columns:1fr!important}}</style>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>Artificial Analysis latency and speed figures</td><td>Mixed</td><td>AA uses fixed prompts, one region and public endpoints; OpenRouter’s per-provider production p50/p90 differ by host and quantisation.</td><td>Cross-check with OpenRouter and measure from the customer’s region.</td></tr>
+<tr><td>Fast mode “up to 2.5× output speed”</td><td>Unverified</td><td>Only Anthropic’s docs; third parties repeat it.</td><td>Time streaming output yourself; re-check the price multiple.</td></tr>
+<tr><td>Prompt caching cuts latency up to 85%</td><td>Unverified (latency) · Supported (cost)</td><td>Anthropic figure for long prompts; Arize (2026) measured ~90% cache reads in a multi-turn agent but no latency number.</td><td>The cost benefit is better evidenced than the latency benefit.</td></tr>
+<tr><td>ElevenLabs 75 ms</td><td>Supported (as defined)</td><td>ElevenLabs’ own methodology: 75 ms is model inference without network, ~100–135 ms server-side, not TTFB.</td><td>Vendor and measured numbers differ mostly by what is measured.</td></tr>
+<tr><td>Datadog telemetry (5% errors, 60% rate limits; 28% cache reads)</td><td>Unverified</td><td>Vendor telemetry from Datadog customers; March 2026 figures fell to 2% errors, about a third from rate limits.</td><td>Skewed toward large APM users; treat as directional.</td></tr>
+<tr><td>Separate AI observability is “doomed” (Charity Majors)</td><td>Supported (as expert opinion)</td><td>TechTarget podcast; Phillip Carter makes a similar point. Both work at an observability vendor.</td><td>OTel-first keeps options open.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: latency gaps between vendor and independent numbers usually come from what is measured (server vs client, median vs p95, one region), not from false claims.</p>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Verified on primary pages (24 Nov 2026):</b> <a href="https://github.com/open-telemetry/semantic-conventions-genai">OTel semantic-conventions-genai</a> v0.1.0 tag (21 Nov 2026), <a href="https://github.com/open-telemetry/semantic-conventions-genai/blob/main/CHANGELOG.md">CHANGELOG</a> and docs (spans, agent spans, metrics, token metrics, events, MCP, Anthropic, attribute registry) · <a href="https://github.com/Arize-ai/openinference">OpenInference</a> semantic-conventions package · OTel Collector <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor">tail sampling</a> and <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/redactionprocessor">redaction</a> processor READMEs · <a href="https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/util/opentelemetry-util-genai">OTel Python contrib util-genai</a> and OpenAI instrumentation READMEs · vLLM source (<code>vllm/v1/metrics/loggers.py</code> metric names; <code>vllm/benchmarks/serve.py</code> TPOT formula) · <a href="https://sre.google/workbook/alerting-on-slos/">Google SRE Workbook, Alerting on SLOs</a> (tables 5-6 and 5-8) · <a href="https://www.datadoghq.com/state-of-ai-engineering/">Datadog State of AI Engineering 2026</a> · <a href="https://www.datadoghq.com/blog/llm-otel-semantic-convention/">Datadog OTel GenAI semconv blog</a> (v1.37+) · <a href="https://hamel.dev/blog/posts/field-guide/">Hamel Husain, field guide</a></li>
+    <li><b>Read earlier, not re-checked:</b> <a href="https://github.com/traceloop/openllmetry">OpenLLMetry</a> · <a href="https://docs.vllm.ai/en/latest/design/metrics.html">vLLM metrics design</a> · Langfuse data model docs · Datadog Bits AI SRE release (Dec 2025; GA per Datadog blog)</li>
+    <li><b>Search excerpts / secondary only:</b> Charity Majors and Honeycomb (Phillip Carter) · Grafana Observability Survey 2026 and ETR executive survey · Elastic / Dimensional Research · New Relic Observability Forecast 2026 · Dynatrace reports · LangChain State of Agent Engineering (89% / 52.4% / 37.3% confirmed via search) · State of FinOps 2026 · Gartner press releases · acquisition coverage (ClickHouse and Langfuse announcements, Jan 2026; Traceloop/ServiceNow; Mintlify/Helicone; Cisco/Galileo; Palo Alto Networks 10-K for Portkey; Dynatrace press release and ITPro for Arize) · LiteLLM supply-chain reports (BleepingComputer, Snyk, Mend) · Anthropic error docs</li>
+  </ul>
+  <p style="margin-top:10px">The GenAI conventions are changing quickly; check the current spec before quoting attribute names. Survey numbers come from vendor-run surveys with different samples, so compare them with care. Solution designs are syntheses, not vendor reference architectures.</p>
+</footer>
+</div>

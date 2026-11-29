@@ -1,0 +1,16 @@
+<section id="t-deepeval">
+<div class="head">
+<p class="eyebrow">TOOLBOX · DEEPEVAL (CONFIDENT AI, APACHE-2.0)</p>
+<h2>DeepEval: LLM evals written like pytest</h2>
+</div>
+<div class="row" style="gap:36px;align-items:flex-start">
+<p class="code fade" style="--i:1;width:900px">from deepeval import assert_test<br>from deepeval.metrics import GEval, FaithfulnessMetric<br>from deepeval.test_case import LLMTestCase, SingleTurnParams<br><br>correct = GEval(name="Correctness",<br>&#160;&#160;criteria="Is the output correct vs expected?",<br>&#160;&#160;evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT,<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;SingleTurnParams.EXPECTED_OUTPUT],<br>&#160;&#160;threshold=0.5)<br><br>def test_flood_question():<br>&#160;&#160;&#160;&#160;case = LLMTestCase(input=q, actual_output=answer,<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;expected_output=gold, retrieval_context=docs)<br>&#160;&#160;&#160;&#160;assert_test(case, [correct, FaithfulnessMetric()])<br><span class="cmt"># run: deepeval test run test_claims.py</span></p>
+<div class="col" style="flex:1;gap:14px">
+<div class="box y pop" style="--i:2"><p class="bt">G-Eval</p><p class="sm">From your criteria, the judge writes 3–4 evaluation steps, then scores. The score is weighted by token probabilities when the model exposes them.</p></div>
+<div class="box pop" style="--i:3"><p class="bt">DAG metric</p><p class="sm">A decision tree of yes/no judge nodes: more deterministic than one big rubric.</p></div>
+<div class="box pop" style="--i:4"><p class="bt">Agents &amp; safety</p><p class="sm">Task completion over a traced run, tool correctness, bias, toxicity. DeepTeam adds 50+ red-team vulnerabilities.</p></div>
+</div>
+</div>
+<p class="src">Sources: DeepEval README and source (v4.3.5); G-Eval paper (Liu et al. 2023). Every score is 0–1 with a pass threshold. Caveats: judge calls cost money; it nudges you towards its hosted platform.</p>
+<aside>The README describes DeepEval as similar to Pytest but specialized for unit testing LLM apps. That makes it the easiest bridge for Python teams: evals live next to unit tests and run in the same CI job. Its RAG metrics mirror Ragas (contextual precision, recall, relevancy, faithfulness). Pin the version: parameter names have changed between releases.</aside>
+</section>

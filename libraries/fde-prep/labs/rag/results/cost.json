@@ -1,0 +1,65 @@
+{
+ "loadavg_at_start": [
+  8.4,
+  7.8,
+  3.7
+ ],
+ "cpus": 4,
+ "load_corpus_s": 0.09,
+ "load_embedder_s": 0.52,
+ "load_reranker_s": 0.17,
+ "embed_corpus": {
+  "chunks": 128,
+  "seconds": 6.29,
+  "chunks_per_s": 20.4
+ },
+ "qdrant_upsert_s": 3.06,
+ "disk_bytes": {
+  "numpy_npz+json": 260486,
+  "qdrant_local": 619090
+ },
+ "per_query": {
+  "embed_query": {
+   "p50_ms": 58.2,
+   "p95_ms": 204.7
+  },
+  "numpy_search": {
+   "p50_ms": 0.2,
+   "p95_ms": 4.4
+  },
+  "qdrant_search": {
+   "p50_ms": 1.4,
+   "p95_ms": 9.9
+  },
+  "bm25": {
+   "p50_ms": 0.2,
+   "p95_ms": 0.4
+  },
+  "rrf": {
+   "p50_ms": 0.0,
+   "p95_ms": 0.1
+  },
+  "rerank_30": {
+   "p50_ms": 1630.9,
+   "p95_ms": 3260.2
+  },
+  "rerank_10": {
+   "p50_ms": 536.3,
+   "p95_ms": 1286.3
+  }
+ },
+ "llm": {
+  "model": "haiku",
+  "calls": 8,
+  "p50_ms": 5710.8,
+  "p95_ms": 7382.3,
+  "prompt_words_avg": 519,
+  "usd_per_answer": 0.00075,
+  "usd_per_1000_answers": 0.75
+ },
+ "loadavg_at_end": [
+  6.5,
+  7.3,
+  4.3
+ ]
+}

@@ -1,0 +1,21 @@
+<section id="ev-ans">
+<div class="head">
+<p class="eyebrow">CHAPTER 4 · ANSWERS &amp; HOW TO THINK</p>
+<h2>Cheapest grader, honest error bars, a gate that blocks</h2>
+</div>
+<div class="g3" style="gap:24px;align-items:start">
+<div class="card pop" style="--i:1;gap:8px"><p class="tag def">MEDIA · WARM-UP</p>
+<p class="sm"><b class="ink">Think:</b> 1 · can code check it exactly? 2 · if not, who knows what good looks like? 3 · scale that person with a judge.</p>
+<p class="sm ink"><b>Answer:</b> (a) code: count the characters. (b) a binary LLM judge checking each claim against the article, calibrated on editor labels. (c) an editor labels a sample; a judge using those labels as examples, trusted only once it agrees.</p>
+<p class="sm"><b class="ink">Trap:</b> an LLM judge for (a), or a 1–5 “quality” score for (c).</p></div>
+<div class="card y pop" style="--i:2;gap:8px"><p class="tag def">MANUFACTURING · APPLIED</p>
+<p class="sm"><b class="ink">Think:</b> 1 · rates first. 2 · rough range ±1.96·√(p(1−p)/n). 3 · do the ranges overlap? 4 · look at the cases that changed.</p>
+<p class="sm ink"><b>Answer:</b> v1 41/50 = 82% (≈ 71–93%); v2 44/50 = 88% (≈ 79–97%). They overlap heavily: 3 cases could be luck. Inspect the cases that flipped each way, rerun several times and grow the set; reliably spotting a 6-point gap needs about 550 cases per version (fewer if paired).</p>
+<p class="sm"><b class="ink">Trap:</b> “6 points better, ship it”.</p></div>
+<div class="card o pop" style="--i:3;gap:8px"><p class="tag def">GOVERNMENT · INTERVIEW</p>
+<p class="sm"><b class="ink">Think:</b> 1 · caseworkers define correct. 2 · one check per failure mode. 3 · block on critical failures, not averages.</p>
+<p class="sm ink"><b>Answer:</b> a regression set of anonymised real cases labelled by caseworkers; code checks for rules and required wording; a binary judge for accuracy, used only once it agrees with caseworkers. Ship only if every critical case passes and the pass rate doesn’t fall; then a staff-reviewed sample and gradual rollout.</p>
+<p class="sm"><b class="ink">Trap:</b> one average score, or happy-path cases only.</p></div>
+</div>
+<aside>The manufacturing ranges use the normal approximation, which is rough for small samples and rates near 100%, and treats the versions as independent; because both versions ran on the same 50 cases, a paired comparison of just the cases that changed is more informative. Detecting a 6-point gap around 85% with 95% confidence and the usual 80% power takes about 550 cases per version if the versions are run on different cases; running both on the same cases and comparing only the ones that changed (McNemar) needs far fewer. See the Statistics notebook. For the government gate, critical failures such as telling someone they are ineligible when they are eligible should block a release on their own, whatever the average.</aside>
+</section>

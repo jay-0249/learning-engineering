@@ -1,0 +1,465 @@
+{
+ "env": {
+  "when": "2026-11-26 01:22",
+  "llama_cpp": "b12728",
+  "cpus": 4,
+  "loadavg_1m": 7.14,
+  "python": "3.13.18"
+ },
+ "rows": [
+  {
+   "model": "0.5b-q4",
+   "file_mib": 469,
+   "rss_loaded_mib": 653,
+   "rss_after_mib": 719,
+   "kv_mib": 24.0,
+   "prefill_tok_per_s": 92.7,
+   "decode_tok_per_s": 12.6,
+   "eval_seconds": 24.3,
+   "accuracy": 0.361,
+   "correct": 13,
+   "n": 36,
+   "unparsed": 1,
+   "per_label_correct": {
+    "where_is_parcel": 2,
+    "redelivery": 4,
+    "damaged_item": 2,
+    "address_change": 5,
+    "prohibited_item": 0,
+    "other": 0
+   },
+   "wrong": [
+    [
+     "Where is my parcel? Tracking hasn't moved since Mo",
+     "where_is_parcel",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "It said delivered today but nothing is on my doors",
+     "where_is_parcel",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Can you tell me when PW4417700012GB will arrive?",
+     "where_is_parcel",
+     "address_change",
+     "address_change: deliver somewh"
+    ],
+    [
+     "My order was supposed to arrive by Friday, any upd",
+     "where_is_parcel",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "I got a card saying you tried to deliver. Can you ",
+     "redelivery",
+     "where_is_parcel",
+     "where_is_parcel: late or lost"
+    ],
+    [
+     "Please try again on Thursday, nobody was home.",
+     "redelivery",
+     "where_is_parcel",
+     "where_is_parcel: late or lost"
+    ],
+    [
+     "The box arrived crushed and the vase inside is in ",
+     "damaged_item",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Item arrived broken, how do I claim compensation?",
+     "damaged_item",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "The screen on the monitor I was sent is cracked.",
+     "damaged_item",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "Outer packaging torn and the shoes inside are scuf",
+     "damaged_item",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Can I redirect my parcel to my neighbour at number",
+     "address_change",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Can I send a spare lithium battery through you?",
+     "prohibited_item",
+     "where_is_parcel",
+     "where_is_parcel: late or lost"
+    ],
+    [
+     "Is it OK to post a bottle of olive oil, about 2 li",
+     "prohibited_item",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Do you accept aerosol deodorant cans in parcels?",
+     "prohibited_item",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Can I ship homemade cakes to my sister?",
+     "prohibited_item",
+     "address_change",
+     "address_change: deliver somewh"
+    ],
+    [
+     "Are vape batteries allowed in your parcels?",
+     "prohibited_item",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Can I send paint thinner by Express?",
+     "prohibited_item",
+     "address_change",
+     "address_change: deliver somewh"
+    ],
+    [
+     "Do you have any jobs for delivery drivers?",
+     "other",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "What's the weather going to be like in Leeds tomor",
+     "other",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "How do I open a business account with Parcelwise?",
+     "other",
+     null,
+     "To open a business account wit"
+    ],
+    [
+     "Can you recommend a good pizza place?",
+     "other",
+     "where_is_parcel",
+     "where_is_parcel: late or lost"
+    ],
+    [
+     "I want to complain about how rude your call centre",
+     "other",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "What are your opening hours at head office?",
+     "other",
+     "where_is_parcel",
+     "where_is_parcel: tracking, lat"
+    ]
+   ],
+   "loadavg": 7.63
+  },
+  {
+   "model": "0.5b-q8",
+   "file_mib": 644,
+   "rss_loaded_mib": 1162,
+   "rss_after_mib": 1228,
+   "kv_mib": 24.0,
+   "prefill_tok_per_s": 244.7,
+   "decode_tok_per_s": 19.5,
+   "eval_seconds": 12.1,
+   "accuracy": 0.361,
+   "correct": 13,
+   "n": 36,
+   "unparsed": 0,
+   "per_label_correct": {
+    "where_is_parcel": 5,
+    "redelivery": 3,
+    "damaged_item": 2,
+    "address_change": 2,
+    "prohibited_item": 1,
+    "other": 0
+   },
+   "wrong": [
+    [
+     "It said delivered today but nothing is on my doors",
+     "where_is_parcel",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "I got a card saying you tried to deliver. Can you ",
+     "redelivery",
+     "where_is_parcel",
+     "where_is_parcel"
+    ],
+    [
+     "Please try again on Thursday, nobody was home.",
+     "redelivery",
+     "where_is_parcel",
+     "where_is_parcel: late or lost"
+    ],
+    [
+     "Can the driver leave it in my safe place next atte",
+     "redelivery",
+     "where_is_parcel",
+     "where_is_parcel"
+    ],
+    [
+     "The box arrived crushed and the vase inside is in ",
+     "damaged_item",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "Item arrived broken, how do I claim compensation?",
+     "damaged_item",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "The screen on the monitor I was sent is cracked.",
+     "damaged_item",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "Outer packaging torn and the shoes inside are scuf",
+     "damaged_item",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "I've moved house, can you send it to my new addres",
+     "address_change",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Please deliver to my office on Park Row instead of",
+     "address_change",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Can I redirect my parcel to my neighbour at number",
+     "address_change",
+     "where_is_parcel",
+     "where_is_parcel"
+    ],
+    [
+     "I need it sent to my mum's house in Harrogate inst",
+     "address_change",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Can I send a spare lithium battery through you?",
+     "prohibited_item",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Is it OK to post a bottle of olive oil, about 2 li",
+     "prohibited_item",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "Do you accept aerosol deodorant cans in parcels?",
+     "prohibited_item",
+     "where_is_parcel",
+     "where_is_parcel"
+    ],
+    [
+     "Can I ship homemade cakes to my sister?",
+     "prohibited_item",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Can I send paint thinner by Express?",
+     "prohibited_item",
+     "redelivery",
+     "redelivery: missed delivery, r"
+    ],
+    [
+     "Do you have any jobs for delivery drivers?",
+     "other",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "What's the weather going to be like in Leeds tomor",
+     "other",
+     "where_is_parcel",
+     "where_is_parcel"
+    ],
+    [
+     "How do I open a business account with Parcelwise?",
+     "other",
+     "where_is_parcel",
+     "where_is_parcel: tracking"
+    ],
+    [
+     "Can you recommend a good pizza place?",
+     "other",
+     "where_is_parcel",
+     "where_is_parcel: late or lost"
+    ],
+    [
+     "I want to complain about how rude your call centre",
+     "other",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "What are your opening hours at head office?",
+     "other",
+     "where_is_parcel",
+     "where_is_parcel: tracking, lat"
+    ]
+   ],
+   "loadavg": 6.35
+  },
+  {
+   "model": "1.5b-q4",
+   "file_mib": 1066,
+   "rss_loaded_mib": 1962,
+   "rss_after_mib": 2098,
+   "kv_mib": 56.0,
+   "prefill_tok_per_s": 59.7,
+   "decode_tok_per_s": 4.9,
+   "eval_seconds": 35.7,
+   "accuracy": 0.806,
+   "correct": 29,
+   "n": 36,
+   "unparsed": 0,
+   "per_label_correct": {
+    "where_is_parcel": 5,
+    "redelivery": 2,
+    "damaged_item": 6,
+    "address_change": 6,
+    "prohibited_item": 6,
+    "other": 4
+   },
+   "wrong": [
+    [
+     "It said delivered today but nothing is on my doors",
+     "where_is_parcel",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "I got a card saying you tried to deliver. Can you ",
+     "redelivery",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Please try again on Thursday, nobody was home.",
+     "redelivery",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Can the driver leave it in my safe place next atte",
+     "redelivery",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Can I collect my missed parcel from a Parcelwise P",
+     "redelivery",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Do you have any jobs for delivery drivers?",
+     "other",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "How do I open a business account with Parcelwise?",
+     "other",
+     "address_change",
+     "address_change"
+    ]
+   ],
+   "loadavg": 7.19
+  },
+  {
+   "model": "1.5b-q8",
+   "file_mib": 1807,
+   "rss_loaded_mib": 3447,
+   "rss_after_mib": 3582,
+   "kv_mib": 56.0,
+   "prefill_tok_per_s": 65.6,
+   "decode_tok_per_s": 6.7,
+   "eval_seconds": 24.7,
+   "accuracy": 0.833,
+   "correct": 30,
+   "n": 36,
+   "unparsed": 0,
+   "per_label_correct": {
+    "where_is_parcel": 5,
+    "redelivery": 4,
+    "damaged_item": 6,
+    "address_change": 6,
+    "prohibited_item": 6,
+    "other": 3
+   },
+   "wrong": [
+    [
+     "It said delivered today but nothing is on my doors",
+     "where_is_parcel",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "I got a card saying you tried to deliver. Can you ",
+     "redelivery",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Please try again on Thursday, nobody was home.",
+     "redelivery",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Do you have any jobs for delivery drivers?",
+     "other",
+     "redelivery",
+     "redelivery"
+    ],
+    [
+     "How do I open a business account with Parcelwise?",
+     "other",
+     "address_change",
+     "address_change"
+    ],
+    [
+     "Can you recommend a good pizza place?",
+     "other",
+     "redelivery",
+     "redelivery"
+    ]
+   ],
+   "loadavg": 7.14
+  }
+ ]
+}

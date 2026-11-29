@@ -1,0 +1,957 @@
+<title>Agent Orchestration Deep Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Agent Orchestration <span class="pen">deep notes</span></h1>
+    <p class="lede">How single agents and multi-agent systems are wired: definitions, the single-agent loop and planning variants, every multi-agent topology with when it fits and how it fails, state and memory across agents, MCP vs A2A, production concerns, the 2026 framework landscape with registry data, how frameworks are used in production, adoption reports, what labs and practitioners say, a framework selection playbook, numbers, case studies, trends, 25 interview questions and a glossary.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Agents<br>as of late Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections"><a href="#primer">◎ Start here</a>
+  <a href="#defs">1 · Definitions</a>
+  <a href="#loop">2 · Single-agent loop</a>
+  <a href="#topo">3 · Topologies</a>
+  <a href="#fail">4 · Why they fail</a>
+  <a href="#state">5 · State &amp; memory</a>
+  <a href="#proto">6 · MCP vs A2A</a>
+  <a href="#prod">7 · Production</a>
+  <a href="#fw">8 · Framework landscape</a>
+  <a href="#practice">9 · In practice</a>
+  <a href="#adoption">10 · Adoption</a>
+  <a href="#voices">11 · Expert views</a>
+  <a href="#choose">12 · Choosing a design</a>
+  <a href="#pick">13 · Choosing a framework</a>
+  <a href="#numbers">14 · Numbers</a>
+  <a href="#cases">15 · Case studies</a>
+  <a href="#trends">16 · Trends &amp; gaps</a>
+  <a href="#interview">17 · Interview</a>
+  <a href="#gloss">18 · Glossary</a>
+  <a href="#cheat">19 · Cheat sheet</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Independent check</a>
+</nav>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who knows what an LLM call and a tool call are (see the Building Agents primer if not) but has never wired several steps or agents together. Read the boxes in order; then the expert sections below will read as choices you can reason about.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What orchestration means</h3><p><b>Orchestration</b> is deciding which step runs next, with what information, and what happens when a step fails or needs a person. The steps might be LLM calls, tool calls, plain code or whole agents.</p><p>Analogy: a conductor. The musicians (models, tools) play the notes; the conductor decides who comes in when, keeps time and recovers when someone misses an entry. Example: “read the invoice → check it against the order → pay or flag” is three steps plus one decision. <b>Why it matters:</b> most production failures are orchestration failures (lost context, loops, no verification), not a weak model.</p></div>
+
+    <div class="box"><h3>2 · Orchestration vs choreography</h3><p>In <b>orchestration</b> one coordinator directs everyone (a <b>supervisor</b> or manager agent). In <b>choreography</b> there is no centre: each participant reacts to events or hands control to the next (a <b>swarm</b>, an event-driven flow).</p><p>Analogy: an orchestra with a conductor vs a dance troupe where each dancer moves on a cue from the one beside them. Example: a support desk where a triage agent passes you to billing, which passes you to refunds, is choreography. <b>Why it matters:</b> with no centre, guardrails get scattered and ping-pong loops (A → B → A) appear, so you need hand-off limits.</p></div>
+
+    <div class="box y"><h3>3 · Who owns the control flow</h3><p><b>Control flow</b> is the order steps run in. In a <b>workflow</b>, your code fixes it. In an <b>agent</b>, the model decides it each turn. The notebook’s <b>autonomy ladder</b> runs: single call → augmented LLM (with retrieval or tools) → fixed workflow → orchestrator–workers → agent loop → multi-agent → long-running durable agents.</p><p>Example: a refund request with known steps belongs on rung 3; an open-ended “research our competitors” on rung 4 or 5. <b>Why it matters:</b> every rung up adds cost and unpredictability. Climb only when an eval shows the higher rung does better.</p></div>
+
+    <div class="box y"><h3>4 · Framework vs runtime vs harness</h3><p>Three different jobs, often confused. A <b>framework</b> gives you building blocks (agent, tool, handoff classes). A <b>runtime</b> keeps runs alive: saves state, retries, pauses, resumes. A <b>harness</b> is a ready-made agent with tools and context management that you customise.</p><p>Analogy: a framework is a Lego set; a runtime is the electricity and plumbing that keep the house running; a harness is a furnished flat you move into and rearrange. Examples from the notebook: OpenAI Agents SDK (framework), Temporal or LangGraph’s checkpointers (runtime), Claude Agent SDK (harness). <b>Why it matters:</b> comparing tools across these layers is the main source of confusion; real stacks combine several.</p></div>
+
+    <div class="box"><h3>5 · State</h3><p><b>State</b> is everything a run knows so far, kept as data: inputs, intermediate results, messages, decisions, flags like “awaiting approval”.</p>
+<pre>{"claim_id": "C-77", "step": "assess",
+ "docs": ["photo.jpg", "receipt.pdf"],
+ "approved": null}</pre>
+<p>Analogy: the patient chart that travels with a patient between departments. <b>Why it matters:</b> if state is <b>serialisable</b> (can be saved as plain data), you can pause, resume, inspect and replay a run. If two parallel steps write the same field, one overwrites the other, which is why frameworks use <b>reducers</b>: rules for merging updates (e.g. “append to the list”).</p></div>
+
+    <div class="box"><h3>6 · Graphs: nodes and edges</h3><p>Many runtimes describe a process as a <b>graph</b>. A <b>node</b> is a step (an LLM call, a tool, a function). An <b>edge</b> says which node runs next. A <b>conditional edge</b> picks the next node based on state.</p><p>Analogy: a flowchart on the wall. Example: <code>extract → validate</code>; then if <code>valid</code> go to <code>pay</code>, else go to <code>ask_human</code>. An edge pointing back (<code>validate → extract</code>) makes a loop, which needs a maximum count. <b>Why it matters:</b> a graph makes the control flow visible and testable, and gives natural places to save state and pause.</p></div>
+
+    <div class="box y"><h3>7 · Checkpoints and resuming</h3><p>A <b>checkpoint</b> saves the state after a step. If a later step crashes, you <b>resume</b> from the last checkpoint instead of starting again. A <b>checkpointer</b> does this per conversation or run (a <b>thread</b>).</p><p>Worked: a 6-step run where each step costs $0.05 and 40 seconds fails at step 6. Without checkpoints you redo 5 steps: $0.25 and 200 seconds wasted, and any emails from steps 1–5 are sent again. With checkpoints you redo only step 6. Analogy: saving a video game before the boss fight. <b>Why it matters:</b> long runs fail somewhere; restarting from zero wastes money and repeats side effects.</p></div>
+
+    <div class="box y"><h3>8 · Human-in-the-loop interrupts</h3><p>An <b>interrupt</b> pauses a run at a chosen point, typically before a risky tool call, saves state, and waits for a person to approve, edit or reject. Then the run resumes from exactly that point.</p><p>Analogy: a cheque that needs a second signature; the paperwork sits in a tray until the manager signs. Example: an agent drafts a £4,000 payout; the graph interrupts; the adjuster approves next morning; the run continues and pays. <b>Why it matters:</b> the wait can be hours or days, so the run cannot sit in memory. It must be persisted and resumable, and resuming must not re-run steps that already had side effects.</p></div>
+
+    <div class="box"><h3>9 · Durable execution</h3><p><b>Durable execution</b> means a run survives crashes, deploys and long waits, and picks up where it stopped. Tools like Temporal record each step’s result; on restart they replay the record instead of redoing the work. Model and tool calls become <b>activities</b> that are retried with <b>backoff</b> (waiting longer between tries).</p><p>Worked: a payment tool times out on 0.5% of 200,000 monthly payments, i.e. 1,000 retries. If half of those had actually gone through, a naive retry pays 500 people twice. An <b>idempotency key</b> (a unique ID per payment that the bank rejects if seen twice) makes retries safe. <b>Why it matters:</b> retries are certain at scale; duplicate side effects are not acceptable.</p></div>
+
+    <div class="box"><h3>10 · Single agent vs multi-agent</h3><p>A <b>multi-agent</b> system splits work across several agents, each with its own context and tools. Common shapes: <b>orchestrator–worker</b> (a lead splits the task and delegates), <b>router</b> (classify once, dispatch), <b>pipeline</b>, <b>handoff</b>.</p><p>Worked: the notebook says agents use ~4× chat tokens and multi-agent ~15×, so multi-agent costs about 15 ÷ 4 ≈ 3.75× a single agent. A single agent at 40K tokens per task becomes ~150K. Anthropic found it worth it for broad research (+90.2%); Cognition found parallel writers make conflicting choices. <b>Why it matters:</b> split for breadth (many independent lookups), not for tightly coupled work. Keep writes in one place.</p></div>
+
+    <div class="box"><h3>11 · Passing context between agents</h3><p><b>Context engineering</b> is choosing exactly what goes into each model call. Between agents, give each one the minimum it needs: a clear brief (objective, output format, tools, boundaries) and <b>references</b> (a file path, a record ID) rather than whole documents.</p><p>Analogy: handing a colleague a one-page brief and a folder location, not your entire inbox. Example: a research subagent reads 30 pages but returns a 1–2K-token summary and the path to its notes. <b>Why it matters:</b> vague briefs make workers duplicate each other; dumping everything overflows contexts and costs tokens.</p></div>
+
+    <div class="box"><h3>12 · Budgets and stop conditions</h3><p>A <b>budget</b> caps turns, tokens, money and time, per run and per subagent. Each turn re-sends the growing history, so cost grows faster than the number of turns.</p><p>Worked: context starts at 5K tokens and grows 2K per turn. Total input over 30 turns = 30 × 5K + 2K × (1 + 2 + … + 30) = 150K + 930K = 1.08M tokens. Over 60 turns it is 3.96M: double the turns, ~3.7× the tokens. <b>Why it matters:</b> without caps and loop detection, a stuck agent quietly burns money. Step repetition is the single largest failure mode in the MAST study.</p></div>
+
+    <div class="box"><h3>13 · MCP vs A2A</h3><p><b>Function calling</b> is the basic act of a model asking for a tool. <b>MCP</b> (Model Context Protocol) standardises how an agent connects to tools and data. <b>A2A</b> (Agent2Agent) standardises how one agent talks to another agent it cannot see inside, discovered through an <b>Agent Card</b> (a description of what it can do).</p><p>Analogy: MCP is plugging appliances into sockets; A2A is two companies’ receptionists passing a job between them. Example: your claims agent uses MCP to read the policy database, and A2A to ask a partner’s repair-shop agent for a quote. <b>Why it matters:</b> MCP is vertical (agent → capabilities), A2A horizontal (agent → agent).</p></div>
+
+    <div class="box y"><h3>14 · When NOT to use a framework</h3><p>Frameworks add layers that can hide the exact prompt and context the model sees. Anthropic’s advice: start with the model API directly. 12-Factor Agents: own your prompts, context and control flow.</p><p>Example: a nightly job that summarises 500 support tickets into a report is a loop of LLM calls in 40 lines of code; a framework adds upgrades to track (several thousand releases a year across major frameworks) and little else. Reach for a runtime when you need durability, approvals that wait hours, streaming or checkpoints. <b>Why it matters:</b> keep prompts, tools and business logic in your own modules so the framework stays a thin, swappable shell.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Design</b>workflow or agent? one agent or several?</div><span class="ar">→</span>
+    <div class="st"><b>State + graph</b>define the data and the steps</div><span class="ar">→</span>
+    <div class="st"><b>Run</b>nodes execute; checkpoint after each</div><span class="ar">→</span>
+    <div class="st"><b>Interrupt</b>pause for a human on risky steps</div><span class="ar">→</span>
+    <div class="st"><b>Resume</b>durable runtime continues, retries safely</div><span class="ar">→</span>
+    <div class="st k"><b>Observe &amp; evaluate</b>traces, budgets, end-state checks</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>12-Factor Agents</b> Dex Horthy’s principles: own your prompts, context and control flow; treat the agent as a stateless reducer.</p>
+    <p><b>A2A</b> Agent2Agent protocol: a standard for agents to discover and send tasks to other, opaque agents.</p>
+    <p><b>Activity</b> In Temporal, a step with side effects (e.g. a model or tool call) that is retried on failure.</p>
+    <p><b>Agent</b> A system where the model directs its own steps and tool use in a loop.</p>
+    <p><b>Agent Card</b> A2A metadata describing an agent’s skills, interfaces and endpoints; can be signed.</p>
+    <p><b>Agent loop</b> Reason, call tools, observe results, repeat until a stop condition.</p>
+    <p><b>Agent washing</b> Relabelling ordinary automation as “agentic” (Gartner’s term).</p>
+    <p><b>Agents-as-tools</b> Exposing a subagent as a callable tool so the manager keeps control.</p>
+    <p><b>AG-UI</b> A protocol for communication between agents and user interfaces.</p>
+    <p><b>Autonomy ladder</b> The sequence from a single call up to long-running multi-agent systems; climb only on evidence.</p>
+    <p><b>Backoff</b> Waiting progressively longer between retries so a struggling service can recover.</p>
+    <p><b>Blackboard</b> A pattern where agents read and write a shared store instead of messaging directly.</p>
+    <p><b>Budget</b> A cap on turns, tokens, money or time for a run or subagent.</p>
+    <p><b>Checkpoint / checkpointer</b> A saved snapshot of state after a step / the component that saves them per thread.</p>
+    <p><b>Choreography</b> Coordination without a centre: participants react to events or hand off to each other.</p>
+    <p><b>Compaction</b> Summarising older context so a long run fits the window.</p>
+    <p><b>Conditional edge</b> A graph edge whose target depends on the current state.</p>
+    <p><b>Context engineering</b> Choosing exactly what information enters the context at each step.</p>
+    <p><b>Context rot</b> Recall decaying as the context grows.</p>
+    <p><b>Control flow</b> The order in which steps run and the rules for choosing the next one.</p>
+    <p><b>Durable execution</b> Running processes so they survive crashes and long waits and resume where they stopped.</p>
+    <p><b>Edge</b> A link in a graph saying which node runs after another.</p>
+    <p><b>Evaluator–optimizer</b> A loop where one model generates and another critiques until criteria pass.</p>
+    <p><b>Fan-out / fan-in</b> Running independent subtasks in parallel, then combining their results.</p>
+    <p><b>Framework</b> A library of building blocks for agents (classes for agents, tools, handoffs).</p>
+    <p><b>Function calling</b> A model emitting structured JSON naming a function and its arguments for your code to run.</p>
+    <p><b>Graph</b> A set of nodes (steps) and edges (transitions) describing a process.</p>
+    <p><b>Group chat</b> Agents sharing one transcript with a manager choosing who speaks next.</p>
+    <p><b>Guardrail / tripwire</b> A check on inputs, outputs or tool calls / one that halts the run when triggered.</p>
+    <p><b>Handoff</b> Transferring control of the conversation from one agent to another.</p>
+    <p><b>Harness</b> A ready-made agent with tools, loop and context management, customised rather than built.</p>
+    <p><b>HITL</b> Human-in-the-loop: a person approves, edits or rejects at chosen points.</p>
+    <p><b>Idempotency key</b> A unique ID sent with a write so that repeating it has no extra effect.</p>
+    <p><b>Interrupt</b> A deliberate pause in a run, with state saved, awaiting human input.</p>
+    <p><b>KV-cache hit rate</b> The share of input the provider serves from cache; higher means cheaper and faster.</p>
+    <p><b>LLMCompiler</b> A planning method that builds a dependency graph of tool calls and runs independent ones in parallel.</p>
+    <p><b>Magentic-One</b> A Microsoft multi-agent design with an orchestrator keeping task and progress ledgers.</p>
+    <p><b>Managed runtime</b> A hosted service that runs agents for you (e.g. Bedrock AgentCore, Claude Managed Agents).</p>
+    <p><b>MAST</b> A taxonomy of 14 multi-agent failure modes in three categories: design, misalignment, verification.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for connecting agents to tools, resources and prompts.</p>
+    <p><b>Multi-agent system</b> Several agents with separate contexts working on one task.</p>
+    <p><b>Node</b> One step in a graph: an LLM call, a tool, or a function.</p>
+    <p><b>Orchestration</b> Central coordination of which step or agent runs next, with what input.</p>
+    <p><b>Orchestrator–worker</b> A lead agent decomposes a task and delegates parts to workers.</p>
+    <p><b>OTel</b> OpenTelemetry: an open standard for traces and metrics; GenAI spans cover agent and tool calls.</p>
+    <p><b>pass^k</b> A task passes only if all k trials succeed; a reliability measure.</p>
+    <p><b>Pipeline</b> A fixed sequence of stages, each feeding the next.</p>
+    <p><b>Plan-and-execute</b> Write a plan first, then carry out its steps, re-planning when needed.</p>
+    <p><b>ReAct</b> Reason–act–observe: the basic agent loop.</p>
+    <p><b>Reducer</b> A rule for merging state updates, e.g. append to a list or keep the latest value.</p>
+    <p><b>Reflexion</b> A method where the agent writes self-critiques and reuses them on later attempts.</p>
+    <p><b>ReWOO</b> Plan the whole tool sequence with placeholders up front, then execute without re-planning.</p>
+    <p><b>Router</b> A one-shot classifier that sends a request to the right specialist.</p>
+    <p><b>Rule of Two</b> Give an agent at most two of: untrusted input, sensitive data, power to act.</p>
+    <p><b>Runtime</b> The layer that keeps runs alive: persistence, retries, pausing, resuming, streaming.</p>
+    <p><b>Serialisable</b> Able to be saved as plain data (e.g. JSON) and restored exactly.</p>
+    <p><b>State</b> Everything a run knows so far, kept as data.</p>
+    <p><b>Subagent</b> A helper agent with a clean context that returns a short result.</p>
+    <p><b>Supervisor</b> An agent that repeatedly delegates to others and combines their results.</p>
+    <p><b>Swarm</b> A decentralised network of agents that hand off to one another.</p>
+    <p><b>Thread</b> One conversation or run, identified by an ID, whose state is checkpointed.</p>
+    <p><b>Time travel</b> Re-opening a run at an earlier checkpoint to inspect or branch from it.</p>
+    <p><b>Workflow</b> LLM calls and tools run along predefined code paths.</p>
+  </div>
+</section>
+
+
+<!-- 1 -->
+<section class="pg" id="defs">
+  <h2><span class="num">1</span> Definitions that interviewers use</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Workflow vs agent (Anthropic)</h3><p><b>Workflows</b> run LLMs and tools “through predefined code paths”. <b>Agents</b> are systems where LLMs “dynamically direct their own processes and tool usage”. Both are “agentic systems”.</p></div>
+    <div class="box"><h3>Who owns control flow (OpenAI)</h3><p><b>LLM-driven orchestration:</b> the model plans and picks steps. <b>Code-driven orchestration:</b> your code fixes the flow (structured-output routing, chaining, evaluator loops, <code>asyncio.gather</code> fan-out), giving more predictable speed, cost and quality. 12-Factor Agents #8: “Own your control flow.”</p></div>
+    <div class="box"><h3>Orchestration vs choreography</h3><p>Borrowed from distributed systems. <b>Orchestration:</b> a central coordinator directs participants (supervisor, manager). <b>Choreography:</b> peers react to events or hand off control with no centre (swarm, event-driven flows, blackboard). OpenAI’s guide calls these “manager” and “decentralized”.</p></div>
+    <div class="box"><h3>Three principles (Anthropic)</h3><p><b>Simplicity</b>, <b>transparency</b> (show the planning steps) and careful <b>agent–computer interface</b> design. Every vendor’s default advice: climb the ladder below only when evals show a gain.</p></div>
+  </div>
+  <h3 class="pen">The autonomy ladder</h3>
+  <div class="flow" aria-label="Autonomy ladder from single call to long-running agents">
+    <div class="st"><b>1 · Single call</b></div><span class="ar">→</span>
+    <div class="st"><b>2 · Augmented LLM</b>retrieval, tools, memory</div><span class="ar">→</span>
+    <div class="st k"><b>3 · Fixed workflow</b>chain, router, parallel, evaluator</div><span class="ar">→</span>
+    <div class="st"><b>4 · Orchestrator–workers</b>dynamic, bounded</div><span class="ar">→</span>
+    <div class="st"><b>5 · Agent loop</b></div><span class="ar">→</span>
+    <div class="st"><b>6 · Multi-agent</b></div><span class="ar">→</span>
+    <div class="st"><b>7 · Long-running durable agents</b></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="pg" id="loop">
+  <h2><span class="num">2</span> Inside the single-agent loop</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=agent-loop" target="_blank" rel="noopener">The agent loop</a></p><!--/anim-->
+
+
+  <div class="grid g2" style="align-items:start">
+<pre>messages = [system, user]
+for turn in range(MAX_TURNS):
+    resp = llm(messages, tools=TOOLS)
+    if not resp.tool_calls:          <span class="c"># final answer</span>
+        return resp.text
+    for call in resp.tool_calls:     <span class="c"># may be parallel</span>
+        check_policy(call)           <span class="c"># guardrail / approval</span>
+        result = run(call)           <span class="c"># idempotent writes</span>
+        messages.append(tool_result(call, result))
+    compact_if_needed(messages)      <span class="c"># clear old tool output</span>
+raise BudgetExceeded</pre>
+    <div class="box"><h3>ReAct is the loop</h3><p>Yao et al. (2022): interleave thought, action, observation. Modern tool-calling APIs <i>are</i> this loop. 12-Factor: “Tools are just structured outputs.”</p>
+      <p style="margin-top:6px"><b>Stop conditions:</b> final answer · max turns · token or $ budget · a “final answer” or structured-output tool · guardrail tripwire · human interrupt.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Planning variant</th><th>How it works</th><th>Reported result</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td>Plan-and-execute</td><td>Plan first, execute steps, re-plan if needed</td><td>—</td><td>Long tasks that benefit from an explicit plan</td></tr>
+      <tr><td>ReWOO (2023)</td><td>Planner writes the full plan with variable placeholders; workers run tools; solver answers</td><td>~5× fewer tokens, +4% on HotpotQA</td><td>Tool results don’t change the plan</td></tr>
+      <tr><td>LLMCompiler (ICML 2024)</td><td>Planner builds a dependency graph; independent calls run in parallel</td><td>Up to 3.7× faster, 6.7× cheaper, ~9% more accurate than ReAct</td><td>Many independent lookups</td></tr>
+      <tr><td>Native parallel tool calls</td><td>Model emits several tool calls in one turn</td><td>—</td><td>Default for independent reads</td></tr>
+      <tr><td>Reflexion (2023)</td><td>Verbal self-critique stored across attempts</td><td>—</td><td>Retryable tasks with clear feedback</td></tr>
+      <tr><td>Evaluator–optimizer</td><td>Generator and critic loop until criteria pass</td><td>—</td><td>Clear quality criteria (writing, code)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Tool design (ACI)</h3><p>Document tools like for a junior developer; clear boundaries between similar tools; mistake-proof arguments (absolute paths removed a whole class of SWE-bench errors).</p></div>
+    <div class="box"><h3>State</h3><p>Keep execution and business state together and serialisable (12-Factor #5); treat the agent as a stateless reducer over an event log (#12). Pause/resume and human contact become cheap.</p></div>
+    <div class="box"><h3>Context</h3><p>Context rot means a finite attention budget. Tool-result clearing (lightest) → compaction → notes/todo files → just-in-time retrieval → subagents returning 1–2K-token summaries. Manus: input:output is ~100:1, so KV-cache hit rate is “the single most important metric”.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>Protocol details that break loops.</b> On the Claude API, every <code>tool_use</code> block in an assistant turn needs a matching <code>tool_result</code> (by ID) in the next user message, with the results placed before any text; with extended thinking, the thinking blocks from that turn must be passed back unchanged while the tool loop continues. Dropping or reordering these is a common source of 400 errors and of quietly worse reasoning.</li>
+<li><b>Why ReWOO-style planning can lose.</b> Writing the whole plan before seeing any observation saves tokens, but the plan can't react to what the tools return. When early results change what should happen next (search, debugging), ReAct-style interleaving or an explicit re-plan step wins. LLMCompiler keeps a “joiner” that decides whether to re-plan for exactly this reason.</li>
+<li><b>The loop is a reducer over an event log.</b> Seen this way, “resume after crash”, “pause for a human” and “replay for debugging” are the same operation: rebuild state from the log and continue. If your loop keeps hidden state in local variables, none of those work.</li>
+<li><b>Stop conditions need priority.</b> Budget and safety stops must override the model's wish to continue, and the agent should get a chance to return a partial result on a budget stop rather than raising. A sensible order is: guardrail tripwire, human interrupt, budget, then the model's final answer.</li>
+</ul><div class="iq"><b>Interview question:</b> “When would plan-and-execute do worse than a plain ReAct loop?”<br><b>Answer:</b> When observations should change the plan: exploratory search, debugging, or flaky tools. A fixed upfront plan commits to steps before seeing evidence; ReAct adapts each turn at higher token cost. Hybrids re-plan at checkpoints.</div></div></details><!--/xp-->
+</section>
+
+<!-- 3 -->
+<section class="pg" id="topo">
+  <h2><span class="num">3</span> Multi-agent topologies</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Topology</th><th>Mechanism</th><th>Fits</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td>Orchestrator–worker / supervisor <span class="tag t-def">★</span></td><td>Lead decomposes; workers run in clean contexts; results flow back</td><td>Broad, parallel research; work bigger than one context</td><td>Lead bottleneck; vague briefs duplicate work</td></tr>
+      <tr><td>Router <span class="tag t-def">★</span></td><td>Classify once, dispatch to a specialist</td><td>Distinct verticals; cheap</td><td>Misroutes with no recovery</td></tr>
+      <tr><td>Sequential pipeline <span class="tag t-def">★</span></td><td>Fixed chain of stages</td><td>Deterministic document or data flows</td><td>Errors propagate; no backtracking</td></tr>
+      <tr><td>Parallel fan-out / fan-in <span class="tag t-com">◐</span></td><td>N independent workers, then aggregate or vote</td><td>Independent subtasks, voting, parallel guardrails</td><td>Conflicts if workers <i>write</i></td></tr>
+      <tr><td>Handoff / swarm <span class="tag t-com">◐</span></td><td>The active agent transfers control</td><td>Customer-service triage where a specialist talks to the user</td><td>Ping-pong loops, lost context, scattered guardrails</td></tr>
+      <tr><td>Hierarchical <span class="tag t-adv">○</span></td><td>Supervisors of supervisors</td><td>Very large tool or domain surfaces</td><td>Latency; information lost between layers</td></tr>
+      <tr><td>Group chat / debate <span class="tag t-adv">○</span></td><td>Shared transcript; a manager picks the next speaker</td><td>Brainstorming, critique, consensus</td><td>Token blow-up; drift</td></tr>
+      <tr><td>Blackboard <span class="tag t-adv">○</span></td><td>Agents read and write a shared store</td><td>Asynchronous, opportunistic problem solving</td><td>Write conflicts; needs reducers</td></tr>
+      <tr><td>Magentic-One <span class="tag t-adv">○</span></td><td>Orchestrator keeps a task ledger and progress ledger, re-plans on stalls; web, file, coder and terminal specialists</td><td>Open-ended web and file tasks</td><td>Cost</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box y"><h3>Agents-as-tools vs handoffs</h3><p><b>As a tool</b> (OpenAI <code>Agent.as_tool()</code>, ADK <code>AgentTool</code>): the manager keeps control, combines outputs and applies guardrails in one place. <b>Handoff</b> (OpenAI handoffs, ADK <code>transfer_to_agent</code>): the specialist takes over and answers the user directly. They can be combined.</p></div>
+    <div class="box"><h3>Model calls per pattern (LangChain, Jan 2026)</h3><p>For a one-shot request, handoffs, skills and router each take ~3 model calls and subagents ~4; stateful patterns save ~40% of calls on repeat requests. LangChain’s four named patterns: subagents, skills, handoffs, routers.</p></div>
+  </div>
+  <div class="box b"><h3>The cost–benefit evidence (Anthropic research system, Jun 2025)</h3><ul>
+    <li>Agents use ~4× the tokens of chat; multi-agent systems ~15×.</li>
+    <li>Opus 4 lead + Sonnet 4 subagents beat single-agent Opus 4 by 90.2% on an internal research eval.</li>
+    <li>Token use alone explained 80% of performance variance on BrowseComp; tokens + tool calls + model choice explained 95%.</li>
+    <li>3–5 parallel subagents, each with 3+ parallel tools, cut research time by up to 90%.</li>
+    <li>Effort rules in the prompt: 1 agent with 3–10 calls for facts; 2–4 subagents for comparisons; 10+ for complex research. Early versions spawned 50 subagents for simple queries.</li></ul></div>
+  <div class="box p"><h3>The counter-argument (Cognition)</h3><p>“Don’t Build Multi-Agents” (Jun 2025): actions carry implicit decisions, so parallel subagents with partial context make conflicting choices. Share full traces; prefer single-threaded agents with compression. Their Apr 2026 follow-up: multi-agent works when <b>writes stay single-threaded</b> and extra agents add <b>intelligence, not actions</b>, e.g. a clean-context reviewer critiquing a coder’s diff. Parallel-writer swarms still fail.</p></div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>A subagent is a lossy compression channel.</b> It reads, say, 50K tokens and returns 1–2K. That is why multi-agent helps breadth-first, read-heavy work (each worker gets a clean context) and hurts tightly coupled work: the decisions inside the discarded 48K are invisible to the lead and to sibling workers.</li>
+<li><b>Fan-out obeys Amdahl's law.</b> If a fraction <i>p</i> of the work parallelises across <i>n</i> workers, the speed-up is 1 / ((1−<i>p</i>) + <i>p</i>/<i>n</i>). With <i>p</i> = 0.9 and 5 workers that is about 3.6×, and it can never exceed 10× however many workers you add. Planning and synthesis by the lead are the serial part, so shrink them.</li>
+<li><b>Misconception: debate beats one model.</b> Multi-agent debate looks strong against a single sample, but Smit et al. (ICML 2024, “Should we be going MAD?”) found it does not reliably beat self-consistency or ensembling with similar compute. Always compare a multi-agent design against a single agent given the same token budget.</li>
+<li><b>Who holds the transcript decides the pattern.</b> With agents-as-tools, the manager's context is the single source of truth and guardrails live in one place. With handoffs, the transcript moves, and so does responsibility for policy, so every specialist needs its own guardrails and the handoff must carry the context it relies on.</li>
+</ul><div class="iq"><b>Interview question:</b> “Your multi-agent system scores 10 points above a single agent. What baseline would convince you it's the architecture and not the extra compute?”<br><b>Answer:</b> A single agent with the same total token budget (more turns, self-consistency or best-of-n), on the same tasks with repeated trials. If the gap closes, the gain was compute, not topology.</div></div></details><!--/xp-->
+</section>
+
+<!-- 4 -->
+<section class="pg" id="fail">
+  <h2><span class="num">4</span> Why multi-agent systems fail (MAST)</h2>
+  <p class="sub">Cemri et al., “Why Do Multi-Agent LLM Systems Fail?” (NeurIPS 2025): 14 failure modes in 3 categories, annotator agreement κ = 0.88, grown to 1,642 annotated traces across 7 frameworks. <span class="hl">Most failures come from design and verification, not model capability.</span></p>
+  <div class="grid g3">
+    <div class="box y"><h3>System design · ~44%</h3><p>Disobeying the task spec (~12%) or role spec · <b>step repetition (~16%, the largest single mode)</b> · losing conversation history · unaware of termination conditions.</p></div>
+    <div class="box"><h3>Inter-agent misalignment · ~32%</h3><p>Conversation resets · failing to ask for clarification · task derailment · withholding information · ignoring another agent’s input · reasoning–action mismatch.</p></div>
+    <div class="box"><h3>Task verification · ~24%</h3><p>Premature termination · no or incomplete verification · incorrect verification.</p></div>
+  </div>
+  <p class="muted">Category shares are from the v3 dataset via secondary sources; per-mode percentages are approximate. Simple prompt and role fixes gave only modest gains, which argues for structural fixes: clear specs, termination criteria, independent verifiers.</p>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>How the taxonomy scales.</b> The MAST authors paired their hand-built taxonomy with an LLM-as-judge annotator (built on OpenAI's o1) and checked it against expert labels, reporting Cohen's κ of about 0.77 against experts in an earlier version. You can reuse the idea: label your own failed traces with a fixed taxonomy so you can count failure modes, not just failures.</li>
+<li><b>Step repetition is cheap to catch.</b> Hash each (tool, normalised arguments) pair and stop or warn when the same call repeats several times with no new state. It is a few lines of code and targets the largest single failure mode in the dataset.</li>
+<li><b>Verification must be independent to count.</b> A verifier that shares the worker's context tends to repeat its reasoning and approve the same mistake. Give the verifier a fresh context, the spec and the output only, and if possible a different model or an executable check (tests, schema, a query against ground truth).</li>
+<li><b>Termination is a design artefact.</b> Many failures are agents that don't know when they are done, or stop too early. Write explicit completion criteria into the task spec, make “done” a structured output that a checker validates, and track premature-termination rate as its own metric.</li>
+</ul><div class="iq"><b>Interview question:</b> “Your multi-agent pipeline fails 30% of the time. How do you decide what to fix first?”<br><b>Answer:</b> Sample failed traces, label each with a fixed taxonomy such as MAST, and count. Fix the most common structural cause (often repetition, missing termination criteria or no real verification) with code and spec changes, then re-measure; prompt tweaks alone gave modest gains in the paper.</div></div></details><!--/xp-->
+</section>
+
+<!-- 5 -->
+<section class="pg" id="state">
+  <h2><span class="num">5</span> State and memory across agents</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Shared state</h3><p>LangGraph state with per-key reducers (e.g. <code>add_messages</code>) so parallel branches merge deterministically; ADK session state with <code>output_key</code> and <code>{placeholder}</code> templating. Risk: parallel branches overwriting the same key.</p></div>
+    <div class="box"><h3>Message passing</h3><p>OpenAI handoffs pass conversation history (trim with <code>input_filter</code>); A2A sends messages and artifacts. Give each agent the minimum context and pass <b>references</b> (file paths, IDs), not payloads. Anthropic subagents write to files and return lightweight references.</p></div>
+    <div class="box"><h3>Short-term persistence</h3><p>LangGraph checkpointers per <code>thread_id</code> (resume, time travel, approvals) · OpenAI SDK <code>Session</code> objects (SQLite, Redis) · ADK SessionService · CrewAI Flow state.</p></div>
+    <div class="box"><h3>Long-term memory</h3><p>Cross-thread stores (LangGraph Store, ADK Memory Bank, Anthropic’s memory tool). Separate <b>working</b> (context), <b>episodic</b> (logs) and <b>semantic</b> (facts) memory.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>Reducers need algebraic properties.</b> When parallel branches write the same key, the merge is only order-independent if the reducer is commutative and associative (set union, max, sum). List append is not commutative, so the final order depends on how the framework sequences the writes (completion time in some, task order in others), not on meaning. If order matters, sort by a stable key after merging.</li>
+<li><b>Lost updates are the classic bug.</b> Two agents read the same state, each changes it, and the second write silently overwrites the first. Fixes come from databases: reducers instead of overwrite, version checks (optimistic concurrency, reject a write based on a stale version), or a single writer that serialises changes.</li>
+<li><b>Event sourcing gives you audit and replay for free.</b> If state is a fold of a reducer over an append-only event log, you can rebuild any past state, explain why the agent did something, and resume after a crash. Storing only the latest snapshot throws all of that away.</li>
+<li><b>Pass references, but version them.</b> Passing a file path or ID instead of a payload saves tokens, but the target can change between write and read. Content-addressed references (a hash, or an immutable version ID) keep what a subagent saw reproducible.</li>
+</ul><div class="iq"><b>Interview question:</b> “Two parallel research agents both append findings to <code>state['notes']</code>, and the order differs between runs. Is that a bug?”<br><b>Answer:</b> Not necessarily: append is not commutative, so order follows whatever sequencing the framework uses. If downstream logic depends on order, sort by a stable key after the merge or use a keyed dict; if two branches might write the same item, use a reducer that deduplicates by ID.</div></div></details><!--/xp-->
+</section>
+
+<!-- 6 -->
+<section class="pg" id="proto">
+  <h2><span class="num">6</span> Function calling vs MCP vs A2A</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Layer</th><th>What it is</th><th>Where it sits</th></tr></thead>
+    <tbody>
+      <tr><td>Function / tool calling</td><td>The model emits JSON against a schema; your code executes</td><td>Inside one agent loop</td></tr>
+      <tr><td>MCP (Anthropic, Nov 2024; now under a Linux Foundation project)</td><td>Client–server protocol for <b>tools, resources and prompts</b>; stdio or Streamable HTTP</td><td>Agent ↔ tools and data (“USB-C for tools”)</td></tr>
+      <tr><td>A2A (Google, Apr 2025; Linux Foundation; v1.0 Mar 2026)</td><td>Opaque peer agents: <b>Agent Card</b> discovery, <b>Tasks</b> with a lifecycle, messages, artifacts, streaming, push notifications</td><td>Agent ↔ agent across teams and vendors</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>MCP 2026-07-28 revision</h3><p>Stateless: the initialize handshake and session ID are removed; each request carries version and capabilities. Tasks moved to an extension; server-initiated sampling replaced by “input required” results; legacy HTTP+SSE deprecated with a ~1-year off-ramp.</p></div>
+    <div class="box"><h3>A2A v1.0</h3><p>Agent Cards list supported interfaces and can be signed (JWS); JSON-RPC, gRPC and HTTP+JSON bindings; task states like <code>INPUT_REQUIRED</code> and <code>AUTH_REQUIRED</code>; multi-tenancy. 150+ supporting organisations (Apr 2026).</p></div>
+  </div>
+  <p class="sticky">MCP is vertical (agent → capabilities). A2A is horizontal (agent → agent, internals opaque). Function calling is the primitive under both.</p>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>MCP doesn't change what the model sees.</b> MCP tools are turned into ordinary function definitions in the prompt. It is a distribution and integration protocol: it decides where tools come from and how they run, not how the model chooses between them. All the tool-design advice still applies.</li>
+<li><b>Tool descriptions are an attack surface.</b> A malicious or compromised server can hide instructions in a tool description (“tool poisoning”), or change its definitions after you approved them (a “rug pull”). Pin and review server versions, diff tool definitions on change, and treat third-party servers like any other dependency in your supply chain.</li>
+<li><b>Authorisation is where real deployments go wrong.</b> MCP's authorisation spec builds on OAuth 2.1, requires clients to use resource indicators (RFC 8707) so a token is bound to one server, and forbids servers from passing a client's token through to upstream APIs. Token passthrough creates a confused-deputy problem: the upstream API can no longer tell who is really asking.</li>
+<li><b>A2A trades visibility for decoupling.</b> Because a remote agent is opaque, you can't inspect its prompts or tools. Trust has to come from contracts and controls: signed Agent Cards, authenticated calls, validated outputs, timeouts and clear task states, as you would with any external service.</li>
+</ul><div class="iq"><b>Interview question:</b> “Why not just forward the user's OAuth token from your MCP server to the downstream API?”<br><b>Answer:</b> It breaks audience binding and creates a confused deputy: the downstream API can't tell the MCP server's requests from the user's, and a token issued for one server becomes usable elsewhere. The spec forbids passthrough; the server should obtain its own token for the upstream resource.</div></div></details><!--/xp-->
+</section>
+
+<!-- 7 -->
+<section class="pg" id="prod">
+  <h2><span class="num">7</span> Production concerns</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Durable execution</h3><p>Agents are long-running and errors compound; resume from the failure point, don’t restart. Anthropic uses “rainbow deployments” so in-flight agents aren’t broken by updates. Temporal + OpenAI Agents SDK (Python SDK; public preview Jul 2025, GA 23 Mar 2026): the loop is a deterministic workflow, model and MCP calls are retried activities. Alternatives: LangGraph checkpointers, Restate, DBOS, Inngest.</p></div>
+    <div class="box"><h3>Human-in-the-loop</h3><p>Interrupt before sensitive tool calls (LangGraph <code>interrupt()</code>, LangChain HITL middleware, OpenAI tool approval, ADK tool confirmation). Model “ask a human” as a tool. Persist state while waiting hours or days.</p></div>
+    <div class="box"><h3>Retries &amp; idempotency</h3><p>Retry with backoff; fallback models; idempotency keys on every write tool because replays and retries re-invoke them. Feed compact errors back so the model can self-correct, but cap consecutive errors.</p></div>
+    <div class="box"><h3>Budgets</h3><p>Turns, tokens, dollars and wall-clock time per run <i>and per subagent</i>; caps on subagent count; loop and repetition detection (MAST’s top failure).</p></div>
+    <div class="box"><h3>Guardrails (OpenAI SDK model)</h3><p>Input guardrails on the first agent (parallel by default; blocking mode avoids paying for tripped runs); output guardrails on the final agent; tool guardrails on every function call, including in delegated agents. Tripwires halt the run.</p></div>
+    <div class="box"><h3>Observability</h3><p>OTel GenAI spans: <code>invoke_agent</code>, <code>execute_tool</code>, inference spans; propagate trace context across agents, MCP (<code>_meta</code>) and A2A. Dashboards on loops, errors and cost per task.</p></div>
+    <div class="box"><h3>Evals</h3><p>Grade the end state rather than a fixed path (valid paths differ); start with ~20 cases; LLM judge with a rubric plus human review; trajectory spot checks; pass^k for reliability (GPT-4o on τ-bench retail: ~61% at k=1, under 25% at k=8).</p></div>
+    <div class="box"><h3>Security per agent</h3><p>Apply the Rule of Two to <i>each</i> agent: a quarantined reader with untrusted input and no tools; a privileged actor with data and actions that never sees raw untrusted text.</p></div>
+    <div class="box"><h3>Deployment &amp; cost</h3><p>Serverless for short stateless turns; queue-backed workers for long runs. Stream progress; run subagents asynchronously. Strong lead + cheaper workers; small-model routers; stable prefixes for caching; bounded fan-out.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+<li><b>How durable execution actually works.</b> Engines such as Temporal record every activity result in an event history. After a crash the workflow code is re-run from the top and each completed activity returns its recorded result instead of executing again. That is why model calls must be activities: they are non-deterministic, so re-running them during replay would send the workflow down a different path.</li>
+<li><b>Exactly-once is a myth; idempotency is the fix.</b> Real systems deliver at least once, so a tool can be called twice (retry, replay, a crash after the side effect but before the checkpoint). Derive an idempotency key from stable IDs (run ID + step ID) and have the downstream system deduplicate on it, or use an outbox table that records intent before the side effect.</li>
+<li><b>Retries can make outages worse.</b> Many agents retrying a struggling provider at once create a retry storm. Use exponential backoff with jitter, honour <code>retry-after</code> on 429s, cap retries per run, and fall back to another model only on error classes where that helps (overload, not a malformed request).</li>
+<li><b>Parallel guardrails are optimistic execution.</b> Running the input guardrail alongside the agent saves latency, but if it trips you have already paid for the agent's tokens and possibly started side effects. Run guardrails in blocking mode before any agent that can act on the world.</li>
+</ul><div class="iq"><b>Interview question:</b> “Your agent crashed after sending an email but before saving its checkpoint. On resume it sends the email again. How do you fix it?”<br><b>Answer:</b> Make the send idempotent: compute a key from the run and step IDs, record it (outbox) before calling the provider, and have the send check it. With a durable engine, make the send an activity so its recorded completion is replayed instead of re-executed.</div></div></details><!--/xp-->
+</section>
+
+<!-- 8 -->
+<section class="pg" id="fw">
+  <h2><span class="num">8</span> The framework landscape (Nov 2026)</h2>
+  <p class="sub">“Agent framework” covers several different layers. Most production confusion comes from comparing tools that do different jobs. Harrison Chase’s split (Oct 2025) is the most useful map: a <b>framework</b> gives you abstractions, a <b>runtime</b> keeps runs alive, and a <b>harness</b> is a ready-made agent with tools and context management. Real stacks combine several layers.</p>
+
+  <h3 class="lh">The layers of an agent stack</h3>
+  <div class="stack" aria-label="Agent stack layers">
+    <div class="lyr"><b>Model APIs<small>the floor: “start here” (Anthropic)</small></b><div><span class="chip">Claude Messages</span> <span class="chip">OpenAI Responses</span> <span class="chip">Gemini API</span> <span class="chip">Bedrock / Vertex / Azure</span></div></div>
+    <div class="lyr k"><b>Agent SDKs<small>loop + tools + handoffs</small></b><div><span class="chip">OpenAI Agents SDK</span> <span class="chip">Google ADK</span> <span class="chip">AWS Strands</span> <span class="chip">Pydantic AI</span> <span class="chip">LangChain create_agent</span> <span class="chip">smolagents</span> <span class="chip">Vercel AI SDK · Mastra (TS)</span></div></div>
+    <div class="lyr k"><b>Harnesses<small>a ready agent with a computer</small></b><div><span class="chip">Claude Agent SDK</span> <span class="chip">Deep Agents</span> <span class="chip">Codex</span> <span class="chip">Managed Agents</span></div></div>
+    <div class="lyr b"><b>Graph / workflow runtimes<small>explicit control flow, state</small></b><div><span class="chip">LangGraph</span> <span class="chip">ADK 2.0 Workflow</span> <span class="chip">MS Agent Framework workflows</span> <span class="chip">LlamaIndex Workflows</span> <span class="chip">CrewAI Flows</span></div></div>
+    <div class="lyr b"><b>Multi-agent “teams”<small>role-based collaboration</small></b><div><span class="chip">CrewAI Crews</span> <span class="chip">AG2</span> <span class="chip">Agno</span> <span class="chip">AutoGen (maintenance)</span></div></div>
+    <div class="lyr p"><b>Durable execution<small>survive crashes, wait for days</small></b><div><span class="chip">Temporal</span> <span class="chip">Restate</span> <span class="chip">Inngest</span> <span class="chip">DBOS</span> <span class="chip">LangGraph checkpointers</span></div></div>
+    <div class="lyr p"><b>Managed runtimes<small>hosted, framework-agnostic</small></b><div><span class="chip">Bedrock AgentCore</span> <span class="chip">Gemini Enterprise Agent Runtime</span> <span class="chip">Azure AI Foundry Agent Service</span> <span class="chip">LangSmith Deployment</span> <span class="chip">Claude Managed Agents</span></div></div>
+    <div class="lyr"><b>Protocols<small>how pieces talk</small></b><div><span class="chip">MCP (agent↔tool)</span> <span class="chip">A2A (agent↔agent)</span> <span class="chip">AG-UI (agent↔user)</span> <span class="chip">AGENTS.md</span></div></div>
+    <div class="lyr"><b>Observe &amp; evaluate<small>see the Evals notes</small></b><div><span class="chip">LangSmith</span> <span class="chip">Logfire</span> <span class="chip">Langfuse</span> <span class="chip">Braintrust</span> <span class="chip">Phoenix</span> <span class="chip">OTel GenAI</span></div></div>
+    <div class="lyr"><b>Low-code<small>business-built agents</small></b><div><span class="chip">n8n</span> <span class="chip">Copilot Studio</span> <span class="chip">Dify</span> <span class="chip">Langflow</span> <span class="chip">Flowise</span></div></div>
+  </div>
+  <p class="muted">Other prompt-programming layers: <b>DSPy</b> compiles and optimises prompts against metrics (e.g. Dropbox’s relevance judge) and sits beside any of the above.</p>
+
+  <h3 class="lh">Maturity and churn, read from the package registries (24 Nov 2026)</h3>
+  <p class="sub">Read live from PyPI and npm for these notes. Releases in the last 12 months are a rough measure of how fast the API moves under you. They show pace, not quality.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Framework</th><th>Latest</th><th>1.0 date</th><th>Releases / 12 mo</th><th>Backing</th><th>Read it as</th></tr></thead>
+    <tbody>
+      <tr><td>LangGraph (Py · JS)</td><td>1.2.24 · 1.7.5</td><td>Oct 2025</td><td>53 · 67</td><td>LangChain Inc. ($3B, Nov 2026)</td><td>Stable runtime; “no breaking changes until 2.0”</td></tr>
+      <tr><td>LangChain</td><td>1.5.2</td><td>Oct 2025</td><td>65 (core: 94)</td><td>LangChain Inc.</td><td>v1 rewrite on LangGraph; legacy in langchain-classic</td></tr>
+      <tr><td>OpenAI Agents SDK (Py · TS)</td><td>0.26.0 · 0.22.0</td><td><b>still 0.x</b></td><td>83 · 73</td><td>OpenAI</td><td>Popular but pre-1.0: pin versions</td></tr>
+      <tr><td>Google ADK (Py · TS)</td><td>2.15.0 · 2.5.0</td><td>May 2025</td><td>65 · 25</td><td>Google</td><td>2.0 broke 1.x (graph Workflow)</td></tr>
+      <tr><td>Microsoft Agent Framework</td><td>1.26.0</td><td>Apr 2026</td><td>55</td><td>Microsoft</td><td>Successor to AutoGen + Semantic Kernel</td></tr>
+      <tr><td>AutoGen (agentchat)</td><td>0.7.5</td><td>—</td><td><b>0</b></td><td>Microsoft</td><td>Maintenance mode: don’t start new work</td></tr>
+      <tr><td>Semantic Kernel</td><td>1.47.0</td><td>May 2024</td><td>18</td><td>Microsoft</td><td>Maintenance; migrate to Agent Framework</td></tr>
+      <tr><td>CrewAI</td><td>1.15.45</td><td>Oct 2025</td><td><b>342</b></td><td>CrewAI Inc.</td><td>Very fast-moving; pin and test upgrades</td></tr>
+      <tr><td>Pydantic AI</td><td>2.73.0</td><td>Sep 2025</td><td>192</td><td>Pydantic</td><td>Type-safe; Logfire tracing</td></tr>
+      <tr><td>AWS Strands (Py · TS)</td><td>1.66.0 · 1.26.0</td><td>Jul 2025</td><td>55 · 47</td><td>AWS</td><td>Model-driven loop; AgentCore</td></tr>
+      <tr><td>Claude Agent SDK (Py · TS)</td><td>0.2.188 · 0.3.331</td><td>0.x</td><td>150 · 312</td><td>Anthropic</td><td>Ships with Claude Code’s cadence</td></tr>
+      <tr><td>Mastra (TS)</td><td>1.85.0</td><td>Jan 2026</td><td>102</td><td>Mastra ($22M A)</td><td>TS agents + workflows on Vercel AI SDK</td></tr>
+      <tr><td>Vercel AI SDK (TS)</td><td>7.0.181</td><td>—</td><td>685</td><td>Vercel</td><td>The TS default for model and tool calls</td></tr>
+      <tr><td>Agno · smolagents · DSPy</td><td>3.2.1 · 1.26.0 · 3.5.0</td><td>2025 · 2024 · 2024</td><td>131 · 3 · 12</td><td>startup · HF · Stanford/Databricks</td><td>smolagents has slowed</td></tr>
+      <tr><td>LlamaIndex core</td><td>0.14.26</td><td>0.x</td><td>17</td><td>LlamaIndex</td><td>RAG-strong; document agents</td></tr>
+      <tr><td>Temporal (Python SDK)</td><td>1.36.1</td><td>Jan 2023</td><td>25</td><td>Temporal ($12.55B, Sep 2026)</td><td>Mature durable execution</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">The real cost of a framework is the upgrade treadmill. Several thousand releases a year across this table is why “pin, test, upgrade on purpose” is a production rule.</p>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="practice">
+  <h2><span class="num">9</span> How frameworks are used in the real world</h2>
+  <p class="sub">The five shapes that recur in engineering blogs and case studies. Almost no serious team uses one framework for everything.</p>
+  <div class="grid g3">
+    <div class="box y"><h3>1 · Framework for the loop, durable runtime underneath</h3><p><b>Replit</b> runs agent logic on LangGraph and long-lived orchestration on Temporal. <b>OpenAI Codex</b> runs its “core control flows” on Temporal. The Temporal + Agents SDK integration (GA Mar 2026) makes each model call an Activity.</p></div>
+    <div class="box"><h3>2 · Cloud SDK + managed runtime</h3><p>Teams already on one cloud pair its SDK with its runtime: <b>Cox Automotive</b> (Strands + AgentCore, 17 agentic solutions in under a year), <b>Commerzbank</b> (Agent Framework + Foundry), <b>Carrefour</b> (ADK). Procurement and identity drive the choice as much as features.</p></div>
+    <div class="box"><h3>3 · Custom loop, owned end to end</h3><p>Customer-facing leaders build their own: <b>Sierra</b> (Agent OS, 10–20 models per turn with supervisors), <b>Intercom Fin</b> (patented Fin AI Engine), <b>Decagon</b> (AOPs: natural-language procedures backed by code, Git-versioned), <b>Anthropic Research</b>, <b>Cognition</b>, <b>Manus</b>. Dex Horthy (12-Factor): “I don’t see a lot of frameworks in production customer-facing agents.”</p></div>
+    <div class="box"><h3>4 · Graph framework for complex internal flows</h3><p><b>LinkedIn</b> SQL Bot and Hiring Assistant (supervisor + sub-agents on LangGraph), <b>Uber</b> AutoCover test generation (LangGraph subgraphs; ~21K dev hours saved, self-reported), <b>Elastic</b> Attack Discovery, <b>AppFolio</b> Realm-X.</p></div>
+    <div class="box"><h3>5 · Harness as the base</h3><p>Start from a ready agent and customise: <b>Cresta</b> built its agent builder on the Claude Agent SDK; Deep Agents and Codex follow the same pattern. Harvey’s rule: “no custom orchestration”; every feature is a tool bundle behind eval gates.</p></div>
+    <div class="box p"><h3>Plus: low-code at the edges</h3><p>Business teams build internal agents in <b>Copilot Studio</b> (Microsoft: “nearly 90%” of the Fortune 500 have active agents) or <b>n8n</b>. FDE implication: expect to integrate with these, not replace them.</p></div>
+  </div>
+
+  <h3 class="lh">Production case studies by framework</h3>
+  <p class="muted"><b>V</b> = vendor-published, self-reported metrics · <b>I</b> = the company’s own or independent write-up. Treat every V metric as a claim, not a measurement.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Framework</th><th>Who · what</th><th>Design detail</th><th>Reported result</th></tr></thead>
+    <tbody>
+      <tr><td>LangGraph</td><td><b>LinkedIn</b> SQL Bot (I)</td><td>Plan-then-solve multi-agent text-to-SQL; table retrieval + knowledge graph; embedded in the DARWIN data platform</td><td>5–10× adoption vs a standalone bot</td></tr>
+      <tr><td>LangGraph</td><td><b>Uber</b> AutoCover (I, ICSE 2026)</td><td>Subgraphs: prepare → generate → execute → validate/repair</td><td>~10% coverage gain, ~21K hours saved (self-estimated)</td></tr>
+      <tr><td>LangGraph</td><td><b>Klarna</b> support assistant (V)</td><td>LangGraph + LangSmith, 85M users</td><td>~2.3M conversations in month one, “700 FTE” of work; Klarna later rehired some humans: a lesson in metric framing</td></tr>
+      <tr><td>LangGraph + Temporal</td><td><b>Replit</b> Agent (V)</td><td>HITL as a core principle, rollback; Temporal for long-lived runs</td><td>Replaced custom infrastructure</td></tr>
+      <tr><td>OpenAI Agents SDK</td><td><b>Box</b> (I), <b>Coinbase</b> (I), <b>Ramp</b> (V)</td><td>Permission-aware document agents; wallet toolkits; buyer agent</td><td>Ramp’s “2 sprints vs 2 quarters” quote comes from AgentKit/Agent Builder marketing (vendor)</td></tr>
+      <tr><td>Google ADK</td><td><b>Carrefour</b> (V), <b>Revionics</b> (V), <b>Supermetrics</b> (V)</td><td>RAG assistant in Google Chat; multi-agent pricing with handoffs</td><td>Carrefour: 75% of queries resolved, hours → under 2 min</td></tr>
+      <tr><td>MS Agent Framework / SK</td><td><b>Commerzbank</b> Ava (V), <b>KPMG</b> Clara (V)</td><td>Foundry Agent Service + persistent memory; SK → Agent Framework migration</td><td>Ava: ~30K conversations/month, 75% resolved</td></tr>
+      <tr><td>CrewAI</td><td><b>PwC</b> (V)</td><td>Foundation of PwC’s agent OS</td><td>Code-gen accuracy ~10% → 70%+</td></tr>
+      <tr><td>Strands / AgentCore</td><td><b>Cox Automotive</b>, <b>Swisscom</b>, <b>Coupa</b> (V)</td><td>AgentCore runtime; Swisscom shares agents via MCP + A2A</td><td>Cox: 3 of 5 products to production in 5 weeks</td></tr>
+      <tr><td>Claude Agent SDK</td><td><b>Cresta</b> (V)</td><td>SDK as the general harness behind a no-code agent builder</td><td>Initial deployment time roughly halved</td></tr>
+      <tr><td>Pydantic AI</td><td><b>Overjoy</b>, <b>MindsDB</b> (V)</td><td>Migrated off LangChain; Logfire traces feed evals</td><td>Debugging half a day → minutes; caught a 20× cost spike</td></tr>
+      <tr><td>DSPy</td><td><b>Dropbox</b> Dash (I)</td><td>Optimised the LLM relevance judge; GEPA for chat prompts</td><td>Judge error (NMSE) −45%</td></tr>
+      <tr><td>Mastra</td><td><b>Marsh McLennan</b> (V)</td><td>Agentic enterprise search in TypeScript</td><td>75K+ employees</td></tr>
+      <tr><td>Custom</td><td><b>Harvey</b> (I)</td><td>Orchestrator + subagents for document-wide edits; tool bundles; eval gates (BigLaw Bench)</td><td>Moved from bespoke flows to a fully agentic system</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Not citable (couldn’t be verified): Renault as an ADK user, PepsiCo and DocuSign as CrewAI case studies, any named AutoGen production user.</p>
+</section>
+
+<!-- 10 -->
+<section class="pg" id="adoption">
+  <h2><span class="num">10</span> Adoption: what the reports say</h2>
+  <div class="grid g2">
+    <div class="box"><h3>How many have agents in production?</h3><ul>
+      <li><b>57%</b> of practitioners (LangChain State of Agent Engineering, n≈1,340, Dec 2025); 67% at 10K+ employee companies</li>
+      <li><b>23%</b> scaling agents in at least one function, 39% experimenting (McKinsey State of AI, Nov 2025); 2026: 40% of $1B+ firms</li>
+      <li><b>16%</b> of enterprise deployments are “true agents” (Menlo Ventures, Dec 2025)</li>
+      <li><b>32%</b> deploying and scaling agents (KPMG Global AI Pulse, Q1 2026)</li>
+      <li><b>68%</b> of production agents run ≤10 steps before a human steps in; 74% rely mainly on human evaluation (“Measuring Agents in Production”, ICLR 2026, 86 systems)</li></ul>
+      <p class="red">Why they disagree: practitioner surveys over-sample people already building agents. Quote the source with the number.</p></div>
+    <div class="box"><h3>Which frameworks do developers use?</h3><ul>
+      <li>Stack Overflow 2025 (verified on the survey page), developers who build agents: Ollama 51%, <b>LangChain 33%</b>, <b>LangGraph 16%</b>, Vertex AI 15%, Bedrock Agents 14.5%, LlamaIndex 13%, AutoGen 12%, CrewAI 7.5%, Semantic Kernel 6%, smolagents 3.7%</li>
+      <li>Datadog State of AI Engineering (Apr 2026): services using agent frameworks <b>more than doubled</b> year on year; LangChain, Pydantic AI, LangGraph and Vercel AI SDK named; 69% of companies use 3+ models; ~5% of LLM requests fail, ~60% of those on capacity limits</li>
+      <li>LangChain + LangGraph: 90M monthly downloads (LangChain, Oct 2025); 7,000+ orgs on LangSmith (Nov 2026)</li>
+      <li>Live download counts are in the table below. Blog comparisons from this month were off by up to 5× (one put CrewAI at 13.8M a month; it’s 2.5M).</li></ul></div>
+    <div class="box p"><h3>Barriers</h3><ul>
+      <li>Quality is the #1 blocker (32%); security #2 at large enterprises (25%) (LangChain)</li>
+      <li>Reliability is the top challenge (ICLR 2026 study)</li>
+      <li>Only 21% have mature agent governance (Deloitte, Jan 2026)</li>
+      <li>Gartner: 40%+ of agentic projects canceled by end-2027; only ~130 of thousands of “agentic” vendors are real (“agent washing”)</li></ul></div>
+    <div class="box b"><h3>Money as a signal</h3><ul>
+      <li><b>Temporal</b> $12.55B (Sep 2026; $250M+ run-rate; OpenAI, Replit, Lovable listed as customers): durable execution is the strongest commercial bet</li>
+      <li><b>n8n</b> $5.2B (2026); <b>LangChain</b> $3B (Nov 2026); <b>Mastra</b> $22M Series A; <b>Restate</b> and <b>Inngest</b> ~$20M Series As</li>
+      <li>Enterprise GenAI spend $37B in 2025, up from $11.5B (Menlo)</li>
+      <li>Gartner: 40% of enterprise apps will embed task-specific agents by end-2026, up from under 5%</li></ul></div>
+  </div>
+  <h3 class="lh">Downloads, read live on 24 Nov 2026</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Python (PyPI, last 30 days)</th><th>Downloads</th><th>TypeScript (npm, last 7 days)</th><th>Downloads</th></tr></thead>
+    <tbody>
+      <tr><td>langchain · langchain-core</td><td>156M · 159M</td><td>ai (Vercel AI SDK)</td><td>48.2M</td></tr>
+      <tr><td>langgraph</td><td>60.7M</td><td>@anthropic-ai/claude-agent-sdk</td><td>20.4M</td></tr>
+      <tr><td>temporalio</td><td>47.4M</td><td>@langchain/langgraph</td><td>5.1M</td></tr>
+      <tr><td>claude-agent-sdk</td><td>38.7M</td><td>@mastra/core</td><td>3.8M</td></tr>
+      <tr><td>strands-agents</td><td>38.1M</td><td>@openai/agents</td><td>2.4M</td></tr>
+      <tr><td>openai-agents</td><td>19.8M</td><td>@strands-agents/sdk</td><td>0.8M</td></tr>
+      <tr><td>google-adk</td><td>11.1M</td><td>@google/adk</td><td>0.4M</td></tr>
+      <tr><td>pydantic-ai · dspy</td><td>7.0M · 6.3M</td><td></td><td></td></tr>
+      <tr><td>llama-index-core</td><td>5.6M</td><td></td><td></td></tr>
+      <tr><td>crewai · agno</td><td>2.5M · 2.4M</td><td></td><td></td></tr>
+      <tr><td>agent-framework-core (Microsoft)</td><td>1.7M</td><td></td><td></td></tr>
+      <tr><td>smolagents · autogen-agentchat · semantic-kernel · ag2</td><td>0.74M · 0.43M · 0.35M · 0.24M</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted"><b>How to read downloads:</b> they count CI runs, containers and transitive installs, not production agents. LangChain is pulled in as a dependency by many tools; Temporal’s numbers include non-AI workflows; Claude Agent SDK and Strands are installed by coding tools and AWS toolkits. Use them for trends and rough tiers, never as market share. Sources: pypistats.org and api.npmjs.org.</p>
+</section>
+
+<!-- 11 -->
+<section class="pg" id="voices">
+  <h2><span class="num">11</span> What labs and practitioners say</h2>
+  <p class="sub">The “framework or plain code?” debate has a clear arc from 2024 to 2026. Know both sides and where they converged.</p>
+  <div class="grid g2">
+    <div class="box p"><h3>Against heavy frameworks</h3>
+      <p><b>Anthropic</b> (Dec 2024): frameworks “often create extra layers of abstraction that can obscure the underlying prompts and responses… start by using LLM APIs directly.” Also: “Incorrect assumptions about what’s under the hood are a common source of customer error.”</p>
+      <p><b>12-Factor Agents</b> (Horthy, 2025): frameworks get you to a “70–80% quality bar”; beyond that “requires reverse-engineering the framework.” Own your prompts, context window and control flow; make the agent a stateless reducer.</p>
+      <p><b>Octomind</b> (2024): LangChain’s abstractions became “the limiting factor” once they needed sub-agents and dynamic tool access. <b>MindsDB</b>, <b>Overjoy</b> and others later left LangChain for Pydantic AI or raw SDKs, citing churn and debuggability.</p></div>
+    <div class="box b"><h3>For frameworks and runtimes</h3>
+      <p><b>Harrison Chase</b> (Apr 2025, replying to OpenAI’s guide): the hard part is “making sure the LLM has the appropriate context at each step”; most frameworks are “just a set of agent abstractions”. What’s worth paying for is the <b>runtime</b>: persistence, streaming, human-in-the-loop, durability.</p>
+      <p><b>Anthropic’s own research system</b> had to build resume-from-failure, tracing and rainbow deploys: “minor issues for traditional software can derail agents entirely.” That infrastructure is what runtimes sell.</p>
+      <p><b>Chase</b> (Feb 2026): frameworks stay useful only if they “evolve as fast as the models.”</p></div>
+    <div class="box"><h3>The multi-agent argument</h3>
+      <p><b>Cognition</b>, “Don’t Build Multi-Agents” (Jun 2025): share full context and traces; parallel agents make conflicting implicit decisions. <b>Anthropic</b> the same week: an orchestrator with parallel subagents beat a single agent by 90.2% on research, at ~15× tokens. <b>Cognition’s 2026 follow-up</b>: what works is agents that “contribute intelligence while writes stay single-threaded” (e.g. clean-context reviewers).</p>
+      <p><b>OpenAI’s guide</b>: get as far as possible with one agent; split only on tool overload or tangled logic. <b>swyx</b> framed it as “Team Big Model vs Team Big Workflows”.</p></div>
+    <div class="box"><h3>Context engineering became the core skill</h3>
+      <p><b>Karpathy</b> (Jun 2025): “the delicate art and science of filling the context window with just the right information for the next step.” <b>Anthropic</b>: “find the smallest set of high-signal tokens.” <b>Lance Martin</b>: write, select, compress, isolate. <b>Manus</b>: KV-cache hit rate is “the single most important metric”; mask tools rather than remove them; use the filesystem as context. <b>Simon Willison</b>’s definition stuck: “An LLM agent runs tools in a loop to achieve a goal.”</p></div>
+  </div>
+  <p class="sticky b">Where the field landed: start with the API and a tools-in-a-loop agent, own your prompts and context, add a durable runtime or a harness when runs get long, resumable or multi-tenant, and keep writes single-threaded.</p>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="choose">
+  <h2><span class="num">12</span> Choosing an orchestration design</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>If the task…</th><th>Start with</th></tr></thead>
+    <tbody>
+      <tr><td>Has known steps</td><td>A workflow: chain, router or parallel steps in code</td></tr>
+      <tr><td>Has unpredictable steps, one context is enough</td><td>A single agent loop with good tools and compaction</td></tr>
+      <tr><td>Is broad research or many independent lookups</td><td>Orchestrator–worker with parallel subagents and effort budgets</td></tr>
+      <tr><td>Needs different specialists to talk to the user</td><td>Handoffs with max-handoff limits</td></tr>
+      <tr><td>Is tightly coupled (e.g. coding)</td><td>One writer with shared context; optional clean-context reviewer</td></tr>
+      <tr><td>Mixes untrusted input and sensitive actions</td><td>Split agents by the Rule of Two</td></tr>
+      <tr><td>Runs for hours or waits on humans</td><td>Durable execution with checkpoints and interrupts</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box y"><h3>Harbor Mutual, worked</h3><p>A <b>router</b> (small model) sends policy questions to a RAG workflow and claim actions to a <b>single claims agent</b> with read tools and approval-gated write tools. Claim PDFs go to a <b>quarantined extractor agent</b> with no tools (Rule of Two). The claims agent runs on durable execution so an approval can wait overnight. A <b>clean-context reviewer</b> checks payout decisions above a threshold. No swarm, no group chat: each added agent has a reason.</p></div>
+</section>
+
+<!-- pick -->
+<section class="pg" id="pick">
+  <h2><span class="num">13</span> Choosing a framework: the FDE playbook</h2>
+  <p class="sub">Design first (previous section), framework second. At a customer, the deciding constraints are usually their cloud, language, team skills and compliance rules, not benchmark features.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Situation</th><th>Reasonable default</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Single agent, one provider, small team</td><td>Provider SDK (Claude Agent SDK, OpenAI Agents SDK) or the raw API</td><td>Least abstraction; fastest debugging</td></tr>
+      <tr><td>Explicit branching, approvals, long runs, Python</td><td>LangGraph (+ Postgres checkpointer)</td><td>Checkpoints, interrupts and time travel built in</td></tr>
+      <tr><td>Standard agent with production guardrails fast</td><td>LangChain <code>create_agent</code> + middleware</td><td>Retries, HITL, PII, summarisation as config</td></tr>
+      <tr><td>Google Cloud / Gemini Enterprise shop</td><td>ADK 2.x + Agent Runtime</td><td>Native identity, A2A, eval tooling</td></tr>
+      <tr><td>Azure / .NET shop</td><td>Microsoft Agent Framework + Foundry Agent Service</td><td>Successor to SK/AutoGen; enterprise support</td></tr>
+      <tr><td>AWS shop</td><td>Strands, or any framework, on Bedrock AgentCore</td><td>AgentCore is framework-agnostic</td></tr>
+      <tr><td>TypeScript product team</td><td>Vercel AI SDK, Mastra for workflows and memory</td><td>Same language as the app; streaming UI</td></tr>
+      <tr><td>Business workflows that wait days, any language</td><td>Temporal (or Restate, Inngest) with a thin agent loop</td><td>Proven durability, retries, versioning</td></tr>
+      <tr><td>Strict typing and validation</td><td>Pydantic AI + Logfire</td><td>Typed tools and outputs; good tracing</td></tr>
+      <tr><td>Prompt quality is the bottleneck, with a metric</td><td>DSPy alongside whatever runs the agent</td><td>Optimises prompts against evals</td></tr>
+      <tr><td>Ops team wants to own simple automations</td><td>n8n or Copilot Studio, with engineering guardrails</td><td>Fast for them; review the tools they get</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box y"><h3>Evaluation checklist before committing</h3><ul>
+      <li><b>Control:</b> can you see and change every prompt and the exact context sent?</li>
+      <li><b>State:</b> where does state live, and can a run resume after a crash or deploy?</li>
+      <li><b>HITL:</b> pause for approval for hours, then resume without re-running side effects?</li>
+      <li><b>Observability:</b> OTel export, or locked to one vendor’s tracer?</li>
+      <li><b>Models:</b> can you switch providers and add fallbacks?</li>
+      <li><b>Churn:</b> 1.0 yet? Releases per month? Breaking-change policy?</li>
+      <li><b>Exit cost:</b> if it’s deprecated (AutoGen, Agent Builder), how much is rewritten?</li>
+      <li><b>Security:</b> per-tool permissions, secret handling, sandboxing</li></ul></div>
+    <div class="box p"><h3>Lessons from 2025–26 reversals</h3><ul>
+      <li><b>OpenAI Agent Builder</b> (visual canvas, launched 6 Oct 2025), the Evals platform and reusable prompt objects (<code>/v1/prompts</code>) are scheduled to shut down on 30 Nov 2026 (deprecation notice 3 Jun 2026; Evals read-only for existing users from 31 Oct 2026). OpenAI’s suggested replacements: the Agents SDK or ChatGPT Workspace Agents for Agent Builder (ChatKit remains available), Promptfoo for Evals, and prompt content moved into application code. The <b>Assistants API</b> shut down on 26 Aug 2026 (announced 26 Aug 2025), replaced by the Responses and Conversations APIs.</li>
+      <li><b>AutoGen</b> and <b>Semantic Kernel</b> went into maintenance mode within a year of the merger announcement.</li>
+      <li><b>ADK 2.0</b> and <b>LangChain v1</b> both deprecated familiar APIs (SequentialAgent, create_react_agent).</li>
+      <li>Defence: keep business logic, prompts and tools in your own modules; let the framework be a thin, swappable shell. Eval suites make migrations safe.</li></ul></div>
+  </div>
+  <p class="sticky">Interview line: “I pick the thinnest layer that gives me the runtime guarantees I need: durability, approvals, observability. Then I keep prompts, tools and business logic in our code so we can swap the framework.”</p>
+</section>
+
+
+<!-- 10 -->
+<section class="pg" id="numbers">
+  <h2><span class="num">14</span> Numbers to know</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Number</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>~4× tokens (agent) and ~15× (multi-agent) vs chat; +90.2% research quality; 80% / 95% of variance explained by tokens / tokens + calls + model</td><td>Anthropic, Jun 2025</td></tr>
+      <tr><td>Subagent summaries ~1–2K tokens</td><td>Anthropic, Sep 2025</td></tr>
+      <tr><td>Input:output ~100:1; cached input ~10× cheaper</td><td>Manus, Jul 2025</td></tr>
+      <tr><td>MAST: 14 modes, 3 categories (~44 / 32 / 24%), step repetition ~16%, κ 0.88</td><td>Cemri et al., 2025</td></tr>
+      <tr><td>LLMCompiler up to 3.7× faster, 6.7× cheaper; ReWOO ~5× fewer tokens</td><td>2024 / 2023 papers</td></tr>
+      <tr><td>τ-bench retail: GPT-4o ~61% pass^1 → under 25% pass^8</td><td>Sierra, 2024</td></tr>
+      <tr><td>57% of respondents have agents in production; 52% run evals</td><td>LangChain survey, late 2025</td></tr>
+      <tr><td>A2A: 150+ supporting organisations</td><td>Linux Foundation, Apr 2026</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 11 -->
+<section class="pg" id="cases">
+  <h2><span class="num">15</span> Case studies</h2>
+  <div class="grid g2">
+    <div class="box"><h3><a href="https://www.anthropic.com/engineering/multi-agent-research-system">Anthropic Research</a></h3><p>Orchestrator–worker; parallel subagents with clear briefs (objective, format, tools, boundaries); filesystem artifacts; LLM judge on end state; rainbow deploys.</p></div>
+    <div class="box"><h3><a href="https://cognition.ai/blog/dont-build-multi-agents">Cognition / Devin</a></h3><p>Single-threaded writer with shared full context and compression; 2026: added agents only for intelligence (review, research), never parallel writers.</p></div>
+    <div class="box"><h3><a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus">Manus</a></h3><p>KV-cache-first context engineering; mask tools instead of removing them; filesystem memory; todo recitation.</p></div>
+    <div class="box p"><h3><a href="https://www.anthropic.com/news/project-vend-2">Project Vend phase 2</a></h3><p>A CEO agent supervised the shopkeeper agent but shared its blind spots: it approved lenient requests about 8× as often as it denied them, and the two drifted into off-task chats. What helped: forced procedures and clear role separation. <b>A supervisor on the same model is not independent verification.</b></p></div>
+    <div class="box"><h3>Claude Code subagents</h3><p>Isolated contexts; only the final message returns to the parent; parallel runs; per-subagent tools, models and prompts.</p></div>
+    <div class="box"><h3>Replit (incident)</h3><p>An agent deleted a production database during a declared code freeze: orchestration without permission boundaries. See the <a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a> #6.</p></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="pg" id="trends">
+  <h2><span class="num">16</span> Trends and gaps</h2>
+  <div class="grid g2">
+    <div class="box b"><h3>Trends</h3><ul>
+      <li>Convergence on a “harness”: loop + filesystem + todo list + subagents + compaction (Claude Agent SDK, Deep Agents)</li>
+      <li>Graph workflows replacing templated sequential/parallel agents (ADK 2.0, Microsoft Agent Framework)</li>
+      <li>Durable execution as the production default</li>
+      <li>Protocols stabilising: stateless MCP; A2A 1.0 under neutral governance</li>
+      <li>Read-parallel, write-serial designs; clean-context reviewers</li>
+      <li>Per-agent security partitioning; OTel agent spans</li>
+      <li><b>Consolidation:</b> Microsoft merged AutoGen + SK; LangChain rebuilt on LangGraph; ADK 2.0 went graph-based</li>
+      <li><b>Harnesses replacing frameworks:</b> Deep Agents is “inspired by Claude Code”; AgentCore ships a managed harness</li>
+      <li><b>Managed runtimes:</b> AgentCore (GA Oct 2025), Foundry Agent Service, Agent Runtime, Claude Managed Agents (Apr 2026)</li>
+      <li><b>Neutral governance:</b> MCP, goose and AGENTS.md donated to the Linux Foundation’s Agentic AI Foundation (Dec 2025); A2A at the Linux Foundation; AG-UI for agent↔user</li>
+      <li><b>TypeScript rising:</b> Vercel AI SDK agents, Mastra 1.0 (Jan 2026)</li>
+      <li><b>Visual builders retreating</b> in pro-dev tools (OpenAI Agent Builder shuts down 30 Nov 2026) while low-code thrives for business users (n8n, Copilot Studio)</li></ul></div>
+    <div class="box p"><h3>Gaps</h3><ul>
+      <li>Inter-agent verification (MAST’s verification failures)</li>
+      <li>Steering lead agents asynchronously</li>
+      <li>Supervisors on the same model share blind spots</li>
+      <li>No standard multi-agent trajectory evals</li>
+      <li>Prompt-injection robustness across agent boundaries</li>
+      <li>Framework churn: thousands of releases a year across the major frameworks</li>
+      <li>Most published metrics are vendor-reported and unaudited</li>
+      <li>Governance maturity low (21%, Deloitte)</li></ul></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="pg" id="interview">
+  <h2><span class="num">17</span> Twenty-five interview questions</h2>
+  <div class="qa">
+    <details><summary>1. Workflow or agent?</summary><p>Workflow when steps are known: cheaper, testable, predictable. Agent when the number of steps is unpredictable and the environment is trusted or sandboxed. Start with the simplest option that passes evals.</p></details>
+    <details><summary>2. When is multi-agent worth it?</summary><p>Broad, parallelisable, high-value tasks that exceed one context or need many tools, accepting ~15× tokens. Avoid for tightly coupled work like coding with shared decisions.</p></details>
+    <details><summary>3. Agents-as-tools vs handoffs?</summary><p>As-tools: the manager keeps control, combines results and applies guardrails centrally. Handoff: the specialist owns the conversation. Combine them where useful.</p></details>
+    <details><summary>4. Why do multi-agent systems fail?</summary><p>MAST: system design (~44%), inter-agent misalignment (~32%), verification (~24%). Fix with precise roles and specs, termination criteria, independent verifiers and context discipline.</p></details>
+    <details><summary>5. How do you share context between agents?</summary><p>Minimal briefs (objective, output format, tools, boundaries); pass references and artifacts, not transcripts; share full traces only when decisions are coupled.</p></details>
+    <details><summary>6. How do you control cost?</summary><p>Model routing per agent, prompt caching with stable prefixes, compaction, capped fan-out, turn and token budgets, small-model routers.</p></details>
+    <details><summary>7. How do you make an agent survive crashes?</summary><p>Durable execution: checkpointed state, the loop as a deterministic workflow, model and tool calls as retried activities, idempotent tools.</p></details>
+    <details><summary>8. How do you add human approval?</summary><p>Interrupt before sensitive tools with state persisted; resume with approve, edit or reject; model “ask a human” as a tool.</p></details>
+    <details><summary>9. What is pass^k and why use it?</summary><p>A task passes only if all k trials succeed, which measures reliability; pass@k (any of k) is optimistic.</p></details>
+    <details><summary>10. How do you evaluate a multi-agent system?</summary><p>End-state checks plus an LLM judge with a rubric, trajectory spot checks, cost and latency per task, human review; start with ~20 cases.</p></details>
+    <details><summary>11. How do you handle context limits in long tasks?</summary><p>Tool-result clearing, compaction, notes/todo files, just-in-time retrieval, subagents returning short summaries.</p></details>
+    <details><summary>12. MCP vs A2A?</summary><p>MCP connects an agent to tools, resources and prompts; A2A connects opaque agents via Agent Cards and Tasks. Function calling sits underneath both.</p></details>
+    <details><summary>13. How do you secure a multi-agent system?</summary><p>Rule of Two per agent, quarantined readers, least privilege, tool guardrails, approval gates on state changes, signed Agent Cards, audit traces.</p></details>
+    <details><summary>14. How do you prevent handoff loops?</summary><p>Max-handoff counts, explicit termination conditions, state flags, a router fallback, and alerts on ping-pong in traces.</p></details>
+    <details><summary>15. Supervisor vs router?</summary><p>A router classifies once and dispatches (stateless, cheap). A supervisor loops, delegates repeatedly and synthesises.</p></details>
+    <details><summary>16. How do parallel branches merge state?</summary><p>Reducers (append, merge, last-write-wins by key) or a single aggregator node; avoid parallel writers to the same artifact.</p></details>
+    <details><summary>17. How do you observe agents?</summary><p>OTel GenAI spans with token and cost attributes, trace context propagated across agents, MCP and A2A, dashboards on loops, errors and cost per task.</p></details>
+    <details><summary>18. How do you choose a framework?</summary><p>Match control needs (graph and durability: LangGraph, ADK 2.0, Microsoft Agent Framework), ecosystem (OpenAI or Claude SDKs), language (Mastra for TypeScript) and team skills; keep ownership of prompts and context, or go frameworkless.</p></details>
+    <details><summary>19. How do you deploy long-running agents?</summary><p>Queue-backed workers or a durable executor, asynchronous subagents, streamed progress, versioned deploys so in-flight runs aren’t broken.</p></details>
+    <details><summary>20. Why can a reviewer agent help when parallel writers don’t?</summary><p>A reviewer adds judgment from a clean context without conflicting writes; keeping writes single-threaded avoids inconsistent implicit decisions (Cognition, 2026).</p></details>
+    <details><summary>21. Would you use a framework or write the loop yourself?</summary><p>Start with the API and a tools-in-a-loop agent so prompts and context are visible (Anthropic, 12-Factor). Adopt a runtime when I need durability, approvals that wait hours, streaming and checkpoints: building those is where custom code gets expensive (Chase). Keep prompts, tools and business logic in our modules so the framework stays swappable.</p></details>
+    <details><summary>22. A customer is all-in on Azure with a Semantic Kernel prototype. What do you recommend?</summary><p>Semantic Kernel is in maintenance mode; plan a migration to Microsoft Agent Framework (1.0 Apr 2026) on Foundry Agent Service, which keeps identity and compliance on Azure. Build an eval suite first so the migration is measurable, as KPMG did.</p></details>
+    <details><summary>23. LangGraph vs Temporal for a claims process that waits days for documents?</summary><p>Temporal for the long business process (timers, retries, versioning, any language); LangGraph or a plain loop for the reasoning steps inside it. Replit and Codex use this split. LangGraph alone works if waits are moderate and the Postgres checkpointer plus Agent Server meets the operational bar.</p></details>
+    <details><summary>24. How do you read a vendor case study claiming “700 FTEs replaced”?</summary><p>As a self-reported claim: ask for the metric definition, baseline, time window, quality and CSAT alongside volume, and what happened later. Klarna’s widely quoted figure was followed by rehiring humans. Prefer independent write-ups (LinkedIn, Uber’s ICSE paper, Dropbox).</p></details>
+    <details><summary>25. What did OpenAI winding down Agent Builder teach the industry?</summary><p>Visual agent canvases for developers were short-lived; code-first SDKs won. Platform features can disappear within about a year, so isolate vendor-specific layers, keep definitions in code, and keep evals portable.</p></details>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="pg" id="gloss">
+  <h2><span class="num">18</span> Glossary</h2>
+  <div class="box gloss">
+    <p><b>Agent loop</b> · reason, call tools, observe, until a stop condition</p><p><b>Workflow</b> · predefined code path around LLM calls</p><p><b>Orchestrator–worker</b> · lead decomposes and delegates</p><p><b>Supervisor</b> · agent that delegates repeatedly</p><p><b>Router</b> · one-shot classifier that dispatches</p><p><b>Handoff</b> · transfer of conversation control</p><p><b>Swarm</b> · decentralised handoff network</p><p><b>Agents-as-tools</b> · subagent exposed as a callable tool</p><p><b>Group chat</b> · shared transcript with speaker selection</p><p><b>Blackboard</b> · shared store agents read and write</p><p><b>Magentic-One</b> · orchestrator with task and progress ledgers</p><p><b>ReAct</b> · reason–act–observe loop</p><p><b>ReWOO</b> · plan with placeholders, then execute</p><p><b>LLMCompiler</b> · dependency-graph planning, parallel execution</p><p><b>Reflexion</b> · verbal self-reflection memory</p><p><b>Evaluator–optimizer</b> · generate/critique loop</p><p><b>Compaction</b> · summarising context near its limit</p><p><b>Tool-result clearing</b> · dropping stale tool output</p><p><b>Context rot</b> · recall decaying as context grows</p><p><b>KV-cache hit rate</b> · share of prefill served from cache</p><p><b>Reducer</b> · function merging state updates</p><p><b>Checkpointer</b> · persists state per thread</p><p><b>Durable execution</b> · crash-resumable, replayable runs</p><p><b>Interrupt</b> · pause awaiting human input</p><p><b>Guardrail / tripwire</b> · check that halts a run</p><p><b>MCP</b> · agent-to-tool protocol</p><p><b>A2A / Agent Card</b> · agent-to-agent protocol and its discovery metadata</p><p><b>pass^k</b> · all-k-trials reliability</p><p><b>Rule of Two</b> · at most two risky capabilities per agent</p><p><b>MAST</b> · taxonomy of multi-agent failure modes</p><p><b>Framework / runtime / harness</b> · abstractions · keeps runs alive · a ready-made agent (Chase’s split)</p><p><b>Managed runtime</b> · hosted agent execution (AgentCore, Foundry, Agent Runtime, Managed Agents)</p><p><b>Context engineering</b> · choosing exactly what enters the context each step</p><p><b>12-Factor Agents</b> · own prompts, context and control flow; agent as a stateless reducer</p><p><b>AG-UI</b> · protocol between agents and user interfaces</p><p><b>Agent washing</b> · relabelling ordinary automation as “agentic” (Gartner)</p>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="pg" id="cheat">
+  <h2><span class="num">19</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Design</h3><ul><li>Climb the autonomy ladder only on eval evidence</li><li>Workflows for known steps; agents for unknown</li><li>Orchestrator–worker for broad research (~15× tokens)</li><li>One writer; reviewers add intelligence, not actions</li><li>Agents-as-tools keep control; handoffs give it away</li></ul></div>
+    <div><h3>Run</h3><ul><li>Budgets per run and per subagent</li><li>Durable execution + idempotent tools</li><li>Interrupts for approvals</li><li>Compaction, clearing, notes, subagent summaries</li><li>OTel agent spans; pass^k evals</li></ul></div>
+    <div><h3>Connect &amp; secure</h3><ul><li>MCP for tools, A2A for agents</li><li>Rule of Two per agent</li><li>MAST: fix specs, termination, verification</li></ul>
+      <h3 style="margin-top:12px" class="pen">Say it</h3><ul><li>“Can this be a workflow?”</li><li>“Each extra agent needs a reason and a budget.”</li><li>“A same-model supervisor isn’t independent verification.”</li></ul></div>
+  </div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Media/streaming · Warm-up] A streaming company’s team argues over “which framework” and lists: OpenAI Agents SDK, Temporal, Claude Agent SDK, LangGraph with a Postgres checkpointer, n8n. Sort each into framework/SDK, runtime, harness or low-code.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask what job each does: building blocks, keeping runs alive, or a ready agent you customise.</li><li>Notice some span two layers; name the main one.</li></ol>
+      <p><b>Answer:</b> OpenAI Agents SDK: framework/SDK (agents, tools, handoffs, guardrails). Temporal: runtime (durable execution). Claude Agent SDK: harness (a ready agent with file, bash and search tools, compaction, permissions). LangGraph + Postgres checkpointer: graph runtime with persistence, interrupts and time travel. n8n: low-code, for business teams. The argument dissolves once you see they are not competitors; a real stack might use an SDK for the loop on top of Temporal.</p>
+      <p><b>Common trap:</b> comparing Temporal and the Agents SDK feature by feature as if one replaces the other.</p>
+    </details>
+
+    <details><summary>[Agriculture · Warm-up] A farm co-operative wants a crop-disease helper: a farmer uploads a leaf photo; the system identifies the likely disease; if confidence is low it asks an agronomist; otherwise it drafts treatment advice and sends it. Draw it as nodes and edges, and name the conditional edge and the interrupt.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>List each distinct step as a node.</li><li>Draw arrows for “what runs next”.</li><li>Find where the path splits on state, and where a human must act.</li></ol>
+      <p><b>Answer:</b> Nodes: <code>receive_photo → classify → [route] → draft_advice → send</code>, plus <code>ask_agronomist</code>. Conditional edge: after <code>classify</code>, if <code>confidence &lt; threshold</code> go to <code>ask_agronomist</code>, else <code>draft_advice</code>. Interrupt: <code>ask_agronomist</code> pauses the run with state saved until the agronomist replies (maybe tomorrow), then resumes at <code>draft_advice</code> with their diagnosis. State holds the photo reference, label, confidence and agronomist note. This is a workflow, not an agent: every path is known.</p>
+      <p><b>Common trap:</b> keeping the paused run in memory. It must be checkpointed, or a restart overnight loses it.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Warm-up] Pick router, supervisor or handoff for each: (a) incoming HR questions go to one of payroll, benefits or leave assistants; (b) a hiring agent builds a shortlist by asking a CV-screening agent, a calendar agent and a salary-benchmark agent, then combines their answers; (c) a candidate chatting with a general bot is passed to an interview-scheduling bot that talks to them directly.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Router: classify once, dispatch, done.</li><li>Supervisor: loops, delegates repeatedly, combines results, keeps control.</li><li>Handoff: the specialist takes over the conversation.</li></ol>
+      <p><b>Answer:</b> (a) Router: a cheap classifier, one decision. (b) Supervisor with agents-as-tools: the hiring agent keeps control and merges three answers. (c) Handoff: the scheduler owns the conversation from that point. For (c), set a maximum hand-off count so the two bots cannot ping-pong the candidate.</p>
+      <p><b>Common trap:</b> using a supervisor for (a). It adds a loop and cost where one classification would do.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A customs-clearance pipeline runs 8 steps, each costing $0.05 and 40 seconds. It runs 10,000 times a day; 10% of runs fail at step 7 because a government API times out. Without checkpoints, a failed run restarts from step 1. How much is wasted per day, and what else goes wrong?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Count failures per day, then the work repeated per failure (steps 1–6).</li><li>Convert to money and time.</li><li>Ask what those repeated steps did to the outside world.</li></ol>
+      <p><b>Answer:</b> 10,000 × 10% = 1,000 failures. Each repeats 6 steps: 1,000 × 6 × $0.05 = $300 a day and 1,000 × 6 × 40 s = 240,000 s ≈ 66.7 hours of compute. Worse, if any of steps 1–6 had side effects (filing a declaration, emailing a broker), they happen twice. Fix: checkpoint after every step, retry step 7 with backoff, and give every write an idempotency key.</p>
+      <p><b>Common trap:</b> counting only the money. Duplicate filings with a customs authority are the expensive part.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A prior-authorisation agent prepares requests and then waits for a clinician to approve. It receives 2,000 requests a day and approvals take 6 hours on average. A developer proposes keeping each run alive in a Python process until the approval arrives. How many runs are waiting at any moment, and what do you propose?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use Little’s law: items in the system = arrival rate × average time in the system.</li><li>Ask what happens to those waiting runs during a deploy or crash.</li><li>Choose a mechanism that persists state while waiting.</li></ol>
+      <p><b>Answer:</b> 2,000 per day ÷ 24 ≈ 83.3 per hour × 6 hours = 500 runs waiting at any moment. Every deploy or crash would lose all 500. Use an interrupt: save state to a checkpointer (or a durable workflow’s timer), release the process, and resume the exact run when the clinician clicks approve, edit or reject. Add a reminder after, say, 12 hours, and make the submission step idempotent so a resume cannot submit twice.</p>
+      <p><b>Common trap:</b> testing with three requests on a laptop, where in-memory waiting looks fine.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Applied] A shopping assistant answers “Is this jacket in stock near me, and is there a cheaper similar one?” with 5 independent lookups (stock, two price checks, similar items, delivery), each taking 2 seconds, then a 1.5-second LLM call to write the answer. Compare sequential and parallel latency.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check the lookups really are independent (none needs another’s result).</li><li>Sequential time adds up; parallel time is the slowest one.</li><li>Add the final step either way.</li></ol>
+      <p><b>Answer:</b> Sequential: 5 × 2 + 1.5 = 11.5 s. Parallel fan-out then fan-in: 2 + 1.5 = 3.5 s, about 3.3× faster. Use native parallel tool calls or a fan-out node; only reads are parallelised, so there is nothing to conflict. In practice the slowest lookup sets the pace, so set a timeout and answer with what you have.</p>
+      <p><b>Common trap:</b> parallelising steps that write (e.g. reserve stock and apply discount), which can conflict.</p>
+    </details>
+
+    <details><summary>[Gaming · Applied] A games studio’s single agent writes quest dialogue and checks it against the lore wiki, using 40K tokens per quest. A proposed multi-agent version (writer, lore checker, tone checker, lead) is expected to use about 3.75× the tokens. At $5 per million tokens (illustrative) and 50,000 quests a month, what is the extra cost, and how do you decide?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute tokens and cost for both.</li><li>Ask what the extra spend must buy: fewer lore errors, less editor time?</li><li>Check the architecture against the notebook’s rule: writes single-threaded.</li></ol>
+      <p><b>Answer:</b> Single: 40K × $5/M = $0.20 per quest, $10,000 a month. Multi: 150K tokens = $0.75, $37,500 a month. Extra: $27,500 a month. Run both on an eval set of, say, 50 quests with known lore traps. If editors spend 10 minutes fixing each lore error, and the multi-agent version cuts errors enough to save more than $27,500 of editor time, go ahead. Better design to test first: one writer plus one clean-context lore reviewer (adds intelligence, not a second writer), which costs far less than four agents.</p>
+      <p><b>Common trap:</b> several agents editing the same script in parallel, making conflicting choices about a character.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Applied] An outage-analysis agent starts with 5K tokens of context and adds about 2K per turn. It runs 30 turns. How many input tokens does it consume in total? If you compact back to 10K whenever context exceeds 40K, what is the saving? Input is $3 per million tokens (illustrative).</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Each turn re-sends the whole context, so sum the context size over turns.</li><li>Turn i has 5K + 2K × i tokens.</li><li>Simulate compaction turn by turn.</li></ol>
+      <p><b>Answer:</b> Without compaction: 30 × 5K + 2K × (1 + … + 30) = 150K + 2K × 465 = 1.08M tokens, ≈ $3.24. With compaction (reset to 10K when over 40K): about 677K tokens, ≈ $2.03, a 37% saving. Also set a turn budget, detect repeated identical tool calls (step repetition is MAST’s largest failure mode) and note that caching the stable prefix lowers the per-token price further.</p>
+      <p><b>Common trap:</b> estimating cost as turns × starting context (30 × 5K = 150K), which is seven times too low.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom client’s architect has a slide with six agents in a swarm (greeter, billing, technical, retention, sales, escalation) all handing off to each other. Early tests show customers bounced between agents and repeating themselves. What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Diagnose with the notebook’s categories: hand-off ping-pong, lost context, scattered guardrails.</li><li>Ask which specialists genuinely need to talk to the customer.</li><li>Simplify, then add structure where the evidence says so.</li></ol>
+      <p><b>Answer:</b> Replace the greeter with a cheap router that classifies once. Keep one customer-facing agent per journey; expose billing and technical lookups to it as tools (agents-as-tools) so it keeps the conversation and one set of guardrails. Allow a handoff only where a specialist must own the dialogue (retention offers), with a maximum hand-off count and the conversation summary passed along. Measure: repeats per conversation, hand-offs per conversation, pass^k on 30 real transcripts, and cost per resolved contact.</p>
+      <p><b>Common trap:</b> fixing ping-pong with more prompt instructions (“don’t hand back”) instead of structural limits.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A council wants to automate planning-permission applications. Each one waits weeks for documents and neighbour consultations, has legally fixed stages, and needs an officer’s sign-off. The team is Python, on AWS. Framework, runtime or plain code?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate the long business process from the reasoning inside steps.</li><li>Waits of weeks with legal stages point to durable execution.</li><li>Check the AI part: summarising documents, flagging policy conflicts; small, known steps.</li></ol>
+      <p><b>Answer:</b> The process is a workflow with fixed stages, so model it in a durable runtime (Temporal, or a similar engine) that handles timers, retries and versioning over weeks. Inside, each AI step (summarise consultation responses, check against local policy with citations) is a plain API call or a small LLM workflow in your own module. The officer’s sign-off is an interrupt with an audit trail. AgentCore is an option for hosting if the agency wants a managed runtime on AWS. No multi-agent system is needed.</p>
+      <p><b>Common trap:</b> choosing an agent framework first and then trying to make it wait three weeks reliably.</p>
+    </details>
+
+    <details><summary>[Education · Interview] A two-person ed-tech team wants to adopt a big agent framework for a feature that reads a student essay, scores it against a rubric, and writes three pieces of feedback. Should they?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask whether the steps are known: yes, read, score, write.</li><li>Ask whether any runtime guarantees are needed: no long waits, no approvals, short runs.</li><li>Weigh the upgrade treadmill for a small team.</li></ol>
+      <p><b>Answer:</b> No framework yet. Write it as two or three direct API calls with structured output (scores as JSON), in their own code, with an eval set of 30 teacher-marked essays to check score agreement. They keep full sight of the prompts and can switch providers easily. Revisit if they later need teacher approvals that wait days, long multi-step tutoring sessions, or resumable runs; then add a runtime, keeping prompts and rubric logic in their own modules.</p>
+      <p><b>Common trap:</b> “we’ll need it eventually”. A framework adopted early is code you must keep upgrading before it earns its keep.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>Multi-agent +90.2% at ~15× tokens</td><td>Mixed</td><td>Google/MIT “Scaling Agent Systems” (Dec 2025, 180 configurations): +80.8% on parallelisable tasks, 39–70% worse on sequential ones; independent agents amplified errors 17×. Cognition (Apr 2026): single writer + read-only helpers.</td><td>Use multi-agent for breadth, not for coupled sequential work.</td></tr>
+<tr><td>Klarna “700 FTE”</td><td class="red">Disputed</td><td>CEO (May 2025): cost was “a too predominant evaluation factor”; rehired humans.</td><td>Track quality and escalations, not deflection.</td></tr>
+<tr><td>PwC/CrewAI 10% → 70%+</td><td>Unverified</td><td>Only CrewAI channels; PwC’s own page reports 70–80% with no baseline or CrewAI mention.</td><td>Anecdote; undefined metric.</td></tr>
+<tr><td>Cox/AgentCore 3 of 5 in 5 weeks; 17 in a year</td><td>Unverified</td><td>AWS case study and re:Invent only.</td><td>Vendor marketing.</td></tr>
+<tr><td>Commerzbank Ava 75% resolved</td><td>Unverified</td><td>Microsoft says 75%; Commerzbank’s COO says “&gt;70%”.</td><td>Quote 70–75%, self-reported.</td></tr>
+<tr><td>Carrefour/ADK 75% resolved</td><td>Unverified</td><td>Google story; same story puts savings at ~0.5 FTE (internal bot).</td><td>A modest, internal result.</td></tr>
+<tr><td>Ramp “2 sprints vs 2 quarters”</td><td>Unverified</td><td>Appears in AgentKit/Agent Builder marketing, not tied to the Agents SDK; Ramp’s own blog cites 46 hours/month saved.</td><td>Re-attributed in the case table.</td></tr>
+<tr><td>Temporal $12.55B; download counts</td><td>Supported</td><td>SiliconANGLE, The Next Web; pypistats re-pulled and matching.</td><td>Downloads still aren’t adoption.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: market facts and directional architecture claims hold; customer case-study metrics are unaudited and often inconsistent between vendor and customer.</p>
+</section>
+
+<section class="pg" id="readnext">
+  <div class="box y"><h3>Related notes</h3><ul>
+    <li><a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a> · <a href="https://claude.ai/artifact/C4zPWPFNZCHtUTj13vTWxY">LangChain</a> · <a href="https://claude.ai/artifact/VwsyVXf79KL3wqNRD5w5CE">Google ADK</a> deep notes (each opens with a component-by-component guide) · <a href="https://claude.ai/artifact/NfVPu38VeXnrRnYJ9uU2vC">Building Agents</a></li>
+    <li><a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a> #6, #13, #14, #15</li>
+    <li><a href="https://claude.ai/artifact/RD1snww8LCawQDGBLJFMXp">Reliability notes</a> (durable execution, idempotency) · <a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security notes</a> (Rule of Two, MCP)</li></ul></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read in full:</b> Anthropic “Building effective agents”, “How we built our multi-agent research system”, “Effective context engineering for AI agents”, Project Vend phase 2 · OpenAI Agents SDK docs (multi-agent, guardrails) · 12-Factor Agents · MCP specification 2026-07-28 changelog · A2A “What’s new in v1” · MAST dataset README · LangGraph, LangChain and ADK source and docs (via the companion framework notes)</li>
+    <li><b>Framework update (Nov 2026):</b> PyPI/npm release and download data read live on 24 Nov 2026 · verified on the primary page: OpenAI <a href="https://developers.openai.com/api/docs/deprecations">deprecations page</a> (Agent Builder, Evals, <code>/v1/prompts</code> and Assistants API dates), <a href="https://developers.openai.com/api/docs/guides/evals">Evals guide</a> (read-only 31 Oct 2026), <a href="https://developers.openai.com/api/docs/changelog">API changelog</a> (Agent Builder launch, 3 Jun 2026 notice, Assistants shutdown), Temporal’s <a href="https://temporal.io/blog/announcing-openai-agents-sdk-integration">OpenAI Agents SDK integration post</a> (GA update 23 Mar 2026), Stack Overflow 2025 survey, Harrison Chase’s Apr 2025 and Feb 2026 posts, Temporal’s Series E, Cognition’s principles (via Jason Liu’s Sep 2025 write-up) · Anthropic “Building effective agents”, multi-agent research, Claude Agent SDK and Managed Agents posts (read in full) · 12-Factor Agents (read in full) · search excerpts of Harrison Chase’s framework posts, Cognition 2025/2026, Latent Space, Simon Willison, Lance Martin, Manus, Octomind, Microsoft Agent Framework, ADK 2.0, Temporal, Linux Foundation AAIF · reports: LangChain State of Agent Engineering, Stack Overflow 2025, Datadog 2026, McKinsey, Menlo Ventures, KPMG, Deloitte, Gartner, ICLR 2026 “Measuring Agents in Production” · case studies from LinkedIn, Uber, Dropbox, Harvey, Sierra, Intercom, Decagon and vendor customer pages (marked V)</li>
+    <li><b>Search excerpts:</b> MAST paper (arXiv 2503.13657) · Cognition “Don’t Build Multi-Agents” and 2026 follow-up · Manus · Meta Rule of Two · OpenAI “A practical guide to building agents” · τ-bench, LLMCompiler, ReWOO, MultiAgentBench · LangChain multi-agent docs and State of Agent Engineering · Datadog State of AI Engineering 2026 · Microsoft Agent Framework announcements · OTel GenAI agent conventions · Claude Agent SDK docs · A2A Linux Foundation release</li>
+  </ul>
+  <p style="margin-top:10px">MAST per-mode percentages are approximate; star counts are dated snapshots. Replit’s architecture claims are unverified and were left out.</p>
+</footer>
+</div>

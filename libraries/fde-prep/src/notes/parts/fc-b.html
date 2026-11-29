@@ -1,0 +1,63 @@
+<!-- 7 -->
+<section class="pg" id="hosting">
+  <h2><span class="num">8</span> Where to run models: APIs, platforms, self-hosting</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>Examples</th><th>Pricing concept</th><th>Choose when</th></tr></thead>
+    <tbody>
+      <tr><td><b>Provider API</b></td><td>Anthropic, OpenAI, Google</td><td>Per token; batch −50%; caching; priority/fast tiers</td><td>Default: frontier quality, no ops</td></tr>
+      <tr><td><b>Cloud platform</b></td><td>Bedrock, Vertex, Azure AI Foundry</td><td>Per token, or <b>provisioned throughput</b>: Vertex GSU-hours ($2.74–7.14 by term), Azure PTUs billed whether used or not, Bedrock model units</td><td>Enterprise procurement, data residency, private networking, committed capacity</td></tr>
+      <tr><td><b>Open-model API</b></td><td>Together, Fireworks, DeepInfra, Baseten, Groq, Cerebras, SambaNova; OpenRouter as a router</td><td>Per token, often 10–50× cheaper than frontier models</td><td>Open models without ops; speed tiers (Cerebras ~1,370 output tokens/s on gpt-oss-120b)</td></tr>
+      <tr><td><b>Self-host</b></td><td>vLLM, SGLang, TensorRT-LLM on rented or owned GPUs</td><td>$/GPU-hour ÷ tokens served</td><td>Very high, steady volume; strict residency; custom models</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box p"><h3>Same model, different provider, different quality (independent)</h3><p>Artificial Analysis measured gpt-oss-120b across 15 endpoints: accuracy from <b>78%</b> (Vertex: fills optional tool arguments with placeholders) and 81% (Together: tool calls returned as text) to ~100% of reference; Groq rejects ~7% of tool calls on strict schemas; up to 10.5× spread in cost per task. OpenRouter (vendor) says tool-call parsers, not quantisation, are usually the cause. <b>Eval the exact endpoint you’ll ship on.</b></p></div>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="selfhost">
+  <h2><span class="num">9</span> Inference economics and self-hosting</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Engine</th><th>Status (Nov 2026)</th><th>Key techniques</th><th>PyPI last month</th></tr></thead>
+    <tbody>
+      <tr><td>vLLM</td><td>0.34.0 (16 Nov 2026), the default</td><td>PagedAttention, continuous batching, prefix caching, chunked prefill, disaggregated prefill/decode, speculative decoding (EAGLE, MTP)</td><td>2.8M</td></tr>
+      <tr><td>SGLang</td><td>0.5.23</td><td>RadixAttention KV reuse, fast structured output</td><td>0.64M</td></tr>
+      <tr><td>TensorRT-LLM</td><td>1.3.0 (NVIDIA)</td><td>Used in most NVIDIA MLPerf submissions</td><td>— (NVIDIA index)</td></tr>
+      <tr><td>TGI</td><td><b>Maintenance mode</b>; Hugging Face recommends vLLM, SGLang, llama.cpp</td><td>—</td><td>—</td></tr>
+      <tr><td>llama.cpp / Ollama</td><td>Local and edge; GGUF quants</td><td>k-quants, i-quants</td><td>Ollama client 12.8M</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Throughput (who measured it matters)</h3><ul><li>vLLM paper: 2–4× vs older engines (authors)</li><li>Red Hat (a vLLM backer): vLLM 793 vs Ollama 41 tokens/s on an A100 under load</li><li>SemiAnalysis InferenceX (independent, gpt-oss-120b): B200 ~37K vs H200 ~7K tokens/s per chip</li><li>MLPerf (audited): GB300 8,064 tokens/s per GPU on DeepSeek-R1, up from 2,907 a round earlier</li><li>No independent peer-reviewed head-to-head of all engines exists</li></ul></div>
+    <div class="box"><h3>GPU prices (per GPU-hour, Nov 2026)</h3><ul><li><b>H100 80 GB:</b> AWS capacity block $5.97 · GCP on-demand $11.06, spot $6.59 · neoclouds ~$2.70–6.20</li><li><b>H200 141 GB:</b> AWS $6.87 · GCP $10.60 · RunPod $3.99</li><li><b>B200 ~180 GB:</b> AWS $14.21 · Lambda $6.69</li><li><b>L4 24 GB:</b> GCP $0.85 · <b>MI300X 192 GB:</b> RunPod $2.49</li></ul><p class="muted">Neocloud prices via search excerpts; they change often.</p></div>
+    <div class="box y"><h3>Does it fit?</h3><p>Memory ≈ parameters × bytes per parameter + KV cache. Llama 70B: BF16 ≈ 140 GB, FP8 ≈ 70 GB, 4-bit ≈ 43 GB; KV cache ≈ 320 KB/token ≈ 40 GB for one 128K-token sequence. gpt-oss-120b (MoE, 5.1B active, MXFP4) fits one 80 GB GPU.</p></div>
+  </div>
+  <h3 class="lh">Break-even: self-host vs API (gpt-oss-120b, own arithmetic)</h3>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Setup</th><th>$/1M tokens at 100% busy</th><th>at 25% busy</th></tr></thead>
+      <tbody>
+        <tr><td>H200 @ $3.99/h</td><td>$0.16</td><td>$0.64</td></tr>
+        <tr><td>H200 @ $10.60/h (GCP)</td><td>$0.42</td><td>$1.69</td></tr>
+        <tr><td>B200 @ $6.69/h</td><td>$0.05</td><td>$0.20</td></tr>
+        <tr><td><b>API (Artificial Analysis)</b></td><td colspan="2">$0.07–0.26 blended on most providers; Cerebras $0.45 for 1,366 tokens/s</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box y"><h3>Reading it</h3><p>At realistic utilisation, renting GPUs rarely beats commodity API prices for open models; Blackwell at high utilisation is the exception. Cost scales with 1/utilisation (25% busy = 4× the cost). CMU (2025): on-prem breaks even in months for &lt;30B models, ~2 years for medium, ~5 years for large; worth it mainly at ≥50M tokens/month or with residency mandates. Engineering time isn’t in any of these numbers.</p></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="adapt">
+  <h2><span class="num">10</span> Prompting, RAG, fine-tuning, distillation, quantisation</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Lever</th><th>Use it for</th><th>Evidence</th><th>Cost and status (Nov 2026)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Prompting</b></td><td>Behaviour, format, tone; always first</td><td>Format alone can swing accuracy tens of points; prompts are model-specific</td><td>Cheapest; iterate with evals</td></tr>
+      <tr><td><b>RAG</b></td><td>Adding knowledge, fresh or permissioned data</td><td>RAG consistently beat unsupervised fine-tuning for injecting knowledge (Microsoft, 2023)</td><td>See Memory &amp; RAG notes</td></tr>
+      <tr><td><b>Fine-tuning (SFT, LoRA)</b></td><td>Narrow, repetitive tasks; style; latency/cost via smaller models</td><td>LoRA learns less than full fine-tuning on code/math but forgets less (2024); QLoRA tuned a 65B model on one 48 GB GPU; LoRA Land: +34 points over base on narrow tasks (vendor)</td><td><b>OpenAI fine-tuning closed to new users; training ends 15 Dec 2026</b>. Vertex: $3–25 per 1M training tokens; Bedrock SFT/RFT; no current Claude fine-tuning found</td></tr>
+      <tr><td><b>Distillation</b></td><td>Copy a big model’s behaviour into a small one</td><td>DeepSeek-R1-Distill-Qwen-32B: AIME 72.6 vs o1-mini 63.6 (vendor)</td><td>Check model licences and terms</td></tr>
+      <tr><td><b>Quantisation</b></td><td>Fit bigger models, serve faster</td><td>“Give Me BF16 or Give Me Death” (ACL 2025): FP8 ~99.75% recovery; INT8 1–3% loss; INT4 W4A16 ~97–99% (authors sell quantised models). Microsoft (2024): similar accuracy can hide answer “flips”; check KL-divergence</td><td>FP8 ~½ memory; 4-bit ~¼</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Order of operations: prompt → RAG for knowledge → route to a cheaper model → fine-tune or distill only for a narrow, high-volume task with evals proving the gain. No independent production ROI study for fine-tuning was found.</p>
+</section>

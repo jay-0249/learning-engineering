@@ -1,0 +1,77 @@
+{
+ "test_iid": {
+  "n": 64,
+  "micro_f1": 0.7357,
+  "exact_match": 0.2344,
+  "json_valid": 0.75,
+  "per_field_f1": {
+   "intent": 0.537,
+   "reference": 0.75,
+   "pickup_date": 0.647,
+   "origin_postcode": 0.793,
+   "destination_postcode": 0.706,
+   "pieces": 0.778,
+   "weight_kg": 0.679,
+   "service": 0.829,
+   "hazardous": 0.878
+  },
+  "micro_f1_ci95": [
+   0.6769,
+   0.7937
+  ],
+  "exact_ci95": [
+   0.1406,
+   0.3438
+  ]
+ },
+ "test_ood": {
+  "n": 120,
+  "micro_f1": 0.7165,
+  "exact_match": 0.2,
+  "json_valid": 0.7667,
+  "per_field_f1": {
+   "intent": 0.553,
+   "reference": 0.717,
+   "pickup_date": 0.672,
+   "origin_postcode": 0.729,
+   "destination_postcode": 0.65,
+   "pieces": 0.588,
+   "weight_kg": 0.622,
+   "service": 0.911,
+   "hazardous": 0.863
+  },
+  "micro_f1_ci95": [
+   0.6728,
+   0.7586
+  ],
+  "exact_ci95": [
+   0.1333,
+   0.275
+  ]
+ },
+ "all": {
+  "n": 184,
+  "micro_f1": 0.7229,
+  "exact_match": 0.212,
+  "json_valid": 0.7609,
+  "per_field_f1": {
+   "intent": 0.547,
+   "reference": 0.729,
+   "pickup_date": 0.663,
+   "origin_postcode": 0.749,
+   "destination_postcode": 0.667,
+   "pieces": 0.647,
+   "weight_kg": 0.64,
+   "service": 0.883,
+   "hazardous": 0.868
+  },
+  "micro_f1_ci95": [
+   0.6892,
+   0.7579
+  ],
+  "exact_ci95": [
+   0.1576,
+   0.2717
+  ]
+ }
+}

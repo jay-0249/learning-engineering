@@ -1,0 +1,86 @@
+<!-- Evaluation flows -->
+<section class="pg" id="eval-offline">
+  <h2><span class="num">E1</span> Offline evaluation flow (pre-release and CI)</h2>
+  <p class="sub">Answers “is this change better, and safe to ship?” before users see it. Evaluate each stage separately so you know <i>where</i> it broke.</p>
+  <div class="flow" aria-label="Offline eval flow">
+    <div class="st"><b>Collect</b>real failures, traces</div><span class="ar">→</span>
+    <div class="st"><b>Label</b>expert golden + synthetic</div><span class="ar">→</span>
+    <div class="st"><b>Run</b>pipeline on the set</div><span class="ar">→</span>
+    <div class="st"><b>Score</b>per stage</div><span class="ar">→</span>
+    <div class="st"><b>Analyse</b>error categories, CIs</div><span class="ar">→</span>
+    <div class="st k"><b>Gate</b>CI thresholds</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Collect &amp; sample</b></td><td>Production traces (Langfuse, LangSmith, Phoenix, Braintrust), support tickets, negative feedback, clustering</td><td>Hamel: review 50–100 real conversations, keep going (100+) until new reviews stop revealing new failure types · Anthropic: “20–50 simple tasks drawn from real failures is a great start”</td><td>Sampling order from exploratory to targeted: random → clusters → outliers → classifier-flagged → negative feedback. Feedback alone misses silent failures.</td></tr>
+      <tr><td><b>Label</b></td><td>Domain experts (golden), Ragas testset generator (knowledge graph → single/multi-hop, specific/abstract queries), synthetic question-per-chunk (Jason Liu)</td><td>Synthetic question-per-chunk recall should be ~97%; on real queries Liu saw ~55% (full-text) vs ~65% (embeddings) · One principal domain expert is often enough (Hamel)</td><td>Golden labels are slow but trustworthy; synthetic (silver) is cheap and broad but too easy. Use both, report separately.</td></tr>
+      <tr><td><b>Score retrieval</b></td><td>Plain code; Ragas, DeepEval, Phoenix, Inspect</td><td><b>Hit rate@k</b> = any relevant in top-k · <b>Recall@k</b> = relevant in top-k ÷ all relevant · <b>Precision@k</b> = relevant in top-k ÷ k · <b>MRR</b> = mean 1/rank of first relevant · <b>nDCG@k</b> = DCG ÷ ideal DCG, DCG = Σ rel/log₂(i+1). Zero LLM calls.</td><td>Cheapest, most diagnostic tier; run on every change to chunking, embeddings or rerankers.</td></tr>
+      <tr><td><b>Score generation</b></td><td>Ragas, DeepEval, TruLens (RAG triad), custom judges, promptfoo</td><td><b>Faithfulness</b> = supported claims ÷ total claims (Ragas: 2 LLM calls; DeepEval: up to 4) · <b>Context precision</b>: 1 LLM call per retrieved chunk · <b>Context recall</b>: needs a reference answer · <b>Response relevancy</b>: generate 3 questions from the answer, mean cosine to the input · <b>Noise sensitivity</b>: lower is better, needs reference</td><td>Reference-free metrics (faithfulness, relevancy) work on live traffic; reference-based (context recall) need golden answers. Per-chunk metrics scale cost with k.</td></tr>
+      <tr><td><b>Analyse</b></td><td>Spreadsheets, Braintrust/LangSmith experiments, Inspect logs</td><td>Report score ± 1.96·SE; binary SE = √(p(1−p)/n). <b>Clustered SEs</b> were over 3× naive on popular evals (Anthropic) · Sample size for ±5% at 95%: n ≈ 385 (±3%: 1,068; ±10%: 97) · Paired comparisons: model-to-model question correlation 0.3–0.7 shrinks the SE of the difference</td><td>Cluster by document or conversation when questions share context. Re-run each question several times (Inspect <code>epochs</code>) to cut noise.</td></tr>
+      <tr><td><b>Gate</b></td><td>CI jobs (GitHub Actions + promptfoo/DeepEval/Braintrust/LangSmith), staging suites</td><td>Dropbox: ~150 canonical queries per pull request, judged in under 10 minutes; merges blocked at red lines; fuller suite on staging with stricter thresholds; humans audit 5–10% per release</td><td>Fast smoke set on every PR, full set nightly or pre-release. Gate on regressions beyond the confidence interval, not on single-point drops.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="eval-judge">
+  <h2><span class="num">E2</span> Judge calibration flow</h2>
+  <div class="flow" aria-label="Judge calibration">
+    <div class="st"><b>Expert labels</b>pass/fail + critique</div><span class="ar">→</span>
+    <div class="st"><b>Draft judge</b>binary rubric</div><span class="ar">→</span>
+    <div class="st"><b>Compare</b>TPR, TNR on dev</div><span class="ar">→</span>
+    <div class="st"><b>Iterate</b>prompt, examples, model</div><span class="ar">→</span>
+    <div class="st k"><b>Lock</b>test on held-out set</div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="box y"><h3>Numbers to know</h3><ul><li>Start a rubric with ~30 examples; validate with ~100 labelled per failure mode, both classes present; below ~60 the intervals are too wide (Hamel)</li><li>Critique shadowing reached &gt;90% agreement in 3 iterations (Hamel)</li><li>MT-Bench: GPT-4 vs human 85% agreement vs 81% human–human</li><li>Reference-based QA judge: κ 0.84 (GPT-4) vs 0.97 human–human (via Eugene Yan)</li></ul></div>
+    <div class="box p"><h3>Known biases (Zheng et al., 2023)</h3><ul><li><b>Position:</b> GPT-4 consistent on swap only 65% (77.5% with few-shot); Claude-v1 23.8%</li><li><b>Verbosity:</b> repetitive-list attack fooled Claude-v1 and GPT-3.5 91.3% of the time, GPT-4 8.7%</li><li><b>Self-preference:</b> +10% to +25% win rate for own answers</li><li>Fixes: swap order and average, binary criteria, a different model family as judge</li></ul></div>
+    <div class="box"><h3>Choices</h3><ul><li><b>Binary over Likert:</b> clearer decisions, smaller samples</li><li>Report <b>TPR and TNR</b>, not raw agreement, when classes are imbalanced</li><li>Re-check agreement every few weeks for drift (Dropbox)</li><li>One judge per criterion; offer “unknown”</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="eval-online">
+  <h2><span class="num">E3</span> Online evaluation flow (production)</h2>
+  <div class="flow" aria-label="Online eval">
+    <div class="st"><b>Trace</b>every request</div><span class="ar">→</span>
+    <div class="st"><b>Sample</b>by rate and filters</div><span class="ar">→</span>
+    <div class="st"><b>Judge</b>async, reference-free</div><span class="ar">→</span>
+    <div class="st"><b>Aggregate</b>by topic, version</div><span class="ar">→</span>
+    <div class="st"><b>Alert</b>windows, burn rate</div><span class="ar">→</span>
+    <div class="st k"><b>Feed back</b>failures into the offline set</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Vendor</th><th>Sampling guidance</th><th>Controls</th></tr></thead>
+    <tbody>
+      <tr><td>Arize AX</td><td>100% for low-volume or critical apps; 10–50% high volume; 1–5% very high volume; start at 10–20%</td><td>Backfill up to 14 days</td></tr>
+      <tr><td>Braintrust (secondary)</td><td>1–10% high volume; 50–100% low-volume or critical</td><td>Scores a trace once idle; rate controls judge spend</td></tr>
+      <tr><td>LangSmith</td><td>Percentage of filtered runs (docs example 10%)</td><td>Weekly spend limit per evaluator</td></tr>
+      <tr><td>Langfuse</td><td>Rule = filter + sampling rate + evaluator</td><td>No default rate stated</td></tr>
+      <tr><td>Dropbox (practice)</td><td>Live traffic scored asynchronously (no user latency)</td><td>Alerts on medians over 1 h / 6 h / 24 h windows; can trigger rollback</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>What to compute online</h3><ul><li>Faithfulness / groundedness on a sample</li><li>Answer relevance; abstention (“no answer”) rate</li><li>Retrieval empty-rate and top-score distribution</li><li>Citation coverage; thumbs-down and escalation rate</li><li>All sliced by topic, tenant, model and index version</li></ul></div>
+    <div class="box y"><h3>Judge cost (Anthropic list prices, own arithmetic)</h3><p>2 calls/sample × (3K in + 300 out) per 1,000 samples: Haiku 5.5 <b>$0.90</b>, Sonnet 5.5 <b>$18</b>, Opus 5.5 <b>$36</b>; half with batch. Context precision at k = 5 ≈ 2.5× that. At 100K requests/day and a 5% sample, a Haiku judge costs ≈ $4.50/day.</p></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Judges drift when the model or prompt changes</li><li>Sampling misses rare, severe failures: add rule-based triggers (PII, empty retrieval)</li><li>Online wins that never reach the offline set get lost</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="eval-memctx">
+  <h2><span class="num">E4</span> Memory and context evaluation flow</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>The four-arm ablation</h3><p>Run the same question set with (a) <b>no memory</b>, (b) <b>full context</b>, (c) memory/RAG at several k and chunk sizes, (d) <b>oracle evidence only</b>. Compare paired accuracy, latency and tokens. This is how Mem0 and LongMemEval set up baselines, and it tells you whether memory helps at all, or only saves cost.</p></div>
+    <div class="box"><h3>Benchmarks</h3><ul><li><b>LongMemEval</b>: 500 questions; extraction, multi-session reasoning, temporal reasoning, knowledge updates, abstention (30 abstention items); S ≈ 115K tokens, M ≈ 500 sessions; GPT-4o judge plus retrieval recall</li><li><b>RULER</b>: of 17 models claiming ≥32K, only half perform well at 32K</li><li><b>NoLiMa</b>: at 32K, 11 of 13 models fall below half their short-context score; GPT-4o 99.3% → 69.7%</li><li><b>LoCoMo, BEAM, MemoryAgentBench</b> (see concepts notes)</li></ul></div>
+    <div class="box"><h3>Context-engineering evals</h3><ul><li>Ablate each context component (examples, tool results, memory) and measure the delta</li><li>Needle tests at your real context lengths, with low lexical overlap (NoLiMa-style)</li><li>Compaction tests: ask about early-turn facts after compaction</li><li>Track context tokens per task alongside success</li></ul></div>
+    <div class="box p"><h3>Memory-specific checks</h3><ul><li>Knowledge updates: does the new fact replace the old?</li><li>Abstention: “I don’t know” when nothing was stored</li><li>Cross-user isolation: never recall another user’s fact</li><li>Poisoning: injected “remember this” from a document must not persist</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Eval tool (PyPI last month, read 25 Nov 2026)</th><th>Positioning</th></tr></thead>
+    <tbody>
+      <tr><td>langsmith 95.1M · langfuse 31.6M · braintrust 8.4M</td><td>Tracing + datasets + online evaluators (LangSmith downloads inflated by LangChain dependency)</td></tr>
+      <tr><td>inspect-ai 3.3M · deepeval 3.3M · opik 2.7M</td><td>Eval frameworks: Inspect (epochs, SEs, agents), DeepEval (pytest-style), Opik (open-source)</td></tr>
+      <tr><td>ragas 1.2M · arize-phoenix 0.58M · trulens 0.02M</td><td>RAG metrics + testset generation; OTel tracing + evals; RAG triad</td></tr>
+      <tr><td>promptfoo (npm) 5.2M/month</td><td>CLI/YAML evals and red-teaming for CI</td></tr>
+    </tbody>
+  </table></div>
+</section>

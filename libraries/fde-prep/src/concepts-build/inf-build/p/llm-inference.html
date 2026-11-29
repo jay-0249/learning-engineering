@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How an LLM Answers · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>Inference</span></nav>
+  <h1 style="margin-top:14px">How an LLM answers: prefill and decode</h1>
+  <p class="lede">What happens between pressing Enter and reading the reply: one fast parallel read of your prompt, then a slow loop that writes one token at a time. Two clocks describe the whole wait.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of an LLM request: tokenise, prefill, decode loop, stream"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li><b>Prefill</b> reads the whole prompt in one parallel pass. It is limited by raw arithmetic (compute-bound) and sets the <b>time to first token (TTFT)</b>.</li>
+      <li><b>Decode</b> writes one token per pass, feeding each back in. It is limited by how fast memory can be read (memory-bandwidth-bound) and sets the <b>time per output token (TPOT)</b>.</li>
+      <li>Total wait ≈ <span class="num">TTFT + n × TPOT</span>, where n is the number of output tokens. Long answers are slow because of n.</li>
+      <li>Generation ends when the model emits an end-of-sequence token or reaches the max-tokens limit.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>“Why is the sky blue?” → <span class="num">6</span> tokens with the cl100k_base tokeniser; a token is roughly ¾ of an English word</li>
+      <li>Example server: TTFT <span class="num">0.4 s</span>, TPOT <span class="num">20 ms</span> → <span class="num">1 ÷ 0.02 = 50</span> tokens per second</li>
+      <li>200-token answer: <span class="num">0.4 + 200 × 0.02 = 4.4 s</span>; 1,000 tokens: <span class="num">20.4 s</span></li>
+      <li>In that 1,000-token answer, TTFT is only <span class="num">0.4 ÷ 20.4 ≈ 2%</span> of the wait</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>Exact accounting.</b> End-to-end latency = queueing + network + prefill + (n − 1) decode steps, so strictly TTFT + (n − 1) × TPOT; the page’s n × TPOT is the usual approximation. Report percentiles (p50, p99), not means: tail latency is what users feel.</li>
+    <li><b>Complexity.</b> For a prompt of p tokens, prefill costs O(p²) in attention and O(p) in the feed-forward layers per layer. With a KV cache, decode step t costs O(p + t) attention reads plus a fixed feed-forward cost, so n output tokens cost O(n·(p + n)).</li>
+    <li><b>Why the two phases have different bottlenecks.</b> Prefill multiplies large matrices (many tokens per weight read), so arithmetic throughput limits it. A decode step for one sequence touches every weight once to produce one token: a 16 GB model on a GPU with roughly 3.35 TB/s of memory bandwidth (H100-class HBM3) cannot exceed about 3,350 ÷ 16 ≈ 210 tokens per second per stream, however fast the arithmetic units are.</li>
+    <li><b>Subtle misconception.</b> TPOT is not a constant of the model. It rises with context length (longer KV cache to read), with batch size (shared GPU), and under load; and per-user tokens per second is a different metric from server throughput, which <a href="batching.html">batching</a> raises at a small TPOT cost.</li>
+    <li><b>What production systems do (2025–26).</b> Chunked prefill so a long prompt does not stall other users’ decode steps (vLLM, TGI); separate prefill and decode pools (DistServe, Zhong et al. 2024); <a href="prompt-caching.html">prompt caching</a> to cut TTFT; <a href="speculative-decoding.html">speculative decoding</a> to cut effective TPOT. With reasoning models, “time to first visible token” also includes hidden thinking tokens.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “The prompt doubles from 4K to 8K tokens. What happens to TTFT and TPOT?”<br><b>Answer:</b> TTFT at least doubles (feed-forward work is linear in prompt length, attention quadratic). TPOT rises only slightly, because reading the weights dominates each decode step and only the KV-cache read grows.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is prefill, and what does it determine?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">One parallel pass over all prompt tokens that fills the KV cache and yields the first output token. Its duration is the time to first token (TTFT).</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why can’t decode be done in parallel like prefill?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Each new token depends on the one before it, which does not exist until it has been generated. So it is one pass per token.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Prefill is compute-bound; decode is…?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Memory-bandwidth-bound: each pass does little arithmetic but must read every weight and the KV cache from memory.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">TTFT 0.5 s, TPOT 25 ms, 300 output tokens. Total?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">0.5 + 300 × 0.025 = 8 s. The stream runs at 1 ÷ 0.025 = 40 tokens per second.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Two ways generation stops?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The model emits its end-of-sequence (EOS) token, or the output reaches the max-tokens limit you set (possibly mid-sentence).</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="https://claude.ai/artifact/L8SSZTjkTCQk5YixZYy5FH" target="_blank" rel="noopener">LLM inference notes</a> · <a href="https://claude.ai/artifact/Ghh5VQVFdTbfKffmQJPU3t" target="_blank" rel="noopener">Transformers notes</a> · next: <a href="kv-cache.html">KV cache</a></span><span>Token IDs: cl100k_base (tiktoken). Timings are an illustrative example.</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/*COMMON*/
+const stages=[['Request','your prompt'],['Tokenise','text → IDs'],['Prefill','read the prompt'],['Decode loop','write tokens'],['Stream','IDs → text']];
+const sf=['surface','surface','sky-soft','olive-soft','surface'], ss=['mid','mid','sky','olive','mid'];
+const ptoks=['Why','·is','·the','·sky','·blue','?'], pids=[10445,374,279,13180,6437,30];
+const gen=['The','·sky','·sc','atters','·blue','·light','·most','.','EOS'], plain=['The',' sky',' sc','atters',' blue',' light',' most','.'];
+const steps=[
+{title:'One request, five stages',body:'Think of a careful writer answering a letter. First they <b>read the whole letter</b> in one go, then they <b>write the reply one word at a time</b>. A language model does the same: your text is cut into small pieces called <b>tokens</b>, the model reads them all at once (<b>prefill</b>), then writes the reply piece by piece (the <b>decode loop</b>) and sends each piece to your screen.',
+ draw(svg,t){lay();head('The journey of one request');
+  if(L.w){const bw=164,gap=22,x0=46,y=170,h=110;
+   stages.forEach((s,k)=>{const x=x0+k*(bw+gap),g=G(M.seg(t,k*.13,k*.13+.3));box(g,x,y,bw,h,sf[k],ss[k]);
+    txt(g,x+bw/2,y+50,s[0],20,'t-ink','middle',600);txt(g,x+bw/2,y+82,s[1],15,'t-muted','middle',400);
+    if(k<4)arrow(g,x+bw+3,y+h/2,x+bw+gap-3,y+h/2,'mid');});
+   const a=G(M.seg(t,.7,.95));ln(a,500,y+h,500,338,'sky');ctxt(a,500,362,'sets the time to first token (TTFT)',17,'sky');
+   ln(a,686,y+h,686,398,'olive');ctxt(a,686,422,'sets the time per output token (TPOT)',17,'olive');
+   txt(a,500,500,'Generation stops at an end-of-sequence token (EOS) or the max-tokens limit',17,'t-muted','middle',400);
+  }else{const bw=150,h=58,gap=16,x=16,y0=44;
+   stages.forEach((s,k)=>{const y=y0+k*(h+gap),g=G(M.seg(t,k*.13,k*.13+.3));box(g,x,y,bw,h,sf[k],ss[k]);
+    txt(g,x+bw/2,y+25,s[0],15,'t-ink','middle',600);txt(g,x+bw/2,y+45,s[1],12.5,'t-muted','middle',400);
+    if(k<4)arrow(g,x+bw/2,y+h+2,x+bw/2,y+h+gap-2,'mid');});
+   const a=G(M.seg(t,.7,.95)),y2=y0+2*(h+gap),y3=y0+3*(h+gap);
+   ln(a,168,y2+h/2,178,y2+h/2,'sky');ctxt(a,184,y2+25,'sets TTFT',14,'sky','start');txt(a,184,y2+45,'time to first token',12.5,'t-muted','start',400);
+   ln(a,168,y3+h/2,178,y3+h/2,'olive');ctxt(a,184,y3+25,'sets TPOT',14,'olive','start');txt(a,184,y3+45,'time per output token',12.5,'t-muted','start',400);
+   txt(a,180,434,'Stops at an end-of-sequence token',12.5,'t-muted','middle',400);txt(a,180,452,'(EOS) or the max-tokens limit',12.5,'t-muted','middle',400);}
+ }},
+{title:'Tokenise: text becomes numbers',body:'A model can only do sums, so text must become numbers first. A <b>tokeniser</b> chops the text into pieces from a fixed list (its vocabulary) and swaps each piece for its number in that list, like looking words up in a numbered dictionary. The dot marks a space before the word. One token is roughly ¾ of an English word.',
+ draw(svg,t){lay();head('Tokenise: 20 characters → 6 token IDs','Tokenise: text → 6 token IDs');
+  txt(svg,L.W/2,P(104,62),'“Why is the sky blue?”',P(28,18),'t-ink','middle',500);
+  ptoks.forEach((s,k)=>{let x,y,w,h,gy;if(L.w){w=120;h=56;x=100+k*136;y=176;gy=290;}else{w=100;h=34;x=18+(k%3)*112;y=92+Math.floor(k/3)*112;gy=y+46;}
+   const g=G(M.seg(t,k*.07,k*.07+.25));chip(g,x,y,w,h,s,'surface','mid',P(20,15));
+   const g2=G(M.seg(t,.4+k*.07,.62+k*.07));arrow(g2,x+w/2,y+h+3,x+w/2,gy-3,'sky',1.5);box(g2,x,gy,w,P(50,30),'sky-soft','sky',8);mono(g2,x+w/2,gy+P(32,20),String(pids[k]),P(18,13.5));});
+  const g=G(M.seg(t,.8,1));
+  if(L.w){txt(svg,88,210,'tokens',15,'t-muted','end',400);txt(g,88,320,'IDs',15,'t-muted','end',400);
+   txt(g,500,430,'The model never sees letters, only these 6 integers',19,'t-ink','middle',600);
+   txt(g,500,472,'IDs shown are from the cl100k_base tokeniser; every model family has its own vocabulary',15,'t-muted','middle',400);}
+  else{txt(g,180,346,'The model never sees letters,',14,'t-ink','middle',600);txt(g,180,366,'only these 6 integers',14,'t-ink','middle',600);
+   txt(g,180,404,'IDs: cl100k_base tokeniser.',12.5,'t-muted','middle',400);txt(g,180,422,'Every model family has its own.',12.5,'t-muted','middle',400);}
+ }},
+{title:'Prefill: read the whole prompt at once',body:'The model reads all 6 prompt tokens <b>side by side in a single pass</b>, like taking in a whole page at a glance. The graphics chip (GPU) is flat out doing sums, so the speed limit here is raw calculating power: engineers call that <b>compute-bound</b>. The model also saves notes on every token (the <a href="kv-cache.html">KV cache</a>) so it never has to re-read them. How long this takes is your wait for the first word: the <b>time to first token</b>, or TTFT.',
+ draw(svg,t){lay();head('Prefill: one parallel pass over the prompt','Prefill: one parallel pass');
+  const p=M.seg(t,0,.55),fr=M.seg(t,.05,.45),kv=M.seg(t,.5,.72),end=G(M.seg(t,.75,1));
+  if(L.w){const x0=60,w=110,gap=14,y=76,h=44,my=176,mh=104,cy=336;
+   box(svg,x0,my,730,mh,'surface','mid',14);txt(svg,x0+365,my+48,'The model',19,'t-ink','middle',600);txt(svg,x0+365,my+76,'every layer, all 6 tokens side by side',15,'t-muted','middle',400);
+   ptoks.forEach((s,k)=>{const x=x0+k*(w+gap),cx=x+w/2;chip(svg,x,y,w,h,s,'surface','mid',17);ln(svg,cx,y+h,cx,my,'line',2);ln(svg,cx,my+mh,cx,cy,'line',2);
+    const g=G(kv);box(g,x,cy,w,44,'sky-soft','sky',8);txt(g,cx,cy+28,'K · V',15);dot(svg,cx,M.lerp(y+h,cy,p),7,'clay',1-M.seg(t,.55,.68));});
+   txt(G(kv),x0,cy+72,'KV cache: each token’s keys and values, saved for the decode loop',15,'t-muted','start',400);
+   box(svg,822,76,150,348,'surface','line',14);txt(svg,897,108,'GPU maths',16,'t-ink','middle',600);
+   box(svg,872,126,50,210,'line',null,8);box(svg,872,126+210*(1-fr),50,210*fr,'clay',null,8);
+   txt(svg,897,368,Math.round(fr*100)+'% busy',17,'t-ink','middle',600);txt(svg,897,396,'compute-bound',15,'t-muted','middle',400);
+   txt(end,500,484,'One parallel pass over 6 tokens → the first output token, “The”',19,'t-ink','middle',600);
+   ctxt(end,500,520,'The time this pass takes = time to first token (TTFT)',16,'sky');
+  }else{const x0=15,w=50,gap=6,y=44,h=30,my=100,mh=56,cy=182;
+   box(svg,x0,my,330,mh,'surface','mid',12);txt(svg,180,my+24,'The model',14,'t-ink','middle',600);txt(svg,180,my+43,'all 6 tokens side by side',12.5,'t-muted','middle',400);
+   ptoks.forEach((s,k)=>{const x=x0+k*(w+gap),cx=x+w/2;chip(svg,x,y,w,h,s,'surface','mid',12.5);ln(svg,cx,y+h,cx,my,'line',2);ln(svg,cx,my+mh,cx,cy,'line',2);
+    const g=G(kv);box(g,x,cy,w,30,'sky-soft','sky',7);txt(g,cx,cy+20,'K·V',12.5);dot(svg,cx,M.lerp(y+h,cy,p),5,'clay',1-M.seg(t,.55,.68));});
+   txt(G(kv),180,234,'KV cache: saved for the decode loop',12.5,'t-muted','middle',400);
+   txt(svg,15,276,'GPU maths',14,'t-ink','start',600);txt(svg,345,276,Math.round(fr*100)+'% busy',14,'t-ink','end',600);
+   box(svg,15,286,330,16,'line',null,6);box(svg,15,286,330*fr,16,'clay',null,6);txt(svg,15,324,'compute-bound: lots of arithmetic at once',12.5,'t-muted','start',400);
+   txt(end,180,374,'1 pass over 6 tokens → first token “The”',14,'t-ink','middle',600);
+   ctxt(end,180,402,'the time this takes = TTFT',14,'sky');txt(end,180,422,'(time to first token)',12.5,'t-muted','middle',400);}
+ }},
+{title:'Decode: write one token, feed it back',body:'Writing cannot be done all at once, because each word depends on the one before it. So the model runs once <b>per token</b>: take the newest token, produce the next, add it to the text, repeat. Each run does few sums but must fetch all of the model’s numbers (its <b>weights</b>) from memory, so the speed limit is how fast memory can be read: <b>memory-bandwidth-bound</b>. One run takes one <b>time per output token</b>, or TPOT.',
+ draw(svg,t){lay();head('Decode loop: one pass per output token','Decode: one pass per token');
+  const s=t*5,n=t>=1?5:Math.floor(s)+1,u=t>=1?1:s-Math.floor(s);
+  if(L.w){const ry=90,rh=44,cx=k=>326+k*120+55;
+   chip(svg,60,ry,250,rh,'Prompt · 6 tokens (cached)',  'sky-soft','sky',15);
+   for(let k=0;k<n;k++){const g=G(k===n-1?M.seg(u,.6,.9):1);chip(g,326+k*120,ry,110,rh,gen[k],'olive-soft','olive',17);}
+   arrow(svg,500,ry+rh+4,500,214,'mid');txt(svg,512,182,'newest token in',15,'t-muted','start',400);
+   box(svg,330,218,340,112,'surface','mid',14);txt(svg,500,268,'The model',19,'t-ink','middle',600);txt(svg,500,296,'one token of new work',15,'t-muted','middle',400);
+   box(svg,60,234,220,80,'amber-soft','amber');txt(svg,170,268,'every pass reads',15,'t-ink','middle',400);txt(svg,170,292,'all weights + KV cache',15,'t-ink','middle',600);arrow(svg,283,274,326,274,'amber');
+   arrow(svg,674,274,726,274,'clay');chip(svg,730,252,150,44,gen[n-1],'clay-soft','clay',18,600);txt(svg,805,322,'next token',15,'t-muted','middle',400);
+   const xn=cx(n-1);path(svg,`M880 274H950V68H${xn}V${ry-6}`,'clay',2).setAttribute('stroke-dasharray','6 6');arrow(svg,xn,ry-12,xn,ry-3,'clay');
+   const q=M.seg(u,.15,.6),len=70+206+(950-xn)+16;let d=q*len,px,py;if(d<70){px=880+d;py=274;}else if(d<276){px=950;py=274-(d-70);}else if(d<276+950-xn){px=950-(d-276);py=68;}else{px=xn;py=68+(d-276-950+xn);}
+   dot(svg,px,py,7,'clay',u<1?1:0);
+   txt(svg,500,400,`Pass ${n} of 5: one new token per pass`,20,'t-ink','middle',600);
+   txt(svg,500,444,'Little arithmetic, lots of reading from memory: memory-bandwidth-bound',16,'t-muted','middle',400);
+   ctxt(svg,500,484,'The time for one pass = time per output token (TPOT)',16,'olive');
+  }else{const ry=84,cx=k=>14+k*67.5+31;
+   chip(svg,14,50,332,26,'Prompt · 6 tokens (KV cached)','sky-soft','sky',12.5);
+   for(let k=0;k<n;k++){const g=G(k===n-1?M.seg(u,.6,.9):1);chip(g,14+k*67.5,ry,62,28,gen[k],'olive-soft','olive',12.5);}
+   arrow(svg,26,ry+32,26,156,'mid');
+   box(svg,14,160,200,56,'surface','mid',12);txt(svg,114,184,'The model',14,'t-ink','middle',600);txt(svg,114,203,'one token of new work',12.5,'t-muted','middle',400);
+   box(svg,224,160,118,56,'amber-soft','amber',10);txt(svg,283,176,'reads all',12.5,'t-ink','middle',400);txt(svg,283,192,'weights +',12.5,'t-ink','middle',600);txt(svg,283,208,'KV cache',12.5,'t-ink','middle',600);
+   arrow(svg,114,218,114,238,'clay');chip(svg,54,242,120,30,gen[n-1],'clay-soft','clay',14,600);
+   const xn=cx(n-1);path(svg,`M174 257H352V128H${xn}V118`,'clay',1.5).setAttribute('stroke-dasharray','5 5');
+   txt(svg,180,312,`Pass ${n} of 5 · 1 new token each`,14,'t-ink','middle',600);
+   txt(svg,180,342,'Little maths, lots of memory reading:',12.5,'t-muted','middle',400);txt(svg,180,360,'memory-bandwidth-bound',12.5,'t-muted','middle',400);
+   ctxt(svg,180,396,'one pass takes one TPOT',14,'olive');txt(svg,180,416,'(time per output token)',12.5,'t-muted','middle',400);}
+ }},
+{title:'Stream the text, then stop',body:'Each token number is turned back into text and sent to you straight away, which is why replies appear word by word (<b>streaming</b>). Notice “scatters” needed two tokens. The loop ends in one of two ways: the model produces a special “I have finished” token, called <b>end-of-sequence (EOS)</b>, or it reaches the length limit you set (<b>max tokens</b>).',
+ draw(svg,t){lay();head('Detokenise, stream, and stop','Detokenise, stream, stop');
+  const n=Math.min(9,Math.floor(t*9.5)),str=plain.slice(0,Math.min(n,8)).join(''),done=n>=9;
+  if(L.w){gen.forEach((s,k)=>{if(k<n)chip(svg,64+k*98,80,88,44,s,k===8?'clay-soft':'olive-soft',k===8?'clay':'olive',16,k===8?600:500);else box(svg,64+k*98,80,88,44,null,'line',10);});
+   txt(svg,500,160,'↓ detokenise: IDs back to text',15,'t-muted','middle',400);
+   box(svg,120,176,760,90,'surface','mid',16);txt(svg,150,232,str+(done?'':' ▌'),26,'t-ink','start',500);
+   box(svg,100,308,385,92,'olive-soft','olive',12,done?3:1.5);txt(svg,292,346,'Stop 1: end-of-sequence token (EOS)',17,'t-ink','middle',600);txt(svg,292,376,'the model signals that it has finished',15,'t-muted','middle',400);
+   box(svg,515,308,385,92,'amber-soft','amber');txt(svg,707,346,'Stop 2: the max-tokens limit',17,'t-ink','middle',600);txt(svg,707,376,'you cut it off, perhaps mid-sentence',15,'t-muted','middle',400);
+   txt(svg,500,462,'Tokens are sent as they are produced (streaming), so you read while it writes',16,'t-muted','middle',400);
+   txt(svg,500,498,'8 text tokens + EOS = 9 decode passes',16,'t-ink','middle',600);
+  }else{gen.forEach((s,k)=>{const x=14+(k%3)*114,y=42+Math.floor(k/3)*36;if(k<n)chip(svg,x,y,104,28,s,k===8?'clay-soft':'olive-soft',k===8?'clay':'olive',13,k===8?600:500);else box(svg,x,y,104,28,null,'line',9);});
+   box(svg,14,160,332,66,'surface','mid',12);const l1=str.slice(0,21),l2=str.slice(21).trim();
+   txt(svg,28,187,l1+(str.length<=21&&!done?' ▌':''),15,'t-ink','start',500);txt(svg,28,210,l2+(str.length>21&&!done?' ▌':''),15,'t-ink','start',500);
+   box(svg,14,242,332,60,'olive-soft','olive',12,done?3:1.5);txt(svg,180,266,'Stop 1: EOS (end-of-sequence)',13.5,'t-ink','middle',600);txt(svg,180,287,'the model signals it has finished',12.5,'t-muted','middle',400);
+   box(svg,14,314,332,60,'amber-soft','amber',12);txt(svg,180,338,'Stop 2: the max-tokens limit',13.5,'t-ink','middle',600);txt(svg,180,359,'cut off, perhaps mid-sentence',12.5,'t-muted','middle',400);
+   txt(svg,180,410,'Streaming: tokens are sent as produced',12.5,'t-muted','middle',400);txt(svg,180,434,'8 text tokens + EOS = 9 passes',13.5,'t-ink','middle',600);}
+ }},
+{title:'Two clocks: TTFT and TPOT',body:'Two stopwatches describe the whole wait, drawn here to scale for an example server. First, silence for <b>400 milliseconds</b> while the prompt is read (TTFT). Then a new token every <b>20 milliseconds</b> (TPOT), which is <b>50 tokens per second</b>. TTFT decides whether a chat feels snappy and grows with a longer prompt; TPOT is how fast the text pours out.',
+ draw(svg,t){lay();head('The wait on a timeline, to scale','The wait on a timeline');
+  const x0=P(80,15),Wd=P(840,330),sc=Wd/800,by=P(170,112),bh=P(60,40),cur=t*800,tw=400*sc,pw=20*sc;
+  box(svg,x0,by,Wd,bh,'line',null,6);box(svg,x0,by,Math.min(cur,400)*sc,bh,'sky',null,6);
+  for(let k=0;k<20;k++){if(cur>=400+(k+1)*20)box(svg,x0+tw+k*pw+1,by,pw-2,bh,'olive',null,3);}
+  ctxt(svg,x0+tw/2,by-P(38,34),P('TTFT = 400 ms','TTFT 400 ms'),P(19,14),'sky');txt(svg,x0+tw/2,by-P(14,14),P('silence while the prompt is read (prefill)','prefill: silence'),P(15,12.5),'t-muted','middle',400);
+  ctxt(svg,x0+tw*1.5,by-P(38,34),P('20 tokens × TPOT 20 ms','20 × TPOT 20 ms'),P(19,14),'olive');txt(svg,x0+tw*1.5,by-P(14,14),P('then a steady stream (decode)','decode: steady stream'),P(15,12.5),'t-muted','middle',400);
+  [[0,'0'],[400,'400 ms'],[800,'800 ms']].forEach(a=>{const x=x0+a[0]*sc;ln(svg,x,by+bh,x,by+bh+7,'mid',1.5);txt(svg,x,by+bh+P(26,22),a[1],P(15,12.5),'t-muted',a[0]===0?'start':a[0]===800?'end':'middle',400);});
+  if(t<1)ln(svg,x0+cur*sc,by-6,x0+cur*sc,by+bh+6,'clay',2.5);
+  const g1=G(M.seg(t,.15,.45)),g2=G(M.seg(t,.6,.9));
+  if(L.w){box(g1,80,310,400,150,'sky-soft','sky',14);txt(g1,280,352,'Time to first token',19,'t-ink','middle',600);txt(g1,280,388,'makes a chat feel responsive',16,'t-muted','middle',400);txt(g1,280,418,'grows with prompt length',16,'t-muted','middle',400);
+   box(g2,520,310,400,150,'olive-soft','olive',14);txt(g2,720,352,'Time per output token',19,'t-ink','middle',600);txt(g2,720,388,'the speed of the stream',16,'t-muted','middle',400);txt(g2,720,418,'20 ms per token = 50 tokens per second',16,'t-ink','middle',600);
+   txt(svg,500,510,'Here: 400 ms + 20 × 20 ms = 800 ms for a 20-token reply',16,'t-muted','middle',400);
+  }else{box(g1,15,200,330,96,'sky-soft','sky',12);txt(g1,180,228,'Time to first token',14.5,'t-ink','middle',600);txt(g1,180,252,'makes a chat feel responsive',12.5,'t-muted','middle',400);txt(g1,180,272,'grows with prompt length',12.5,'t-muted','middle',400);
+   box(g2,15,310,330,96,'olive-soft','olive',12);txt(g2,180,338,'Time per output token',14.5,'t-ink','middle',600);txt(g2,180,362,'the speed of the stream',12.5,'t-muted','middle',400);txt(g2,180,382,'20 ms per token = 50 tokens/s',13,'t-ink','middle',600);
+   txt(svg,180,440,'400 ms + 20 × 20 ms = 800 ms in total',12.5,'t-muted','middle',400);}
+ }},
+{title:'Worked example: latency ≈ TTFT + n × TPOT',body:'Total wait ≈ time to first token + (number of output tokens × time per token). On the same server: 50 tokens take <b>1.4 s</b>; 200 tokens take 0.4 + 200 × 0.02 = <b>4.4 s</b>; 1,000 tokens take <b>20.4 s</b>, of which the first-token wait is only 2%. For long answers the length of the reply dominates, so asking for a shorter answer is the cheapest speed-up there is.',
+ draw(svg,t){lay();head('Latency ≈ TTFT + n × TPOT');
+  const rows=[[50,1.4],[200,4.4],[1000,20.4]],x0=P(150,15),mw=P(640,262),y0=P(118,74),gap=P(104,84),h=P(46,28);
+  rows.forEach((r,k)=>{const y=y0+k*gap,p=M.seg(t,k*.2,k*.2+.5),tot=.4+(r[1]-.4)*p,a=mw*.4/20.4,b=mw*(tot-.4)/20.4;
+   txt(svg,x0,y-10,(r[0]===1000?'1,000':r[0])+' output tokens',P(16,13),'t-muted','start',500);box(svg,x0,y,mw,h,'line',null,7);
+   box(svg,x0,y,a+b,h,'olive',null,7);box(svg,x0,y,a,h,'sky',null,3);
+   txt(svg,x0+a+b+10,y+h/2+P(7,5),fmt(tot)+' s',P(19,14.5),'t-ink','start',600);});
+  const ly=y0+3*gap-P(18,22);box(svg,x0,ly-12,14,14,'sky',null,3);txt(svg,x0+22,ly,'TTFT 0.4 s',P(15,12.5),'t-muted','start',400);
+  box(svg,x0+P(140,110),ly-12,14,14,'olive',null,3);txt(svg,x0+P(162,132),ly,P('n × TPOT (0.02 s each)','n × TPOT (0.02 s)'),P(15,12.5),'t-muted','start',400);
+  const g=G(M.seg(t,.7,1));
+  txt(g,L.W/2,P(470,356),'0.4 s + 200 × 0.02 s = 4.4 s',P(22,16),'t-ink','middle',600);
+  if(L.w)txt(g,500,514,'Long answers: output length, not the prompt, dominates the wait',17,'t-muted','middle',400);
+  else{txt(g,180,390,'Long answers: output length,',12.5,'t-muted','middle',400);txt(g,180,408,'not the prompt, dominates the wait',12.5,'t-muted','middle',400);}
+ }}
+];
+M.player({svg,steps,stepMs:3400});M.flips();
+})();
+</script>
+</body></html>

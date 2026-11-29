@@ -1,0 +1,615 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Claude Code lab <span class="pen">guided build</span></h1>
+    <p class="lede">A hands-on path from zero to an industry-grade Claude Code setup, by building a real service: TriageDesk, a support-ticket triage API with LLM classification, validation, PII redaction, tests and an eval gate. Fourteen labs add one capability each: plan mode, CLAUDE.md, permissions, hooks, skills, subagents, MCP, plugins, a team marketplace, headless CI, parallel worktrees and cost control. Every lab says how to do it, how to prove it works, why it works, what other tools offer, and what to try next. Every file shown was run and verified.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Hands-on lab · Claude Code<br>verified 25 Nov 2026<br>~8–10 hours</p>
+</header>
+<nav class="toc" aria-label="Labs">
+  <a href="#bird">0 · Overview</a><a href="#primer">◎ Start here</a><a href="#l0">Lab 0 Install</a><a href="#l1">1 Controls</a><a href="#l2">2 Spec &amp; plan</a><a href="#l3">3 CLAUDE.md</a><a href="#l4">4 Permissions</a><a href="#l5">5 Hooks</a><a href="#l6">6 Skills</a><a href="#l7">7 Subagents</a><a href="#l8">8 MCP</a><a href="#l9">9 Plugins</a><a href="#l10">10 CI</a><a href="#l11">11 Parallel</a><a href="#l12">12 Cost</a><a href="#l13">13 Take-home</a><a href="#ledger">✓ Ledger</a><a href="#exercises">✎ Exercises</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> What you’ll build and learn</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>The project: TriageDesk</h3><p>A FastAPI service that classifies support tickets with an LLM, enforces business rules in code (enterprise outage = P1), validates and repairs model output, redacts emails and card numbers, stores results in SQLite, and ships with offline tests and an eval gate (≥ 90% category accuracy, 100% P1 recall). Small enough to finish, real enough that every Claude Code feature has a genuine job.</p><p><b>Reference solution:</b> the zip shared alongside this notebook (37 files, all tests and checks passing). Build it yourself first; compare after each lab.</p></div>
+    <div class="tbl"><table><thead><tr><th>Feature</th><th>Its job in TriageDesk</th><th>Lab</th></tr></thead><tbody>
+      <tr><td>Plan mode + spec</td><td>Design before code</td><td>2</td></tr>
+      <tr><td>CLAUDE.md</td><td>Commands, conventions, gotchas</td><td>3</td></tr>
+      <tr><td>Permissions</td><td>Tests run freely; push and .env never</td><td>4</td></tr>
+      <tr><td>Hooks</td><td>Block secrets, auto-format, gate “done” on tests</td><td>5</td></tr>
+      <tr><td>Skills</td><td>/add-endpoint, /write-eval with live eval data</td><td>6</td></tr>
+      <tr><td>Subagents</td><td>Read-only reviewer (Sonnet), test writer (Haiku)</td><td>7</td></tr>
+      <tr><td>MCP</td><td>Your own read-only ticket-database tools</td><td>8</td></tr>
+      <tr><td>Plugin + marketplace</td><td>Ship the kit to every team repo</td><td>9</td></tr>
+      <tr><td>Headless + CI</td><td>PR review after tests and evals</td><td>10</td></tr>
+      <tr><td>Worktrees + Codex</td><td>Parallel features, second opinion</td><td>11</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="flow" aria-label="Lab path">
+    <div class="st"><b>Install</b>Labs 0–1</div><span class="ar">→</span>
+    <div class="st"><b>Build right</b>spec, plan, CLAUDE.md</div><span class="ar">→</span>
+    <div class="st"><b>Guardrails</b>permissions, hooks</div><span class="ar">→</span>
+    <div class="st"><b>Leverage</b>skills, subagents, MCP</div><span class="ar">→</span>
+    <div class="st"><b>Share</b>plugin, marketplace</div><span class="ar">→</span>
+    <div class="st k"><b>Ship</b>CI, parallel, cost, take-home</div>
+  </div>
+  <p class="sticky">Budget: following along with real model calls cost cents per lab in our runs (Haiku for the main loop, Sonnet for review). A Pro plan covers it comfortably.</p>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the pieces in plain English</h2>
+  <p class="sub">Read once, then refer back. Each lab turns one of these into something you’ve built and tested.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>Settings vs instructions vs enforcement</h3><p><b>CLAUDE.md</b> tells Claude what you want (it can ignore it). <b>Permissions</b> decide what may run without asking. <b>Hooks</b> are your scripts that run at fixed moments and can block actions: the model can’t talk its way past them. Rule of thumb: if breaking it would hurt, enforce it.</p></div>
+    <div class="box"><h3>Skills</h3><p>A saved recipe in <code>SKILL.md</code>. Only its one-line description sits in context; the full recipe loads when you type <code>/name</code> or Claude decides it’s relevant. Like a team runbook the agent can open.</p></div>
+    <div class="box"><h3>Subagents</h3><p>Helpers with their own fresh context, tool list and model. Like asking a colleague for a review: they don’t share your assumptions, and their noisy work stays out of your session.</p></div>
+    <div class="box"><h3>MCP servers</h3><p>Programs that give Claude new tools (your database, GitHub, Jira) through a standard protocol: one server works with Claude Code, Codex, Cursor and others.</p></div>
+    <div class="box"><h3>Plugins and marketplaces</h3><p>A plugin bundles skills, agents, hooks and MCP config into one installable folder. A marketplace is a catalog of plugins (often a git repo) your team installs from.</p></div>
+    <div class="box"><h3>Headless</h3><p><code>claude -p "…"</code> runs the same agent without a human, for scripts and CI: permissions must be explicit and runs capped.</p></div>
+    <div class="box y"><h3>How every lab is laid out</h3><p><b>Do</b> (exact files and commands) → <b>Verify</b> (how to prove it, with our real outputs) → <b>Why it works</b> → <b>Other tools</b> → <b>If it fails</b> → <b>Stretch</b>.</p></div>
+    <div class="box p"><h3>Bugs we hit while building this</h3><p>Fake LLM matching the prompt’s own words; a secrets regex that missed <code>cat .env</code> and blocked <code>.env.example</code>; a Stop hook that looped; the MCP SDK’s FastMCP → MCPServer rename; untrusted-workspace permissions; an absolute marketplace path; a duplicated hook. Each is a lesson in the lab where it happened.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="l0" style="overflow-wrap:anywhere">
+  <h2><span class="num">0</span> Prerequisites and install</h2>
+  <p class="sub">Goal: a working Claude Code install, signed in, plus the toolchain the project uses. ~20 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><ol><li>Install git, Python 3.11+, <a href="https://docs.astral.sh/uv/">uv</a> and (optional) Node 22+.</li><li>Install Claude Code (native installer, auto-updates):</li></ol><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">curl -fsSL https://claude.ai/install.sh | bash      # macOS / Linux / WSL
+irm https://claude.ai/install.ps1 | iex             # Windows PowerShell
+claude --version
+claude doctor</pre><ol start="3"><li>Run <code>claude</code> once and sign in with a Claude subscription (Pro or above) or a Console API key.</li><li>Create the project folder: <code>mkdir triagedesk &amp;&amp; cd triagedesk &amp;&amp; git init</code>.</li></ol></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li><code>claude --version</code> prints a version (this lab was verified on 2.1.332).</li><li><code>claude doctor</code> reports no errors.</li><li>Inside a session, <code>/status</code> shows your account and which settings files loaded.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>The native installer puts a self-updating binary on your PATH. <code>/status</code> is your first debugging tool all through these labs: it tells you which settings, CLAUDE.md files and account Claude Code is actually using.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex:</b> <code>npm i -g @openai/codex</code>, <code>codex login</code>. <b>Cursor:</b> desktop installer. <b>OpenCode:</b> install script, then <code>/connect</code> a provider. The rest of the labs map each feature to these tools.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Free claude.ai plans don’t include Claude Code. If npm installs fail, use Node 22+ and never <code>sudo npm</code>. Corporate proxies: see the network-config docs.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Set up a status line (<code>/statusline show model, context % and cost</code>) so you always see model and spend.</p></div>
+  </div>
+</section><section class="pg" id="l1" style="overflow-wrap:anywhere">
+  <h2><span class="num">1</span> First session: the controls you’ll use every day</h2>
+  <p class="sub">Goal: learn to steer, undo and inspect before letting the agent touch real code. ~20 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p>In the empty repo run <code>claude</code>, then try each:</p><ul><li><code>/help</code>, <code>/status</code>, <code>/usage</code> (cost and plan limits), <code>/context</code> (what fills the window)</li><li><code>/model</code> and <code>/effort</code>: switch between Opus, Sonnet, Haiku and effort levels</li><li><b>Shift+Tab</b> cycles permission modes (default → acceptEdits → plan …)</li><li><b>Esc</b> stops Claude mid-action; <b>Esc Esc</b> or <code>/rewind</code> restores code and/or conversation</li><li><code>/clear</code> starts fresh; <code>/resume</code> or <code>claude --continue</code> returns to a session</li></ul><p>Ask: <i>“Create hello.py that prints the date, then run it.”</i> Approve the prompts, then <code>/rewind</code> to undo it.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li>hello.py appears, runs, and disappears again after /rewind.</li><li><code>/usage</code> shows a non-zero session cost and a cache line.</li><li><code>/context</code> shows system prompt, tools and messages taking space.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Checkpoints record Claude’s own file edits, so they can be restored, but not side effects of Bash commands; git is the real safety net. Every message re-sends context, which is why <code>/clear</code> between unrelated tasks saves money and improves focus.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex:</b> approval modes and <code>/model</code>; review diffs before applying. <b>Cursor:</b> checkpoints in the agent panel. The habits (stop early, undo, check cost) transfer to every tool.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>If /rewind doesn’t restore a file, the change came from a Bash command (not tracked): use <code>git checkout</code>.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Try <code>/model</code> → Haiku and compare speed and cost on the same small task.</p></div>
+  </div>
+</section><section class="pg" id="l2" style="overflow-wrap:anywhere">
+  <h2><span class="num">2</span> Spec first, plan mode, then scaffold</h2>
+  <p class="sub">Goal: get a real, tested project skeleton by giving the agent a spec and reviewing its plan before any code. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p>Save this as <code>SPEC.md</code> (it is the contract for every later lab):</p><p class="muted" style="margin:6px 0 0"><code>SPEC.md</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># TriageDesk: spec
+
+Support teams receive thousands of tickets a day. TriageDesk classifies each ticket,
+sets a priority, writes a one-line summary, and flags tickets a human must see.
+
+## API
+- POST /triage  {id, subject, body, customer_tier}  -&gt;  {id, category, priority, summary, needs_human}
+- GET  /stats   -&gt;  counts by category and priority
+
+## Rules (business logic the model must not override)
+1. category is one of: billing, bug, outage, account, how_to, other
+2. priority is P1..P4. Any ticket mentioning an outage for an &quot;enterprise&quot; customer is P1.
+3. needs_human is true for P1, for low model confidence, and for legal/refund threats.
+4. Emails and card-like numbers are redacted before text reaches the model or the database.
+5. Invalid model output is repaired once; if still invalid, return category &quot;other&quot;, needs_human true.
+
+## Quality bar
+- Unit tests pass offline (fake LLM, no network).
+- Eval: &gt;= 90% category accuracy and 100% P1 recall on evals/cases.jsonl.</pre><p>Enter plan mode (Shift+Tab until “plan mode on”, or <code>claude --permission-mode plan</code>) and prompt:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">Read SPEC.md. Propose a Python 3.11 project using uv, FastAPI and pydantic v2 with:
+src/triagedesk/{models,redact,llm,triage,store,api}.py, tests/ (pytest, offline with a
+FakeLLM), and evals/ (cases.jsonl + run_eval.py enforcing the quality bar).
+Business rules in code, not in the prompt. Show me the plan; do not write code yet.</pre><p>Read the plan, push back where it’s wrong (“rule 2 must be enforced after the model call”), approve, and let it build. Ask it to run tests and the eval at the end.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Reference results (the solution zip):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">$ uv run pytest -q
+8 passed
+$ uv run python evals/run_eval.py
+cases=10 category_accuracy=100% p1_recall=100%
+GATE PASS</pre><p><b>A real bug we hit:</b> the first fake LLM matched keywords across the whole prompt, and the prompt lists every category, so everything became “outage” (eval accuracy 30%). The eval caught it; the fix was to look only inside &lt;ticket&gt;. Your evals exist to catch exactly this.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Plan mode lets Claude read but not change anything, so you fix the design while it’s cheap. A spec plus tests and an eval gives the agent a <b>pass/fail check</b>, which Anthropic’s best-practice guide calls the single most important thing you can provide.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex:</b> ask for a plan, or use a stronger profile to plan and a cheaper one to execute. <b>Cursor:</b> plan mode in the agent. <b>Kiro:</b> formal requirements.md → design.md → tasks.md.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>If it writes code in plan mode, you weren’t in plan mode: check the status bar. If tests call the network, tell it: “tests must use FakeLLM”.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Compare the agent’s first plan with the reference <code>src/</code> layout. What did it get wrong, and how would you have caught it without the eval?</p></div>
+  </div>
+</section><section class="pg" id="l3" style="overflow-wrap:anywhere">
+  <h2><span class="num">3</span> CLAUDE.md: the project briefing</h2>
+  <p class="sub">Goal: a short briefing Claude reads every session: commands, conventions, gotchas. ~20 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p>Run <code>/init</code> to generate a draft, then cut it down to what Claude can’t discover itself:</p><p class="muted" style="margin:6px 0 0"><code>CLAUDE.md</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># TriageDesk
+
+Support-ticket triage API. Spec: @SPEC.md
+
+## Commands
+- Install: `uv sync`
+- Tests (offline, fake LLM): `uv run pytest -q`
+- Eval gate: `uv run python evals/run_eval.py` (must print GATE PASS)
+- Lint/format: `uv run ruff check . &amp;&amp; uv run ruff format .`
+- Run API: `uv run uvicorn triagedesk.api:create_app --factory --reload`
+
+## Conventions
+- Business rules live in `src/triagedesk/triage.py`, never in the prompt.
+- Every LLM output is validated with pydantic (`ModelTriage`) before use.
+- Redact PII with `redact()` before text reaches the model or the database.
+- Tests must not call the network: use `FakeLLM`.
+
+## Gotchas
+- `FakeLLM` matches keywords only inside `&lt;ticket&gt;`; the prompt itself mentions every category.
+- Never read or edit `.env` (hooks block it).</pre><p>Put personal preferences in <code>CLAUDE.local.md</code> (gitignored). <code>@SPEC.md</code> imports the spec.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li><code>/memory</code> lists the CLAUDE.md files that loaded.</li><li>In a fresh session ask “What’s our eval command and what must it print?” It should answer from CLAUDE.md without searching.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>CLAUDE.md is loaded into context at the start of every session, so every line costs tokens and competes for attention. The docs recommend under 200 lines, no architecture tour (Claude reads code), and moving workflows into skills. The “Gotchas” line about FakeLLM exists because of the real bug in Lab 2.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex, Cursor, OpenCode and others</b> read <b>AGENTS.md</b>; Claude Code reads AGENTS.md if no CLAUDE.md exists. Teams often keep AGENTS.md as the source and import it from CLAUDE.md.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Ignored instructions usually mean the file is too long or the rule must be enforced: that’s Lab 5 (hooks), not more capital letters.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add <code>.claude/rules/tests.md</code> with <code>paths: tests/**</code> so testing rules load only when tests are touched.</p></div>
+  </div>
+</section><section class="pg" id="l4" style="overflow-wrap:anywhere">
+  <h2><span class="num">4</span> Settings, permissions and workspace trust</h2>
+  <p class="sub">Goal: let routine commands run without prompts, and make dangerous ones impossible. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p>Create <code>.claude/settings.json</code> (committed, shared with the team). This is the full file used in the labs, including the hooks from Lab 5:</p><p class="muted" style="margin:6px 0 0"><code>.claude/settings.json</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{
+  &quot;$schema&quot;: &quot;https://json.schemastore.org/claude-code-settings.json&quot;,
+  &quot;permissions&quot;: {
+    &quot;allow&quot;: [
+      &quot;Bash(uv run pytest *)&quot;,
+      &quot;Bash(uv run python evals/run_eval.py *)&quot;,
+      &quot;Bash(uv run ruff *)&quot;,
+      &quot;Bash(git status)&quot;,
+      &quot;Bash(git diff *)&quot;
+    ],
+    &quot;deny&quot;: [
+      &quot;Read(./.env)&quot;,
+      &quot;Read(./.env.*)&quot;,
+      &quot;Bash(git push *)&quot;,
+      &quot;Bash(curl *)&quot;
+    ]
+  },
+  &quot;hooks&quot;: {
+    &quot;PreToolUse&quot;: [
+      {
+        &quot;matcher&quot;: &quot;Read|Edit|Write|Bash&quot;,
+        &quot;hooks&quot;: [
+          { &quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;python3 \&quot;$CLAUDE_PROJECT_DIR\&quot;/.claude/hooks/protect_secrets.py&quot; }
+        ]
+      }
+    ],
+    &quot;PostToolUse&quot;: [
+      {
+        &quot;matcher&quot;: &quot;Edit|Write&quot;,
+        &quot;hooks&quot;: [
+          { &quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;\&quot;$CLAUDE_PROJECT_DIR\&quot;/.claude/hooks/format_python.sh&quot; }
+        ]
+      }
+    ],
+    &quot;Stop&quot;: [
+      {
+        &quot;hooks&quot;: [
+          { &quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;python3 \&quot;$CLAUDE_PROJECT_DIR\&quot;/.claude/hooks/require_tests.py&quot; }
+        ]
+      }
+    ]
+  }
+}</pre><p>Personal overrides go in <code>.claude/settings.local.json</code> (gitignored).</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li><code>/permissions</code> lists the allow and deny rules in force; <code>/status</code> shows which settings files loaded.</li><li>Ask Claude to run the tests: no prompt. Ask it to <code>git push</code>: refused.</li><li><b>Verified lesson:</b> running headless in a folder you haven’t trusted printed <i>“Ignoring 5 permissions.allow entries … this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog.”</i> Allow rules only apply after you accept trust; deny rules and hooks still applied.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Rules are evaluated deny → ask → allow; first match wins, and deny wins in every mode. Arrays merge across settings files, so a team’s rules add to yours. Note the prefix syntax: <code>Bash(uv run pytest *)</code> (space before *).</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex:</b> <code>approval_policy</code> and <code>sandbox_mode</code> in config.toml (read-only / workspace-write / full access; network off by default). <b>Cursor:</b> allow-lists in settings. Concepts map; syntax doesn’t.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Rule not applied? Check <code>/status</code> for which file loaded, accept the trust dialog, and check the exact command string matches the pattern.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add an <code>ask</code> rule for <code>Bash(uv add *)</code> so new dependencies always need your approval.</p></div>
+  </div>
+</section><section class="pg" id="l5" style="overflow-wrap:anywhere">
+  <h2><span class="num">5</span> Hooks: rules the agent cannot ignore</h2>
+  <p class="sub">Goal: three hooks that enforce behaviour in the harness, tested before you trust them. ~60 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p>Hooks are configured in settings.json (Lab 4). Each receives JSON on stdin; <b>exit 2 + a stderr message blocks</b> and tells Claude why; exit 0 means “no opinion”.</p><p class="muted" style="margin:6px 0 0"><code>.claude/hooks/protect_secrets.py  (PreToolUse)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">#!/usr/bin/env python3
+&quot;&quot;&quot;PreToolUse hook: block any tool call that touches secret files.
+
+Input: JSON on stdin with tool_name and tool_input.
+Exit 2 + stderr message = block the call and tell Claude why. Exit 0 = no opinion.
+&quot;&quot;&quot;
+import json
+import re
+import sys
+
+# A secret path: .env or .env.&lt;anything except example&gt;, secrets/, private keys.
+# Matches at the start, after &quot;/&quot;, or after a space/quote (so &quot;cat .env&quot; in Bash is caught).
+SECRET = re.compile(
+    r&quot;&quot;&quot;(^|[\s/&#x27;&quot;=])(\.env(?!\.example\b)(\.[\w-]+)?\b|secrets/|id_rsa\b|[\w-]+\.pem\b)&quot;&quot;&quot;
+)
+
+data = json.load(sys.stdin)
+tool = data.get(&quot;tool_name&quot;, &quot;&quot;)
+args = data.get(&quot;tool_input&quot;, {})
+target = args.get(&quot;file_path&quot;) or args.get(&quot;command&quot;) or &quot;&quot;
+
+if SECRET.search(target):
+    print(f&quot;Blocked by protect_secrets: {tool} on &#x27;{target}&#x27; touches a secret file. &quot;
+          &quot;Use .env.example or ask the user.&quot;, file=sys.stderr)
+    sys.exit(2)
+sys.exit(0)</pre><p class="muted" style="margin:6px 0 0"><code>.claude/hooks/format_python.sh  (PostToolUse)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">#!/usr/bin/env bash
+# PostToolUse hook: format and lint-fix the Python file Claude just edited.
+file=$(python3 -c &#x27;import json,sys; print(json.load(sys.stdin).get(&quot;tool_input&quot;,{}).get(&quot;file_path&quot;,&quot;&quot;))&#x27;)
+[[ &quot;$file&quot; == *.py ]] || exit 0
+cd &quot;$CLAUDE_PROJECT_DIR&quot; || exit 0
+uv run ruff format &quot;$file&quot; &gt;/dev/null 2&gt;&amp;1
+uv run ruff check --fix &quot;$file&quot; &gt;/dev/null 2&gt;&amp;1
+exit 0   # never block on formatting</pre><p class="muted" style="margin:6px 0 0"><code>.claude/hooks/require_tests.py  (Stop)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">#!/usr/bin/env python3
+&quot;&quot;&quot;Stop hook: don&#x27;t let Claude finish while tests fail, if Claude changed code this session.
+
+Exit 2 + stderr = Claude keeps working with the message as feedback.
+Lessons learned: nudge once (stop_hook_active), and gate only sessions that edited files; a read-only review session can&#x27;t fix
+tests, so blocking it just burns turns until the continuation cap.
+&quot;&quot;&quot;
+import json
+import os
+import subprocess
+import sys
+
+data = json.load(sys.stdin)
+if data.get(&quot;stop_hook_active&quot;):
+    sys.exit(0)  # we already nudged once this turn; don&#x27;t loop (docs: check stop_hook_active)
+EDIT_TOOLS = (&#x27;&quot;name&quot;:&quot;Edit&quot;&#x27;, &#x27;&quot;name&quot;:&quot;Write&quot;&#x27;, &#x27;&quot;name&quot;:&quot;MultiEdit&quot;&#x27;, &#x27;&quot;name&quot;:&quot;NotebookEdit&quot;&#x27;)
+try:
+    transcript = open(data.get(&quot;transcript_path&quot;, &quot;&quot;), encoding=&quot;utf-8&quot;).read().replace(&quot; &quot;, &quot;&quot;)
+except OSError:
+    transcript = &quot;&quot;
+if not any(t in transcript for t in EDIT_TOOLS):
+    sys.exit(0)  # Claude didn&#x27;t edit anything this session
+
+os.chdir(os.environ.get(&quot;CLAUDE_PROJECT_DIR&quot;, &quot;.&quot;))
+r = subprocess.run([&quot;uv&quot;, &quot;run&quot;, &quot;pytest&quot;, &quot;-q&quot;, &quot;-x&quot;], capture_output=True, text=True)
+if r.returncode != 0:
+    tail = &quot;\n&quot;.join(r.stdout.strip().splitlines()[-15:])
+    print(f&quot;Tests are failing; fix them before finishing:\n{tail}&quot;, file=sys.stderr)
+    sys.exit(2)
+sys.exit(0)</pre><p><code>chmod +x .claude/hooks/*</code></p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p><b>1. Unit-test each hook by piping the JSON Claude Code would send:</b></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">echo &#x27;{&quot;tool_name&quot;:&quot;Bash&quot;,&quot;tool_input&quot;:{&quot;command&quot;:&quot;cat .env&quot;}}&#x27; | python3 .claude/hooks/protect_secrets.py; echo &quot;exit=$?&quot;
+# Blocked by protect_secrets: Bash on &#x27;cat .env&#x27; touches a secret file. ...   exit=2
+echo &#x27;{&quot;tool_name&quot;:&quot;Read&quot;,&quot;tool_input&quot;:{&quot;file_path&quot;:&quot;/x/.env.example&quot;}}&#x27; | python3 .claude/hooks/protect_secrets.py; echo &quot;exit=$?&quot;
+# exit=0</pre><p>Verified table (8 cases): .env, <code>cat .env</code>, <code>.env.local</code>, id_rsa → blocked; .env.example, source files, <code>uv run pytest</code>, environment.py → allowed. The formatter turned <code>def f( a ):</code> into formatted code. The Stop hook returned exit 2 with the failing test when a broken test was present.</p><p><b>2. Prove it in the real agent:</b> <code>/hooks</code> lists them; then ask Claude to read <code>secrets/token.txt</code>. Our headless run answered: <i>“A protect_secrets hook blocked the read because the file is a secret … I haven’t tried another route to the file.”</i> ($0.003).</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Hooks run in the harness, not the model: the model can’t talk its way past them, and they add no context cost. Instructions in CLAUDE.md are suggestions; hooks and deny rules are enforcement. Use PreToolUse to block, PostToolUse to clean up, Stop to gate “done”.</p><p><b>Three bugs testing caught (keep these lessons):</b></p><ol><li>The first regex missed <code>cat .env</code> (only matched paths starting with .env) and wrongly blocked <code>.env.example</code>.</li><li>The Stop hook blocked a read-only review session, which couldn’t fix tests, so it looped until the continuation cap: gate only sessions that edited files.</li><li>Even then a denied edit attempt kept triggering it: check <code>stop_hook_active</code> and nudge once. Trade-off: stricter gate vs no loops; the reviewer flagged that Claude can now stop once with tests failing.</li></ol></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Cursor</b> and other tools have added hook-like features; check current docs. <b>Codex</b> relies on sandbox and approval policy for enforcement. <b>Git pre-commit hooks</b> and <b>CI</b> are the tool-agnostic backstop: run tests and secret scanners there too.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Hook not firing: wrong matcher (tool names are case-sensitive: Read, Edit, Write, Bash), script not executable, or <code>$CLAUDE_PROJECT_DIR</code> unset when testing by hand. Run <code>claude --debug</code> to see hook execution.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Write a <code>SessionStart</code> hook that prints the eval status so every session starts knowing the gate state. Add phone-number redaction and a test for it.</p></div>
+  </div>
+</section><section class="pg" id="l6" style="overflow-wrap:anywhere">
+  <h2><span class="num">6</span> Skills: reusable workflows on demand</h2>
+  <p class="sub">Goal: package two team workflows as skills, one with a template file and one that injects live data. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p class="muted" style="margin:6px 0 0"><code>.claude/skills/add-endpoint/SKILL.md</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">---
+name: add-endpoint
+description: Add a new HTTP endpoint to the TriageDesk FastAPI app with a pydantic model, a test and a CLAUDE.md-compliant implementation. Use when the user asks for a new API route.
+argument-hint: &quot;&lt;METHOD /path&gt; &lt;what it does&gt;&quot;
+---
+Add the endpoint: $ARGUMENTS
+
+Follow this checklist in order and show the test output at the end:
+1. Read `src/triagedesk/api.py` and `src/triagedesk/models.py`.
+2. Write a failing test first in `tests/test_api.py` using `TestClient` and `FakeLLM` (see [template.md](template.md)).
+3. Add request/response models to `models.py` if needed.
+4. Implement the route inside `create_app()`; business logic goes in a module, not the route.
+5. Run `uv run pytest -q` until green, then `uv run ruff check .`.
+6. Reply with: files changed, the test you added, and the passing test output.</pre><p class="muted" style="margin:6px 0 0"><code>.claude/skills/add-endpoint/template.md  (supporting file, loaded only when needed)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># Test template
+
+```python
+def test_&lt;name&gt;(tmp_path):
+    app = create_app(llm=FakeLLM(), store=Store(tmp_path / &quot;t.db&quot;))
+    c = TestClient(app)
+    r = c.&lt;method&gt;(&quot;/&lt;path&gt;&quot;, json={...})
+    assert r.status_code == 200
+    assert r.json() == {...}
+```</pre><p class="muted" style="margin:6px 0 0"><code>.claude/skills/write-eval/SKILL.md</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">---
+name: write-eval
+description: Add eval cases to evals/cases.jsonl for a failure mode or new behaviour, then run the eval gate. Use when a bug is found in triage quality or a rule changes.
+argument-hint: &quot;&lt;failure mode or behaviour to cover&gt;&quot;
+allowed-tools: Read, Edit, Bash(uv run python evals/run_eval.py *)
+---
+Current eval status:
+!`uv run python evals/run_eval.py --summary`
+
+Add 3-5 eval cases to `evals/cases.jsonl` covering: $ARGUMENTS
+
+Rules:
+- One JSON object per line with id, subject, body, customer_tier, expect_category, expect_p1.
+- Use realistic wording, including one hard or ambiguous case.
+- Never put real emails or card numbers in cases.
+- Run `uv run python evals/run_eval.py` and report the before/after numbers and any MISS lines.
+- If the gate now fails, explain which rule or prompt change would fix it; do not change thresholds.</pre><p>The <code>!`…`</code> line runs before Claude sees the skill, so it gets the <i>current</i> eval numbers. <code>allowed-tools</code> pre-approves what the skill needs.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li><code>claude plugin validate .</code> → <b>✔ Validation passed</b> (checks skills and agents in the folder).</li><li>Type <code>/</code>: both skills appear; <code>/skills</code> lists them.</li><li>Run <code>/write-eval enterprise customers threatening chargebacks or legal action</code>. Our verified run (Haiku, $0.011): added e11–e15 including an outage-plus-legal-threat hard case, re-ran the gate (15 cases, 100%/100%), and honestly noted the runner doesn’t check <code>needs_human</code> and that FakeLLM results say nothing about the real model. It also tried a Bash heredoc, which permissions denied, and switched to the Edit tool.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Only each skill’s <b>description</b> sits in context; the body loads when invoked (progressive disclosure), and supporting files load only if referenced. That’s why workflows belong in skills, not CLAUDE.md. <code>disable-model-invocation: true</code> makes a skill manual-only, for anything with side effects.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p>Skills follow the open <b>Agent Skills</b> standard (agentskills.io): <b>Codex</b> supports SKILL.md folders (invoked with <code>$</code> or /skills); other tools are adopting it. Cursor’s closest equivalents are rules and saved prompts.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Skill not offered automatically: make the description start with what it does and when to use it. Dynamic context fails: the command must be allowed and work from the project root.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Use <code>/add-endpoint GET /tickets/{id} returns one triage result</code> and check it followed every checklist step, with test output.</p></div>
+  </div>
+</section><section class="pg" id="l7" style="overflow-wrap:anywhere">
+  <h2><span class="num">7</span> Subagents: a reviewer and a test writer</h2>
+  <p class="sub">Goal: delegate review and test-writing to focused helpers with their own context, tools and model. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p class="muted" style="margin:6px 0 0"><code>.claude/agents/reviewer.md</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">---
+name: reviewer
+description: Read-only code reviewer for TriageDesk. Use proactively after code changes, before committing.
+tools: Read, Grep, Glob, Bash(git diff *)
+model: sonnet
+maxTurns: 15
+---
+You review the current diff (`git diff`) against CLAUDE.md and SPEC.md.
+Check, in order: business rules enforced in code not prompts; LLM output validated; PII redacted
+before model and database; tests cover the change and use FakeLLM; no secrets; error handling.
+Report as a list: severity (blocker/major/minor), file:line, problem, suggested fix.
+You cannot edit files. Say &quot;LGTM&quot; only if you found no blockers or majors.</pre><p class="muted" style="margin:6px 0 0"><code>.claude/agents/test-writer.md</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">---
+name: test-writer
+description: Writes focused pytest tests for TriageDesk behaviour and edge cases. Use when coverage is thin or a bug needs a regression test.
+tools: Read, Grep, Glob, Edit, Write, Bash(uv run pytest *)
+model: haiku
+maxTurns: 20
+---
+Write small, deterministic pytest tests under tests/. Use FakeLLM (scripted outputs for edge
+cases) and tmp_path for databases. Never call the network. Run the tests you add and report
+which passed, which failed and why.</pre><p>Practice: delete the enterprise-outage rule in <code>triage.py</code> (don’t commit), then ask: <i>“Use the reviewer subagent to review the uncommitted changes, then summarise its findings.”</i></p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li><code>/agents</code> lists both.</li><li>Our verified run: the reviewer ran on <b>Sonnet</b> while the main session ran on <b>Haiku</b> (both appeared in the cost breakdown), and it reported a <b>Blocker</b>: “The uncommitted diff deletes the enterprise-outage override … SPEC rule 2 says any enterprise outage is P1.” It could not edit files.</li><li>Restore with <code>git checkout src/triagedesk/triage.py</code>.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>A subagent gets a fresh context, so noisy reads don’t pollute your main session, and an independent reviewer hasn’t seen your reasoning (less self-confirmation). <code>tools</code> restricts what it can do; <code>model</code> lets you put cheap work on Haiku and judgment on Sonnet/Opus.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex:</b> custom agents and subagents (TOML), or the official Codex plugin for Claude Code (<code>/codex:review</code>) for a second opinion from a different model family. <b>Cursor:</b> Bugbot for PR review.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Claude doesn’t delegate: name the agent explicitly, or make the description say “use proactively”. Reviewer edits files: check its <code>tools</code> list.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Use the test-writer to add regression tests for the bug you planted; confirm they fail with the bug and pass without it.</p></div>
+  </div>
+</section><section class="pg" id="l8" style="overflow-wrap:anywhere">
+  <h2><span class="num">8</span> MCP: give Claude your own tools</h2>
+  <p class="sub">Goal: write a small MCP server that exposes the ticket database read-only, and connect it. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p class="muted" style="margin:6px 0 0"><code>mcp_server/tickets_mcp.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;A tiny MCP server exposing the TriageDesk database to Claude (read-only).
+
+Run: uv run python mcp_server/tickets_mcp.py   (stdio transport)
+&quot;&quot;&quot;
+import sqlite3
+from pathlib import Path
+
+from mcp.server.mcpserver import MCPServer  # mcp&gt;=2 (was FastMCP in 1.x)
+
+DB = Path(__file__).resolve().parents[1] / &quot;data&quot; / &quot;tickets.db&quot;
+mcp = MCPServer(&quot;tickets&quot;)
+
+
+def _rows(sql: str, args: tuple = ()) -&gt; list[tuple]:
+    if not DB.exists():
+        return []
+    with sqlite3.connect(f&quot;file:{DB}?mode=ro&quot;, uri=True) as db:
+        return db.execute(sql, args).fetchall()
+
+
+@mcp.tool()
+def ticket_stats() -&gt; dict:
+    &quot;&quot;&quot;Counts of triaged tickets by category and priority.&quot;&quot;&quot;
+    out: dict = {&quot;by_category&quot;: {}, &quot;by_priority&quot;: {}}
+    for cat, pri, n in _rows(&quot;SELECT category, priority, COUNT(*) FROM triage GROUP BY 1, 2&quot;):
+        out[&quot;by_category&quot;][cat] = out[&quot;by_category&quot;].get(cat, 0) + n
+        out[&quot;by_priority&quot;][pri] = out[&quot;by_priority&quot;].get(pri, 0) + n
+    return out
+
+
+@mcp.tool()
+def tickets_needing_human(limit: int = 10) -&gt; list[dict]:
+    &quot;&quot;&quot;Most recent tickets flagged needs_human, newest first (by rowid).&quot;&quot;&quot;
+    rows = _rows(&quot;SELECT id, category, priority, summary FROM triage WHERE needs_human=1 &quot;
+                 &quot;ORDER BY rowid DESC LIMIT ?&quot;, (min(limit, 50),))
+    return [dict(zip((&quot;id&quot;, &quot;category&quot;, &quot;priority&quot;, &quot;summary&quot;), r)) for r in rows]
+
+
+if __name__ == &quot;__main__&quot;:
+    mcp.run()</pre><p class="muted" style="margin:6px 0 0"><code>.mcp.json  (project scope, committed)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{
+  &quot;mcpServers&quot;: {
+    &quot;tickets&quot;: {
+      &quot;command&quot;: &quot;uv&quot;,
+      &quot;args&quot;: [&quot;run&quot;, &quot;python&quot;, &quot;mcp_server/tickets_mcp.py&quot;]
+    }
+  }
+}</pre><p>Or add it from the CLI: <code>claude mcp add --transport stdio tickets -- uv run python mcp_server/tickets_mcp.py</code>. Seed data by POSTing a few tickets to the API (or run the tests with a real database path).</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p><b>1. Test without Claude</b> using the MCP Python client (list tools, call them):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">tools: [&#x27;ticket_stats&#x27;, &#x27;tickets_needing_human&#x27;]
+ticket_stats -&gt; {&quot;by_category&quot;: {&quot;billing&quot;: 2, &quot;bug&quot;: 1, &quot;how_to&quot;: 1, &quot;outage&quot;: 1}, ...}</pre><p><b>2. In Claude:</b> <code>/mcp</code> shows the server connected; ask “Using the tickets MCP tools, how many tickets need a human?” Our run (4 turns, $0.003) returned t0 (outage, P1) and t3 (billing, P3), and noted the stats tool can’t break down by needs-human.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>MCP is a standard protocol: the server declares tools (name, description, input schema); Claude Code starts it (stdio) and calls tools when useful. Read-only database access (<code>mode=ro</code>) plus a capped <code>limit</code> is least privilege by design.</p><p><b>Version trap we hit:</b> the MCP Python SDK is now 2.x and <code>FastMCP</code> was renamed <code>MCPServer</code>; older tutorials fail with “No module named mcp.server.fastmcp”. Pin versions and read the migration guide.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p>MCP works across <b>Codex</b> (<code>codex mcp add</code> or config.toml), <b>Cursor</b> (mcp.json), OpenCode and others: one server, every tool.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Server not connecting: run its command by hand; check <code>/mcp</code> errors; project servers need approval on first use. Prefer an existing CLI (gh, aws) when one exists: cheaper in context.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add a <code>ticket_by_id</code> tool and a tool-level row limit; write a test that calls the tool function directly.</p></div>
+  </div>
+</section><section class="pg" id="l9" style="overflow-wrap:anywhere">
+  <h2><span class="num">9</span> Plugins and a team marketplace</h2>
+  <p class="sub">Goal: package the team kit (hook, skills, reviewer) so any repo can install it in one command. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p>Layout:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">team-marketplace/
+  .claude-plugin/marketplace.json
+  plugins/ai-eng-toolkit/
+    .claude-plugin/plugin.json
+    skills/write-eval/SKILL.md
+    skills/ship-check/SKILL.md
+    agents/reviewer.md
+    hooks/hooks.json
+    scripts/protect_secrets.py</pre><p class="muted" style="margin:6px 0 0"><code>marketplace.json</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{
+  &quot;name&quot;: &quot;team-ai-tools&quot;,
+  &quot;description&quot;: &quot;Our team&#x27;s shared Claude Code toolkit for LLM services&quot;,
+  &quot;owner&quot;: { &quot;name&quot;: &quot;AI Platform Team&quot; },
+  &quot;plugins&quot;: [
+    {
+      &quot;name&quot;: &quot;ai-eng-toolkit&quot;,
+      &quot;source&quot;: &quot;./plugins/ai-eng-toolkit&quot;,
+      &quot;description&quot;: &quot;Secret protection, eval-writing skill, ship checklist and a read-only reviewer&quot;
+    }
+  ]
+}</pre><p class="muted" style="margin:6px 0 0"><code>plugin.json</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{
+  &quot;name&quot;: &quot;ai-eng-toolkit&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;description&quot;: &quot;Secret protection, eval-writing skill, ship checklist and a read-only reviewer&quot;,
+  &quot;author&quot;: { &quot;name&quot;: &quot;AI Platform Team&quot; }
+}</pre><p class="muted" style="margin:6px 0 0"><code>hooks/hooks.json  (note ${CLAUDE_PLUGIN_ROOT})</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{
+  &quot;hooks&quot;: {
+    &quot;PreToolUse&quot;: [
+      {
+        &quot;matcher&quot;: &quot;Read|Edit|Write|Bash&quot;,
+        &quot;hooks&quot;: [
+          { &quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;python3 \&quot;${CLAUDE_PLUGIN_ROOT}/scripts/protect_secrets.py\&quot;&quot; }
+        ]
+      }
+    ]
+  }
+}</pre><p class="muted" style="margin:6px 0 0"><code>skills/ship-check/SKILL.md</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">---
+name: ship-check
+description: Pre-merge checklist for an LLM feature - tests, evals, review, secrets and cost. Run before opening a PR.
+disable-model-invocation: true
+---
+Run the pre-merge checklist and report each item as PASS/FAIL with evidence:
+1. Tests: run the project&#x27;s test command (from CLAUDE.md) and show the summary line.
+2. Evals: run the eval gate and show the metrics line.
+3. Review: delegate the current diff to the reviewer subagent; list blockers/majors.
+4. Secrets: confirm no .env, keys or tokens are in `git diff --cached` or `git diff`.
+5. Cost: estimate tokens per request for any new LLM call and note the model used.
+Finish with SHIP or DO NOT SHIP and the reasons.</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">claude plugin validate team-marketplace/plugins/ai-eng-toolkit
+claude plugin validate team-marketplace
+claude plugin marketplace add ./team-marketplace --scope project
+claude plugin install ai-eng-toolkit@team-ai-tools --scope project
+claude plugin list
+claude plugin details ai-eng-toolkit</pre></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Verified output:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">✔ Validation passed            (plugin)  ✔ Validation passed  (marketplace)
+✔ Successfully added marketplace: team-ai-tools (declared in project settings)
+✔ Successfully installed plugin: ai-eng-toolkit@team-ai-tools (scope: project)
+Component inventory
+  Skills (2)  ship-check, write-eval
+  Agents (1)  reviewer
+  Hooks (1)  PreToolUse  (harness-only — no model context cost)
+Projected token cost
+  Always-on:   ~164 tok   added to every session</pre><p>Then <code>/ai-eng-toolkit:ship-check</code> (verified: 3 turns, $0.064, Haiku + Sonnet reviewer): tests PASS, evals PASS, and <b>DO NOT SHIP</b> because (1) the marketplace was recorded as an absolute local path in committed settings, and (2) the secrets hook now ran twice (project + plugin).</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>A plugin is just a folder with a manifest; the marketplace is a catalog listing plugins and where to fetch them. Installing writes <code>extraKnownMarketplaces</code> and <code>enabledPlugins</code> into settings. Every enabled plugin adds its descriptions to every session, so <code>plugin details</code>’ token cost matters at scale.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex</b> distributes skills as plugins; <b>Cursor</b> has an MCP and rules marketplace. For other tools, a shared git repo of AGENTS.md + MCP config is the portable fallback.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>For a team, host the marketplace in a <b>git repository</b> (<code>claude plugin marketplace add org/repo</code>) so the path works everywhere; remove duplicated project hooks once the plugin provides them.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Fix both ship-check findings, add a version bump, and tag a release with <code>claude plugin tag</code>.</p></div>
+  </div>
+</section><section class="pg" id="l10" style="overflow-wrap:anywhere">
+  <h2><span class="num">10</span> Headless runs and CI</h2>
+  <p class="sub">Goal: run Claude non-interactively for scripts and pull requests, with structured output and cost caps. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">claude -p &quot;Summarise failing tests&quot; --output-format json      # JSON with result, session_id, total_cost_usd
+claude -p &quot;/write-eval refunds over 1000&quot; --model haiku --permission-mode acceptEdits \
+  --allowedTools &quot;Read,Edit,Bash(uv run python evals/run_eval.py *)&quot; --max-turns 12 --output-format json
+claude --bare -p &quot;...&quot;          # CI: skip hooks/skills/plugins/MCP/CLAUDE.md for reproducibility (API key auth)</pre><p class="muted" style="margin:6px 0 0"><code>.github/workflows/claude-review.yml</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">name: claude-review
+on:
+  pull_request:
+    types: [opened, synchronize]
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: write, id-token: write }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync &amp;&amp; uv run pytest -q &amp;&amp; uv run python evals/run_eval.py
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Review this PR against CLAUDE.md and SPEC.md. Use the reviewer subagent.
+            Post findings as a PR comment with severity, file:line and suggested fix.
+          claude_args: &quot;--max-turns 15 --model sonnet&quot;</pre></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li>The JSON includes <code>total_cost_usd</code>, <code>num_turns</code>, <code>permission_denials</code>, <code>subtype</code> and per-model usage: our runs cost $0.003–0.064 each.</li><li>A run that hit <code>--max-turns</code> returned <code>"subtype": "error_max_turns"</code> with an empty result: always check subtype, not just exit code.</li><li>In GitHub, open a PR: tests and the eval gate run first, then the review comment appears.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Headless mode is the same agent loop without a human, so permissions must be explicit (<code>--allowedTools</code>, <code>--permission-mode</code>) and runs capped (<code>--max-turns</code>, budget). Running tests and evals <i>before</i> the AI review means the model reviews code that already meets the bar.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex:</b> <code>codex exec</code> and <code>@codex review</code> on GitHub. <b>Copilot:</b> coding agent from issues. <b>Cursor:</b> Bugbot. The CI pattern (gate, then AI review, then human approval) is tool-agnostic.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Empty result: check <code>subtype</code> (max turns, permission denials). In CI, use an API key secret, minimal workflow permissions, and never <code>bypassPermissions</code> with write tokens.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add <code>--json-schema</code> so the review returns structured findings your workflow can turn into PR annotations.</p></div>
+  </div>
+</section><section class="pg" id="l11" style="overflow-wrap:anywhere">
+  <h2><span class="num">11</span> Parallel work and a second opinion</h2>
+  <p class="sub">Goal: build two features at once without collisions, and get a review from a different model family. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">claude --worktree stats-endpoint      # terminal 1: .claude/worktrees/stats-endpoint on its own branch
+claude --worktree phone-redaction     # terminal 2
+# in each: plan → build with tests → /ai-eng-toolkit:ship-check → commit → merge the branch
+# second opinion from OpenAI&#x27;s official plugin (needs a ChatGPT plan or OpenAI key):
+/plugin marketplace add openai/codex-plugin-cc
+/plugin install codex@openai-codex
+/codex:review --base main</pre><p>Add <code>.claude/worktrees/</code> to .gitignore (the reference does).</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><ul><li><code>git worktree list</code> shows both; each branch has its own diff; tests pass in each.</li><li>Merge one, rebase the other, re-run the gate.</li><li>Compare the Claude reviewer’s findings with Codex’s on the same diff: note what only one caught.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Worktrees give each agent its own checkout, so edits don’t collide. A different model family has different blind spots. Practitioners report the real bottleneck is your review capacity (Simon Willison), so cap parallelism to what you can review.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex Cloud</b> runs tasks in parallel containers; <b>Antigravity</b> has an agent manager for parallel agents; <b>Cursor</b> has cloud agents.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Merge conflicts: keep features small and independent; rebase early. Untracked files (like .env) missing in worktrees: use <code>.worktreeinclude</code>.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Time both features done in parallel vs sequentially, including review time. Was it faster end to end?</p></div>
+  </div>
+</section><section class="pg" id="l12" style="overflow-wrap:anywhere">
+  <h2><span class="num">12</span> Cost, context and model choice</h2>
+  <p class="sub">Goal: know what you spend, why, and how to spend less without losing quality. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><ul><li><code>/usage</code> during and after each lab; <code>/context</code> to see what fills the window</li><li><code>bunx ccusage</code> for daily totals across sessions (also reads Codex, OpenCode and others)</li><li><code>claude plugin details &lt;plugin&gt;</code> for the always-on token cost of each plugin</li><li>Re-run one lab task with Haiku, Sonnet and Opus at medium effort; compare cost, time and result quality</li></ul></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl"><table><thead><tr><th>Verified run (Haiku main)</th><th>Turns</th><th>Cost</th></tr></thead><tbody><tr><td>Hook blocks a secret read</td><td>—</td><td>$0.003</td></tr><tr><td>/write-eval adds 5 cases</td><td>8</td><td>$0.011</td></tr><tr><td>MCP query</td><td>4</td><td>$0.003</td></tr><tr><td>Reviewer subagent (Sonnet)</td><td>10</td><td>$0.034</td></tr><tr><td>Plugin ship-check</td><td>3</td><td>$0.064</td></tr></tbody></table></div><p>Note the large cached-input numbers in each run’s usage: prompt caching is doing most of the saving.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Cost = tokens × price, and most tokens are re-sent context. Switching model or effort mid-session, or changing MCP tools, invalidates the cache; editing files doesn’t. Haiku for the main loop plus Sonnet for judgment (the reviewer) is a cheap, strong default for routine work.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p><b>Codex</b> tends to use fewer tokens per task on Terminal-Bench; <b>OpenCode</b> lets you route to cheaper open models. See the Claude Code &amp; coding tools notebook’s cost playbook.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Surprise bill: check for long kitchen-sink sessions, model switches, many enabled plugins and verbose tool output (a PostToolUse hook can trim it).</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add a status line showing cost; set a personal rule: <code>/clear</code> after every merged feature.</p></div>
+  </div>
+</section><section class="pg" id="l13" style="overflow-wrap:anywhere">
+  <h2><span class="num">13</span> Using this setup on a take-home</h2>
+  <p class="sub">Goal: a repeatable 3–4 hour take-home workflow that interviewers can see and trust.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><ol><li><b>0:00–0:15</b> Read the brief; write SPEC.md with assumptions and the quality bar; ask the recruiter if AI tools are allowed (Anthropic’s live interviews and take-homes: no AI unless told).</li><li><b>0:15–0:30</b> Copy your starter: CLAUDE.md, settings with deny rules, the three hooks, the reviewer agent, write-eval and ship-check skills.</li><li><b>0:30–2:30</b> Plan mode → small verified steps → tests and a 10–30 case eval → commits.</li><li><b>2:30–3:15</b> Reviewer subagent + (optional) Codex second opinion; fix blockers.</li><li><b>3:15–3:45</b> README: run in one command, design and trade-offs, eval results with failures, cost per request, limits, next steps, and <b>how you used AI</b>.</li></ol></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Before submitting: fresh clone → one command → tests and eval pass; <code>/ai-eng-toolkit:ship-check</code> says SHIP; no secrets in history (<code>git log -p | grep -i key</code>).</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Reviewers judge scoping, verification and whether you can defend every line. The setup makes verification visible (tests, eval gate, review findings) and keeps the agent inside guardrails.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other tools</h3><p>If AI isn’t allowed, the same structure still applies: spec, tests, eval, README. Only the typist changes.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Running out of time: cut scope, not tests. A polished thin slice beats a sprawling half.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Do a timed dry run using a brief from the Coding rounds notebook; compare against its “strong submission” checklist.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="ledger">
+  <h2><span class="num">✓</span> Verification ledger (run on 25 Nov 2026, Claude Code 2.1.332)</h2>
+  <div class="tbl"><table><thead><tr><th>Check</th><th>How</th><th>Result</th></tr></thead><tbody>
+  <tr><td>App tests</td><td><code>uv run pytest -q</code></td><td>8 passed</td></tr>
+  <tr><td>Eval gate</td><td><code>run_eval.py</code></td><td>10 → 15 cases, 100% category, 100% P1 recall, GATE PASS</td></tr>
+  <tr><td>Secrets hook</td><td>8 piped JSON cases + real agent</td><td>All correct after fixing 2 regex bugs; agent read blocked</td></tr>
+  <tr><td>Format hook</td><td>Piped JSON on an ugly file</td><td>File reformatted</td></tr>
+  <tr><td>Stop hook</td><td>Broken test + real agent sessions</td><td>Blocks with failing test; looping fixed with edit check + stop_hook_active</td></tr>
+  <tr><td>Skills and agents</td><td><code>claude plugin validate .</code> + /write-eval run</td><td>Validation passed; 5 cases added, gate re-run</td></tr>
+  <tr><td>Reviewer subagent</td><td>Planted bug, headless run</td><td>Blocker found; ran on Sonnet under a Haiku session</td></tr>
+  <tr><td>MCP server</td><td>MCP client + real agent</td><td>Two tools listed and called; correct answer</td></tr>
+  <tr><td>Plugin + marketplace</td><td>validate, add, install, details, ship-check</td><td>Installed (project scope), ~164 tokens always-on; ship-check caught 2 real issues</td></tr>
+  <tr><td>Slash commands named in the labs</td><td>Checked against the official commands reference</td><td>All 30 present</td></tr>
+  </tbody></table></div>
+  <p class="muted">Not executed here: the GitHub Actions workflow (needs a GitHub repo and secret) and the Codex plugin (needs an OpenAI account). Their steps come from the official READMEs and docs.</p>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Design questions that extend the labs. Try first; answers show the reasoning.</p>
+  <div class="qa"><details><summary>[TriageDesk · Lab extension] Your hook blocks <code>.env</code> but someone runs <code>python -c "print(open('.env').read())"</code>. Does protect_secrets catch it? What’s the deeper fix?</summary><p><b>How to think:</b></p><ol><li>Read the regex: it looks for .env after start, slash, whitespace or quotes.</li><li>The string contains <code>('.env'</code>: the character before .env is a quote → matched.</li><li>But obfuscation (<code>".e"+"nv"</code>) would slip through.</li></ol><p><b>Answer:</b> Yes for that string; no for obfuscated ones. Pattern-matching commands is a speed bump. The deeper fixes: keep real secrets out of the repo, use a deny rule plus OS-level sandboxing, and inject secrets at runtime from a vault.</p><p><b>Common trap:</b> Treating a regex hook as a security boundary.</p></details><details><summary>[TriageDesk · Lab extension] The eval gate passes at 100% but a customer reports a P1 outage triaged as P3. Where do you look first?</summary><p><b>How to think:</b></p><ol><li>Which code path? The rule only fires when category is outage <i>and</i> tier is enterprise.</li><li>Was the category wrong (model) or the tier missing (data)?</li><li>Is the case in the eval set? Probably not.</li></ol><p><b>Answer:</b> Reproduce with the exact ticket; check the model’s category and the stored tier. Add the case (and 2–3 variants) with <code>/write-eval</code>, run the gate (expect FAIL), fix, re-run. Also run the eval with <code>--real</code>: FakeLLM results say nothing about the real model.</p><p><b>Common trap:</b> Trusting a gate built on a fake model.</p></details><details><summary>[TriageDesk · Lab extension] A teammate wants the Stop hook to block until all tests pass, no exceptions. What do you tell them?</summary><p><b>How to think:</b></p><ol><li>Recall the loop we hit: sessions that can’t fix tests get stuck.</li><li>The harness caps consecutive continuations anyway.</li><li>Where should the hard gate live?</li></ol><p><b>Answer:</b> Keep the agent-side hook as a nudge (edit sessions only, once per turn) and put the hard gate in CI and branch protection, where it can’t trap a session and applies to humans too.</p><p><b>Common trap:</b> Making an in-session hook do CI’s job.</p></details><details><summary>[TriageDesk · Lab extension] You need Claude to query production Postgres for support analytics. MCP server design?</summary><p><b>How to think:</b></p><ol><li>Least privilege: read-only role, specific views, row limits.</li><li>PII: return aggregates or redacted fields.</li><li>Auditability.</li></ol><p><b>Answer:</b> A purpose-built MCP server with a read-only database user scoped to analytics views, parameterised queries only (no raw SQL tool), capped rows, PII redaction in the server, and logging of every call. Add it at project scope so the team shares the config; secrets via environment variables, not committed.</p><p><b>Common trap:</b> Exposing a generic “run SQL” tool with an admin connection.</p></details><details><summary>[TriageDesk · Lab extension] Your plugin adds 5 skills and 3 agents; plugin details shows ~900 always-on tokens. 40 engineers × 30 sessions/day. Worth worrying about?</summary><p><b>How to think:</b></p><ol><li>900 × 40 × 30 = 1.08M tokens/day of always-on context.</li><li>Mostly cached, so the cost is modest, but attention dilution matters too.</li><li>Which components are rarely used?</li></ol><p><b>Answer:</b> 1.08M tokens/day is small in dollars (mostly cache reads) but each description competes for attention. Split rarely used skills into a second optional plugin, tighten descriptions, and measure with <code>plugin details</code>.</p><p><b>Common trap:</b> Ignoring context budget because the dollar cost looks small.</p></details><details><summary>[TriageDesk · Lab extension] Port this setup to a teammate who uses Codex. What carries over unchanged?</summary><p><b>How to think:</b></p><ol><li>List the pieces: instructions, skills, MCP, hooks, agents, CI.</li><li>Which are open standards?</li></ol><p><b>Answer:</b> Carries over: AGENTS.md (keep the content there and import it into CLAUDE.md), SKILL.md skills (Agent Skills standard), the MCP server, tests/evals/CI. Needs translation: permissions (Codex approval_policy and sandbox_mode), subagents (Codex custom agents), hooks (no direct equivalent: move hard rules to CI and pre-commit).</p><p><b>Common trap:</b> Assuming tool-specific config is portable.</p></details></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Official docs read directly (25 Nov 2026):</b> code.claude.com hooks, skills, sub-agents, plugins, plugin components, create-a-marketplace, mcp, settings, permissions, commands, statusline, costs, best practices, headless, worktrees, GitHub Actions</li>
+    <li><b>Executed locally:</b> Claude Code 2.1.332 CLI (plugin validate, marketplace add, install, list, details, uninstall) and headless runs with Haiku 5.5 and Sonnet 5.5; Python 3.13, uv, FastAPI, pydantic 2, pytest, ruff, MCP Python SDK 2.3.0</li>
+    <li><b>Other tools:</b> OpenAI Codex docs and openai/codex-plugin-cc README; Cursor docs; MCP SDK v2 migration guide</li>
+  </ul>
+</footer>
+</div>

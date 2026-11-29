@@ -1,0 +1,22 @@
+[project]
+name = "inbox-assist-evals"
+version = "0.1.0"
+description = "Evaluation harness for Fenmoor Health's patient-message triage + reply drafter"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic==2.14.4",
+  "numpy==2.5.5",
+  "scipy==1.18.1",
+  "scikit-learn==1.9.1",
+  "statsmodels==0.15.0",
+]
+
+[project.optional-dependencies]
+live = ["anthropic==2.14.0"]   # only for LLM_BACKEND=anthropic (CI live job)
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

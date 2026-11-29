@@ -1,0 +1,10 @@
+load before start: 6.0
+              mode   n  schema_valid  intent_correct  mean_e2e_s
+       prompt only  12             5               4        8.24
+       json_object  12             8               5        8.67
+       json_schema  12            12               8        9.45
+GBNF label grammar  12            12               9        None
+  invalid (prompt only): {   "intent": "where_is_parcel",   "tracking_number": "PW...GB",   "escalate": false,   "reply": "Your parcel is still o
+  invalid (prompt only): {   "intent": "where_is_parcel",   "tracking_number": "PW123GB",   "escalate": false,   "reply": "Your order is on its w
+  invalid (json_object): {   "intent": "where_is_parcel",   "tracking_number": "PW...GB",   "escalate": false,   "reply": "Your parcel is still o
+  invalid (json_object): {   "intent": "where_is_parcel",   "tracking_number": "PW123GB",   "escalate": false,   "reply": "Your order is on its w

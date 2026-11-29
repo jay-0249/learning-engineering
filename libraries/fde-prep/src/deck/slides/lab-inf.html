@@ -1,0 +1,14 @@
+<section id="lab-inf">
+<div class="head">
+<p class="eyebrow">CHAPTER 1 · HANDS-ON LAB · INFERENCE SERVING</p>
+<h2>Serve a model, then plan capacity with real numbers</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">YOU BUILD</p><p class="bt">servekit for a parcel carrier</p><p class="sm">A load-testing and capacity-planning kit around llama.cpp's server with small open models (Qwen2.5 0.5B/1.5B). Async load harness, p50/p95, goodput against an SLO, deploy files.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">YOU MEASURE</p><p class="bt">12 labs, one skill each</p><p class="sm">TTFT vs TPOT, prefix caching, concurrency sweeps, Q4 vs Q8, KV-cache maths, determinism, JSON schema and grammars, capacity and cost, production checks (health, auth, overload).</p></div>
+<div class="card b pop" style="--i:3"><p class="fhead">REAL RESULTS</p><p class="bt">Numbers from this machine</p><p class="sm">Caching the system prompt: TTFT 8.4 s → 3.8 s. 1 → 12 users: throughput 6.9 → 15.7 tok/s, p95 TTFT 3.6 → 40.7 s. KV maths matched the server in 6/6. JSON schema: 12/12 valid, but only 8/12 correct.</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px"><p class="fhead">SURPRISES, EACH A LESSON</p><p class="sm">Temperature 0 was not deterministic under concurrency (3 different answers from 6 identical requests) · Q8 beat Q4 on speed on this CPU · model size mattered far more than quantisation (81% vs 36%) · four threads ran 35× slower than one on a busy VM.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/MUGt8khegakcFx22KiUvZt" target="_blank" style="color:inherit;text-decoration:underline">Inference serving lab →</a></p>
+<aside>Practice for the foundations chapter's inference material. Key interview lines: latency is TTFT plus output tokens times TPOT; throughput and tail latency trade off, so plan capacity against an SLO, not an average; valid JSON is not correct JSON. Capacity comparison at the relaxed SLO: CPU about $1.77 per million tokens, two L4 GPUs with vLLM about $0.40 (an estimate, not run here), Claude Haiku 5.5 API about $0.16. All model calls were local, so the API spend was zero.</aside>
+</section>

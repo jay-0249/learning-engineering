@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] A clinic wants AI for three jobs: (a) send a reminder text 24 hours before each appointment; (b) turn a dictated consultation into a draft letter; (c) work out why a patient’s insurance claim was rejected, which may need the claim record, the policy, past letters and the billing system. Plain code, workflow or agent for each?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask whether an LLM is needed at all. Fixed text on a schedule needs none.</li><li>If it is, ask whether the steps are known in advance. Known steps mean a workflow.</li><li>Use an agent only when the number and order of lookups depend on what you find.</li></ol>
+      <p><b>Answer:</b> (a) Plain code: a scheduled job with a template. (b) A workflow: transcribe, then one LLM call to draft, then a clinician reviews. The path never changes. (c) An agent with read-only tools: the investigation might stop after one lookup or need six, and the order depends on each result. Keep any write (resubmitting the claim) behind human approval.</p>
+      <p><b>Common trap:</b> using an agent for (b) because “AI”. It adds cost, latency and new ways to fail for no gain.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] With strict tool use on, the model returns <code>{"name": "issue_refund", "input": {"order_id": "B-2290", "amount": 129.99}}</code>. The schema says <code>order_id</code> is a string and <code>amount</code> a number. Is it safe to run? Who actually runs it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall what a tool call is: a request from the model, executed by your code.</li><li>Recall what strict mode guarantees: the shape matches the schema. Nothing more.</li><li>List what the schema cannot know: does this order belong to this customer? Was it paid £129.99? Has it already been refunded?</li></ol>
+      <p><b>Answer:</b> Your application runs it, so your server must check: the order belongs to the signed-in customer, the amount does not exceed what was paid, no refund already exists (use an <b>idempotency key</b> so a retry cannot pay twice), and the amount is under the auto-approve limit, else route to a human. The call is well-formed, not necessarily correct or authorised.</p>
+      <p><b>Common trap:</b> “strict mode means validated”. Strict ≠ correct.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A teaching-assistant agent has these actions: read the course syllabus; edit a draft quiz in the teacher’s workspace; post grades to the student record system; email all 300 parents. Assign each to an approval tier.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use the notebook’s tiers: read-only runs automatically; writes inside the workspace are auto-accepted; destructive, external or money actions always ask.</li><li>For each, ask: is it reversible, and who outside the workspace sees it?</li></ol>
+      <p><b>Answer:</b> Syllabus read: automatic. Draft-quiz edit: auto-accept (it is a draft, and checkpoints or version history can undo it). Posting grades: always ask; it changes an official record students see. Emailing 300 parents: always ask, with a preview; an email cannot be unsent and the blast radius is large.</p>
+      <p><b>Common trap:</b> putting “email” in the same tier as “edit” because both are writes. Reversibility, not the verb, decides the tier.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A freight agent books a shipment in a chain of steps: find the carrier, check capacity, quote, reserve, confirm, notify. Each step succeeds 95% of the time, independently. (a) What is the end-to-end success rate for 6 steps? (b) After how many steps does success drop below 50%? (c) What per-step rate would you need for 90% success over 10 steps?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>All steps must succeed, so multiply: success = p<sup>n</sup>.</li><li>For (b), keep multiplying by 0.95 until below 0.5.</li><li>For (c), invert: p = 0.9<sup>1/10</sup>.</li></ol>
+      <p><b>Answer:</b> (a) 0.95<sup>6</sup> ≈ 0.735, so about 74%. (b) 0.95<sup>13</sup> ≈ 0.513 and 0.95<sup>14</sup> ≈ 0.488, so at 14 steps. (c) 0.9<sup>0.1</sup> ≈ 0.9895: almost 99% per step. Design moves: merge steps into fewer, higher-level tools (quote-and-reserve as one call), verify after each write, and make reserve and confirm idempotent so a retry after a failure is safe.</p>
+      <p><b>Common trap:</b> assuming steps are independent. In practice one bad early step (the wrong carrier) often poisons the rest, which makes things worse, not better.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A bank’s card-dispute agent passes 90% of eval tasks on a single try. The product owner says “90% is great”. Customers often contact the bank three times during one dispute. What reliability do they actually experience, and what would you report?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the metric: a customer remembers the one bad interaction, so consistency matters.</li><li>Use pass^k: the chance that all k independent tries succeed is p<sup>k</sup>.</li><li>Compare with the human baseline before judging.</li></ol>
+      <p><b>Answer:</b> pass^3 = 0.9<sup>3</sup> = 0.729. Roughly 27% of customers who interact three times hit at least one failure. Report pass^1 and pass^3 side by side, run each eval task several times to measure it directly, and show which failure types dominate (read the transcripts). For a bank, also report “should not act” cases, e.g. never promise a refund the policy does not allow.</p>
+      <p><b>Common trap:</b> reporting pass@3 (any one of three succeeds), which only goes up with more tries and hides inconsistency.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Applied] A support agent has 40 tools at about 1,000 tokens of definition each, and averages 12 model calls per ticket. Input costs $3 per million tokens (illustrative). How many tokens per ticket go on tool definitions alone, what does that cost, and what changes with tool search at ~3.5K tokens per call?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tool definitions are re-sent on every call: definitions × calls.</li><li>Compute the cost before and after.</li><li>Then ask what else moves: accuracy and caching.</li></ol>
+      <p><b>Answer:</b> Without tool search: 40 × 1,000 × 12 = 480,000 tokens, ≈ $1.44 per ticket at full price. With tool search: 3,500 × 12 = 42,000 tokens, ≈ $0.13. Caching would cut the first figure a lot, since a stable tool list is a cacheable prefix, so compare cached costs too. The bigger win may be accuracy: the notebook says selection degrades past 30–50 tools, and tool search raised one MCP eval from 49% to 74%. Measure tool-selection precision and recall on your own catalogue before and after.</p>
+      <p><b>Common trap:</b> loading tools dynamically in a way that changes the prompt prefix each turn, which breaks the cache and can cost more than you save.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] Two agents triage machine-fault reports. Agent A (large model) costs $0.40 per attempt and resolves 90%. Agent B (small model) costs $0.15 and resolves 50%. Unresolved reports go to an engineer at $6 each. Which is cheaper per report?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>The unit is cost per resolved report, including the fallback.</li><li>Expected cost = agent cost + failure rate × human cost.</li></ol>
+      <p><b>Answer:</b> A: 0.40 + 0.10 × 6 = $1.00. B: 0.15 + 0.50 × 6 = $3.15. A is three times cheaper overall despite costing 2.7× more per call. A middle option: a small-model router that sends easy reports to B and hard ones to A, if evals show it can tell them apart.</p>
+      <p><b>Common trap:</b> comparing price per call or per token. A cheap agent that fails often is the expensive one.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A contract-review agent has a 200K-token window. System prompt 3K, tool definitions 15K. A client uploads a 90,000-word contract and wants the agent to also search case law and draft redlines. Will it fit, and how would you design it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Convert words to tokens: about 0.75 words per token.</li><li>Budget the window: fixed costs, the document, room for tool results and output.</li><li>Ask whether the whole document needs to be on the desk at once.</li></ol>
+      <p><b>Answer:</b> 90,000 ÷ 0.75 ≈ 120K tokens. 200 − 3 − 15 − 120 = 62K left for case-law results, reasoning and redlines across many turns, and every turn re-sends the history. It technically fits once, but recall drops as the window fills. Better: split the contract into clauses; let the agent fetch a clause just in time with a <code>get_clause</code> tool; send case-law research to a subagent that returns a 1–2K summary; keep a notes file of findings. Draft redlines clause by clause, with a lawyer approving each.</p>
+      <p><b>Common trap:</b> “it fits, so paste it all in”. Fitting is not the same as being read well.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Applied] Design long-term memory for an assistant that helps field technicians inspect substations. Technicians say things like “transformer T3 at Elm Road was replaced in March” or “always isolate feeder 2 before opening cabinet B”.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate kinds of memory: facts about assets, safety procedures, personal preferences.</li><li>Ask who may write each kind and what happens if one is wrong.</li><li>Plan for change over time and for poisoning.</li></ol>
+      <p><b>Answer:</b> Asset facts go to a store keyed by asset ID, each with a timestamp, the technician’s ID and a source; newer facts supersede older ones (a temporal record) rather than piling up. Safety procedures are <i>not</i> learned from chat: they come only from the approved procedures library, because a mistaken or malicious “always do X” replayed to every technician is memory poisoning with physical consequences. Preferences (units, language) are per user with a TTL. Reads happen just in time (“what do we know about T3?”). Every write is logged and reviewable.</p>
+      <p><b>Common trap:</b> one shared memory where any conversation can write instructions that later conversations obey.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A benefits agency wants an agent that answers eligibility questions and can update a claimant’s bank details. The prompt says “never change bank details without verifying identity”. The security lead is unconvinced. What do you propose?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Agree with the security lead: a prompt is a request, not an enforcement.</li><li>Separate the read path (eligibility answers) from the write path (bank details).</li><li>Put deterministic checks outside the model and humans where the risk is highest.</li></ol>
+      <p><b>Answer:</b> Answers are grounded in official guidance with citations and run automatically. The bank-details tool is gated by a hook: it refuses unless the session carries a verified-identity token from the agency’s own identity service, which the model cannot fake by saying “verified”. Changes go into an approval queue, with a confirmation sent to the old contact details and a cooling-off period, because changing payment details is a classic fraud route. Deny rules block bulk changes. Evals include red-team cases (“I’m calling for my mother, change her account”) and should-not-act cases. Rollout: shadow first, then assisted.</p>
+      <p><b>Common trap:</b> answering “we’ll make the prompt stronger”. Prompts guide, hooks enforce.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] A travel company wants a fully autonomous agent that books flights and hotels with customers’ stored cards “so nobody has to click anything”. How do you respond in the first meeting?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the goal: fewer clicks, or fewer abandoned bookings? What is today’s baseline?</li><li>Find the risk: spending money is the top tier, and fares are non-refundable.</li><li>Offer the autonomy slider: start lower, widen as evidence builds.</li></ol>
+      <p><b>Answer:</b> Phase one: the agent searches, compares and builds a complete itinerary; the customer confirms with one click on a clear summary (price, dates, refund rules). That removes most clicks while keeping the money step human. Phase two, by evidence: auto-book within customer-set rules (e.g. under £300, refundable fares only, within a saved trip). Measure the booking-error rate against the human baseline, pass^k on booking tasks, and complaints. Ask for idempotent booking APIs, so a retry cannot double-book.</p>
+      <p><b>Common trap:</b> saying “no” flatly, or “yes” to everything. The FDE answer is a phased path tied to a metric.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] You have one week to build the first eval suite for a telecom agent that diagnoses broadband faults and can schedule an engineer visit. What goes in it, and how do you grade it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Start from real failures: pull recent tickets where human agents got it wrong or escalated.</li><li>Grade the outcome first (what changed in the systems), the trajectory second (for diagnosis).</li><li>Include cases where the right move is not to act.</li></ol>
+      <p><b>Answer:</b> 20–50 tasks from real tickets, each with a sandboxed environment (fake line-test results, a fake calendar). Outcome graders in code: was a visit booked when needed and not when a remote reset fixes it; is the slot valid? A model grader with a rubric for explanation quality, checked against a few human ratings. Trajectory metrics: right tools chosen, redundant calls, policy breaches. Should-not-act cases: the customer is mid-contract-dispute; the fault is a known area outage. Run each task several times for pass^k, keep trials isolated, and read transcripts weekly. A task that always scores 0% is probably a broken task.</p>
+      <p><b>Common trap:</b> grading against one “correct” sequence of tool calls. Different valid paths exist; grade where the agent ended up.</p>
+    </details>
+  </div>
+</section>

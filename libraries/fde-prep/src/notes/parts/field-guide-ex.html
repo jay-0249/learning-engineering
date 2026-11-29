@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow: clarify what “good” means, find the binding constraint, estimate, decide, name the risk. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] Put each product in the right family (generate, understand, act) and name its default eval: (a) a clinician dictates notes and gets a transcript; (b) a phone line that calls patients and reschedules appointments; (c) a tool that creates illustrations for patient leaflets.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: is the output media, an answer about media, or a change in the world?</li><li>Then ask what “correct” means; that picks the eval.</li></ol>
+      <p><b>Answer:</b> (a) Understand (audio in, text out). Eval: WER and especially entity WER on drug names and doses, on real clinic audio. (b) Act (a voice agent with tools). Eval: end-state check (was the appointment really moved in the booking system?), p95 voice-to-voice latency, pass^k with simulated callers. (c) Generate (images). Eval: blind side-by-side with clinicians and patients, plus detector or OCR checks if the image must contain labels.</p>
+      <p><b>Common trap:</b> scoring (b) on transcript quality alone. A perfect conversation that never writes the booking is a failure.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A lecture-captioning system hears “the mitochondria are the power house of a cell” for the reference “the mitochondria is the powerhouse of the cell” (8 words). Compute WER, and say what you would normalise first.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Align the two word sequences and count substitutions, deletions and insertions.</li><li>Decide whether some differences are spelling conventions rather than errors.</li></ol>
+      <p><b>Answer:</b> Alignment: “is” → “are” (substitution), “powerhouse” → “power” (substitution) + “house” (insertion), “the” → “a” (substitution). That is 3 substitutions + 1 insertion = 4 errors; WER = 4 ÷ 8 = <b>50%</b>. If you normalise compound words first (“power house” = “powerhouse”), it becomes 2 substitutions + 0 insertions: WER = 2 ÷ 8 = <b>25%</b>. The notebook says to normalise case, numbers and punctuation before scoring; agree a normalisation rule with the customer and apply it to every system you compare.</p>
+      <p><b>Common trap:</b> comparing WER across vendors that normalise differently. The same output can score 25% or 50%.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] A retailer will generate product banners that must show the exact price text (“£24.99”). Rank these evals by how much you’d trust them for this use: FID, CLIPScore, OCR exact-match on the price, blind side-by-side with the marketing team.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split the requirement into an objective part (the price is correct) and a taste part (it looks on-brand).</li><li>Grade the objective part with code; the taste part with humans.</li></ol>
+      <p><b>Answer:</b> Most trusted for this use: OCR exact-match (objective, cheap, run on every image) and blind side-by-side (taste, the final word). Weaker: CLIPScore, which checks rough text–image match but not exact characters. Least useful: FID, which ignores the prompt and correlates poorly with human preference on modern models. Text in images is a known hard case, so track the OCR pass rate per candidate model and setting.</p>
+      <p><b>Common trap:</b> choosing a model by its published FID. It tells you nothing about whether “£24.99” is spelled correctly.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A telecom’s voice agent measures: silence-timer turn detection 500 ms, STT finalisation 150 ms, LLM time to first token 350 ms, TTS first byte 120 ms, codec/network/jitter 150 ms. Phone lines add 200–400 ms. What is voice-to-voice latency now, and what happens with semantic turn detection that cuts turn detection plus STT to 300 ms in total? What else could you change?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Add the stages; then add the telephony range.</li><li>Find the biggest stage. The notebook says turn detection is often the single biggest delay.</li><li>Compare with the ~800 ms–1 s target.</li></ol>
+      <p><b>Answer:</b> Now: 500 + 150 + 350 + 120 + 150 = <b>1,270 ms</b>, or 1,470–1,670 ms over the phone. With semantic turn detection: 300 + 350 + 120 + 150 = <b>920 ms</b>, or 1,120–1,320 ms by phone. Next lever: the LLM’s first token. A smaller or faster model at 200 ms gives 770 ms (970–1,170 ms by phone). Also: stream TTS from the first sentence, keep the prompt prefix stable for caching, and host near the telephony provider. Measure p95 on real calls per stage, not the averages.</p>
+      <p><b>Common trap:</b> quoting the vendor’s model-only latency. The notebook’s check found client-side figures roughly double or triple vendor headlines.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service wants Q&amp;A over full 2-hour films. Using ~258 tokens per frame plus 32 per second of audio, how many tokens is one film at 1, 0.5 and 0.25 frames per second? At an illustrative $1.25 per million input tokens, what does one pass cost? The model’s context is 1M tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tokens per second = 258 × fps + 32. Multiply by 7,200 seconds.</li><li>Compare with the 1M context and with what questions need (fast action vs dialogue).</li></ol>
+      <p><b>Answer:</b> 1 fps: 290 tok/s × 7,200 = <b>2,088,000</b> tokens, $2.61, and does not fit. 0.5 fps: 161 × 7,200 = <b>1,159,200</b>, $1.45, still over 1M. 0.25 fps: 96.5 × 7,200 = <b>694,800</b>, $0.87, fits. Better design: split the film into scenes, index each scene once (summary, transcript, frames at 1 fps), then answer questions by retrieving the relevant scenes. Subtitles help: they raised Gemini 1.5 Pro’s Video-MME score by 6.2 points.</p>
+      <p><b>Common trap:</b> cutting the frame rate until it fits. At one frame every four seconds the model misses quick events, and long-context recall of many facts is much weaker than of one.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A law firm wants questions answered over a 400-page scanned contract bundle. Each page image is 784 × 1,092 px (28 × 28-pixel patches) and carries about 2,000 extracted text tokens. How many tokens is the whole bundle vs retrieving 12 relevant pages? Price at an illustrative $3 per million input tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Image tokens = (width ÷ 28) × (height ÷ 28).</li><li>Per page = image tokens + text tokens. Multiply.</li><li>Ask whether the full bundle even fits, and what retrieval risks missing.</li></ol>
+      <p><b>Answer:</b> Image: 28 × 39 = 1,092 tokens. Per page: 1,092 + 2,000 = 3,092. Whole bundle: 400 × 3,092 = <b>1,236,800 tokens</b> (≈ $3.71 per question, and beyond a 1M context). 12 retrieved pages: 12 × 3,092 = <b>37,104 tokens</b> (≈ $0.11). Retrieval wins on cost and latency, but now you must evaluate it: did the right pages come back? Add a grounding check (is the cited page correct and does it support the claim?) and “not in the document” questions.</p>
+      <p><b>Common trap:</b> assuming OCR text is enough. Scanned signatures, stamps and tables often only make sense in the image, which is why the page image is sent too.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A computer-use agent fills a bank’s back-office form. On one try it succeeds 90% of the time. Assuming independent runs, what is pass^8? What single-run success rate would you need for pass^8 = 95%?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>pass^k for independent runs = p<sup>k</sup>.</li><li>Invert: p = target<sup>1/k</sup>.</li><li>Translate into what the operations team will experience.</li></ol>
+      <p><b>Answer:</b> pass^8 = 0.9<sup>8</sup> ≈ <b>43%</b>. For pass^8 = 95%, p = 0.95<sup>1/8</sup> ≈ <b>99.36%</b> per run. Even 99% per run gives only 0.99<sup>8</sup> ≈ 92%. So for production you need either a much more reliable flow (an API instead of screens where possible, end-state checks with automatic retry) or a human review step for failures. Grade on the end state: the record exists in the core system, not “the agent said submitted”.</p>
+      <p><b>Common trap:</b> demoing one successful run. τ-bench showed GPT-4o at about 61% on one try dropping under 25% when all 8 had to succeed.</p>
+    </details>
+
+    <details><summary>[Agriculture · Applied] A crop-disease photo assistant is tested on 200 farmer photos, 80 truly diseased. It flags 90 as diseased, 70 of them correctly. Compute precision, recall and F1, and the share of healthy photos wrongly flagged. Which error matters more to a farmer?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>True positives 70; false positives 90 − 70 = 20; false negatives 80 − 70 = 10; healthy photos 120.</li><li>Ask the customer which mistake is costlier: unnecessary spraying, or a missed outbreak.</li></ol>
+      <p><b>Answer:</b> Precision = 70 ÷ 90 = <b>0.78</b>. Recall = 70 ÷ 80 = <b>0.875</b>. F1 = 2 × 0.778 × 0.875 ÷ (0.778 + 0.875) ≈ <b>0.82</b>. Healthy photos wrongly flagged: 20 ÷ 120 ≈ <b>16.7%</b>. That 16.7% is a hallucination signal, so add absence probes (“Is there blight?” on clean leaves). If a missed outbreak can spread across a farm, recall matters more; set the threshold for high recall and route uncertain cases to an agronomist. Break results down by image quality: blurry, low-light and rotated phone photos are where vision models fail.</p>
+      <p><b>Common trap:</b> reporting only accuracy. Here it is (70 + 100) ÷ 200 = 85%, which hides both kinds of error.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An airline wants a voice agent to rebook passengers during disruption. It must call booking tools, handle accents and airport noise, and sound calm. Cascaded pipeline or speech-to-speech? How do you decide and evaluate?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the binding constraints: correctness of rebooking (high stakes), latency (~1 s), tone, tool use, audit logs.</li><li>Lay out the trade-off from the notebook: cascade = swappable parts, text logs, any LLM, more latency; speech-to-speech = lower latency, keeps tone, historically weaker reasoning.</li><li>Decide with evidence from the customer’s own tasks.</li></ol>
+      <p><b>Answer:</b> Start with a cascade for a tool-heavy, audited flow: strong text LLM for reasoning, logs for disputes, independent tuning of STT on noisy 8 kHz audio. Budget each stage to reach about 1 s p95. In parallel, run a bake-off against a speech-to-speech model on the same simulated callers (accents, noise, interruptions) graded on the booking database state and pass^k. Top speech-to-speech models now score above 99% on Big Bench Audio, but τ-Voice still finds large gaps on real tasks, so let your results decide. Production metrics: containment, transfers, hang-ups during silences, rebooking errors caught by agents.</p>
+      <p><b>Common trap:</b> picking on demo feel. A natural-sounding agent that books the wrong flight is worse than a slightly slower correct one.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Interview] A manufacturer has 20 years of maintenance manuals: scanned PDFs with wiring diagrams, tables and handwritten notes. Technicians want to ask questions on a tablet. Outline the pipeline and the eval plan.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Classify the archetype: document understanding, with RAG.</li><li>Identify the hard inputs: scans, tables, diagrams, handwriting.</li><li>Define “good”: correct, grounded in the right page, and admits when the manual doesn’t say.</li></ol>
+      <p><b>Answer:</b> Pipeline: OCR and layout parsing per page; also embed page images (ColPali-style) so diagram pages are findable; retrieve the top pages; send page images plus text to a vision-language model; answer with the page cited. Eval set: 200–500 real technician questions labelled with the gold answer and page, tagged by input type (table, diagram, handwriting, clean text). Score correctness and faithfulness with a judge calibrated on about 100 human labels, grounding (right page), and “not in the manual” questions. Sweep resolution and retrieval depth against accuracy, tokens and p95 latency. Production: technician thumbs-down and escalations. Safety: text inside a document never triggers tools.</p>
+      <p><b>Common trap:</b> testing on clean digital PDFs. The scans and handwritten margins are where failures and safety risks live.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A freight company wants a computer-use agent to book loads on 15 carrier web portals, some with no API. What would you recommend and how would you prove it is ready?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Prefer the most reliable interface: API &gt; structured browser automation &gt; pixel-level computer use.</li><li>Identify the risks: long multi-step tasks multiply errors; every page is untrusted text (prompt injection).</li><li>Plan evidence: end-state checks, k runs per task.</li></ol>
+      <p><b>Answer:</b> Use APIs where carriers have them; use computer use only for the rest. Run it in a sandboxed VM with a dedicated browser profile, a site allowlist and confirmation before any booking above a value threshold. Build a test suite of real booking workflows per portal, graded on the end state (the load appears as booked in the carrier portal and in the company’s system), run each 5–10 times and report pass^k, cost and time per booking. Read failed transcripts and fix with better instructions or tools. Pilot in shadow mode (agent drafts, human submits) before autonomy.</p>
+      <p><b>Common trap:</b> trusting public benchmark scores. OSWorld numbers say little about these 15 portals; your own workflows pick the winner.</p>
+    </details>
+
+    <details><summary>[Gaming · Interview] A game studio trains an internal code-completion model. The team celebrates a jump in acceptance rate. On a test, each problem gets n = 10 samples and c = 3 pass. Compute pass@1 and pass@5 with the unbiased formula, then say what you would measure besides acceptance.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>pass@k = 1 − C(n − c, k) ÷ C(n, k).</li><li>Question the headline metric: GitHub warns that optimising acceptance alone favours many short, simple suggestions.</li></ol>
+      <p><b>Answer:</b> pass@1 = 1 − C(7,1)/C(10,1) = 1 − 7/10 = <b>0.30</b>. pass@5 = 1 − C(7,5)/C(10,5) = 1 − 21/252 ≈ <b>0.917</b>. Besides acceptance: retention (accepted code still present later), suggestion length, p95 latency, and outcome metrics such as time to finished task, review rounds and reverts. Use an A/B test, not developers’ impressions: METR found developers felt faster while measured slower.</p>
+      <p><b>Common trap:</b> treating pass@5 as what users experience. Completion shows one suggestion at a time, so pass@1 and latency matter far more.</p>
+    </details>
+  </div>
+</section>

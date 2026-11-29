@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompt Caching · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>Inference</span></nav>
+  <h1 style="margin-top:14px">Prompt caching</h1>
+  <p class="lede">When many requests start with the same long text, the model can read that text once, keep its working, and reuse it. Replies start sooner and the repeated part costs a fraction of the usual price, provided the start matches exactly.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of prompt caching: a shared prefix is processed once and reused by later requests"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>A long shared opening (instructions, documents, tool definitions) is processed <b>once</b>; its saved work, the <a href="kv-cache.html">KV cache</a> for that text, is <b>reused</b> by later requests.</li>
+      <li>Only an <b>exact match from the very first token</b> counts. Change one early token and everything after it is processed again.</li>
+      <li>So put <b>stable content first, changing content last</b>. Keep dates, user names and IDs out of the front.</li>
+      <li>Reuse makes the first word arrive sooner and the cached part far cheaper; the first request pays a small premium to save it.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>Anthropic: cache <b>read</b> = <span class="num">0.1×</span> the base input price; cache <b>write</b> = <span class="num">1.25×</span> (kept 5 minutes) or <span class="num">2×</span> (kept 1 hour)</li>
+      <li>Break-even: <span class="num">1.25 + 0.1 = 1.35 &lt; 2</span>, so caching pays from the second request</li>
+      <li>50,000-token prefix, 200-token question, 100 requests at $3 per million: <span class="num">$15.06</span> without, <span class="num">$1.73</span> with (about 8.7× cheaper)</li>
+      <li>The 5-minute timer restarts free on every hit; prefixes below a model’s minimum (<span class="num">512–4,096</span> tokens) are not cached</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>Why it must be a prefix.</b> What is stored is the attention key and value state for the prefix, looked up by a hash of the exact tokens. In a causal transformer a token’s state depends on every token before it and on none after, so a prefix’s state is reusable under any continuation, while a changed early token invalidates every later state. Reuse is exact, not approximate.</li>
+    <li><b>Exact economics.</b> For n requests sharing a prefix inside the time-to-live, the prefix costs 1.25 + 0.1 × (n − 1) base-price units with the 5-minute cache, against n uncached: a win from n = 2. With the 1-hour cache it is 2 + 0.1 × (n − 1): a win from n = 3. A prefix used only once costs 25% more with caching on.</li>
+    <li><b>Anthropic specifics (prompt-caching docs, late 2026).</b> Mark up to 4 breakpoints with <code>cache_control</code>, or set it once at the top level for automatic placement. Prefix order is tools → system → messages. The lifetime is measured from the start of the request and is refreshed free on each read. Some newer models bill reads below 0.1× (0.05× and 0.025×); check the pricing table for yours.</li>
+    <li><b>Subtle misconception.</b> This is not response caching: the model still generates a fresh answer, cached tokens still occupy the context window, and output tokens cost the same. Misses are silent, so strong engineers lose hits to a timestamp in the system prompt, unsorted JSON keys, a reordered tool list or an edited earlier message. Watch <code>cache_read_input_tokens</code> and <code>cache_creation_input_tokens</code> in the usage data.</li>
+    <li><b>What production systems do (2025–26).</b> Agent harnesses keep conversation history append-only and move the breakpoint forward each turn, so every turn reads the previous turn’s prefix. Other providers cache automatically above a minimum length. Self-hosted servers do the same at the KV level: vLLM automatic prefix caching, SGLang RadixAttention.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “After a deploy that only added the current time to the top of the system prompt, cost per request jumped several-fold. Why, and what is the fix?”<br><b>Answer:</b> The first tokens now differ on every request, so no prefix ever matches and each request pays a full cache write instead of a 0.1× read. Move the time after the last breakpoint (for example into the newest user message) and alert on the cache-read share of input tokens.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does prompt caching store?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The model’s saved work (KV cache) for a prompt’s opening section, so later requests with the same opening skip re-processing it.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">When does a request get a cache hit?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Only when its tokens match the cached ones exactly from the first token up to the breakpoint, and the cache has not expired.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">How should you order a prompt for caching?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Stable content first (tools, instructions, documents), changing content last (date, user details, the question).</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Anthropic’s cache read and write prices?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Read 0.1× the base input price. Write 1.25× for the 5-minute cache, 2× for the 1-hour cache.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">50,000 cached tokens at $3 per million: cost of one read?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">50,000 × $0.30 ÷ 1,000,000 = $0.015, against $0.15 uncached.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="../../notes/inf-deep.html" target="_blank" rel="noopener">LLM inference notes</a> · <a href="../../notes/agents-deep.html" target="_blank" rel="noopener">Agents notes</a> · related: <a href="kv-cache.html">KV cache</a> · <a href="llm-inference.html">Prefill and decode</a></span><span>Prices: Anthropic prompt-caching documentation (checked 25 Nov 2026); example uses a $3 per million base input price.</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). */
+const M=Motion, svg=document.querySelector('#stage svg');
+let L;
+function lay(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');L={w,W:w?1000:360,H:w?562:480,f:w?18:14,fs:w?15:12.5};return L;}
+const P=(d,p)=>L.w?d:p;
+const V=n=>`var(--${n})`;
+function txt(p,x,y,s,size,cls='t-ink',anchor='middle',weight=500){return M.el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,class:cls,text:s},p);}
+function ctxt(p,x,y,s,size,col,anchor='middle',weight=600){return M.el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,style:`fill:${V(col)}`,text:s},p);}
+function mono(p,x,y,s,size,cls='t-ink',anchor='middle',weight=600){const e=txt(p,x,y,s,size,cls,anchor,weight);e.setAttribute('font-family','JetBrains Mono, ui-monospace, Menlo, monospace');return e;}
+function box(p,x,y,w,h,fill,stroke,r=10,sw=1.5){return M.el('rect',{x,y,width:Math.max(0,w),height:Math.max(0,h),rx:r,style:`fill:${fill?V(fill):'none'};stroke:${stroke?V(stroke):'none'};stroke-width:${sw}`},p);}
+function chip(p,x,y,w,h,s,fill,stroke,size,weight=500,cls='t-ink'){box(p,x,y,w,h,fill,stroke,Math.min(10,h/3));return txt(p,x+w/2,y+h/2+size*.35,s,size,cls,'middle',weight);}
+function head(s,sp){txt(svg,L.W/2,P(40,26),P(s,sp||s),P(22,16),'t-ink','middle',600);}
+function G(op=1,p=svg){return M.el('g',{opacity:op},p);}
+function ln(p,x1,y1,x2,y2,col,w=2,dash){const a={x1,y1,x2,y2,style:`stroke:${V(col)};stroke-width:${w};stroke-linecap:round`};if(dash)a['stroke-dasharray']=dash;return M.el('line',a,p);}
+function arrow(p,x1,y1,x2,y2,col,w=2){ln(p,x1,y1,x2,y2,col,w);const a=Math.atan2(y2-y1,x2-x1),s=P(9,7);
+  M.el('path',{d:`M${x2} ${y2}L${x2-s*Math.cos(a-.45)} ${y2-s*Math.sin(a-.45)}L${x2-s*Math.cos(a+.45)} ${y2-s*Math.sin(a+.45)}Z`,style:`fill:${V(col)}`},p);}
+function path(p,d,col,w=2,fill){return M.el('path',{d,style:`fill:${fill?V(fill):'none'};stroke:${V(col)};stroke-width:${w};stroke-linecap:round;stroke-linejoin:round`},p);}
+function dot(p,x,y,r,col,op=1){return M.el('circle',{cx:x,cy:y,r,style:`fill:${V(col)}`,opacity:op},p);}
+function fmt(v,d=1){return v.toFixed(d);}
+function bars(t,rows,max,unit,o={}){const x0=o.x0??P(150,15),mw=o.mw??P(620,250),y0=o.y0??P(118,78),gap=o.gap??P(100,86),h=o.h??P(40,28),dec=o.dec??0;
+ rows.forEach((r,k)=>{const y=y0+k*gap,p=M.seg(t,k*.15,k*.15+.5),bw=Math.max(4,mw*(r[1]/max)*p);
+  txt(svg,x0,y-10,P(r[0],r[3]||r[0]),P(16,13),'t-muted','start',500);box(svg,x0,y,mw,h,'line',null,7);box(svg,x0,y,bw,h,r[2],null,7);
+  txt(svg,x0+bw+10,y+h/2+P(7,5),(o.pre||'')+fmt(r[1]*p,dec)+unit,P(19,14.5),'t-ink','start',600);});}
+function mark(p,x,y,ok,s=9){if(ok)path(p,`M${x-s} ${y}L${x-s*.3} ${y+s*.7}L${x+s} ${y-s*.7}`,'olive',3);else path(p,`M${x-s*.75} ${y-s*.75}L${x+s*.75} ${y+s*.75}M${x+s*.75} ${y-s*.75}L${x-s*.75} ${y+s*.75}`,'amber',3);}
+function dchip(p,x,y,w,h,s,fill,stroke,size,weight=500){const r=box(p,x,y,w,h,fill,stroke,Math.min(10,h/3));r.setAttribute('stroke-dasharray','5 4');return txt(p,x+w/2,y+h/2+size*.35,s,size,'t-ink','middle',weight);}
+
+const FC={in:['sky-soft','sky'],hit:['olive-soft','olive'],miss:['amber-soft','amber'],new:['clay-soft','clay'],plain:['surface','mid']};
+function sg(p,x,y,w,h,label,st,f){const c=FC[st];box(p,x,y,w,h,c[0],c[1],8);txt(p,x+w/2,y+h/2+f*.35,label,f,'t-ink','middle',500);}
+// a request bar: system + documents + question. returns geometry
+function req(p,y,q,st){const g=L.w?{x:190,ws:150,wd:430,wq:150,h:56,f:15,gp:6}:{x:15,ws:70,wd:170,wq:78,h:34,f:12.5,gp:6};
+  sg(p,g.x,y,g.ws,g.h,P('System prompt','System'),st,g.f);sg(p,g.x+g.ws+g.gp,y,g.wd,g.h,P('Documents · 48,000 tokens','Documents'),st,g.f);sg(p,g.x+g.ws+g.wd+2*g.gp,y,g.wq,g.h,q,'new',g.f);
+  g.pw=g.ws+g.wd+g.gp;g.qx=g.x+g.pw+g.gp;g.tw=g.pw+g.gp+g.wq;return g;}
+function sweep(p,x,y,w,h,pr){if(pr>0&&pr<1)box(p,x,y,w*pr,h,'clay',null,8).setAttribute('opacity',.3);}
+const blocks=['System','25 Nov','Doc A','Doc B','Doc C','Doc D','Doc E','Doc F'];
+const steps=[
+{title:'The same long opening, read again and again',body:'Imagine a helper who must re-read the same 100-page handbook before answering every single question. That is what happens when each request to a model begins with the same long instructions and documents: the model works through all of it again each time, and you pay for all of it each time. Text is counted in <b>tokens</b>, pieces of about ¾ of a word.',
+ draw(svg,t){lay();head('Three requests, one identical opening','Same opening, every request');
+  let g;for(let i=0;i<3;i++){const y=P(92+i*104,62+i*88),pr=M.seg(t,i*.25,i*.25+.3);
+   if(L.w)txt(svg,60,y+34,'Request '+(i+1),17,'t-ink','start',600);else txt(svg,15,y-8,'Request '+(i+1),13,'t-ink','start',600);
+   g=req(svg,y,'Question '+(i+1),'in');sweep(svg,g.x,y,g.tw,g.h,pr);
+   if(L.w)txt(G(M.seg(t,i*.25+.25,i*.25+.35)),g.x,y+g.h+22,'50,200 tokens processed',15,'t-muted','start',400);}
+  const e=G(M.seg(t,.8,1));
+  if(L.w){txt(e,500,446,'3 requests → the same 50,000 tokens are processed 3 times',20,'t-ink','middle',600);
+   txt(e,500,486,'System prompt 2,000 + documents 48,000 never change; only the 200-token question does',16,'t-muted','middle',400);}
+  else{txt(e,180,340,'Same 50,000 tokens processed 3 times',14,'t-ink','middle',600);txt(e,180,372,'System 2,000 + documents 48,000',12.5,'t-muted','middle',400);
+   txt(e,180,390,'never change; only the 200-token',12.5,'t-muted','middle',400);txt(e,180,408,'question does',12.5,'t-muted','middle',400);}
+ }},
+{title:'First request: read it once and keep the working',body:'With <b>prompt caching</b> you mark where the unchanging part ends (a <b>breakpoint</b>). The first request is processed as usual, but the model’s working for everything before the mark is saved: this is the <a href="kv-cache.html">KV cache</a>, its notes on every token. Saving costs a little extra (a <b>cache write</b>) and the notes are kept for 5 minutes.',
+ draw(svg,t){lay();head('Request 1: process, then save the prefix','Request 1: process and save');
+  const y=P(110,74),g=req(svg,y,'Question 1','in'),pr=M.seg(t,0,.4),bx=g.x+g.pw+g.gp/2;sweep(svg,g.x,y,g.tw,g.h,pr);
+  const b=G(M.seg(t,.3,.45));ln(b,bx,y-P(22,16),bx,y+g.h+P(14,10),'clay',2.5,'5 4');ctxt(b,bx,y-P(30,22),P('breakpoint: cache everything before here','breakpoint'),P(15,12.5),'clay',P('end','end'));
+  const c=G(M.seg(t,.5,.75)),cy=P(250,160),ch=P(96,76);arrow(c,g.x+g.pw/2,y+g.h+6,g.x+g.pw/2,cy-6,'olive',2.5);
+  box(c,g.x,cy,g.pw,ch,'olive-soft','olive',12);txt(c,g.x+g.pw/2,cy+P(40,30),P('Cache: the model’s saved working for these 50,000 tokens','Cache: saved working'),P(17,13.5),'t-ink','middle',600);
+  txt(c,g.x+g.pw/2,cy+P(68,52),P('kept for 5 minutes; the timer restarts each time it is reused','for these 50,000 tokens'),P(15,12.5),'t-muted','middle',400);
+  const e=G(M.seg(t,.8,1));
+  if(L.w){txt(e,500,426,'Request 1 pays a cache write: 1.25× the normal price for those 50,000 tokens',19,'t-ink','middle',600);
+   txt(e,500,466,'Nothing is faster yet. The pay-off comes with the next request',16,'t-muted','middle',400);}
+  else{txt(e,180,276,'Kept for 5 minutes; the timer restarts',12.5,'t-muted','middle',400);txt(e,180,294,'each time it is reused',12.5,'t-muted','middle',400);
+   txt(e,180,336,'Request 1 pays a cache write:',14,'t-ink','middle',600);txt(e,180,356,'1.25× the normal price',14,'t-ink','middle',600);
+   txt(e,180,392,'Nothing is faster yet. The pay-off',12.5,'t-muted','middle',400);txt(e,180,410,'comes with the next request',12.5,'t-muted','middle',400);}
+ }},
+{title:'Next request: reuse the working, read only what is new',body:'Request 2 starts with the same opening. The system spots the match, loads the saved working (a <b>cache hit</b>) and only has to process the 200 new tokens of the question. The first word arrives much sooner, and those 50,000 reused tokens are billed at a tenth of the normal price.',
+ draw(svg,t){lay();head('Request 2: cache hit on the whole prefix','Request 2: cache hit');
+  const y=P(96,64),hit=M.seg(t,.2,.4)>=1,g=req(svg,y,'Question 2',hit?'hit':'in'),cy=P(206,134),ch=P(54,40);
+  box(svg,g.x,cy,g.pw,ch,'olive-soft','olive',12);txt(svg,g.x+g.pw/2,cy+ch/2+P(6,5),P('Cache: saved working for 50,000 tokens','Cache · 50,000 tokens'),P(16,13),'t-ink','middle',600);
+  const m=M.seg(t,.05,.3);[.15,.5,.85].forEach(f=>arrow(G(m),g.x+g.pw*f,cy-4,g.x+g.pw*f,y+g.h+5,'olive',2));
+  sweep(svg,g.qx,y,g.wq,g.h,M.seg(t,.4,.6));
+  ctxt(G(M.seg(t,.35,.5)),g.x,y-P(12,9),P('reused from the cache, not re-read','reused, not re-read'),P(15,12.5),'olive','start');ctxt(G(M.seg(t,.5,.65)),g.qx+g.wq,y-P(12,9),P('processed: 200','new: 200'),P(15,12.5),'clay','end');
+  const x0=P(190,15),mw=P(560,236),y0=P(318,226),gap=P(76,62),h=P(34,24),p1=M.seg(t,.55,.8),p2=M.seg(t,.7,.9);
+  txt(svg,x0,y0-10,'Tokens to process without the cache',P(16,13),'t-muted','start',500);box(svg,x0,y0,mw,h,'line',null,7);box(svg,x0,y0,Math.max(4,mw*p1),h,'mid',null,7);txt(svg,x0+mw*p1+10,y0+h/2+P(6,5),Math.round(50200*p1).toLocaleString('en-GB'),P(18,14),'t-ink','start',600);
+  txt(svg,x0,y0+gap-10,'Tokens to process with the cache',P(16,13),'t-muted','start',500);box(svg,x0,y0+gap,mw,h,'line',null,7);box(svg,x0,y0+gap,Math.max(4,mw*200/50200*p2),h,'clay',null,4);txt(svg,x0+16,y0+gap+h/2+P(6,5),Math.round(200*p2)+P(' (the other 50,000 are read from the cache)',''),P(18,14),'t-ink','start',600);
+  const e=G(M.seg(t,.85,1));
+  if(L.w)txt(e,500,506,'Less to read → the first word arrives sooner, and the reused part costs a tenth',18,'t-ink','middle',600);
+  else{txt(e,180,356,'The other 50,000 come from the cache',12.5,'t-muted','middle',400);txt(e,180,394,'Less to read → first word sooner,',14,'t-ink','middle',600);txt(e,180,414,'and the reused part costs a tenth',14,'t-ink','middle',600);}
+ }},
+{title:'Only an exact match from the very start counts',body:'The saved working for each token depends on <b>every token before it</b>, like a running total. So the match is checked from the first token onwards and stops at the first difference. Here the date near the top changed from 25 to 26 Nov. The documents after it are word-for-word the same, yet none of their saved working can be reused.',
+ draw(svg,t){lay();head('One early change breaks everything after it','One early change breaks the rest');
+  const n=Math.min(8,Math.floor(t*10)),e=G(M.seg(t,.82,1));
+  if(L.w){const X=k=>80+k*106;txt(svg,80,96,'In the cache',16,'t-muted','start',500);txt(svg,300,204,'New request, compared from the left',16,'t-muted','start',500);
+   blocks.forEach((s,k)=>{sg(svg,X(k),108,98,50,s,'in',15);const st=k>=n?'plain':k===0?'hit':'miss';sg(svg,X(k),238,98,50,k===1?'26 Nov':s,st,15);
+    if(k<n&&k<2)mark(svg,X(k)+49,198,k===0,10);});
+   const g2=G(M.seg(t,.35,.5));ctxt(g2,X(0)+49,316,'reused',15,'olive');ln(g2,X(1),302,X(7)+98,302,'amber',3);ctxt(g2,(X(1)+X(7)+98)/2,328,'all processed again, even though Doc A to F did not change',15,'amber');
+   txt(e,500,410,'A hit needs an exact match from the first token up to the breakpoint',20,'t-ink','middle',600);
+   txt(e,500,450,'Each token’s saved working depends on all the tokens before it,',16,'t-muted','middle',400);txt(e,500,476,'so one early edit makes everything after it unusable',16,'t-muted','middle',400);
+  }else{txt(svg,85,62,'In the cache',12.5,'t-muted','middle',500);txt(svg,235,62,'New request',12.5,'t-muted','middle',500);
+   blocks.forEach((s,k)=>{const y=72+k*37;sg(svg,20,y,130,30,s,'in',13);const st=k>=n?'plain':k===0?'hit':'miss';sg(svg,170,y,130,30,k===1?'26 Nov':s,st,13);if(k<n&&k<2)mark(svg,326,y+15,k===0,8);});
+   const g2=G(M.seg(t,.35,.5));path(g2,'M314 150V360','amber',3);
+   txt(e,180,396,'Exact match needed from the first token',13.5,'t-ink','middle',600);txt(e,180,424,'Doc A to F did not change, yet all are',12.5,'t-muted','middle',400);txt(e,180,442,'processed again after the date edit',12.5,'t-muted','middle',400);}
+ }},
+{title:'So: stable things first, changing things last',body:'The rule for writing prompts follows directly. Put what never changes at the front: instructions, reference documents, tool descriptions. Put what changes at the end: today’s date, the user’s name, the question. Same content, different order, and the difference is between reusing nothing and reusing almost everything.',
+ draw(svg,t){lay();head('Same content, two orders','Same content, two orders');
+  const rows=[['Changing part first',[['Date',0,'new'],['System',1,'miss'],['Documents',2,'miss'],['Question',3,'new']],'0 of 50,000 tokens reused: a miss every time','amber',0],
+              ['Stable part first',[['System',1,'hit'],['Documents',2,'hit'],['Date',0,'new'],['Question',3,'new']],'50,000 of 50,000 reused on every request','olive',.4]];
+  const wd=P([130,130,330,130],[56,70,114,72]),x0=P(130,15),h=P(56,36),f=P(15,12.5);
+  rows.forEach((r,i)=>{const y=P(112+i*170,78+i*140),g=G(i?M.seg(t,.35,.5):1);txt(g,x0,y-12,r[0],P(17,13.5),'t-ink','start',600);let x=x0;
+   r[1].forEach((s,k)=>{const w=wd[s[1]],shown=M.seg(t,r[4]+.15,r[4]+.3)>=1;sg(g,x,y,w,h,P(s[0]==='Date'?'Date & time':s[0],s[0]),shown?s[2]:(s[2]==='new'?'new':'in'),f);
+    if(i===1&&k===1){ln(g,x+w+3,y-8,x+w+3,y+h+8,'clay',2.5,'5 4');}x+=w+6;});
+   ctxt(G(M.seg(t,r[4]+.2,r[4]+.35)),x0,y+h+P(28,22),r[2],P(17,13),r[3],'start');});
+  const e=G(M.seg(t,.82,1));
+  if(L.w){txt(e,500,452,'Stable first, changing last',20,'t-ink','middle',600);
+   txt(e,500,490,'On the Anthropic API the order is tools → system → messages: keep all three steady',16,'t-muted','middle',400);}
+  else{txt(e,180,356,'Stable first, changing last',14.5,'t-ink','middle',600);txt(e,180,390,'Anthropic API order:',12.5,'t-muted','middle',400);txt(e,180,408,'tools → system → messages.',12.5,'t-muted','middle',400);txt(e,180,426,'Keep all three steady',12.5,'t-muted','middle',400);}
+ }},
+{title:'The price list',body:'On Anthropic’s API, tokens read from the cache cost <b>0.1×</b> the normal input price. Saving them costs <b>1.25×</b> if kept for 5 minutes (the timer restarts free on every reuse) or <b>2×</b> if kept for an hour. So caching already pays for itself on the second request: 1.25 + 0.1 = 1.35, less than 1 + 1 = 2.',
+ draw(svg,t){lay();head('Price per token, as a multiple of normal input','Price vs normal input');
+  bars(t,[['Normal input',1,'mid'],['Cache write · kept 5 minutes',1.25,'amber'],['Cache write · kept 1 hour',2,'amber'],['Cache read · a hit',.1,'olive']],2,'×',{dec:2,y0:P(104,72),gap:P(82,72),h:P(38,26),mw:P(560,230)});
+  const e=G(M.seg(t,.8,1));
+  if(L.w){txt(e,500,452,'Pays off from request 2:  1.25 + 0.1 = 1.35, less than 1 + 1 = 2',19,'t-ink','middle',600);
+   txt(e,500,490,'Anthropic prompt-caching docs, Nov 2026. Some newer models read for even less (0.05× or 0.025×)',15,'t-muted','middle',400);}
+  else{txt(e,180,374,'Pays off from request 2:',14,'t-ink','middle',600);txt(e,180,394,'1.25 + 0.1 = 1.35, less than 2',14,'t-ink','middle',600);
+   txt(e,180,428,'Anthropic docs, Nov 2026. Some newer',12.5,'t-muted','middle',400);txt(e,180,446,'models read for less (0.05× or 0.025×)',12.5,'t-muted','middle',400);}
+ }},
+{title:'Worked example: 100 questions about the same documents',body:'A 50,000-token opening, a 200-token question, 100 requests a few seconds apart, at $3 per million input tokens. Without caching: 100 × 50,200 tokens = <b>$15.06</b>. With caching: one write ($0.188) + 99 reads ($1.485) + the questions ($0.06) = <b>$1.73</b>. About 8.7 times cheaper for the input, with faster first words as a bonus.',
+ draw(svg,t){lay();head('Input cost of 100 requests at $3 per million','Input cost of 100 requests');
+  bars(t,[['Without caching: 100 × 50,200 tokens',15.06,'mid','Without caching'],['With caching',1.7325,'olive']],15.06,'',{pre:'$',dec:2,y0:P(108,74),gap:P(84,68),h:P(40,26),mw:P(560,240)});
+  const ls=[['1 cache write:  50,000 × $3.75 per million','1 write: 50,000 × $3.75/M','$0.188'],['99 cache reads:  99 × 50,000 × $0.30 per million','99 reads: 4.95M × $0.30/M','$1.485'],['100 questions:  20,000 × $3 per million','100 questions: 20,000 × $3/M','$0.060']];
+  ls.forEach((l,i)=>{const g=G(M.seg(t,.45+i*.1,.6+i*.1)),y=P(290+i*36,216+i*30);txt(g,P(190,15),y,P(l[0],l[1]),P(16,12.5),'t-muted','start',400);mono(g,P(810,345),y,l[2],P(16,13),'t-ink','end',600);});
+  const e=G(M.seg(t,.8,1)),ty=P(404,310);ln(e,P(190,15),ty-P(18,14),P(810,345),ty-P(18,14),'mid',1.5);txt(e,P(190,15),ty+P(6,4),'Total with caching',P(17,13.5),'t-ink','start',600);mono(e,P(810,345),ty+P(6,4),'$1.733',P(17,13.5),'t-ink','end',600);
+  if(L.w){txt(e,500,466,'$15.06 ÷ $1.73 ≈ 8.7× cheaper',21,'t-ink','middle',600);txt(e,500,504,'Assumes each request arrives within 5 minutes of the last, so the cache never expires',15,'t-muted','middle',400);}
+  else{txt(e,180,366,'$15.06 ÷ $1.73 ≈ 8.7× cheaper',15,'t-ink','middle',600);txt(e,180,400,'Assumes each request arrives within',12.5,'t-muted','middle',400);txt(e,180,418,'5 minutes of the last one',12.5,'t-muted','middle',400);}
+ }}
+];
+M.player({svg,steps,stepMs:3600});M.flips();
+})();
+</script>
+</body></html>

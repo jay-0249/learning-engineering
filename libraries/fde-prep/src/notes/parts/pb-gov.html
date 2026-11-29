@@ -1,0 +1,62 @@
+<!-- Compliance & governance flow -->
+<section class="pg" id="gov-flow">
+  <h2><span class="num">G1</span> Compliance and governance flow: data in, decisions out, proof kept</h2>
+  <p class="sub">For enterprise deployments, governance decides go/no-go before quality does. RAG and memory turn source data into many derived copies (chunks, vectors, summaries, memories, caches, logs), and every regulation follows the data into all of them.</p>
+  <div class="flow" aria-label="Governance flow">
+    <div class="st"><b>Intake</b>purpose, lawful basis</div><span class="ar">→</span>
+    <div class="st"><b>Classify</b>sensitivity, owner, TTL</div><span class="ar">→</span>
+    <div class="st"><b>Control</b>ACLs, residency, vendors</div><span class="ar">→</span>
+    <div class="st"><b>Use</b>disclosure, oversight</div><span class="ar">→</span>
+    <div class="st"><b>Record</b>audit logs, inventory</div><span class="ar">→</span>
+    <div class="st k"><b>Retire</b>retention, deletion, evidence</div>
+  </div>
+  <h3 class="lh">Rules that touch RAG and memory</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Rule</th><th>Requirement</th><th>What it means here</th></tr></thead>
+    <tbody>
+      <tr><td>GDPR Art. 5, 25</td><td>Purpose limitation, minimisation, storage limitation; privacy by design</td><td>Each corpus and memory store needs a purpose, lawful basis and TTL</td></tr>
+      <tr><td>GDPR Art. 17, 12(3)</td><td>Erasure “without undue delay”; answer within 1 month (+2 if complex)</td><td>Deletion must reach chunks, embeddings, summaries, memories, caches</td></tr>
+      <tr><td>GDPR Art. 28, 30, 32, 33, 35</td><td>Processor contracts (DPA); records of processing; security; breach notice ≤ 72 h; DPIA for high-risk processing</td><td>DPA with every LLM and vector-DB vendor; most RAG over customer or HR data needs a DPIA; prompt or retrieval leaks are breaches</td></tr>
+      <tr><td>EDPB Opinion 28/2024</td><td>Models trained on personal data aren’t automatically anonymous</td><td>Due diligence on providers’ training lawfulness</td></tr>
+      <tr><td>EU AI Act Art. 50</td><td>Tell users they’re talking to AI; machine-readable marking of synthetic content; applies from <b>2 Aug 2026</b> (marking grace to 2 Dec 2026 for systems already on the market)</td><td>Chatbot disclosure now; content provenance for generated media</td></tr>
+      <tr><td>EU AI Act Art. 12, 14, 26 (high-risk)</td><td>Automatic logging; human oversight (understand, override, stop); deployers keep logs <b>≥ 6 months</b></td><td>Retrieval and output logs, approval gates, kill switch. Dates moved by Regulation (EU) 2026/1744: <b>2 Dec 2027</b> (Annex III), <b>2 Aug 2028</b> (Annex I)</td></tr>
+      <tr><td>Fines</td><td>GDPR up to €20M or 4%; AI Act €35M/7% (prohibited), €15M/3% (most obligations), €7.5M/1% (incorrect information); GPAI €15M/3%</td><td>The 2026 amendment didn’t change the tiers</td></tr>
+      <tr><td>HIPAA (US)</td><td>BAA with every vendor touching PHI; minimum-necessary standard</td><td>Separate HIPAA org/account; filter PHI before retrieval</td></tr>
+      <tr><td>California CCPA regulations</td><td>Risk assessments from 1 Jan 2026; ADMT notices and opt-out for significant decisions from 1 Jan 2027 (secondary)</td><td>Lending, hiring, insurance and healthcare decisions</td></tr>
+      <tr><td>Colorado</td><td>SB 24-205 enforcement blocked, then repealed and replaced by SB 26-189 (narrower ADMT notices) from 1 Jan 2027 (secondary)</td><td>Check status before citing</td></tr>
+      <tr><td>Insurance: NAIC AI Model Bulletin</td><td>Adopted by ~half the US states + DC (secondary); requires an AI systems programme, governance and vendor oversight</td><td>Harbor Mutual must show its AIS programme</td></tr>
+      <tr><td>Banking model risk</td><td><b>SR 11-7 (and SR 21-8) superseded by SR 26-2</b> (17 Apr 2026, joint with OCC/FDIC; OCC 2026-13 unchecked), risk-based; most relevant above $30B assets</td><td>Don’t cite SR 11-7 as current</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Provider data controls (verify per contract)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Provider</th><th>Retention default</th><th>ZDR</th><th>Training</th><th>HIPAA</th><th>Residency</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic API</td><td>Not retained by default, except models that require 30-day retention (Fable/Mythos 5.x); Batch 29 days; Files until deleted; flagged content up to 2 years</td><td>Per organisation via sales; excludes Console, Batch, Files, Skills, MCP connector, code execution, hosted Managed Agents</td><td>Not used without express permission</td><td>Self-serve or custom BAA; org-level; ineligible features return 400</td><td><code>inference_geo</code> global (default) or us; <b>US-only costs 1.1×</b> on 4.6+ models</td></tr>
+      <tr><td>OpenAI API</td><td>Abuse logs up to 30 days; stored responses 30 days by default</td><td>With prior approval; Assistants/Threads not eligible</td><td>Not by default</td><td>BAA available</td><td>Data at rest in 10 regions incl. US, Europe, UK, Japan, India; in-region inference US or Europe on supported endpoints</td></tr>
+      <tr><td>AWS Bedrock</td><td>Doesn’t store prompts/completions; some models require retention</td><td>Configurable</td><td>Not used to train</td><td>HIPAA eligible; ISO 42001 certified</td><td>By region/inference profile</td></tr>
+      <tr><td>Google Vertex</td><td>Cache up to 24 h by default; abuse logging may apply</td><td>Disable caching + request exception</td><td>Not without permission</td><td>Google Cloud BAA (check list)</td><td>Regional; global endpoint has no residency guarantee</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Controls, options and evidence</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Control</th><th>Implement</th><th>Industry options</th><th>Evidence an auditor wants</th></tr></thead>
+    <tbody>
+      <tr><td>Classification &amp; lineage</td><td>Tag at ingest: sensitivity, owner, jurisdiction, lawful basis, TTL; carry tags to chunks and memories</td><td>Microsoft Purview, Databricks Unity Catalog, Collibra, BigID, AWS Macie, Google SDP</td><td>Lineage from source → chunk → answer</td></tr>
+      <tr><td>Access governance</td><td>Sync source ACLs; pre-filter by user/group; ABAC on metadata</td><td>Connector ACL sync (Glean, Azure AI Search security trimming, Vertex AI Search), OPA/Cedar</td><td>Access tests; cross-tenant test results</td></tr>
+      <tr><td>PII handling</td><td>Redact before embedding; output filters</td><td>Presidio, Bedrock Guardrails sensitive-info filters, Model Armor + SDP</td><td>Redaction coverage reports</td></tr>
+      <tr><td>Retention &amp; legal hold</td><td>TTL per class; hold flag suspends deletion</td><td>Purview retention labels, S3 Object Lock</td><td>Retention schedule mapped to stores</td></tr>
+      <tr><td>Memory consent</td><td>Opt-in memory, per-purpose namespaces, “forget” UI, no cross-tenant reuse</td><td>Client-side memory tool (you control retention), provider memory controls</td><td>Consent records</td></tr>
+      <tr><td>Audit logging</td><td>User, query, retrieved chunk IDs + versions, model and prompt version, output, citations, reviewer; ≥ 6 months for AI Act high-risk</td><td>OTel export, Langfuse/Arize/Datadog, SIEM</td><td>Immutable logs, access to logs restricted</td></tr>
+      <tr><td>AI inventory &amp; cards</td><td>Register models, prompts, agents, tools with owner and risk tier</td><td>Credo AI, OneTrust AI Governance, IBM watsonx.governance, ServiceNow AI Control Tower</td><td>Inventory, model/system cards, DPIAs</td></tr>
+      <tr><td>Human oversight</td><td>Approval gates for consequential actions; override and stop</td><td>HITL queues, agent interrupts</td><td>Approval logs</td></tr>
+      <tr><td>Vendor risk</td><td>DPA, BAA, SOC 2 Type II, ISO 27001/42001, subprocessors, ZDR, residency</td><td>Trust portals</td><td>Vendor file per provider</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Frameworks</h3><ul><li><b>NIST AI RMF:</b> Govern, Map, Measure, Manage</li><li><b>NIST AI 600-1:</b> 12 GenAI risks incl. confabulation, data privacy, information security, value chain</li><li><b>ISO/IEC 42001:</b> certifiable AI management system; 38 Annex A controls in 9 objectives (secondary)</li><li><b>OWASP LLM governance checklist:</b> inventory incl. SBOM, threat modelling, testing, model/risk cards</li></ul></div>
+    <div class="box y"><h3>Right-to-be-forgotten runbook</h3><ol><li>Delete in the system of record; propagate tombstones</li><li>Delete chunks and vectors by subject/doc metadata (Pinecone, Qdrant, Weaviate support delete-by-filter)</li><li>Purge answer and semantic caches</li><li>Re-derive or delete summaries and memories</li><li>Pseudonymise logs (balance against audit retention)</li><li>Remove from eval and fine-tune sets; check model lineage</li><li>Delete provider-side files, batches, stored responses</li><li>Evidence: per-store counts, a re-query showing zero hits, backup expiry dates</li></ol></div>
+    <div class="box p"><h3>Enforcement &amp; maturity</h3><ul><li>Garante fined OpenAI €15M (Dec 2024); a Rome court upheld OpenAI’s challenge in Mar 2026 (secondary)</li><li>Garante fined Luka (Replika) €5M (Apr 2025)</li><li>Only 21% have mature agentic-AI governance (Deloitte 2026); 49% of agentic users haven’t updated frameworks for agents (EY, Sep 2026)</li></ul></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual (EU and US customers)</h3><p>DPIA before launch; DPAs and a BAA with the model provider; EU customer data processed on EU-resident endpoints, US claims on US-only inference (1.1× cost accepted for the health-claims line); chatbot discloses it’s AI (Art. 50); claim decisions stay with adjusters (human oversight); retrieval and answer logs kept 6 months minimum, immutable; NAIC AIS programme documents the agent, its vendors and its tests; RTBF runbook tested quarterly with deletion evidence.</p></div>
+</section>

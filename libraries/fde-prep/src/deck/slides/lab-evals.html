@@ -1,0 +1,14 @@
+<section id="lab-evals">
+<div class="head">
+<p class="eyebrow">CHAPTER 4 · HANDS-ON LAB · EVALS</p>
+<h2>Build the evals before you trust the prompt</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">YOU BUILD</p><p class="bt">Inbox Assist for a GP group</p><p class="sm">Reads a patient message, labels urgency and red flags, drafts a reply for staff. 122 test messages, 21 that must say "call 999". Error analysis on 50 traces found 5 failure families.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">YOU LEARN</p><p class="bt">13 labs, one skill each</p><p class="sm">Golden set, code graders, human labels, an LLM judge validated with kappa on a fresh holdout, McNemar and sample size, pass^k, a CI regression gate, promptfoo, drift monitoring, eval cost.</p></div>
+<div class="card b pop" style="--i:3"><p class="fhead">REAL RESULTS</p><p class="bt">v1 → v2 on 74 test items</p><p class="sm">19% → 93% pass (McNemar 0 vs 55). "999 in the first 40 words" 48% → 100%. Judge κ 0.75 on a fresh holdout. v1 pass@5 30% but pass^5 0%. Drift alert: PSI 0.64 in a simulated winter week.</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px"><p class="fhead">BUGS WE HIT, EACH A LESSON</p><p class="sm">Every v1 output wrapped in a code fence (0/122 parsed) · a judge rubric that overfit dev (κ 0.89 → 0.61 on test) · a "fixed" rubric that passed "may be having a stroke" · 3 wrong golden labels found only when v2 "failed" them.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/DuGF4qieiQPpVdJMkwncBC" target="_blank" style="color:inherit;text-decoration:underline">Evals lab →</a></p>
+<aside>Practice for the evals chapter. Key interview lines: read traces before writing graders; validate the judge against human labels on data it was not tuned on; correct pass rates for judge error; and size the test set honestly. Here, detecting a 5-point regression with 80% power needs about 186 paired items, more than the 74 available. Model spend for the whole build was about 80 cents; the cache in the zip replays it for free. All data is synthetic.</aside>
+</section>

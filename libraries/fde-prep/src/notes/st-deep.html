@@ -1,0 +1,702 @@
+<title>Statistics Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Statistics &amp; experiments <span class="pen">deep notes</span></h1>
+    <p class="lede">The statistics an AI engineer actually uses: error bars on eval scores, the right interval and the right test, power and sample size, multiple comparisons, paired and clustered analysis, LLM-specific metrics (pass@k, pass^k, judge agreement), online A/B testing done properly, causal inference for ROI, and a full Harbor Mutual offline-then-online worked example. Every number was recomputed.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 9b<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#basics">1 · Basics &amp; CLT</a><a href="#ci">2 · Intervals</a><a href="#tests">3 · Tests &amp; p-values</a><a href="#power">4 · Power</a><a href="#multi">5 · Multiple comparisons</a><a href="#llm">6 · LLM evals</a><a href="#ab">7 · A/B testing</a><a href="#causal">8 · Causal &amp; ROI</a><a href="#harbor">9 · Harbor Mutual</a><a href="#qa">10 · Interview Qs</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>An eval score is an estimate.</b> At n = 200 and 80%, the 95% interval is about ±5.5 points: 2–3 point differences are usually noise.</li>
+    <li><b>Use Wilson intervals for proportions,</b> not Wald: 19/20 gives a Wald upper bound above 100%.</li>
+    <li><b>Pair your comparisons.</b> Same items, both models: McNemar or a paired SE. The same 7-point gap is p = 0.07 unpaired, 0.009 paired.</li>
+    <li><b>Cluster when items aren’t independent</b> (questions per document, claims per adjuster): SE grows by √(1 + (m−1)ρ). Clustered SEs can be 3×+ naive (Anthropic, 2024).</li>
+    <li><b>Power:</b> detecting 80% → 85% needs ~906 per arm unpaired; a 200-case eval has 26% power. Paired needs ~470 items.</li>
+    <li><b>A p-value isn’t P(hypothesis true)</b> and isn’t an effect size (ASA 2016). Report effects with intervals.</li>
+    <li><b>False-positive risk depends on the base rate of good ideas:</b> at 10% success, ~22% of “significant wins” are false.</li>
+    <li><b>Multiple comparisons:</b> 10 tests at α = 0.05 → 40% chance of a false positive. Bonferroni or Benjamini–Hochberg.</li>
+    <li><b>A/B tests stand on trust checks:</b> randomisation unit, sample-ratio mismatch, guardrails, novelty, no peeking.</li>
+    <li><b>CUPED</b> cuts variance by (1 − ρ²) using pre-period data: roughly half the sample.</li>
+    <li><b>Pre/post is confounded;</b> use randomisation or difference-in-differences for ROI.</li>
+    <li><b>pass@k measures capability, pass^k reliability:</b> at 80% per try, pass@5 = 99.97% but pass^5 = 32.8%.</li>
+  </ol>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For readers with no statistics background. Read the boxes in order: each builds on the one before, with a tiny worked example. Then the deep notes below will make sense. All numbers are illustrative.</p>
+
+  <div class="grid g2">
+    <div class="box y">
+      <h3>1 · Sample vs population</h3>
+      <p>The <b>population</b> is everything you care about: every question your users will ever ask. A <b>sample</b> is the small part you actually look at: the 200 questions in your eval set.</p>
+      <p><i>Analogy:</i> you taste one spoonful to judge the whole pot of soup. If the pot is well stirred (a random sample), one spoonful tells you a lot. If you only skim the top, you learn about the top.</p>
+      <p><i>Why it matters:</i> an eval score describes the sample. What you really want to know is the population score, and the two differ by luck. Statistics is the art of saying <i>how much</i> they might differ.</p>
+    </div>
+    <div class="box">
+      <h3>2 · Average and spread</h3>
+      <p>The <b>mean</b> is the total divided by the count. The <b>median</b> is the middle value. The <b>standard deviation</b> (SD) is the typical distance of a value from the mean: how spread out things are.</p>
+      <p><i>Example:</i> five response times in seconds: 2, 3, 3, 4, 13. Mean = 25 ÷ 5 = 5 s. Median = 3 s. SD ≈ 4.5 s. One slow request dragged the mean up; the median ignores it.</p>
+      <p><i>Why it matters:</i> latency and handling time are <b>skewed</b> (a long tail of slow cases). Report the median and the 90th/99th percentiles (p90, p99) alongside the mean. The mean drives cost; the tail drives user pain.</p>
+    </div>
+    <div class="box y">
+      <h3>3 · Why 80% on 200 cases is uncertain</h3>
+      <p>Each eval case is a pass or a fail, a bit like a coin flip with a hidden bias. A score is your <i>estimate</i> of that hidden bias.</p>
+      <p><i>Analogy:</i> flip a perfectly fair coin 10 times. You get 7 or more heads about 17% of the time (0.172). Nothing changed; luck did that. Fewer flips, more luck.</p>
+      <p><i>In evals:</i> a model whose “true” pass rate is 80% will score anywhere from roughly 75% to 85% on a random set of 200 cases. So a new prompt scoring 82% is not clearly better. Most 2–3 point gaps on a 200-case eval are noise.</p>
+    </div>
+    <div class="box y">
+      <h3>4 · Standard error and the confidence interval</h3>
+      <p>The <b>standard error</b> (SE) is how much your score would wobble if you re-ran the eval on fresh random cases. For a pass rate: SE = √(p(1−p)/n).</p>
+      <p><i>Worked:</i> p = 0.80, n = 200. p(1−p) = 0.16. 0.16 ÷ 200 = 0.0008. √0.0008 = 0.028, i.e. 2.8 points.</p>
+      <p>A <b>95% confidence interval</b> (CI) is about ±1.96 SE: ±5.5 points, so [74.5%, 85.5%]. It is a range of believable true scores.</p>
+      <p><i>Rule:</i> to halve the interval you need four times the data. n = 50 → ±11.1; 200 → ±5.5; 800 → ±2.8.</p>
+    </div>
+    <div class="box">
+      <h3>5 · Better intervals for small or extreme scores</h3>
+      <p>The simple “±1.96 SE” formula (called <b>Wald</b>) breaks near 0% or 100%. On 19 out of 20 it gives an upper bound above 100%, which is impossible.</p>
+      <p><i>Fix:</i> the <b>Wilson</b> interval bends to stay inside 0–100%: 19/20 gives [76.4%, 99.1%].</p>
+      <p><i>Zero failures:</i> if you saw 0 failures in 200, the true failure rate could still be up to about 3 ÷ 200 = 1.5% (the “rule of three”).</p>
+      <p><i>Why it matters:</i> “20 out of 20, it’s perfect” really means “probably at least 84%”.</p>
+    </div>
+    <div class="box y">
+      <h3>6 · Hypothesis tests and p-values</h3>
+      <p>A <b>hypothesis test</b> starts by assuming nothing is going on (the <b>null hypothesis</b>: “the coin is fair”, “prompt B is no better”). The <b>p-value</b> asks: if that were true, how often would luck alone give a result at least this extreme?</p>
+      <p><i>Example:</i> 100 flips, 60 heads. If the coin is fair, a split this lopsided (60+ or 40−) happens about 5.7% of the time: p ≈ 0.057.</p>
+      <p><b>It does not say</b> “94% chance the coin is biased”, how big the bias is, or whether it matters. A big sample makes tiny, useless effects “significant”; a small one hides real ones. Report the effect with its interval, not only p.</p>
+    </div>
+    <div class="box">
+      <h3>7 · Statistical power</h3>
+      <p><b>Power</b> is the chance your test detects a real effect of a given size.</p>
+      <p><i>Analogy:</i> a fishing net. A coarse net (small sample) lets small fish (small improvements) slip through. If you catch nothing, maybe there were no fish, or maybe your net had big holes.</p>
+      <p><i>Numbers:</i> model A is truly 80%, B truly 85%. Test each on 200 different cases: you’ll call B significantly better only about 26% of the time. You need about 906 cases per model for 80% power.</p>
+      <p><i>Why it matters:</i> “not significant” from an underpowered test means “we don’t know”, not “no difference”. Plan the sample size before running.</p>
+    </div>
+    <div class="box y">
+      <h3>8 · Why pairing helps</h3>
+      <p><b>Pairing</b> means running both models on the <i>same</i> cases and comparing case by case.</p>
+      <p><i>Analogy:</i> to test two running shoes, have the same runners try both, rather than giving each shoe to a different group. Runner speed cancels out.</p>
+      <p><i>Example:</i> on 200 cases both models get 150 right and 24 wrong; those tell you nothing about which is better. Only the 26 <b>discordant</b> cases matter: 6 only A got right, 20 only B got right. The paired test (<b>McNemar</b>) gives p ≈ 0.011; treating the groups as unrelated gives p ≈ 0.07 for the same data.</p>
+    </div>
+    <div class="box">
+      <h3>9 · Many tests, many false alarms</h3>
+      <p>Each test at the usual 5% threshold has a 1-in-20 chance of a false alarm. Run lots, and some will fire by luck.</p>
+      <p><i>Worked:</i> 10 independent tests. Chance none fires falsely = 0.95<sup>10</sup> = 0.60. So a 40% chance of at least one false “win”. At 20 tests: 64%.</p>
+      <p><i>Where it bites:</i> slicing an eval into 12 categories, tracking 20 metrics in an A/B test, trying 15 prompt variants. <i>Fix:</i> tighten the threshold (Bonferroni: 0.05 ÷ number of tests) or use Benjamini–Hochberg, which controls the share of false discoveries.</p>
+    </div>
+    <div class="box y">
+      <h3>10 · A/B tests and their pitfalls</h3>
+      <p>An <b>A/B test</b> randomly splits real users: half get the old version (control), half the new one (treatment). Randomness makes the groups alike in everything except the change, so a difference is caused by the change.</p>
+      <p><i>Pitfalls:</i></p>
+      <ul>
+        <li><b>Peeking:</b> checking daily and stopping at the first “significant” day. 5 looks push false alarms from 5% to about 14%.</li>
+        <li><b>Sample-ratio mismatch</b> (SRM): a planned 50/50 split arriving as 100,000 vs 101,500 signals a bug.</li>
+        <li><b>Wrong unit:</b> randomise by user or team if people influence each other.</li>
+        <li><b>Novelty:</b> people try new things at first, then drift back.</li>
+        <li><b>No guardrails:</b> faster but more errors is not a win.</li>
+      </ul>
+    </div>
+    <div class="box y">
+      <h3>11 · Correlation vs causation</h3>
+      <p>Two things moving together (<b>correlation</b>) doesn’t mean one causes the other (<b>causation</b>). A third factor, a <b>confounder</b>, often drives both.</p>
+      <p><i>Classic:</i> ice-cream sales and drownings rise together. Summer causes both.</p>
+      <p><i>In AI rollouts:</i> handling time fell after launch. But it was also the quiet season, and the pilot team was the keenest. <b>Difference-in-differences</b> subtracts a comparison group’s change: pilot 46.0 → 40.5 min (−5.5), control 44.0 → 42.5 (−1.5), so the AI’s effect is about −4.0 min, not −5.5.</p>
+    </div>
+    <div class="box">
+      <h3>12 · pass@k vs pass^k</h3>
+      <p>Agents are random: run the same task twice and you may get different results. Say each try succeeds with p = 0.8.</p>
+      <p><b>pass@k</b> = chance <i>at least one</i> of k tries succeeds = 1 − (1−p)<sup>k</sup>. For k = 5: 1 − 0.2<sup>5</sup> = 99.97%. It measures capability: “can it ever do this?”</p>
+      <p><b>pass^k</b> = chance <i>all</i> k tries succeed = p<sup>k</sup> = 0.8<sup>5</sup> = 32.8%. It measures reliability: “will it do this every time?”</p>
+      <p><i>Why it matters:</i> a customer running a task daily experiences pass^k, not pass@k.</p>
+    </div>
+    <div class="box">
+      <h3>13 · Cohen’s kappa (κ)</h3>
+      <p><b>κ</b> measures how much two raters (say an LLM judge and a human) agree <i>beyond what chance alone would give</i>. 1 = perfect, 0 = no better than chance.</p>
+      <p><i>Worked:</i> 200 items. Raw agreement p<sub>o</sub> = 0.85. The judge passes 80%, humans 75%, so random agreement p<sub>e</sub> = 0.80·0.75 + 0.20·0.25 = 0.65. κ = (0.85 − 0.65) ÷ (1 − 0.65) = 0.57: only “moderate”.</p>
+      <p><i>Why it matters:</i> “85% agreement” sounds great, but a lenient judge that passes almost everything gets high raw agreement for free.</p>
+    </div>
+    <div class="box">
+      <h3>14 · Clustering: when cases aren’t independent</h3>
+      <p>Formulas assume each case is a fresh, independent draw. Five questions about the same document are not: if the model misreads the document, all five fail together.</p>
+      <p><i>Analogy:</i> polling five people from one household tells you less than polling five strangers.</p>
+      <p><i>Effect:</i> the SE grows by √(1 + (m−1)ρ), where m is cases per group and ρ how alike they are. With m = 5 and ρ = 0.2: √1.8 ≈ 1.34, so intervals are about a third wider than the naive ones.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Decide</b>the smallest difference worth acting on</div><span class="ar">→</span>
+    <div class="st"><b>Size</b>power analysis: how many cases or users</div><span class="ar">→</span>
+    <div class="st"><b>Run</b>paired offline eval, then randomised A/B test</div><span class="ar">→</span>
+    <div class="st"><b>Check</b>SRM, clustering, judge κ, number of tests</div><span class="ar">→</span>
+    <div class="st k"><b>Report</b>effect ± interval, then the decision</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> A randomised experiment: users are split at random between the current version (A, control) and a new one (B, treatment).</p>
+    <p><b>Alpha (α)</b> The false-alarm rate you accept, usually 0.05: the threshold a p-value must beat to be called significant.</p>
+    <p><b>Alpha spending</b> A planned way to divide α across interim looks so peeking doesn’t inflate false positives.</p>
+    <p><b>Always-valid test (mSPRT)</b> A sequential test designed so you may check results continuously without inflating false alarms.</p>
+    <p><b>Base rate</b> How often ideas are actually good (π). Low base rates mean many “significant wins” are false.</p>
+    <p><b>Bayesian credible interval</b> A range with a stated probability of containing the true value, given a prior belief and the data.</p>
+    <p><b>Benjamini–Hochberg (BH)</b> A multiple-testing correction that controls the expected share of false discoveries among results you call significant.</p>
+    <p><b>Bernoulli</b> A single yes/no trial with success probability p, such as one eval case passing or failing. Variance p(1−p).</p>
+    <p><b>Bonferroni</b> Divide α by the number of tests. Simple and strict; Holm is a more powerful variant.</p>
+    <p><b>Bootstrap</b> Resample your cases with replacement thousands of times and recompute the metric to see how much it varies.</p>
+    <p><b>Central limit theorem (CLT)</b> Averages of many independent values are roughly normally distributed, which justifies ±1.96 SE intervals for large samples.</p>
+    <p><b>χ² (chi-squared) test</b> Compares observed counts with expected counts, e.g. to check a 50/50 split.</p>
+    <p><b>Clopper–Pearson</b> An exact, conservative confidence interval for a proportion.</p>
+    <p><b>Clustered standard error</b> An SE that accounts for cases sharing a source (document, user, adjuster); usually larger than the naive SE.</p>
+    <p><b>Cohen’s kappa (κ)</b> Agreement between two raters after removing the agreement expected by chance.</p>
+    <p><b>Confidence interval (CI)</b> A range produced by a procedure that captures the true value in, say, 95% of repeated experiments.</p>
+    <p><b>Confounder</b> A third factor that influences both the cause and the outcome, creating a misleading correlation.</p>
+    <p><b>Control / treatment</b> The group that keeps the current version / the group that gets the change.</p>
+    <p><b>Correlation</b> Two quantities tending to move together. It does not by itself show cause.</p>
+    <p><b>CUPED</b> Uses each user’s pre-experiment data to remove predictable variation, shrinking variance by (1 − ρ²).</p>
+    <p><b>Delta method</b> A formula for the SE of a ratio or other function of estimates, such as cost per resolved task.</p>
+    <p><b>Design effect (DEFF)</b> How much clustering inflates variance: 1 + (m−1)ρ.</p>
+    <p><b>Difference-in-differences (DiD)</b> Treated group’s before/after change minus a comparison group’s change, to strip out shared trends.</p>
+    <p><b>Discordant pairs</b> Cases where two models disagree (one right, one wrong). Paired tests use only these.</p>
+    <p><b>Effect size</b> How big the difference is (e.g. +7 points), as opposed to whether it is statistically significant.</p>
+    <p><b>Epochs</b> Running each eval case several times (K samples) to average out the model’s randomness on that case.</p>
+    <p><b>False-positive risk (FPR)</b> The chance that a “significant” result is actually a false alarm; depends on α, power and base rate.</p>
+    <p><b>Family-wise error rate</b> The chance of at least one false positive across a whole set of tests.</p>
+    <p><b>Group-sequential test</b> A test with a few pre-planned interim looks and adjusted thresholds (e.g. O’Brien–Fleming).</p>
+    <p><b>Guardrail metric</b> A metric that must not get worse (errors, latency, cost, complaints) even if the main metric improves.</p>
+    <p><b>Hawthorne effect</b> People behave differently because they know they are being observed.</p>
+    <p><b>Holdout</b> A small group kept on the old version after launch, to keep measuring the true effect.</p>
+    <p><b>Interleaving</b> Mixing two rankers’ results in one list and crediting clicks; very sample-efficient but measures preference only.</p>
+    <p><b>Intraclass correlation (ρ)</b> How similar outcomes are within a cluster, from 0 (independent) to 1 (identical).</p>
+    <p><b>Mann–Whitney U</b> A test for skewed or ordinal data comparing whether one group tends to have larger values.</p>
+    <p><b>McNemar test</b> A paired test for yes/no outcomes on the same items: χ² = (|b − c| − 1)² ÷ (b + c).</p>
+    <p><b>Mean / median</b> The arithmetic average / the middle value when sorted.</p>
+    <p><b>Minimum detectable effect (MDE)</b> The smallest true effect a test of a given size can reliably detect.</p>
+    <p><b>Multiple comparisons</b> Running many tests at once, which raises the chance that some are false positives.</p>
+    <p><b>Non-inferiority margin</b> The largest worsening you will tolerate; you test whether the new version is no worse than that.</p>
+    <p><b>Novelty / primacy effect</b> Users react to something new at first (more use, or more resistance) before settling.</p>
+    <p><b>Null hypothesis</b> The default “nothing is going on” claim a test tries to find evidence against.</p>
+    <p><b>Overall evaluation criterion (OEC)</b> The single primary metric an A/B test is judged on, agreed in advance.</p>
+    <p><b>p-value</b> If the null were true, the probability of data at least this extreme. Not the probability the null is true.</p>
+    <p><b>p50 / p90 / p99</b> Percentiles: the value below which 50%, 90% or 99% of observations fall.</p>
+    <p><b>Paired t-test / Wilcoxon signed-rank</b> Tests for continuous scores measured on the same items under two conditions.</p>
+    <p><b>Parallel trends</b> The DiD assumption that treated and control groups would have moved alike without the change.</p>
+    <p><b>pass@k</b> Probability that at least one of k attempts succeeds: 1 − (1−p)<sup>k</sup>. Measures capability.</p>
+    <p><b>pass^k</b> Probability that all k attempts succeed: p<sup>k</sup>. Measures reliability.</p>
+    <p><b>Peeking</b> Checking an experiment repeatedly and stopping when it looks significant; inflates false positives.</p>
+    <p><b>Population</b> The full set you want to draw conclusions about.</p>
+    <p><b>Power</b> The probability a test detects a real effect of a specified size; 80% is the usual target.</p>
+    <p><b>Pre-registration</b> Writing down the metric, sample size and analysis before seeing results.</p>
+    <p><b>Randomisation unit</b> The thing you randomly assign: user, session, team. Analyse at that level.</p>
+    <p><b>Regression to the mean</b> Unusually bad (or good) groups tend to look more average next time, with no intervention.</p>
+    <p><b>ROI</b> Return on investment: value gained divided by cost.</p>
+    <p><b>Rule of three</b> With 0 failures in n trials, the 95% upper bound on the failure rate is about 3/n.</p>
+    <p><b>Sample</b> The subset you actually measure.</p>
+    <p><b>Sample-ratio mismatch (SRM)</b> The observed split between groups differs from the planned split more than chance allows; signals a bug.</p>
+    <p><b>Seasonality</b> Regular ups and downs over time (weekdays, holidays, storm season) that can masquerade as effects.</p>
+    <p><b>Significance (statistical)</b> p below α. Says the data are unlikely under the null, not that the effect is large or important.</p>
+    <p><b>Skewed distribution</b> A lopsided spread with a long tail, typical of latency and costs.</p>
+    <p><b>Standard deviation (SD)</b> Typical distance of individual values from the mean.</p>
+    <p><b>Standard error (SE)</b> Typical distance of an estimate (like a mean or pass rate) from the truth across repeated samples.</p>
+    <p><b>Twyman’s law</b> Any result that looks surprising or too good is probably a bug.</p>
+    <p><b>Variance</b> The square of the standard deviation; how much values spread.</p>
+    <p><b>Wald interval</b> Estimate ± 1.96 SE. Simple but unreliable for small n or scores near 0% or 100%.</p>
+    <p><b>Welch t-test</b> Compares two group means without assuming equal variances; the default two-sample t-test.</p>
+    <p><b>Wilson interval</b> A confidence interval for a proportion that stays within 0–100% and behaves well for small samples.</p>
+    <p><b>z-score</b> How many standard errors an estimate is from the null value; ±1.96 marks the 5% two-sided threshold.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="basics">
+  <h2><span class="num">1</span> Basics and the central limit theorem</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Describe the data</h3><ul><li>Latency and handle time are right-skewed: report p50/p90/p99 with the mean (mean drives cost, tails drive pain)</li><li>Pass/fail is Bernoulli: variance p(1−p), largest at 50%</li><li>Ratios (cost per resolved task) need the delta method or a bootstrap</li><li>Mistake: using √(p(1−p)/n) for fractional scores like F1; use the per-item SD instead (Miller 2024 flags the Llama 3 report)</li></ul></div>
+    <div class="box y"><h3>Standard error at 80% accuracy</h3><div class="tbl"><table><thead><tr><th>n</th><th>SE</th><th>95% ±</th></tr></thead><tbody><tr><td>50</td><td>5.7 pt</td><td>11.1</td></tr><tr><td>100</td><td>4.0</td><td>7.8</td></tr><tr><td>200</td><td>2.8</td><td>5.5</td></tr><tr><td>500</td><td>1.8</td><td>3.5</td></tr><tr><td>1,000</td><td>1.3</td><td>2.5</td></tr></tbody></table></div><p>Halving the error takes 4× the data. For ±h: n = z²p(1−p)/h² (h = 3 pt → 683; 5 pt → 246).</p></div>
+  </div>
+  <p class="muted">Caveat: CLT intervals undercover when n is below a few hundred (Bowyer et al., ICML 2025). Prefer Wilson, Clopper–Pearson or Bayesian intervals for small evals.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Delta method for ratios, exactly:</b> for R = X̄/Ȳ, Var(R) ≈ [Var(X̄) − 2R·Cov(X̄,Ȳ) + R²·Var(Ȳ)] / μ_Y². The covariance term is what naive per-row averaging gets wrong; Deng, Knoblich &amp; Lu (KDD 2018) is the standard reference for metric analytics.</li><li><b>Quantiles need their own interval.</b> A distribution-free CI for the p-th quantile uses order statistics: ranks np ± z√(np(1−p)). For p99 at n = 1,000 that is roughly the 984th to 996th sorted values. At n = 200 only two points sit above p99, so a reported p99 is mostly noise.</li><li><b>“n ≥ 30 is enough” is folklore.</b> The Berry–Esseen bound puts the CLT error at order skewness/√n, so heavy-tailed latency or cost can need thousands of samples before a mean interval covers properly. Log-transform or bootstrap instead.</li><li><b>Small-n fix in one line:</b> with a Beta(½, ½) Jeffreys prior, the posterior for x passes in n is Beta(x + ½, n − x + ½); its 2.5% and 97.5% quantiles are a well-behaved interval even at 0 or n successes.</li></ul><div class="iq"><b>Interview question:</b> “Your agent’s p99 latency moved from 8.1 s to 9.4 s between two runs of 300 requests. Real?”<br><b>Answer:</b> Probably not knowable: only three requests sit above p99 in each run. Use an order-statistic or bootstrap CI for the quantile, or compare p90, and collect more traffic before acting.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="ci">
+  <h2><span class="num">2</span> Confidence intervals</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Wilson vs Wald, worked</h3><div class="tbl"><table><thead><tr><th>Result</th><th>Wald</th><th>Wilson</th></tr></thead><tbody><tr><td>156/200 (78%)</td><td>[72.3, 83.7]</td><td>[71.8, 83.2]</td></tr><tr><td>19/20</td><td>[85.4, <b>104.6</b>]</td><td>[76.4, 99.1]</td></tr><tr><td>20/20</td><td>[100, 100]</td><td>[83.9, 100]</td></tr><tr><td>0 failures in 200</td><td>—</td><td>upper 1.9%; rule of three 1.5%</td></tr></tbody></table></div></div>
+    <div class="box"><h3>Bootstrap and meaning</h3><p><b>Bootstrap:</b> resample items with replacement 10,000×, recompute, take the 2.5th and 97.5th percentiles. Resample whole clusters for clustered data; keep both models’ scores together for paired comparisons.</p><p><b>What a 95% CI means:</b> repeat the procedure and 95% of intervals cover the truth. Not “95% probability the truth is in this one” (that’s a Bayesian credible interval).</p><p>Overlapping intervals do <b>not</b> mean “no difference”: test the difference directly.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Wilson, written out:</b> centre (p̂ + z²/2n)/(1 + z²/n), half-width z·√(p̂(1−p̂)/n + z²/4n²)/(1 + z²/n). It shrinks extreme estimates towards ½, which is why it never leaves [0, 1].</li><li><b>Clopper–Pearson is conservative,</b> not ‘exact’ in the sense of right-sized: its actual coverage is at least 95% and often well above for small n. Brown, Cai &amp; DasGupta (<i>Statistical Science</i>, 2001) recommend Wilson or Jeffreys; Agresti–Coull (add two passes and two fails) is a good mental shortcut.</li><li><b>Bootstrap pitfalls:</b> the plain percentile method undercovers for small n and skewed statistics; BCa (Efron, 1987) corrects bias and skew. And no bootstrap fixes dependence you didn’t model: resample the unit that was sampled (documents, conversations), not rows.</li><li><b>Difference of two independent proportions:</b> Newcombe’s hybrid score interval (built from the two Wilson intervals) behaves far better than Wald when either rate is near 0 or 1, which is the usual case for safety and error rates.</li></ul><div class="iq"><b>Interview question:</b> “Zero failures in 50 test cases. Can you claim a failure rate below 1%?”<br><b>Answer:</b> No. The one-sided 95% upper bound is 1 − 0.05^(1/50) ≈ 5.8% (rule of three: 3/50 = 6%). Showing an upper bound under 1% needs about 300 clean, independent cases.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="tests">
+  <h2><span class="num">3</span> Choosing a test, and what p-values mean</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Data</th><th>Test</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Two independent proportions</td><td>Two-proportion z (= 2×2 χ²)</td><td>z = (p̂₂ − p̂₁)/√(p̄q̄(1/n₁ + 1/n₂))</td></tr>
+      <tr><td>Two means</td><td>Welch t</td><td>Default over Student’s t</td></tr>
+      <tr><td>Skewed or ordinal</td><td>Mann–Whitney U</td><td>Tests stochastic dominance, not medians</td></tr>
+      <tr><td>Same items, binary outcome</td><td><b>McNemar</b></td><td>χ² = (|b − c| − 1)²/(b + c) on discordant pairs; exact binomial if b + c &lt; 25</td></tr>
+      <tr><td>Same items, continuous</td><td>Paired t / Wilcoxon signed-rank</td><td>Uses the correlation between models</td></tr>
+      <tr><td>Assignment counts</td><td>χ² goodness of fit</td><td>Sample-ratio-mismatch check</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>ASA statement (2016), paraphrased</h3><ol><li>p-values show incompatibility of data with a model</li><li>They don’t give P(hypothesis true) or P(chance alone)</li><li>Don’t decide on a threshold alone</li><li>Report everything (no p-hacking)</li><li>A p-value isn’t effect size or importance</li><li>Alone, it isn’t good evidence</li></ol><p>Misreadings: “p = 0.03 → 97% B is better”; “p = 0.2 → no effect” (check power); “p = 0.001 → big effect” (large n makes tiny effects significant).</p></div>
+    <div class="box y"><h3>False-positive risk (Kohavi, Deng &amp; Vermeer 2022)</h3><p class="mono">FPR = (α/2)(1−π) / [(α/2)(1−π) + power·π]</p><div class="tbl"><table><thead><tr><th>Org (success rate π)</th><th>FPR</th></tr></thead><tbody><tr><td>Microsoft (33%)</td><td>6.0%</td></tr><tr><td>Bing (15%)</td><td>15%</td></tr><tr><td>Booking, Google Ads, Netflix (10%)</td><td>22%</td></tr><tr><td>Airbnb Search (8%)</td><td>26.4%</td></tr></tbody></table></div></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>“Not significant” is not “equivalent”.</b> To claim a cheaper model is no worse, use non-inferiority or TOST (two one-sided tests) with a margin fixed in advance: ship if the 90% CI of (new − old) lies entirely above −margin.</li><li><b>The universal fallback is a permutation test.</b> For paired eval scores, randomly flip the sign of each per-item difference 10,000 times; the share of shuffled means at least as extreme as the observed one is an exact p-value under exchangeability, with no distributional assumptions.</li><li><b>Effect sizes travel, p-values don’t.</b> Report the difference with its interval (and, for proportions, the absolute and relative change). The same 1-point gain is p = 0.4 at n = 500 and p &lt; 0.001 at n = 50,000.</li><li><b>One-sided tests are honest only if pre-registered.</b> Choosing the direction after seeing the data doubles the real false-positive rate.</li></ul><div class="iq"><b>Interview question:</b> “The cheaper model scores 81% vs 82% on 1,000 paired items, p = 0.4. Can you tell the customer it is equivalent?”<br><b>Answer:</b> No: a high p-value is absence of evidence. Pre-register a margin (say 2 points) and show the 90% CI of the paired difference sits above −2; if it doesn’t, you need more items.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="power">
+  <h2><span class="num">4</span> Power and sample size</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Two proportions, 80% → 85%</h3><p class="mono">n = [z_{α/2}√(2p̄q̄) + z_β√(p₁q₁ + p₂q₂)]² / δ²</p><p>α = 0.05, power 0.8: <b>906 per arm</b> (1,812 total); 90% power: ~1,212. Kohavi’s shortcut 16σ²/δ² gives 1,024.</p><p><b>Power at fixed n:</b> 200 per arm → 26%; 500 → 55%; 1,000 → 84%.</p></div>
+    <div class="box"><h3>Paired (McNemar), δ = 5 pt</h3><p class="mono">n = [z_{α/2}√ψ + z_β√(ψ − δ²)]² / δ²</p><p>ψ = discordance rate: 10% → <b>312</b> items; 15% → <b>469</b>; 20% → <b>626</b>.</p><p><b>Means:</b> n per arm ≈ 15.7σ²/δ². <b>Minimum detectable effect</b> at fixed n: (z_{α/2} + z_β)·√(2σ²/n).</p></div>
+  </div>
+  <p class="sticky">“Your eval has 200 cases. Can it tell 80% from 85%?” Not unpaired (26% power). Run both models on the same items (~300–600 needed depending on disagreement), add epochs to cut per-item noise, or grow to ~900. Mistakes: post-hoc power from the observed effect; ignoring clustering; picking the effect you hope for instead of the smallest one worth shipping.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Clustering shrinks n.</b> Design effect DEFF = 1 + (m − 1)ρ, where m is items per cluster and ρ the intra-cluster correlation. 600 questions from 60 documents (m = 10) with ρ = 0.2 gives DEFF 2.8: an effective n of about 214.</li><li><b>Variance reduction buys sample size directly:</b> n scales with σ², so CUPED with pre-period correlation ρ, or pairing, cuts the required n by (1 − ρ²). Plan the design before buying more labels.</li><li><b>A pilot’s σ is itself noisy.</b> Plugging a 30-item pilot SD into the formula routinely under-sizes the study; use an upper confidence bound on σ, or re-estimate the variance mid-study with a blinded sample-size re-estimation.</li><li><b>Sequential designs cost little if chosen well:</b> O’Brien–Fleming boundaries spend almost no alpha early, so the maximum sample size barely grows; Pocock boundaries stop early more easily but inflate the maximum noticeably.</li></ul><div class="iq"><b>Interview question:</b> “Your 600-question eval was written from 60 source documents. Is your n 600?”<br><b>Answer:</b> No. Questions from one document share difficulty, so compute DEFF = 1 + (m − 1)ρ and cluster the standard errors by document; with moderate correlation the effective n can be a third of 600.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="multi">
+  <h2><span class="num">5</span> Multiple comparisons</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Why it matters</h3><p>m independent tests at 0.05: P(≥1 false positive) = 1 − 0.95^m → 40% at m = 10, 64% at m = 20. It applies to slicing evals by category, many metrics per A/B test, and many prompt variants.</p><p><b>Bonferroni</b> (α/m) controls family-wise error; <b>Holm</b> is uniformly more powerful.</p></div>
+    <div class="box y"><h3>Benjamini–Hochberg, worked</h3><p>Sort p-values; find the largest i with p₍ᵢ₎ ≤ (i/m)·q; reject 1..i.</p><p>p = {.001, .008, .012, .021, .035, .041, .09, .20, .45, .70}, q = 0.05 → thresholds .005, .010, .015, .020… p₃ = .012 ≤ .015 but p₄ = .021 &gt; .020 → <b>BH rejects 3</b>; Bonferroni (.005) rejects 1.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>BH assumes independence or positive dependence (PRDS).</b> Under arbitrary dependence use Benjamini–Yekutieli, which divides q by Σ1/i (≈ 2.93 for m = 10, so q = 0.05 becomes about 0.017).</li><li><b>Pick the error rate by decision:</b> the single ship/no-ship metric gets FWER control (pre-register one primary OEC); exploratory slices get FDR. Correcting everything with Bonferroni kills the power you need for the decision that matters.</li><li><b>Multiplicity without many tests:</b> Gelman &amp; Loken’s “garden of forking paths” (2013) shows a single test is still biased when the analysis (which slice, which metric, which filter) was chosen after seeing the data.</li><li><b>Shrinkage beats correction for slices.</b> Partial pooling (a hierarchical or empirical-Bayes model across categories) pulls noisy slice estimates towards the overall mean; Gelman, Hill &amp; Yajima (2012) argue this often removes the multiple-comparisons problem rather than patching it.</li></ul><div class="iq"><b>Interview question:</b> “You tried 40 prompts; the best beats baseline by 3 points on the 300-item test set. Ship it?”<br><b>Answer:</b> Not yet: that is the winner’s curse. The maximum of 40 null differences averages about 2.2 standard errors, which can easily be 3 points here. Confirm the winner on a fresh held-out set.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="llm">
+  <h2><span class="num">6</span> Statistics for LLM evals</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=llm-judge" target="_blank" rel="noopener">LLM-as-judge &amp; agreement</a> · <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=pass-k" target="_blank" rel="noopener">pass@k vs pass^k</a></p><!--/anim-->
+
+
+  <div class="grid g2">
+    <div class="box y"><h3>Anthropic’s five recommendations (Miller 2024, read directly)</h3><ol><li>Report CLT standard errors: questions are draws from a “question universe”</li><li>Cluster SEs on the unit of randomisation (e.g. passage); can be 3×+ naive</li><li>Cut within-question variance: resample K answers (“epochs”) or use token probabilities</li><li>Analyse paired differences: frontier models’ per-question scores correlate ~0.3–0.7, so pairing is free variance reduction</li><li>Run a power analysis before the eval</li></ol><p>Var(mean) ≈ [Var(item difficulty) + E(within-item variance)/K]/n: epochs only shrink the second term, so past K ≈ 3–5, add items instead.</p></div>
+    <div class="box"><h3>pass@k vs pass^k</h3><p class="mono">pass@k = 1 − (1−p)^k · pass^k = p^k</p><ul><li>p = 0.8: pass@5 = 99.97%, pass^5 = 32.8%, pass^8 = 16.8%</li><li>Anthropic’s example: 0.75³ ≈ 42%</li><li>Unbiased from n samples, c correct: pass@k = 1 − C(n−c,k)/C(n,k); pass^k = C(c,k)/C(n,k). n = 10, c = 7, k = 3 → 0.992 and 0.292</li><li>τ-bench retail: gpt-4o ~61% pass^1 → ~25% pass^8</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Judge agreement: Cohen’s κ, worked</h3><p class="mono">κ = (p_o − p_e)/(1 − p_e)</p><p>200 items: both pass 140, both fail 30, judge-only pass 20, human-only pass 10. p_o = 0.85; judge passes 80%, humans 75% → p_e = 0.80·0.75 + 0.20·0.25 = 0.65 → <b>κ = 0.571</b> (“moderate”). 85% raw agreement hides a lenient judge. Also report true-positive and true-negative rates.</p></div>
+    <div class="box b"><h3>How many cases?</h3><ul><li><b>Starting out:</b> 20–50 tasks drawn from real failures (Anthropic, “Demystifying evals”)</li><li><b>±5 points at 80%:</b> ~250</li><li><b>Detect a 5-point change:</b> ~900 per arm unpaired, ~470 paired</li><li>Never pick the best seed or prompt on the test set</li></ul></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Correct for an imperfect judge.</b> If the judge has sensitivity TPR and specificity TNR, the observed pass rate is biased; the Rogan–Gladen estimator gives p = (p_obs + TNR − 1)/(TPR + TNR − 1). With TPR 0.9, TNR 0.8, p_obs 0.75 the true rate is about 0.79.</li><li><b>Temperature 0 is not deterministic.</b> Server-side batching changes floating-point reduction order, so the same prompt can produce different tokens; Thinking Machines’ “Defeating Nondeterminism in LLM Inference” (Sep 2025) traces it to batch-invariance. Treat every run as a sample.</li><li><b>Label noise sets a ceiling.</b> MMLU-Redux (Gema et al., NAACL 2025) estimates about 6.5% of MMLU questions are flawed, 57% in virology. Differences smaller than the noise floor are not model differences.</li><li><b>Fewer items, chosen well:</b> item response theory lets you estimate benchmark accuracy from a curated subset; tinyBenchmarks (Polo et al., ICML 2024) reports about 2% error from roughly 100 items. Useful for iteration, not for final claims.</li><li><b>pass@k needs n ≫ k:</b> the Codex paper (Chen et al., 2021) drew n = 200 samples per problem for k ≤ 100; small n makes the unbiased estimator very high-variance.</li></ul><div class="iq"><b>Interview question:</b> “Your LLM judge says 75% pass. It has 90% sensitivity and 80% specificity against experts. What is the real pass rate?”<br><b>Answer:</b> Rogan–Gladen: (0.75 + 0.8 − 1)/(0.9 + 0.8 − 1) ≈ 0.79. Then widen the CI to include uncertainty in TPR and TNR themselves, for example by bootstrapping the calibration set.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="ab">
+  <h2><span class="num">7</span> Online A/B testing (Kohavi, Tang &amp; Xu)</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Design</h3><ul><li><b>Randomisation unit</b> = unit of interference (user, adjuster, team); analyse at that unit or use clustered/delta-method SEs</li><li><b>Overall evaluation criterion</b> + guardrails (latency, cost, complaints, errors)</li><li>Cover full weekly cycles; check effect by days since exposure (novelty, primacy)</li><li>Twyman’s law: surprising results are usually bugs</li></ul></div>
+    <div class="box y"><h3>Sample-ratio mismatch</h3><p>χ² on assignment counts. Microsoft finds SRM in ~6% of tests (LinkedIn ~10% of triggered tests) and flags at p &lt; 0.0005.</p><p>100,000 vs 101,500: χ² = 11.2, p = 0.0008 (suspicious). Causes: bot filters, redirects, triggering bugs.</p></div>
+    <div class="box"><h3>Peeking and fixes</h3><p>Testing repeatedly at 0.05 inflates false positives: 5 looks ≈ 14%; constant peeking higher. Fixes: fixed horizon; group-sequential with alpha spending (Spotify’s choice); always-valid tests (mSPRT) for continuous monitoring.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Variance reduction</h3><p><b>CUPED</b> (Deng et al. 2013): Y′ = Y − θ(X − X̄), θ = cov(X,Y)/var(X). Variance × (1 − ρ²): ρ = 0.7 → 0.51. ~50% at Bing.</p><p><b>Interleaving</b> (ranking, retrieval): merge both lists for each user and credit clicks; reportedly 10–100× fewer users, but measures preference, not business metrics.</p></div>
+    <div class="box"><h3>Bayesian framing</h3><p>Beta(1,1) priors, A 156/200 vs B 170/200 → P(B &gt; A) ≈ 0.96 unpaired. Useful for decisions (expected loss); not a cure for peeking: stopping rules still matter.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Triggered analysis:</b> if only 10% of users ever see the change, analysing everyone dilutes the effect tenfold, and sample size scales with 1/δ². With similar variances, analysing only triggered users (with counterfactual logging in control) needs about 10× less total traffic. Kohavi, Tang &amp; Xu devote a chapter to it.</li><li><b>Interference breaks the unit.</b> LLM arms can share caches, rate limits or a retrieval index, and marketplaces share supply. Use cluster or switchback designs (alternate arms over time slots, as dispatch teams do) when one arm can change the other’s outcomes.</li><li><b>Always-valid methods have a price:</b> mSPRT and other anytime-valid intervals are wider than a fixed-horizon test at the same n. Choose them when you genuinely need to peek, not by default.</li><li><b>Long-term effects hide behind short tests.</b> Keep a small long-running holdout, and treat short-run proxy metrics as surrogates only after you have checked they predict the long-run outcome.</li></ul><div class="iq"><b>Interview question:</b> “A feature triggers for 10% of users and lifts their conversion by 5% relative. What is the overall effect, and how should you analyse it?”<br><b>Answer:</b> About 0.5% relative overall. Analyse triggered users in both arms (log the would-have-triggered moment in control), then translate back to the population with the trigger rate.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="causal">
+  <h2><span class="num">8</span> Causal inference for measuring ROI</h2>
+  <div class="grid g2">
+    <div class="box p"><h3>Why pre/post lies</h3><ul><li>Confounding: early adopters are your best adjusters</li><li>Seasonality (storm season), trends, concurrent process changes</li><li>Regression to the mean: pilots start in struggling teams</li><li>Hawthorne effect</li></ul></div>
+    <div class="box y"><h3>Difference-in-differences, worked</h3><p class="mono">effect = (Post_T − Pre_T) − (Post_C − Pre_C)</p><p>Pilot region 46.0 → 40.5 min (−5.5); control 44.0 → 42.5 (−1.5); <b>DiD = −4.0 min</b>, not the naive −5.5. Needs parallel pre-trends (plot several pre-periods); staggered rollouts need modern estimators (Callaway–Sant’Anna).</p><p>Template: Brynjolfsson, Li &amp; Raymond’s staggered call-centre rollout (+14% resolutions/hour; +34% for novices).</p></div>
+  </div>
+  <p class="sticky">Cost per resolved task = (inference + tools + human review + platform) ÷ successful resolutions, not cost per call. Report ROI at the interval’s lower bound too; time saved is only money if capacity is redeployed.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Few clusters, wrong SEs:</b> cluster-robust standard errors are unreliable with only a handful of regions or teams; use the wild cluster bootstrap (Cameron, Gelbach &amp; Miller, 2008) or randomisation inference.</li><li><b>Why two-way fixed effects fails on staggered rollouts:</b> Goodman-Bacon (2021) shows TWFE silently uses already-treated units as controls, giving some comparisons negative weight; with effects that grow over time the sign can even flip.</li><li><b>One treated unit:</b> synthetic control (Abadie and co-authors) builds a weighted mix of untreated units that tracks the treated one’s pre-period, then reads the effect off the post-period gap.</li><li><b>Voluntary adoption needs an instrument.</b> Randomise access or encouragement, then LATE = intent-to-treat effect ÷ difference in uptake. It estimates the effect on compliers, not everyone; say so.</li><li><b>Self-reported time saved is not evidence:</b> METR’s 2025 RCT (16 experienced developers, 246 tasks) found people felt faster while measuring slower.</li></ul><div class="iq"><b>Interview question:</b> “Only teams that opted in use the copilot, and they improved 20%. How do you estimate the causal effect without forcing anyone?”<br><b>Answer:</b> Randomise who gets offered it (or rollout order) and use IV: if offers cut handle time by 2 minutes on average and raise uptake from 0% to 40%, the effect on adopters is about −2/0.4 = −5 minutes.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="harbor">
+  <h2><span class="num">9</span> Harbor Mutual: offline eval, then online test</h2>
+  <h3 class="lh">Phase 1 · prompt A vs prompt B on 200 cases</h3>
+  <div class="grid g3">
+    <div class="box p"><h3>Wrong: unpaired</h3><p>A 156/200 = 78.0% [71.8, 83.2]; B 170/200 = 85.0% [79.4, 89.3]. z = 1.80, p = 0.071; difference CI [−0.6, +14.6] → “not significant”.</p></div>
+    <div class="box y"><h3>Right: paired</h3><p>Discordant: b = 6 (only A right), c = 20 (only B right); 150 both right, 24 both wrong. McNemar χ² = 6.50, p = 0.011 (exact 0.0094). Paired SE 0.0251 → <b>7.0 ± 4.9 pt, [2.1, 11.9]</b>. Per-item correlation 0.59.</p></div>
+    <div class="box"><h3>Then cluster</h3><p>200 cases = 40 claim files × 5 questions. Within-file correlation ~0.2 → design effect 1.8, SE × 1.34 → SE 0.034, p ≈ 0.037, CI [+0.4, +13.6]. At correlation 0.5, p ≈ 0.10. <b>Measure it; don’t assume.</b></p></div>
+  </div>
+  <p class="muted">Also: 5 epochs per case; validate the judge (κ = 0.57 → recalibrate to ≥ 0.7 before trusting deltas under ~5 points); 12 claim-type slices with Benjamini–Hochberg; pass^3 on 30 multi-step tasks.</p>
+  <h3 class="lh">Phase 2 · A/B test the assistant with adjusters</h3>
+  <div class="grid g2">
+    <div class="box"><h3>Design</h3><ul><li><b>Unit:</b> adjuster (or team of 10 if tips spread)</li><li><b>Primary:</b> mean handle time per claim per adjuster; baseline 45 min, SD 12</li><li><b>Guardrails:</b> reopen rate, leakage in QA audits, complaints, compliance errors, latency, cost; SRM on adjusters and claims</li><li><b>Size for −10% (4.5 min):</b> 2 × 7.849 × 144 / 20.25 = <b>112 per arm</b>; with CUPED (ρ = 0.7) 57. Harbor has 300 → MDE 3.9 min (2.8 with CUPED)</li><li>1-week burn-in excluded + 4 full weeks; pre-registered; O’Brien–Fleming spending for any interim look</li></ul></div>
+    <div class="box y"><h3>Result and decision</h3><ul><li>SRM: 152 vs 148 active → χ² = 0.053, p = 0.82 ✓</li><li>Control 45.2 min (SD 12.1) vs treatment 40.9 (11.6), n = 150 each: Welch difference <b>4.3 min</b>, SE 1.37, p = 0.0018, CI [1.6, 7.0]; with CUPED [2.4, 6.2]</li><li>Reopens 6.6% vs 6.0% on 9,000 claims/arm: naive CI [−0.1, +1.3]; clustered by adjuster (DEFF 2.18) [−0.45, +1.65]: <b>fails a pre-registered +1.0 pt non-inferiority margin → inconclusive</b></li><li>ROI: 216,000 claims × 4.3 min = 15,480 h × $55 = $851K vs $236K cost → 2.6× at the point estimate; ~1.0× at the lower bound</li><li><b>Decision:</b> staged rollout, powered guardrail monitoring, review reopened claims, keep a 5–10% holdout</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="qa">
+  <h2><span class="num">10</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>“Model B scores 85% vs A’s 78% on 200 cases. Ship B?”</summary><p>Run it paired (McNemar on discordant items), cluster by source document if questions share one, check the judge’s κ, and look at slices with multiple-comparison control. Here: significant paired, borderline clustered. Ship behind an online test if the cost of being wrong is real.</p></details>
+    <details><summary>“How many eval cases do we need?”</summary><p>Depends on the decision. ±5 points at 80% needs ~250; detecting a 5-point change needs ~900 per arm unpaired or ~470 paired. Start with 20–50 real-failure tasks to find problems, then grow for decisions.</p></details>
+    <details><summary>“Pre/post shows handle time down 12%. Is that the AI?”</summary><p>Maybe not: seasonality, selection of pilot teams, regression to the mean, other changes. Use a randomised holdout or difference-in-differences with a parallel-trends check.</p></details>
+    <details><summary>“The dashboard says the test is significant on day 3.”</summary><p>Peeking inflates false positives. Stick to the pre-registered horizon, or use a sequential method designed for interim looks. Check SRM first.</p></details>
+  </div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open the answer. Answers show the thinking trail, not just the result: what to notice, what to compute, what to decide. All numbers are illustrative and were checked with Python.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] A hospital’s discharge-note summariser passes 90 of 100 clinician-reviewed cases. What is the 95% confidence interval, and should you tell the client “90% accurate”?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>It’s a proportion: p = 0.90, n = 100.</li>
+        <li>Standard error: √(0.9 × 0.1 ÷ 100) = √0.0009 = 0.03, so 3 points.</li>
+        <li>Wald 95% CI: 90 ± 1.96 × 3 = 90 ± 5.9 → [84.1%, 95.9%].</li>
+        <li>n is small and p is near the top, so prefer Wilson: [82.6%, 94.5%].</li>
+        <li>Ask: does clinical safety need a lower bound above some threshold? That decides whether 100 cases is enough.</li>
+      </ol>
+      <p><b>Answer:</b> About [83%, 94%] (Wilson). Say “90% on our 100-case set; the true rate is plausibly anywhere from the low 80s to the mid 90s”. If the client needs “at least 90%”, this eval cannot show it yet.</p>
+      <p><b>Common trap:</b> quoting the point estimate as a fact, or using the Wald interval near 100%, where it is too optimistic at the top.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A school-district tutoring bot test reports “p = 0.03 for higher quiz scores”. Which are true? (a) 97% chance the bot helps; (b) if the bot had no effect, data this extreme would turn up about 3% of the time; (c) the effect is large; (d) p = 0.20 would have meant no effect.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Recall the definition: the p-value is computed <i>assuming the null</i> (no effect) is true.</li>
+        <li>So it is a statement about the data given the null, not about the null given the data.</li>
+        <li>Size of effect and importance are separate questions; power decides what a large p means.</li>
+      </ol>
+      <p><b>Answer:</b> Only (b) is right. (a) confuses P(data | no effect) with P(no effect | data). (c) p says nothing about size; with thousands of pupils, a 0.1-point gain can be “significant”. (d) a large p from a small or noisy study means “we can’t tell”, not “no effect”. Ask for the effect with its interval, e.g. “+2.1 points [0.2, 4.0]”.</p>
+      <p><b>Common trap:</b> reading p = 0.03 as “97% sure”. If good ideas are rare, a lot of “significant wins” are false (around 22% at a 10% success rate, per the notes).</p>
+    </details>
+
+    <details><summary>[Gaming · Warm-up] A game studio sees that players who use the in-game AI hint assistant spend 40% more on in-app purchases. The product lead wants to say “the assistant drives revenue”. What do you say?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Who chooses to use the assistant? The players themselves. That is self-selection.</li>
+        <li>Find a plausible confounder: highly engaged players both explore features and spend more.</li>
+        <li>Ask what experiment would separate the two: randomly offer (or hide) the assistant.</li>
+      </ol>
+      <p><b>Answer:</b> It’s a correlation. Engagement likely drives both hint use and spending. To claim cause, run an A/B test: randomly enable the assistant for half of new players, measure spend per player (the randomisation unit), with guardrails such as retention and complaints.</p>
+      <p><b>Common trap:</b> “controlling for” a few variables and calling it causal. Randomisation handles confounders you didn’t think of.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] An e-commerce firm wants its product-question bot’s accuracy measured to within ±3 points (95% CI). They expect around 85%. How many labelled questions do you need? What if they accept ±5?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Turn the requirement around: half-width h = 1.96 × √(p(1−p)/n), so n = 1.96² × p(1−p) ÷ h².</li>
+        <li>Plug in p = 0.85: p(1−p) = 0.1275.</li>
+        <li>h = 0.03: n = 3.8416 × 0.1275 ÷ 0.0009 = 544.2 → 545.</li>
+        <li>h = 0.05: n = 3.8416 × 0.1275 ÷ 0.0025 = 195.9 → 196.</li>
+        <li>Then check independence: if many questions come from the same product page, add margin for clustering.</li>
+      </ol>
+      <p><b>Answer:</b> About 545 questions for ±3; about 196 for ±5. Going from ±5 to ±3 nearly triples the labelling cost, so ask which decision needs ±3.</p>
+      <p><b>Common trap:</b> assuming 50% is the “safe” guess when they’ll be near 85%. It is safe (p(1−p) peaks at 0.25, giving 1,068 for ±3) but doubles the labelling bill.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] Two prompts for a bank’s fraud-alert explainer are graded on the same 300 alerts. Both right: 250; both wrong: 20; only A right: 8; only B right: 22. Is B better?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Same items, binary outcome → paired test (McNemar). Only discordant pairs count: b = 8, c = 22.</li>
+        <li>χ² = (|8 − 22| − 1)² ÷ (8 + 22) = 13² ÷ 30 = 169 ÷ 30 = 5.63 → p ≈ 0.018 (exact binomial 0.016).</li>
+        <li>Compare with the wrong (unpaired) analysis: A = 258/300 = 86.0%, B = 272/300 = 90.7%; two-proportion z = 1.78, p ≈ 0.075.</li>
+        <li>Before shipping: check whether alerts cluster (several per customer) and whether the grader is validated.</li>
+      </ol>
+      <p><b>Answer:</b> Yes, B looks better: +4.7 points, paired p ≈ 0.02. The unpaired test would have called it “not significant” on the same data, because it ignores that 270 alerts tell you nothing about the difference.</p>
+      <p><b>Common trap:</b> comparing two overall scores as if they came from different alerts. Pairing is free variance reduction.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A freight firm’s booking agent succeeds on a task 90% of the time per run. (i) What are pass@3 and pass^5? (ii) In a test you ran one task 10 times and it succeeded 8 times. Estimate pass@3 and pass^3 without assuming independence.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>pass@k = 1 − (1−p)<sup>k</sup>; pass^k = p<sup>k</sup>.</li>
+        <li>(i) pass@3 = 1 − 0.1³ = 0.999. pass^5 = 0.9<sup>5</sup> = 0.590.</li>
+        <li>(ii) Use the unbiased counting formulas with n = 10, c = 8, k = 3.</li>
+        <li>pass@3 = 1 − C(2,3)/C(10,3). C(2,3) = 0 (you can’t choose 3 failures from 2), so pass@3 = 1.0.</li>
+        <li>pass^3 = C(8,3)/C(10,3) = 56 ÷ 120 = 0.467. (The plug-in 0.8³ = 0.512 overstates it slightly.)</li>
+      </ol>
+      <p><b>Answer:</b> (i) 99.9% and 59%. (ii) pass@3 = 100%, pass^3 ≈ 47%. A dispatcher who books five loads a day with this agent will see a fully clean day only about 59% of the time at a 90% per-run rate. Report pass^k for anything customers run repeatedly.</p>
+      <p><b>Common trap:</b> quoting pass@k (“99.9%!”) as if it were reliability. It assumes someone checks and retries.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A law firm checks an LLM judge that flags risky contract clauses against a senior lawyer on 100 clauses. Both “risky”: 30; both “fine”: 50; judge-only risky: 15; lawyer-only risky: 5. Compute raw agreement and Cohen’s κ. Is the judge good enough to track 3-point changes?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Raw agreement p<sub>o</sub> = (30 + 50) ÷ 100 = 0.80.</li>
+        <li>Marginals: judge says risky (30 + 15) ÷ 100 = 45%; lawyer (30 + 5) ÷ 100 = 35%.</li>
+        <li>Chance agreement p<sub>e</sub> = 0.45 × 0.35 + 0.55 × 0.65 = 0.1575 + 0.3575 = 0.515.</li>
+        <li>κ = (0.80 − 0.515) ÷ (1 − 0.515) = 0.285 ÷ 0.485 = 0.588.</li>
+        <li>Look at the direction of errors: 15 vs 5, so the judge over-flags.</li>
+      </ol>
+      <p><b>Answer:</b> 80% raw, κ ≈ 0.59 (“moderate”). The judge flags too much, so it misses little (it catches 30 of the lawyer’s 35 risky clauses, 86%) but raises many false alarms. Recalibrate (better rubric, examples) and aim for κ ≥ 0.7 before trusting small deltas.</p>
+      <p><b>Common trap:</b> reporting 80% agreement as “80% accurate”. Report κ plus the true-positive and true-negative rates.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service A/B tests AI-written show descriptions with a planned 50/50 split. Control gets 50,000 users, treatment 48,800. The team tracks 20 metrics and two came out significant. Ship?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Trust check first: sample-ratio mismatch. Expected 49,400 each.</li>
+        <li>χ² = (600² + 600²) ÷ 49,400 = 14.6, p ≈ 0.00013. That is below the 0.0005 flag the notes cite: something is broken (bot filter, a redirect, a logging bug for treatment).</li>
+        <li>Even if the split were fine: 20 metrics at α = 0.05 → 1 − 0.95<sup>20</sup> = 64% chance of at least one false positive; about 1 expected by luck.</li>
+        <li>So two “wins” out of 20 is barely more than chance, unless one is the pre-agreed primary metric.</li>
+      </ol>
+      <p><b>Answer:</b> Don’t ship, and don’t interpret the metrics yet. Find the cause of the SRM and rerun. Then judge on the pre-registered primary metric, apply Benjamini–Hochberg to the rest, and check guardrails.</p>
+      <p><b>Common trap:</b> treating a 1.2% imbalance as “close enough”. With 100,000 users it is far outside chance, and the missing users are rarely random.</p>
+    </details>
+
+    <details><summary>[SaaS support · Interview] A software company launched a support chatbot. The VP says: “Tickets fell 15%, from 1,000 to 850 a week, so the bot saved 150 tickets a week.” A region without the bot went from 1,100 to 1,000 over the same weeks. What do you tell them?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Clarify the claim: a causal ROI figure from a before/after comparison.</li>
+        <li>List what else changed: seasonality, a product fix, a docs update. The untreated region fell too, so something shared happened.</li>
+        <li>Difference-in-differences: (850 − 1,000) − (1,000 − 1,100) = −150 − (−100) = −50 tickets a week, about 5% of the baseline. (In percentages: −15% vs −9.1%, a gap of about 6 points.)</li>
+        <li>Check the assumption: plot several pre-launch weeks for both regions. Do they move in parallel?</li>
+        <li>Propose a better design going forward: a randomised holdout of 5–10% of customers.</li>
+      </ol>
+      <p><b>Answer:</b> “The bot probably helps, but the evidence supports about 50 tickets a week, roughly a third of the headline, because tickets fell everywhere. If the earlier weeks moved in parallel, I’d use 50 in the business case, and I’d set up a small holdout to firm it up.”</p>
+      <p><b>Common trap:</b> also forgetting the quality side. Fewer tickets could mean customers gave up. Add guardrails: CSAT, reopen rate, churn.</p>
+    </details>
+
+    <details><summary>[Government · Interview] A city government is choosing between two vendors’ models for a permit-question assistant. Each was tested on its own 150 questions: Vendor X 84%, Vendor Y 80%. Procurement wants to pick X “on the numbers”. Advise them.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Note the design: different question sets, so the comparison is unpaired, and the sets might differ in difficulty.</li>
+        <li>Intervals: X 126/150 → Wilson [77.3%, 89.0%]; Y 120/150 → [72.9%, 85.6%]. Heavy overlap.</li>
+        <li>Power: if the true rates really were 84% and 80%, a 150-per-arm unpaired test would detect it only about 14% of the time.</li>
+        <li>What would work: unpaired needs about 1,450 per vendor. Paired on one shared set needs far fewer, about 490 questions if the models disagree on about 10% of them.</li>
+        <li>Fairness: a public body must defend the choice, so pre-register the set, the grading rubric and the threshold.</li>
+      </ol>
+      <p><b>Answer:</b> “These results can’t separate the vendors: a 4-point gap is well inside the noise. Let’s build one shared set of about 500 real permit questions, run both vendors on it, grade blind, and decide on the paired difference plus cost and latency. The decision will then stand up to an audit or appeal.”</p>
+      <p><b>Common trap:</b> treating the vendors’ own test sets as comparable. They chose them.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Interview] A factory’s vision model flagged 0 false accepts on 300 inspection images, and the plant manager wants to announce “zero defects slip through”. The 300 images came from 30 parts, 10 photos each. What’s your answer?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Zero observed failures is not a zero rate. Rule of three: 95% upper bound ≈ 3 ÷ 300 = 1.0% (exact 0.99%).</li>
+        <li>But the photos aren’t independent: 10 per part. Suppose within-part correlation ρ = 0.3 (illustrative; measure it).</li>
+        <li>Design effect = 1 + (10 − 1) × 0.3 = 3.7. Effective sample ≈ 300 ÷ 3.7 ≈ 81 independent images.</li>
+        <li>Rough upper bound ≈ 3 ÷ 81 ≈ 3.7%. In the extreme, you really have 30 parts: 3 ÷ 30 = 10%.</li>
+        <li>Ask what a slipped defect costs (a recall? a safety issue?) to decide how tight the bound must be.</li>
+      </ol>
+      <p><b>Answer:</b> “We saw none in this test, which means the miss rate is probably below a few percent, not zero. To support a ‘below 1 in 1,000’ claim we’d need roughly 3,000 independent parts with none missed. Until then, keep human spot checks on a sample.”</p>
+      <p><b>Common trap:</b> counting photos rather than parts. Clustering can shrink your real sample several-fold.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An airline tests an AI rebooking assistant for disrupted passengers. The test is planned for 4 weeks. On day 3, the dashboard shows rebooking completion up 6%, p = 0.04, and an executive wants to roll out now. How do you respond?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Check trust first: is the split as planned (SRM)? Any logging changes?</li>
+        <li>Recognise peeking. The 5% false-alarm rate holds only for one look at the planned end. Checking 5 times pushes it to about 14%; daily checking more.</li>
+        <li>Day 3 is also too early for novelty effects and weekly cycles. Disruptions vary by weekday and weather.</li>
+        <li>Check guardrails: wrong rebookings, complaints, call-centre escalations, cost.</li>
+        <li>Offer a path that respects the urgency.</li>
+      </ol>
+      <p><b>Answer:</b> “It’s encouraging, but a day-3 p-value isn’t the 5% risk it looks like; we’ve peeked, and we haven’t seen a full week of disruption patterns. I recommend we hold to the 4-week plan, or, if speed matters, switch to a pre-planned sequential design with an O’Brien–Fleming interim look at week 2. Meanwhile I’ll confirm the split and guardrails are clean.”</p>
+      <p><b>Common trap:</b> saying “Bayesian methods fix peeking”. Stopping rules still matter.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>p &lt; 0.05 means a 5% chance the win is false</td><td>Disputed</td><td>At a 10% success rate it’s ~22% (Kohavi et al. 2022; recomputed)</td></tr>
+      <tr><td>CUPED cuts variance ~50%</td><td>Supported (Bing) · Mixed generally</td><td>Depends on ρ</td></tr>
+      <tr><td>SRM affects ~6% of tests</td><td>Supported (Microsoft)</td><td>Microsoft ExP article (read)</td></tr>
+      <tr><td>Clustered SEs can be 3× naive</td><td>Supported</td><td>Anthropic post (read)</td></tr>
+      <tr><td>Peeking pushes false positives to ~26%</td><td>Mixed</td><td>Depends on number of looks; 5 looks ≈ 14%</td></tr>
+      <tr><td>Interleaving needs ~100× fewer users</td><td>Mixed</td><td>Netflix/DoorDash reports; measures preference only</td></tr>
+      <tr><td>Typical A/B wins are 10%+</td><td>Disputed</td><td>Mature products see mostly small effects</td></tr>
+      <tr><td>CLT error bars are fine for small evals</td><td>Disputed</td><td>Undercover below a few hundred items (Bowyer et al. 2025)</td></tr>
+      <tr><td>MIT: 95% of GenAI pilots fail</td><td>Mixed</td><td>Small non-random sample, strict P&amp;L definition</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read directly:</b> Anthropic, “A statistical approach to model evaluations” and “Demystifying evals for AI agents” · Microsoft Research ExP, “Diagnosing Sample Ratio Mismatch”</li>
+    <li><b>Secondary:</b> Miller 2024 (arXiv 2411.00640) · Bowyer, Aitchison &amp; Ivanova (ICML 2025) · ASA statement on p-values (2016) · Deng et al., CUPED (2013) · Kohavi, Deng &amp; Vermeer, “A/B Testing Intuition Busters” (KDD 2022) · Kohavi, Tang &amp; Xu, <i>Trustworthy Online Controlled Experiments</i> · Fabijan et al., SRM taxonomy · Evan Miller, “How Not To Run an A/B Test” · Spotify on sequential testing · DoorDash on interleaving · τ-bench · Chen et al. 2021 (pass@k) · Brynjolfsson, Li &amp; Raymond (NBER w31161)</li>
+    <li><b>Textbook formulas:</b> Wilson, McNemar, Connor, Cohen’s κ, Benjamini–Hochberg, difference-in-differences. All worked numbers recomputed on 25 Nov 2026.</li>
+  </ul>
+</footer>
+</div>

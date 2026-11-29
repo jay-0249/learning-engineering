@@ -1,0 +1,23 @@
+<section id="m-budget">
+<div class="head">
+<p class="eyebrow">MEMORY · FIRST PRINCIPLES</p>
+<h2>Context is a budget, not a bucket</h2>
+</div>
+<div class="row" style="gap:40px;align-items:flex-start">
+<div class="col" style="width:640px;gap:22px">
+<div class="card y pop" style="--i:1"><p class="quote">“Context, therefore, must be treated as a finite resource with diminishing marginal returns.”</p><p class="who">Anthropic, Effective context engineering for AI agents</p></div>
+<div class="card pop" style="--i:2"><p class="bt">Why it degrades</p><p class="sm">Attention relates every token to every other token, so each extra token spends part of a fixed “attention budget.” Chroma tested 18 models and found reliability falls as input grows, even on simple tasks. This is called “context rot.”</p></div>
+</div>
+<div class="col" style="flex:1;gap:14px">
+<p class="bt">Four ways context goes bad (as named by Drew Breunig)</p>
+<div class="g2" style="gap:18px">
+<div class="box pop" style="--i:3"><p class="bt">Distraction</p><p class="sm">So much history that the model repeats old actions instead of planning.</p><p class="so">fix: compact, clear</p></div>
+<div class="box pop" style="--i:4"><p class="bt">Poisoning</p><p class="sm">A hallucination or old error stays in context and keeps being reused.</p><p class="so">fix: prune what you own</p></div>
+<div class="box pop" style="--i:5"><p class="bt">Confusion</p><p class="sm">Irrelevant docs or too many tools pull the model off course.</p><p class="so">fix: small tool loadout</p></div>
+<div class="box pop" style="--i:6"><p class="bt">Clash</p><p class="sm">Contradictory facts or instructions in the same window.</p><p class="so">fix: isolate in subagents</p></div>
+</div>
+</div>
+</div>
+<p class="src">Sources: Anthropic engineering blog; Chroma “Context Rot” (2025) and Drew Breunig’s context failures, both via secondary summaries.</p>
+<aside>Karpathy’s popular analogy is that the LLM is a CPU and the context window is its RAM. Context engineering, in his words, is filling that window with just the right information for the next step. The big shift for beginners is that more context is not automatically better: past a point it actively hurts accuracy, latency and cost.</aside>
+</section>

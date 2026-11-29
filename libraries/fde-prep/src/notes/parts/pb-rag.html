@@ -1,0 +1,63 @@
+<!-- RAG flows -->
+<section class="pg" id="rag-ingest">
+  <h2><span class="num">R1</span> RAG ingestion flow</h2>
+  <p class="sub">Offline and continuous: turn source documents into a searchable, permission-aware index. Most RAG quality problems start here.</p>
+  <div class="flow" aria-label="Ingestion flow">
+    <div class="st"><b>Connect</b>sources, change feed</div><span class="ar">→</span>
+    <div class="st"><b>Parse</b>layout, tables, OCR</div><span class="ar">→</span>
+    <div class="st"><b>Clean</b>dedupe, PII, boilerplate</div><span class="ar">→</span>
+    <div class="st"><b>Chunk</b>structure-aware</div><span class="ar">→</span>
+    <div class="st"><b>Enrich</b>metadata, ACLs, context</div><span class="ar">→</span>
+    <div class="st"><b>Embed</b>dense (+ sparse)</div><span class="ar">→</span>
+    <div class="st k"><b>Index</b>vector + BM25, versioned</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Connect</b></td><td>Managed connectors (Bedrock KB, Vertex RAG Engine, Azure AI Search indexers, Glean), Unstructured, LlamaIndex readers, Airbyte, custom jobs on Airflow/Dagster</td><td>OpenAI vector stores: files up to 512 MB and 5M tokens each; batches of 500 files</td><td>Managed connectors carry source ACLs but lock you in; custom gives control. Prefer change feeds (incremental) over nightly full reloads.</td></tr>
+      <tr><td><b>Parse</b></td><td>Open: Docling (MIT), MinerU, PaddleOCR-VL, Unstructured · Cloud: AWS Textract, Google Document AI, Azure Document Intelligence · API: Mistral OCR, LlamaParse, Reducto · Vision LLMs</td><td>Docling median <b>0.79 s/page</b> CPU, 0.32 s M3 Max, <b>114 ms L4 GPU</b> (p95 up to 16 s CPU); OCR off saves ~75% · Textract text $0.0015/page, tables $0.015 · Document AI OCR $1.50/1K pages, Layout Parser $10/1K · Mistral OCR up to 2,000 pages/min/node (vendor)</td><td>OmniDocBench (Apr 2026): small specialised models lead (≈96–97 overall) and beat general vision LLMs (Gemini 3 Pro 92.9, GPT-5.2 86.6). Run OCR only on scanned pages; keep tables as Markdown or route to SQL.</td></tr>
+      <tr><td><b>Clean</b></td><td>Hash-based dedup, boilerplate removal, Presidio/Cloud DLP for PII, language detection</td><td>Near-duplicate pages inflate the index and crowd out top-k</td><td>Redact PII before embedding: embeddings can be inverted (see Security flow).</td></tr>
+      <tr><td><b>Chunk</b></td><td>LangChain splitters, LlamaIndex node parsers, Chonkie, semantic chunkers, late chunking (Jina), managed chunking</td><td><b>Defaults:</b> OpenAI file search 800 tokens / 400 overlap (range 100–4,096, overlap ≤ half) · Bedrock KB default ~300 tokens, sentence-aware (20% overlap not stated in docs) · Vertex RAG Engine 1,024 / 256 · Azure guidance 512 / 25% (128) · Gemini File Search: no published default (set via <code>chunking_config</code>) · LlamaIndex 1,024 / 200 tokens · LangChain recursive 4,000 / 200 <b>characters</b> (≈1,000 tokens at ~4 chars/token) · Anthropic’s example: 800-token chunks</td><td>Small chunks (200–400) give precise hits but lose context; large (800–1,500) keep context but dilute similarity. Overlap 10–25% guards boundaries but costs storage. Parent–child (Bedrock hierarchical: child 300, parent 1,500) retrieves small and returns large. Tune with recall@k.</td></tr>
+      <tr><td><b>Enrich</b></td><td>Titles and section paths, summaries/FAQs/keywords (Uber), tenant and ACL metadata, contextual retrieval (Anthropic), voyage-context-3 (contextualised embeddings)</td><td>Contextual retrieval: 50–100 tokens per chunk, ~$1.02 per 1M document tokens with caching; −35% failures alone, −49% with BM25</td><td>Every enrichment LLM call adds ingestion cost and time; do it where chunks lose meaning out of context.</td></tr>
+      <tr><td><b>Embed</b></td><td>Closed: OpenAI 3-small/large, Cohere Embed v4, Voyage 3.5 / 3-large / context-3, Gemini embedding-001 / Embedding 2 · Open: Qwen3-Embedding, BGE-M3, Jina v3/v4, Nomic, mxbai, EmbeddingGemma</td><td>3-small: 1,536 dims, 8,192 tokens in, <b>$0.02/1M</b> · 3-large: 3,072, $0.13 · Cohere v4: up to 1,536, 128K in · Voyage 3.5: 256–2,048, 32K in, $0.06 (lite $0.02) · gemini-embedding-001: 3,072 (MRL), 2,048 in, $0.15 · Qwen3 0.6B/4B/8B: 1,024/2,560/4,096, 32K, Apache-2.0 · BGE-M3: 1,024, dense+sparse+ColBERT, MIT</td><td>Licences matter: Jina v3 is CC-BY-NC, Jina v4 Qwen Research. Input limit caps chunk size (Gemini 2,048). Use Matryoshka truncation or int8 to cut storage. Batch APIs (~50% off) for backfills.</td></tr>
+      <tr><td><b>Index</b></td><td>pgvector/pgvectorscale, Qdrant, Weaviate, Milvus/Zilliz, Pinecone, Elasticsearch/OpenSearch, Vespa, LanceDB, turbopuffer, S3 Vectors, MongoDB Atlas, Redis, Azure AI Search, Vertex Vector Search, Chroma (prototyping)</td><td>pgvector index limits: <b>2,000 dims</b> (vector), 4,000 (halfvec), 64,000 (bit) · S3 Vectors: 2B vectors/index, dims ≤ 4,096, $0.06/GB-month · 1M × 1,024 float32 ≈ 4.1 GB raw (+HNSW links)</td><td>Start with the database you already run; move when scale, latency or filtering demand it. Always build a BM25 index alongside. Version the index with the embedding model.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Docs seen / parsed / failed per source; parse time per page</li><li>Chunks per doc, token distribution, % of chunks hitting the size cap</li><li>Embedding errors, 429s, tokens embedded, cost</li><li>Index size, vectors added/deleted, <b>freshness lag</b> (source change → searchable)</li><li>ACL sync failures (alert immediately)</li></ul></div>
+    <div class="box"><h3>Metrics &amp; evals</h3><ul><li>Parsing: spot-check tables and scans; OmniDocBench-style edit distance on a sample</li><li>Chunking: recall@k on a fixed query set for each chunk config (Langfuse’s guide sweeps 128/256/512)</li><li>Coverage: % of golden answers present in some chunk</li><li>Freshness SLO, e.g. 95% of changes searchable within 1 hour</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Tables flattened into nonsense</li><li>Headers/footers repeated in every chunk</li><li>Chunks split mid-clause; no title context</li><li>ACLs not captured → leaks</li><li>Silent re-embedding with a new model → mixed vector spaces</li><li>Deleted documents still retrievable</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="rag-query">
+  <h2><span class="num">R2</span> RAG query flow</h2>
+  <p class="sub">Online, per question: find the right evidence fast, within the user’s permissions, and answer only from it.</p>
+  <div class="flow" aria-label="Query flow">
+    <div class="st"><b>Understand</b>rewrite, route, decompose</div><span class="ar">→</span>
+    <div class="st"><b>Retrieve</b>dense + BM25 + filters</div><span class="ar">→</span>
+    <div class="st"><b>Fuse</b>RRF</div><span class="ar">→</span>
+    <div class="st"><b>Rerank</b>cross-encoder</div><span class="ar">→</span>
+    <div class="st"><b>Assemble</b>order, dedupe, budget</div><span class="ar">→</span>
+    <div class="st"><b>Generate</b>grounded</div><span class="ar">→</span>
+    <div class="st k"><b>Verify</b>cite, check, abstain</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Understand</b></td><td>Small-model query rewriting, multi-query, HyDE, decomposition agents (Uber), routers to SQL / docs / web</td><td>Each step is one extra LLM call (≈0.5–2 s with a fast model)</td><td>Rewrite follow-ups always (cheap, big win); decompose only for multi-part questions; route numeric questions to SQL.</td></tr>
+      <tr><td><b>Retrieve</b></td><td>Vector store kNN + BM25 (same store or Elasticsearch/OpenSearch), metadata/ACL pre-filters, agentic search tools (grep, APIs)</td><td>Default top-k: <b>LlamaIndex 2</b>, <b>LangChain 4</b>, OpenAI vector-store search 10 (max 50) · Typical production: retrieve 50–150, rerank to 5–20 (Anthropic: 150 → 20) · Vendor latency: Qdrant p95 ~3 ms at 1M×1,536 in memory; turbopuffer warm p50 14 ms, cold 874 ms (10M × 1,024, vendor); S3 Vectors ~100 ms warm</td><td>Framework top-k defaults are too low for production. ACL filters must run <b>inside</b> the search. Object-storage stores are cheap but have cold-start latency.</td></tr>
+      <tr><td><b>Fuse</b></td><td>Reciprocal rank fusion, weighted relative-score fusion</td><td>RRF k = 60 is the common constant · Weaviate: alpha 0.75, relative-score fusion by default · OpenAI file search exposes <code>rrf_embedding_weight</code> / <code>rrf_text_weight</code></td><td>RRF needs no score calibration; weights need tuning per corpus.</td></tr>
+      <tr><td><b>Rerank</b></td><td>Cohere Rerank 4 (Pro/Fast), Voyage rerank-2.5(-lite), Jina reranker v2/m0, BGE reranker v2-m3, mxbai-rerank-v2, Qwen3-Reranker, ColBERT</td><td>Voyage rerank-2.5: 32K tokens, $0.05/1M (lite $0.02; rerank-3 now listed at the same prices) · Cohere Rerank ~$2–2.50 per 1K searches (third-party listings) · mxbai-rerank-v2: 0.67–0.89 s on A100 (vendor) · API rerankers publish no latency: <b>measure it</b></td><td>Reranking is usually the biggest quality lift after hybrid search, and the biggest added latency. Skip it under load or for easy queries.</td></tr>
+      <tr><td><b>Assemble</b></td><td>Dedupe overlapping chunks, merge neighbours, parent expansion, order by relevance, token budgeting</td><td>5–20 chunks × 300–800 tokens ≈ 2K–15K context tokens</td><td>Put the strongest evidence first or last (lost in the middle). Fewer, better chunks beat more chunks.</td></tr>
+      <tr><td><b>Generate</b></td><td>Any LLM; Anthropic Citations API; OpenAI file search tool; Gemini File Search; Bedrock RetrieveAndGenerate</td><td>Non-reasoning models ~1–2 s to first token; reasoning 4–14 s at low–medium effort (see cost &amp; latency flow) · OpenAI file_search tool $2.50 per 1K calls</td><td>Reasoning models help multi-hop questions but cost time; stream the answer.</td></tr>
+      <tr><td><b>Verify</b></td><td>Citations with character spans, grounding checks (DoorDash), NLI/LLM judges, abstention prompts, PII and link filters</td><td>DoorDash guardrail: −90% hallucinations, −99% severe compliance issues (self-reported), at added latency</td><td>Sync verification blocks bad answers but adds a call; async verification only measures.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Query, rewritten query, route</li><li>Retrieved doc IDs and scores (OTel <code>gen_ai.retrieval.documents</code>, opt-in), top-k, filters applied</li><li>Rerank in/out, latency per stage</li><li>Context tokens, cache tokens, output tokens, cost</li><li>Empty or low-score retrieval rate, abstention rate, citation count, user feedback</li></ul></div>
+    <div class="box"><h3>Metrics &amp; evals</h3><ul><li>Retrieval: recall@k, MRR, nDCG@10, hit rate</li><li>Generation: faithfulness, answer relevance, citation correctness</li><li>Online: sampled faithfulness, thumbs-down rate, “no answer” rate by topic</li><li>Targets to start: recall@20 ≥ 0.9 on golden set; faithfulness ≥ 0.95 on sampled traffic</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Right chunk retrieved but ranked low or lost in a long context</li><li>Exact identifiers missed by dense-only search</li><li>Follow-up questions retrieved without conversation context</li><li>Stale index after a policy change</li><li>Injected instructions inside retrieved text</li><li>Confident answers when nothing relevant was found</li></ul></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual policy Q&amp;A</h3><p>4,000 policy PDFs, monthly updates, 50 states. Ingestion: Docling (GPU, ~0.1 s/page) → clause-level chunks of ~400 tokens, 15% overlap, prefixed with product/state/effective date → voyage-3.5 at 1,024 dims (or text-embedding-3-small) → pgvector + Postgres full-text, with state and product columns for filtering. Query: rewrite follow-ups with a small model → hybrid top 100 filtered by the customer’s state and product → RRF → rerank to 8 → answer with citations or abstain. Freshness SLO: policy changes searchable within 1 hour.</p></div>
+</section>

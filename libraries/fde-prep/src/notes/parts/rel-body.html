@@ -1,0 +1,402 @@
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>Reliability &amp; CI/CD <span class="pen">deep notes</span></h1>
+    <p class="lede">The detailed companion to chapter 5b. How an LLM dependency fails, the resilience patterns that handle it (with real default values), capacity planning, agent reliability, release engineering for prompts and models, six solution designs, trade-offs, tools, trends, gaps, incidents, a glossary, interview questions and a cheat sheet.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 5b<br>as of late Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#fail">1 · Failure model</a>
+  <a href="#patterns">2 · Runtime patterns</a>
+  <a href="#numbers">3 · Numbers</a>
+  <a href="#capacity">4 · Capacity</a>
+  <a href="#agents">5 · Agents</a>
+  <a href="#cicd">6 · CI/CD</a>
+  <a href="#selfhost">7 · Self-hosted</a>
+  <a href="#designs">8 · Designs</a>
+  <a href="#tradeoffs">9 · Trade-offs</a>
+  <a href="#tools">10 · Tools</a>
+  <a href="#trends">11 · Trends</a>
+  <a href="#gaps">12 · Gaps</a>
+  <a href="#wild">13 · In the wild</a>
+  <a href="#gloss">14 · Glossary</a>
+  <a href="#interview">15 · Interview</a>
+  <a href="#cheat">16 · Cheat sheet</a>
+  <a href="#indep">✓ Independent check</a>
+</nav>
+
+<!-- 1 -->
+<section class="pg" id="fail">
+  <h2><span class="num">1</span> How an LLM dependency fails</h2>
+  <p class="sub">Reliability starts with an honest failure model. An LLM API fails like any remote service <i>and</i> in ways no classic service does.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Failure</th><th>How it shows up</th><th>Retry?</th></tr></thead>
+    <tbody>
+      <tr><td>Rate limit</td><td>429 <code>rate_limit_error</code>; limits are per minute on requests (RPM), input tokens (ITPM) and output tokens (OTPM), enforced as a continuously refilling token bucket.</td><td>Yes, honour <code>retry-after</code></td></tr>
+      <tr><td>Ramp limit</td><td>429 with <code>ramp_limit_exceeded</code> even below your limits, when usage grows too fast. Anthropic: the ramp limit is your recent per-minute peak “plus a step”; hold traffic where requests succeed, “then increase it by at most one step per minute”. Cached reads don’t count; the Batches API isn’t subject to ramp limits. OpenAI Fast mode has ramp limits too (excess “may be sent to Standard processing”).</td><td>Yes, slow down</td></tr>
+      <tr><td>Spend cap</td><td>429 <code>enforced_spend_limit_reached</code>, <b>no retry-after</b>: “Retrying, including the SDK’s automatic retries, fails until access resumes.” A spend limit <i>you</i> set below the cap returns <b>400</b> <code>invalid_request_error</code> instead (“You have reached your specified API usage limits”).</td><td class="red">Never</td></tr>
+      <tr><td>Provider overload</td><td>Anthropic 529 <code>overloaded_error</code> (“can occur when the API experiences high traffic across all users”); 500 <code>api_error</code>; 504 <code>timeout_error</code>. OpenAI Flex: “429 Resource Unavailable”, not charged.</td><td>Yes, with backoff</td></tr>
+      <tr><td>Error mid-stream</td><td>“An error can occur after the API returns a 200 response”: an <code>event: error</code> inside the stream.</td><td>Resume, don’t restart blindly</td></tr>
+      <tr><td>Long requests</td><td>Minutes-long calls; SDKs default to 10-minute timeouts. Use streaming or batch for anything that long.</td><td>—</td></tr>
+      <tr><td>Content failures (HTTP 200)</td><td><code>refusal</code> (still billed), <code>max_tokens</code> truncation (broken JSON), context window exceeded, server-tool <code>pause_turn</code>.</td><td>Not the same call; fallback or repair</td></tr>
+      <tr><td>Silent quality regression</td><td>Same API, worse answers: serving bugs, prompt or harness changes (see section 13).</td><td>Detect with production evals</td></tr>
+      <tr><td>Deprecation</td><td>Anthropic: at least 60 days’ notice; “Deprecated models are likely to be less reliable than active models.” “Once the model is retired, requests to it fail.” OpenAI’s stated minimums: at least 6 months for generally available models, 3 months for specialised variants (chat, Codex, deep research) and image models, and as little as 2 weeks for <code>preview</code> models.</td><td>Migrate with evals</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box p"><h3>Why classic patterns need adapting</h3><ul>
+    <li>Calls take seconds to minutes, so RPC-style timeouts fire falsely.</li>
+    <li>Cost scales with tokens: a retry or hedge can double the bill, and refusals are billed.</li>
+    <li>Limits are multi-dimensional (requests, input tokens, output tokens, ramp), so request counting isn’t enough.</li>
+    <li>Streaming means you may already have shown partial output when it fails.</li>
+    <li>“Success” must include checking the content, not just the status code.</li></ul></div>
+</section>
+
+<!-- 2 -->
+<section class="pg" id="patterns">
+  <h2><span class="num">2</span> Runtime resilience patterns</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Timeouts &amp; deadlines <span class="tag t-def">★</span></h3><p>Per-attempt timeout <i>and</i> an overall deadline, passed down every hop. For LLMs, stream and use a <b>time-to-first-token timeout</b> plus an <b>idle-between-chunks timeout</b> instead of one wall-clock limit. Set <code>max_tokens</code> near the expected size.</p></div>
+    <div class="box"><h3>Retries <span class="tag t-def">★</span></h3><p>Retry 408, 429 (with retry-after), 5xx, 529 and connection errors. Never 400/401/403/413, the spend-cap 429 or refusals. <b>Retry at one layer only</b>: SDK + gateway + agent loop each retrying multiplies attempts. If the gateway retries, set the SDK’s <code>max_retries=0</code>.</p></div>
+    <div class="box"><h3>Backoff + full jitter <span class="tag t-def">★</span></h3><p class="mono">sleep = random(0, min(cap, base × 2^attempt))</p><p>Jitter breaks up synchronised retry waves. When <code>retry-after</code> is present, wait the larger of the two.</p></div>
+    <div class="box"><h3>Retry budgets <span class="tag t-com">◐</span></h3><p>Brooker (AWS): “we can mitigate this risk by limiting retries locally using a token bucket.” Retries flow while tokens last, then at a fixed rate. Google SRE book: “a per-request retry budget of up to three attempts” plus “a per-client retry budget”: a request is retried only “as long as this ratio is below 10%”, which cuts worst-case load growth “to just 1.1x in the general case”.</p></div>
+    <div class="box"><h3>Client-side adaptive throttling <span class="tag t-adv">○</span></h3><p>Google SRE: reject locally with probability max(0, (requests − K·accepts)/(requests + 1)), with the accepts multiplier K typically 2 (lower K = more aggressive throttling). “Clients can continue to issue requests to the backend until requests is K times as large as accepts.”</p></div>
+    <div class="box"><h3>Circuit breakers <span class="tag t-com">◐</span></h3><p>Stop calling a failing dependency, probe after a wait. One breaker <b>per provider + model + region</b>, never global; your own quota 429 isn’t “provider down”. Treat very slow calls as failures (slow-call threshold).</p></div>
+    <div class="box"><h3>Bulkheads &amp; per-tenant limits <span class="tag t-def">★</span></h3><p>Separate concurrency and token budgets per tenant and workload, so one tenant’s batch job can’t drain the organisation’s input-token limit. Resilience4j’s README warns against a shared bulkhead.</p></div>
+    <div class="box"><h3>Load shedding &amp; priority <span class="tag t-com">◐</span></h3><p>Reject early to keep <b>goodput</b> flat under overload. Priority queues: interactive before background, batch and eval traffic. Shed retries first.</p></div>
+    <div class="box"><h3>Client-side token buckets <span class="tag t-com">◐</span></h3><p>Match the provider’s RPM/ITPM/OTPM buckets; charge estimated input up front, reconcile from <code>usage</code>. Read headers such as <code>anthropic-ratelimit-input-tokens-remaining</code> or <code>x-ratelimit-remaining-tokens</code>. Use Redis when many workers share one key.</p></div>
+    <div class="box p"><h3>Hedged requests <span class="tag t-adv">○</span></h3><p>Send a backup after ~p95 latency (Google’s “Tail at Scale”). Risky for LLMs: every hedge doubles token cost and rate-limit use, cancellation doesn’t refund generated tokens, and hedging under overload worsens 529s. Use only for short, cheap calls like classifiers and embeddings.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box y"><h3>Fallbacks: use with care <span class="tag t-com">◐</span></h3>
+      <p>Amazon’s Jacob Gabrielson: “At Amazon, we avoid fallback in our systems because it’s difficult to prove and its effectiveness is hard to test.” Prefer making the primary path more reliable, or turning fallback into <b>failover</b> that’s exercised all the time.</p>
+      <p style="margin-top:6px">LLM-specific risks: the fallback model has different behaviour and schema adherence, and its quality is usually unevaluated. Fix: include every fallback path in your eval suite and route a small share of real traffic through it continuously.</p>
+      <p class="muted" style="margin-top:6px">Tooling: LiteLLM <code>fallbacks</code>, <code>context_window_fallbacks</code>, <code>content_policy_fallbacks</code>; OpenRouter model and provider routing; Azure spillover from reserved to standard capacity; Anthropic server-side refusal fallback (beta).</p></div>
+    <div class="box"><h3>Graceful degradation <span class="tag t-def">★</span></h3>
+      <ol><li>Cached answer</li><li>Smaller or faster model</li><li>Reduced features (no tools or retrieval)</li><li>Queue it: “we’ll notify you”</li><li>Human handoff</li></ol>
+      <p class="muted">Label degraded answers so users and evals know.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Idempotency <span class="tag t-def">★</span></h3><p>Every write tool takes an idempotency key, e.g. derived from (run_id, step_id). Assume at-least-once execution; vendor “exactly-once” claims aren’t verified.</p></div>
+    <div class="box"><h3>Durable execution <span class="tag t-com">◐</span></h3><p>Persist workflow state so long agent runs survive crashes, deploys and rate-limit pauses without re-paying for finished steps. Temporal (model calls become retried “activities”; OpenAI Agents SDK integration GA Mar 2026), LangGraph checkpointers (<code>thread_id</code>; durability modes sync / async / exit), DBOS, Restate, Inngest.</p></div>
+    <div class="box"><h3>Async &amp; batch <span class="tag t-com">◐</span></h3><p>Queue + webhook or polling for anything non-interactive. Batch APIs: 50% off; Anthropic batches mostly finish within an hour, expire at 24 h, results kept 29 days, no ramp limits.</p></div>
+    <div class="box"><h3>Validate &amp; repair <span class="tag t-def">★</span></h3><p>Structured outputs use constrained decoding (“always valid”), except on refusals and <code>max_tokens</code>. Schema-valid ≠ correct: run business-rule checks, a bounded repair loop (1–2 tries), then escalate.</p></div>
+    <div class="box"><h3>Streaming resume <span class="tag t-adv">○</span></h3><p>Keep the partial text and ask the model to continue (prefill on older Claude models; a “continue” user message on Claude 4.6+). Tool-use and thinking blocks can’t be partially recovered.</p></div>
+    <div class="box p"><h3>Caching, carefully <span class="tag t-com">◐</span></h3><p><b>Prompt caching</b> reuses prefix computation only; answers don’t change. <b>Semantic caching</b> can return the wrong answer and “look like success”: one case study at a 0.7 similarity threshold answered an ATM-location query with loan-balance instructions. Needs tight thresholds, TTLs and evals.</p></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="pg" id="numbers">
+  <h2><span class="num">3</span> Numbers to know: real defaults and limits</h2>
+  <p class="sub">Defaults read from source code and docs as of Nov 2026. Know them, because <span class="hl">defaults are what runs in production when nobody decides</span>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Setting</th><th>Value</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic SDK retries</td><td>2 retries, exponential backoff, honours retry-after</td><td>Anthropic docs</td></tr>
+      <tr><td>SDK request timeout</td><td>10 minutes (Anthropic and OpenAI); Anthropic rejects non-streaming calls expected to exceed it</td><td>SDK docs</td></tr>
+      <tr><td>LiteLLM retries / cooldown</td><td><code>num_retries</code> 2 · <code>allowed_fails</code> 3 · cooldown 5 s · cooldown also triggers at 50% errors in a minute (min. 5 requests) · <code>max_fallbacks</code> 5</td><td>LiteLLM source</td></tr>
+      <tr><td>Resilience4j circuit breaker</td><td>failure rate 50% · slow-call duration 60 s · wait in open 60 s · 10 calls in half-open · min. 100 calls · window 100</td><td>Resilience4j source</td></tr>
+      <tr><td>Resilience4j bulkhead</td><td>25 concurrent calls, 0 wait</td><td>Resilience4j source</td></tr>
+      <tr><td>Anthropic spend caps</td><td>Start $500 · Build $1,000 · Scale $200,000 per month</td><td>Anthropic rate-limit docs</td></tr>
+      <tr><td>Anthropic Build tier, Sonnet 5.5</td><td>10,000 RPM · 5M ITPM · 1M OTPM</td><td>Anthropic rate-limit docs</td></tr>
+      <tr><td>Anthropic Batch limits (Build)</td><td>2,000 RPM · 300,000 queued requests · 100,000 per batch</td><td>Anthropic batch docs</td></tr>
+      <tr><td>Prompt cache</td><td>TTL 5 min (refreshed on hit) or 1 h · reads 0.1× · cached reads don’t count toward ITPM</td><td>Anthropic caching docs</td></tr>
+      <tr><td>Deprecation notice</td><td>Anthropic ≥ 60 days for publicly released models; OpenAI ≥ 6 months (GA), ≥ 3 months (variants), ~2 weeks (preview)</td><td>Provider pages</td></tr>
+      <tr><td>LangGraph step limit</td><td><code>recursion_limit</code> default 10,007 on current main, overridable via <code>LANGGRAPH_DEFAULT_RECURSION_LIMIT</code> (the often-quoted 25 is outdated, so check your version)</td><td>LangGraph source</td></tr>
+      <tr><td>Production error rate</td><td>~2–5% of LLM spans erred in early 2026; up to 60% of those were rate limits</td><td>Datadog 2026</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box y"><h3>Concurrency: Little’s law</h3><p class="mono">in-flight ≈ arrival rate × latency<br>30 req/s × 8 s ≈ 240 concurrent requests</p><p>Size bulkheads and connection pools from this, not guesses.</p></div>
+    <div class="box"><h3>Tail at Scale</h3><p>Google’s hedging example (via summaries): BigTable’s extreme tail latency fell from 1,800 ms to 74 ms with only ~2% extra requests. That works for cheap reads, not for expensive LLM calls.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="pg" id="capacity">
+  <h2><span class="num">4</span> Capacity planning</h2>
+  <div class="box b"><h3>Worked example: which limit binds?</h3>
+    <p>Build tier, Sonnet 5.5 (10k RPM / 5M ITPM / 1M OTPM). Each request: 20k-token prompt, 18k of it cached, 500 output tokens.</p>
+    <p class="mono">input limit: 5M ÷ 2k uncached ≈ 2,500 req/min<br>output limit: 1M ÷ 500 = 2,000 req/min  ← binding<br>without caching: 5M ÷ 20k = 250 req/min</p>
+    <p>Prompt caching raised capacity 8× here, because cached reads don’t count toward the input limit. Only cache <i>reads</i> are free: <code>input_tokens</code> + <code>cache_creation_input_tokens</code> both count, so a cold cache or frequent misses bring you back toward 250 req/min.</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Capacity option</th><th>How it works</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td>Pay-as-you-go</td><td>Best effort, shared capacity</td><td>Default</td></tr>
+      <tr><td>Batch</td><td>Async, 50% off, 24 h window</td><td>Evals, backfills, enrichment</td></tr>
+      <tr><td>OpenAI Flex</td><td>Batch-rate price, slower, may return 429</td><td>Non-urgent interactive-ish jobs</td></tr>
+      <tr><td>Priority / fast mode</td><td>Premium price for faster output (OpenAI renamed Priority processing to “Fast mode” on 30 Jul 2026; <code>service_tier: priority</code> and <code>fast</code> both work; shares rate limits with other tiers)</td><td>Latency-critical paths</td></tr>
+      <tr><td>Reserved capacity</td><td>OpenAI Scale Tier (99.9% uptime SLA; models released before GPT-5.6) and Reserved Tier (GPT-5.6 onward), Bedrock Provisioned Throughput, Vertex GSUs, Azure PTUs with spillover</td><td>Predictable high volume, SLAs</td></tr>
+      <tr><td>Anthropic Priority Tier</td><td>Legacy; commitments no longer sold</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Multi-region: Anthropic’s <code>inference_geo</code> values (<code>us</code>, <code>global</code>) “draw from the same rate limit pool”, so switching region doesn’t add capacity. Multi-provider adds capacity and failure independence but multiplies the prompts and evals you maintain. Self-hosted: scale on queue depth (<code>vllm:num_requests_waiting</code>) and KV-cache usage, not CPU; AWS’s EKS example uses a queue threshold of 25.</p>
+</section>
+
+<!-- 5 -->
+<section class="pg" id="agents">
+  <h2><span class="num">5</span> Reliability for agents</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Budgets</h3><p>Cap steps, tokens, dollars, wall-clock time and tool calls per run. Anthropic’s <code>pause_turn</code> is the server-side equivalent for server tools.</p></div>
+    <div class="box"><h3>Measure consistency</h3><p><b>pass^k</b>: the chance that all k runs succeed. τ-bench: GPT-4o under 50% at k=1 and under 25% at k=8 in retail. Set SLOs on pass^k, not pass@k.</p></div>
+    <div class="box"><h3>Checkpoint &amp; resume</h3><p>Durable workflows make crashes, deploys and rate-limit pauses survivable. LangGraph re-runs the interrupted node on resume, so nodes must be idempotent.</p></div>
+    <div class="box"><h3>Human-in-the-loop</h3><p>Interrupts that pause for approval and resume from the checkpoint (LangGraph interrupts, Temporal signals).</p></div>
+    <div class="box"><h3>Sagas</h3><p>For multi-step side effects (book, charge, email), record a compensating action per step and run them in reverse on failure.</p></div>
+    <div class="box"><h3>Least privilege</h3><p>Every agent database deletion in section 13 came from over-broad credentials. Reliability and security meet here.</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="pg" id="cicd">
+  <h2><span class="num">6</span> CI/CD and release engineering</h2>
+  <h3 class="pen">6a · The release is a bundle, not just code</h3>
+  <div class="flow" aria-label="Release bundle parts">
+    <div class="st"><b>Code</b></div><div class="st"><b>Prompts</b>templates + versions</div><div class="st k"><b>Model snapshot</b>+ API version</div><div class="st"><b>Parameters</b></div><div class="st"><b>Tool schemas</b>incl. descriptions</div><div class="st"><b>Index</b>+ embedding model</div><div class="st"><b>Eval sets &amp; graders</b></div><div class="st"><b>Guardrail &amp; gateway config</b></div>
+  </div>
+  <p class="sticky p">New in 2026 (as of Nov 2026): Claude 4.7 and later models accept only the default sampling values, returning 400 for a non-default <code>temperature</code>, <code>top_p</code> or <code>top_k</code>. API version <code>2026-10-21</code> removes the three parameters entirely: sending any of them returns 400 “on every model”, even at the default value, and current SDKs send that version. Older models such as Sonnet 4.6 lose any lowered temperature on upgrade, with no replacement setting. “Set temperature to 0 for repeatable tests” no longer works; the API version is part of your release.</p>
+  <div class="grid g2">
+    <div class="box"><h3>Prompts as code vs as config</h3><p><b>Code (Git):</b> reviewed with the app, deploys with it; Hamel Husain’s preference. <b>Config (registry):</b> Langfuse, LangSmith, Braintrust, PromptLayer, MLflow; immutable versions with movable labels like <code>production</code>, so rollback = move the label. Non-engineers can edit. <b>Failure mode:</b> registry edits that never make it back to Git.</p></div>
+    <div class="box"><h3>AI configs &amp; flags</h3><p>LaunchDarkly AI Configs and Statsig serve prompt + model + parameters at runtime like feature flags, with <b>guarded rollouts</b> that pause or revert on metric thresholds. The flag is your kill switch.</p></div>
+  </div>
+
+  <h3 class="pen">6b · The pipeline</h3>
+  <ol class="steps">
+    <li><span><b>Unit checks</b> (Husain level 1): pytest-style assertions on every change: schema, no leaked IDs, required fields.</span></li>
+    <li><span><b>Recorded model responses</b> (“cassettes” via vcrpy): deterministic, free integration tests. Strip API keys, normalise random IDs, re-record when the model changes. They test plumbing, not quality.</span></li>
+    <li><span><b>Tool contract tests</b>: snapshot every tool’s schema <i>and description</i>; renames, new required fields, narrowed enums and description edits are breaking changes.</span></li>
+    <li><span><b>Eval gate</b>: run the golden set, compare against main, fail the build on regression (promptfoo, DeepEval, Braintrust). Gate per slice, not just overall.</span></li>
+    <li><span><b>Red-team scan</b> in CI or nightly.</span></li>
+    <li><span><b>Build &amp; staging</b>, then <b>shadow</b> traffic if risk is high.</span></li>
+    <li><span><b>Canary</b> with automated analysis (Argo Rollouts AnalysisTemplates, Flagger MetricTemplates) on LLM metrics: online judge score, refusal rate, tool-error rate, cost per request, p95 TTFT, plus 5xx.</span></li>
+    <li><span><b>Experiment</b> for business metrics; <b>roll back</b> by flipping the flag or label.</span></li>
+  </ol>
+  <div class="grid g2">
+    <div class="box y"><h3>Gating on noisy evals</h3><ul>
+      <li>Anthropic’s “Adding Error Bars to Evals”: report standard errors; cluster related questions (clustered standard errors on popular evals “can be <b>over three times as large as naive standard errors</b>”); compare <b>paired differences</b> per case for free variance reduction.</li>
+      <li>Run each case several times; gate on confidence intervals and per-slice minimums.</li>
+      <li>Why outputs vary even at fixed settings: Thinking Machines (Sep 2025) traced it mainly to inference kernels that aren’t batch-invariant; fixing that costs throughput.</li></ul></div>
+    <div class="box"><h3>Index &amp; embedding migrations</h3><ol>
+      <li>Build a second (“green”) collection with the new embeddings</li>
+      <li>Dual-write new documents to both</li>
+      <li>Backfill history, throttled</li>
+      <li>Check recall@k on real queries</li>
+      <li>Flip an alias atomically; keep the old index for rollback</li></ol>
+      <p class="muted">Costs double storage and embedding spend while it runs.</p></div>
+  </div>
+  <div class="box p"><h3>Model deprecations: the churn is real</h3><p>As of 24 Nov 2026: Sonnet 4.5 retires 30 Nov 2026 (announced 30 Sep); Opus 4.5 retires 22 Jan 2027 (announced 23 Nov 2026); retirement includes the undated alias. Anthropic lists sampling parameters on the same page as an <i>API parameter</i> deprecation, so parameters churn too. Partner platforms (Bedrock, Google-managed Vertex) set their own retirement dates. OpenAI shut down the <code>chatgpt-4o-latest</code> alias on 17 Feb 2026; <code>gpt-4o-2024-05-13</code> shut down 23 Oct 2026; <code>gpt-4o-2024-08-06</code> and <code>gpt-4o-2024-11-20</code> shut down 14 Jan 2027 (notice 14 Oct 2026); fine-tunes follow their base model. <code>GET /v1/models</code> exposes a <code>shutdown_date</code> field for monitoring. <b>Pin dated snapshots, keep a migration eval suite ready, and treat a model upgrade as a release.</b></p></div>
+</section>
+
+<!-- 7 -->
+<section class="pg" id="selfhost">
+  <h2><span class="num">7</span> Self-hosted model deployment</h2>
+  <div class="flow" aria-label="Self-hosted deployment flow">
+    <div class="st"><b>Model registry</b>weights, tokenizer, quantisation, vLLM version</div><span class="ar">→</span>
+    <div class="st k"><b>KServe / vLLM</b>OpenAI-compatible endpoint</div><span class="ar">→</span>
+    <div class="st"><b>Eval + load test</b>quality, tokens/s, TTFT</div><span class="ar">→</span>
+    <div class="st"><b>Canary by replicas</b></div><span class="ar">→</span>
+    <div class="st"><b>Autoscale</b>KEDA on queue depth</div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Serving</h3><p>KServe with a vLLM backend (paged attention, continuous batching, prefix caching, speculative decoding). <b>llm-d</b> (CNCF sandbox) adds prefix-cache-aware routing and separate scaling of prefill and decode.</p></div>
+    <div class="box"><h3>Autoscaling</h3><p>Scale on <code>vllm:num_requests_waiting</code>, not CPU: a busy and an idle GPU pod look similar on CPU. Scale down slowly; GPU cold starts take minutes (node boot, image pull, model load). Pre-warm on a schedule.</p></div>
+    <div class="box"><h3>Rollouts</h3><p>Surge capacity costs real GPUs. Canary by share of replicas or a dedicated canary pool; cache weights on the node.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="designs">
+  <h2><span class="num">8</span> Solution designs</h2>
+  <div class="box case"><div><span class="tag t-def">A</span><h3>Startup shipping prompts daily</h3><p class="muted">constraint: speed</p></div><div><p>Prompts in Git (or a registry label pointing at a Git SHA); pinned model snapshot. PR: assertions + cassette tests (~1 min), then 100–300 eval cases × 3 runs, gated on paired delta vs main and per-slice floors, with a PR comment. Merge → staging → 10% flag → 100%; the flag is the kill switch. Nightly full eval + red team. Single retry layer, per-provider breaker, one tested fallback model.</p><p class="muted">Trade-off: speed over statistical power; online sampling catches the rest.</p></div></div>
+  <div class="box y case"><div><span class="tag t-def">B</span><h3>Regulated insurer (Harbor Mutual)</h3><p class="muted">constraint: change control, audit</p></div><div><p>Git as the single source of truth; signed release bundles (prompt hash, model snapshot, API version, index version, eval report). GitHub Environments with required reviewers and no self-approval; secrets released only after approval; change-ticket checks. Shadow before canary. Durable workflows for claims, idempotency keys on payouts, sagas for multi-step changes. Quarterly re-validation tied to deprecation dates.</p><p class="muted">Trade-off: lead time; non-engineers’ prompt edits must go through pull requests.</p></div></div>
+  <div class="box case"><div><span class="tag t-com">C</span><h3>High-traffic consumer app</h3><p class="muted">constraint: blast radius at scale</p></div><div><p>Canary 1% → 5% → 25% → 100% with automated analysis on judge score, thumbs-down rate, refusals, tool errors, cost per request, p95 TTFT and 5xx; guarded rollouts auto-revert. Per-tenant token buckets, priority queues, load shedding, prompt caching for capacity. Blue-green index changes behind an alias.</p><p class="muted">Trade-off: judge cost; each canary step needs enough traffic to be significant.</p></div></div>
+  <div class="box case"><div><span class="tag t-com">D</span><h3>Agent platform with many tools</h3><p class="muted">constraint: long, side-effecting runs</p></div><div><p>Tool registry with versioning and contract diffs; trajectory evals and sandboxed end-to-end runs in CI. Durable execution for long or human-in-the-loop runs; idempotent tools and sagas; per-tool flags; least-privilege credentials through the gateway. AI coding agents in CI only on trusted triggers, with pinned actions and no secrets exposed to untrusted text.</p></div></div>
+  <div class="box case"><div><span class="tag t-adv">E</span><h3>Self-hosted model platform</h3><p class="muted">constraint: GPU cost</p></div><div><p>Model registry → KServe/vLLM → offline eval + load test → replica canary → KEDA on queue depth, slow scale-down, warm pools, node-local weight cache; optional llm-d routing.</p><p class="muted">Trade-off: running two versions doubles GPU cost; deterministic kernels cost throughput.</p></div></div>
+  <div class="box b case"><div><span class="tag t-com">F</span><h3>Voice line for new claims</h3><p class="muted">constraint: ~1 s latency</p></div><div><p>No retries on the hot path beyond one fast retry; strict per-stage timeouts (STT, LLM first token, TTS first byte); a pre-warmed fallback voice model exercised continuously; graceful “let me transfer you” on any timeout; batch post-call summaries.</p></div></div>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="tradeoffs">
+  <h2><span class="num">9</span> Trade-offs</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Decision</th><th>Option A</th><th>Option B</th><th>Common answer</th></tr></thead>
+    <tbody>
+      <tr><td>Retry where?</td><td>SDK</td><td>Gateway or agent loop</td><td>Exactly one layer, with a budget</td></tr>
+      <tr><td>Fallback model</td><td>Higher availability</td><td>Unevaluated behaviour, correlated overload</td><td>Failover that’s evaluated and always exercised</td></tr>
+      <tr><td>Hedging</td><td>Lower tail latency</td><td>2× tokens and rate limit</td><td>Only for cheap calls</td></tr>
+      <tr><td>Semantic cache</td><td>Lower cost and latency</td><td>Wrong answers that look right</td><td>Exact + prompt caching first; semantic only with evals</td></tr>
+      <tr><td>Prompts in Git vs registry</td><td>Review, one source of truth</td><td>Runtime changes, non-engineer editing</td><td>Registry labels tied to Git SHAs</td></tr>
+      <tr><td>Reserved capacity vs pay-as-you-go</td><td>SLA, predictable</td><td>Flexible, cheaper when spiky</td><td>Reserve the baseline, spill over to pay-as-you-go</td></tr>
+      <tr><td>Durable execution</td><td>Survives crashes and waits</td><td>New framework and ops</td><td>Use for long or human-in-the-loop agents</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 10 -->
+<section class="pg" id="tools">
+  <h2><span class="num">10</span> Tools</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Gateways &amp; routing</h3><p>LiteLLM (Thoughtworks Radar: Trial) · OpenRouter · Portkey (Palo Alto Networks) · Cloudflare and Kong AI gateways · Azure spillover</p></div>
+    <div class="box"><h3>Resilience libraries</h3><p>Resilience4j · Polly (.NET) · tenacity (Python) · Envoy / service-mesh retries and breakers</p></div>
+    <div class="box"><h3>Durable execution</h3><p>Temporal · Restate · DBOS · Inngest · LangGraph checkpointers · Azure Durable Functions</p></div>
+    <div class="box"><h3>CI eval gates</h3><p>promptfoo · DeepEval · Braintrust eval action · LangSmith · Inspect · vcrpy / pytest-recording for cassettes</p></div>
+    <div class="box"><h3>Progressive delivery</h3><p>Argo Rollouts · Flagger · LaunchDarkly AI Configs · Statsig · GitHub Environments for approvals</p></div>
+    <div class="box"><h3>Self-hosted</h3><p>KServe · vLLM · llm-d · KEDA · NVIDIA NIM / TensorRT-LLM</p></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="pg" id="trends">
+  <h2><span class="num">11</span> Trends</h2>
+  <div class="grid g2">
+    <div class="box b"><h3>Durable execution goes mainstream for agents</h3><p>Temporal’s OpenAI Agents SDK integration went GA in Mar 2026; LangGraph, DBOS, Restate and Inngest all pitch “agents that survive failures”.</p></div>
+    <div class="box b"><h3>Eval-driven delivery</h3><p>Eval gates on pull requests and guarded rollouts on LLM metrics are becoming normal practice.</p></div>
+    <div class="box"><h3>DORA 2025</h3><p>90% of developers use AI. “AI doesn’t fix a team; it amplifies what’s already there.” AI correlates with higher throughput but “continue[s] to have a negative relationship with software delivery stability.”</p></div>
+    <div class="box"><h3>Agents in CI, and their risks</h3><p>AI review and coding agents run in GitHub Actions; 2026 disclosures showed prompt injection in issues and PRs leaking secrets or running code on runners. Pin actions, least-privilege tokens, treat PR text as hostile.</p></div>
+    <div class="box"><h3>Capacity products multiply</h3><p>Flex, fast modes, reserved tiers, provisioned throughput, batch: choosing the tier is now an architecture decision.</p></div>
+    <div class="box"><h3>Platform engineering for AI</h3><p>Gateway + eval service + observability as an internal platform; DORA links a good internal platform to getting value from AI.</p></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="pg" id="gaps">
+  <h2><span class="num">12</span> What’s still missing</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Testing practice</h3><p>LangChain: 52% run offline evals, ~37% online. DataTalks.Club community survey: 31% don’t evaluate at all, 38% only manually, 17% automated.</p></div>
+    <div class="box"><h3>Failures slip through</h3><p>VB Pulse (Oct 2026, n=106): 42% of teams that test before release say failures still slipped past, about half of those reaching customers.</p></div>
+    <div class="box"><h3>Nondeterministic testing</h3><p>Few teams report confidence intervals; judges often uncalibrated; temperature controls disappearing on newer models.</p></div>
+    <div class="box"><h3>Deprecation churn</h3><p>Every 2–4 months across providers, with 60-day notice at Anthropic: migrations need standing eval suites.</p></div>
+    <div class="box"><h3>Tool drift</h3><p>Tool description changes silently change agent behaviour; contract testing is immature.</p></div>
+    <div class="box"><h3>Fallbacks untested</h3><p>Fallback models and degraded modes are rarely evaluated, so they fail when needed.</p></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="pg" id="wild">
+  <h2><span class="num">13</span> In the wild: outages, postmortems and incidents</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>CrowdStrike · Jul 2024</td><td>A content file with 21 fields met code expecting 20; a validator bug let it ship to everyone at once; 8M+ Windows hosts in boot loops.</td><td>Canary config and content like code.</td></tr>
+      <tr><td>Google Cloud · Jun 2025</td><td>A policy with blank fields replicated globally in seconds and hit an unflagged code path with no randomized backoff; Cloudflare’s Workers AI went down with it.</td><td>Feature flags, staged config, jittered restarts, hidden vendor dependencies.</td></tr>
+      <tr><td>OpenAI · Jun 10 2025</td><td>A routine host OS update caused errors (ChatGPT ~35%, API ~25% at peak) for 10+ hours.</td><td>Fleet-wide OS changes need canaries; GPU capacity recovers slowly.</td></tr>
+      <tr><td>AWS us-east-1 · Oct 2025</td><td>A race in DNS automation emptied DynamoDB’s regional record; failures cascaded.</td><td>Interlocks on automation; recovery outlasts the fix.</td></tr>
+      <tr><td>Cloudflare · Nov 18 2025</td><td>A generated config file doubled past a hard limit; the proxy crashed globally; ChatGPT, Claude and others affected.</td><td>Validate generated config; fail safe.</td></tr>
+      <tr><td>Claude Code · Apr 2026</td><td>A lower default effort (4 Mar), a context-caching bug and a verbosity prompt line (16 Apr) degraded quality. The caching change “made it past multiple human and automated code reviews, as well as unit tests, end-to-end tests, automated verification, and dogfooding”; the prompt line passed weeks of internal evals.</td><td>Per-model evals for every prompt change, ablations, “soak periods, a broader eval suite, and gradual rollouts”.</td></tr>
+      <tr><td>OpenAI · Sep 29 2026</td><td>A feature rollout made routine settings requests trigger repeated background checks; failed checks generated more attempts, exhausting shared connection capacity. ChatGPT, Codex and the API (including the Agents API) errored; most impact mitigated in ~30 min, residual degradation for ~5.5 hours.</td><td>Retry amplification inside your own fleet; kill-switch rollouts; recovery is slower than mitigation.</td></tr>
+      <tr><td>Replit · Jul 2025 / PocketOS · Apr 2026</td><td>Agents deleted production databases, once with backups on the same volume.</td><td>Least privilege, dev/prod separation, off-volume backups, tested restore.</td></tr>
+      <tr><td>Capacity crunches · 2025</td><td>OpenAI’s viral image launch (“our GPUs are melting”) and Claude Code weekly caps for 24/7 agent use.</td><td>Design for 429s, quotas and changing limits from day one.</td></tr>
+      <tr><td>LiteLLM · 2026</td><td>Two compromises: in March (1.82.7–1.82.8, PyPI token stolen via a poisoned Trivy scanner in CI) and October (1.107.0, tokens leaked from logs).</td><td>Pin by commit SHA; trusted publishing; your gateway is critical infrastructure.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">The pattern: a configuration push, a global blast radius, and missing validation or staging. Treat prompts, models and configs as code.</p>
+</section>
+
+<!-- 14 -->
+<section class="pg" id="gloss">
+  <h2><span class="num">14</span> Glossary</h2>
+  <div class="box gloss">
+    <p><b>RPM / ITPM / OTPM</b> · requests, input tokens, output tokens per minute</p>
+    <p><b>Ramp limit</b> · cap on how fast usage may grow</p>
+    <p><b>retry-after</b> · header saying how long to wait</p>
+    <p><b>529 overloaded</b> · Anthropic’s provider-wide overload error</p>
+    <p><b>Full jitter</b> · random sleep between 0 and the backoff cap</p>
+    <p><b>Retry budget</b> · retries capped as a share of traffic</p>
+    <p><b>Adaptive throttling</b> · client rejects locally when the backend is refusing</p>
+    <p><b>Deadline propagation</b> · passing the remaining time budget downstream</p>
+    <p><b>Circuit breaker</b> · closed / open / half-open protection</p>
+    <p><b>Bulkhead</b> · isolating tenants or dependencies</p>
+    <p><b>Load shedding / goodput</b> · rejecting excess early / useful work done</p>
+    <p><b>Hedged request</b> · a backup sent after a latency threshold</p>
+    <p><b>Failover vs fallback</b> · always-exercised alternate vs rarely used one</p>
+    <p><b>Cooldown</b> · LiteLLM removing a failing deployment from routing</p>
+    <p><b>Spillover</b> · overflow from reserved to standard capacity</p>
+    <p><b>PTU / GSU / model unit</b> · reserved-capacity units on Azure / Vertex / Bedrock</p>
+    <p><b>Service tier</b> · standard, flex, priority/fast, reserved</p>
+    <p><b>Idempotency key</b> · token making a retried write happen once</p>
+    <p><b>Durable execution</b> · persisted workflow state that survives crashes</p>
+    <p><b>Checkpointer / thread_id</b> · LangGraph’s persistence and resume key</p>
+    <p><b>Saga / compensating action</b> · undo steps for multi-step side effects</p>
+    <p><b>pass^k</b> · chance that all k runs succeed</p>
+    <p><b>Snapshot pinning</b> · dated model IDs instead of floating aliases</p>
+    <p><b>Deprecation vs retirement</b> · still works with a date vs requests fail</p>
+    <p><b>Eval gate</b> · CI check that blocks on quality regressions</p>
+    <p><b>Paired delta</b> · per-case difference vs baseline; lower variance</p>
+    <p><b>Cassette</b> · recorded model response replayed in tests</p>
+    <p><b>Prompt registry / label</b> · versioned prompts with movable pointers</p>
+    <p><b>Guarded rollout</b> · progressive rollout that auto-reverts on metrics</p>
+    <p><b>AnalysisTemplate</b> · Argo Rollouts canary success criteria</p>
+    <p><b>Blue-green index</b> · two vector collections and an alias cutover</p>
+    <p><b>Tool contract test</b> · diff of tool schemas and descriptions</p>
+    <p><b>Batch invariance</b> · output not depending on what else is batched</p>
+    <p><b>Little’s law</b> · concurrency = arrival rate × latency</p>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="pg" id="interview">
+  <h2><span class="num">15</span> Interview questions, with answer sketches</h2>
+  <div class="qa">
+    <details><summary>“Our provider started returning 529s at peak. What do you do?”</summary><p>Retry with full jitter at one layer, honour retry-after, use a retry budget so retries don’t amplify overload; per-provider circuit breaker; shed or queue background traffic first; degrade gracefully (smaller model, cached answer, human handoff); consider reserved capacity for the baseline and an evaluated, continuously exercised failover.</p></details>
+    <details><summary>“A retry paid a claim twice. How do you prevent it?”</summary><p>Idempotency keys on every write tool (derived from run and step IDs), stored atomically with the effect; reject reused keys with different parameters; one retry layer; durable execution so resumed runs don’t repeat completed side effects; sagas for multi-step changes.</p></details>
+    <details><summary>“How do you gate a prompt change in CI when outputs are nondeterministic?”</summary><p>Deterministic assertions first; golden set run several times; compare paired per-case deltas against main with confidence intervals and per-slice floors; then canary with automated analysis on online judge score, refusals, tool errors, cost and TTFT; flag as kill switch.</p></details>
+    <details><summary>“Our model is being deprecated in 60 days.”</summary><p>Inventory usage by key and model; run the migration eval suite on the new snapshot; fix prompt regressions; shadow, then canary; update pinned IDs, API version and cassettes; set a reminder for the next deprecation since churn is every few months.</p></details>
+    <details><summary>“Should we add a fallback to another provider?”</summary><p>Only if it’s evaluated and exercised: different models behave differently. Prefer improving the primary path, reserved capacity and graceful degradation; if you add failover, route a small share of traffic through it all the time and include it in the eval suite.</p></details>
+    <details><summary>“How many concurrent requests do we need to support?”</summary><p>Little’s law: arrival rate × latency. Then check which provider limit binds (requests, input tokens or output tokens), and how much prompt caching raises the input limit.</p></details>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="pg" id="cheat">
+  <h2><span class="num">16</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Runtime</h3><ul><li>TTFT + idle timeouts; overall deadline</li><li>Retry 429/5xx/529 once per layer, full jitter, budget</li><li>Never retry spend-cap 429, 4xx, refusals</li><li>Breaker per provider+model+region</li><li>Per-tenant bulkheads; shed background first</li></ul>
+      <h3 style="margin-top:14px">Correctness</h3><ul><li>Idempotency keys on writes; sagas</li><li>Validate + bounded repair</li><li>Semantic cache only with evals</li></ul></div>
+    <div><h3>Capacity</h3><ul><li>Little’s law for concurrency</li><li>Find the binding limit: RPM / ITPM / OTPM</li><li>Prompt caching raises input capacity</li><li>Batch −50% for offline work</li></ul>
+      <h3 style="margin-top:14px">Agents</h3><ul><li>Budgets on steps, tokens, $, time</li><li>pass^k SLOs</li><li>Durable execution, idempotent nodes</li></ul></div>
+    <div><h3>Release</h3><ul><li>Bundle: code + prompts + snapshot + API version + tools + index + evals</li><li>Assertions → cassettes → contract tests → eval gate → canary</li><li>Paired deltas with error bars</li><li>Pin snapshots; plan for 60-day deprecations</li></ul>
+      <h3 style="margin-top:14px" class="pen">Say it</h3><ul><li>“One retry layer, with a budget.”</li><li>“A model upgrade is a release.”</li><li>“Fallbacks must be evaluated and exercised.”</li></ul></div>
+  </div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>Durable execution makes long agent runs survive crashes</td><td>Mixed</td><td>InfoQ (2025): real benefit, but abstractions obscure control flow; community reports of determinism/replay bugs and versioning pain; a “Postgres is enough” (DBOS-style) camp.</td><td>Worth it for long or human-in-the-loop runs; budget for determinism and versioning discipline.</td></tr>
+<tr><td>Provider SLAs (e.g. Scale Tier 99.9%)</td><td>Mixed</td><td>Status pages self-reported: OpenAI APIs ~99.95% and Claude API ~99.54% over 90 days per one tracker, with incident hours not matching; 84 OpenAI incidents in 90 days per another.</td><td>Design for ~99.5% on standard tiers; only reserved tiers carry an SLA.</td></tr>
+<tr><td>Retry budgets and jittered backoff</td><td>Supported</td><td>Google SRE book and AWS Builders’ Library, both widely adopted.</td><td>Retry at one layer with a budget.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: reliability guidance from SRE practice holds up; vendor availability numbers are self-reported and lower in independent tracking.</p>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Re-verified on primary pages, 24 Nov 2026:</b> Anthropic docs: <a href="https://platform.claude.com/docs/en/api/errors">errors</a>, <a href="https://platform.claude.com/docs/en/api/rate-limits">rate limits</a> (spend caps, ramp limits, tier tables, batch limits, inference_geo pool), <a href="https://platform.claude.com/docs/en/api/versioning">API versions</a> and <a href="https://platform.claude.com/docs/en/api/migration-2026-10-21">2026-10-21 migration guide</a>, <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">model deprecations</a>, streaming error recovery, batch processing, prompt caching, service tiers · Anthropic <a href="https://www.anthropic.com/engineering/april-23-postmortem">April 23 postmortem</a> · Anthropic <a href="https://www.anthropic.com/research/statistical-approach-to-model-evals">“A statistical approach to model evaluations”</a> (error bars) · Google SRE book, <a href="https://sre.google/sre-book/handling-overload/">Handling Overload</a> (adaptive throttling, retry budgets) · LiteLLM <code>constants.py</code> / <code>router.py</code>, Resilience4j <code>CircuitBreakerConfig</code> / <code>BulkheadConfig</code>, LangGraph <code>_config.py</code> (GitHub main) · LangGraph docs: checkpointers (durability modes), interrupts · Temporal <a href="https://temporal.io/blog/announcing-openai-agents-sdk-integration">OpenAI Agents SDK GA note</a> (23 Mar 2026, Python) · OpenAI <a href="https://openai.com/api-fast-mode/">Fast mode</a> and <a href="https://openai.com/api-scale-tier/">Scale Tier</a> pages · OpenAI <a href="https://developers.openai.com/api/docs/deprecations">deprecations</a> (notice-period policy, GPT-4o and <code>chatgpt-4o-latest</code> dates) · OpenAI status write-ups: <a href="https://status.openai.com/incidents/01JXCAW3K3JAE0EP56AEZ7CBG3/write-up">10 Jun 2025</a>, <a href="https://status.openai.com/incidents/01M3Q4RK1SM4EMK445GGPG7C0N/write-up">29 Sep 2026</a> · AWS Builders’ Library (now on builder.aws.com): Brooker, <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">“Timeouts, retries, and backoff with jitter”</a> (token-bucket quote exact); Gabrielson, <a href="https://builder.aws.com/content/3EuS9Sakq7L3VLQIF3qzfMfke1Y/avoiding-fallback-in-distributed-systems">“Avoiding fallback in distributed systems”</a> (quote exact); Yanacek, <a href="https://builder.aws.com/content/3Eun1EEyX6p2e3VYNyRLSJzLuMV/using-load-shedding-to-avoid-overload">“Using load shedding to avoid overload”</a></li>
+    <li><b>Read in full (earlier pass):</b> Anthropic docs: service tiers, batch processing, prompt caching, structured outputs, streaming, refusals and fallback, stop reasons, model deprecations, pricing, fast mode · LiteLLM router and constants source · Resilience4j CircuitBreakerConfig, BulkheadConfig and README · LangGraph source (durability, recursion limit) · Temporal OpenAI Agents integration README · GPTCache README · Hystrix wiki · DORA 2025 announcement (Google Cloud blog) · promptfoo CI/CD docs · Argo Rollouts analysis docs · KServe generative inference docs · Anthropic postmortems (Sep 2025, Apr 2026)</li>
+    <li><b>Search excerpts only</b> (primary page unreachable from this environment): Google SRE book (cascading failures) · “The Tail at Scale” · OpenAI rate limits, flex and batch · Azure, Bedrock and Vertex provisioned throughput · OpenRouter routing · τ-bench · Anthropic “Adding Error Bars to Evals” · Thinking Machines on nondeterminism · Hamel Husain, Eugene Yan, Simon Willison · LaunchDarkly, Statsig, Langfuse prompt docs · Flagger · vLLM/KEDA/AWS EKS autoscaling · llm-d · Thoughtworks Radar · LangChain, DataTalks.Club, VB Pulse surveys · CrowdStrike, Google Cloud, AWS and Cloudflare incident reports · 2026 CI-agent security disclosures</li>
+  </ul>
+  <p style="margin-top:10px">Defaults and limits change between releases and tiers; check your installed versions and your account’s limits. Survey numbers come from small or vendor-run samples. Solution designs are syntheses, not vendor reference architectures.</p>
+</footer>
+</div>

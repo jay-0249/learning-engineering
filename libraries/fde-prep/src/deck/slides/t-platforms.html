@@ -1,0 +1,20 @@
+<section id="t-platforms">
+<div class="head">
+<p class="eyebrow">TOOLBOX · TRACING + EVAL PLATFORMS</p>
+<h2>Platforms: where traces, datasets and judges meet</h2>
+</div>
+<table>
+<tr class="th"><th style="width:18%">Platform</th><th style="width:28%">Open source / self-host</th><th style="width:24%">Owner (2026)</th><th style="width:30%">Best when</th></tr>
+<tr><td>Langfuse</td><td>MIT; free self-host</td><td>ClickHouse (Jan 2026)</td><td>Data residency, open source first</td></tr>
+<tr class="alt"><td>LangSmith</td><td>SaaS; self-host on Enterprise</td><td>LangChain</td><td>LangChain / LangGraph shops</td></tr>
+<tr><td>Braintrust</td><td>SaaS; Autoevals library MIT</td><td>Independent</td><td>Experiment-driven product teams</td></tr>
+<tr class="alt"><td>Arize Phoenix</td><td>Source-available (ELv2)</td><td>Dynatrace (closed 1 Oct 2026)</td><td>OpenTelemetry / OpenInference first</td></tr>
+<tr><td>Opik</td><td>Apache-2.0; full self-host</td><td>Comet</td><td>Fully open source on a budget</td></tr>
+<tr class="alt"><td>W&amp;B Weave</td><td>Apache SDK; self-managed</td><td>CoreWeave (May 2025)</td><td>Teams already on W&amp;B</td></tr>
+<tr><td>MLflow GenAI</td><td>Apache-2.0</td><td>Databricks project</td><td>Databricks customers</td></tr>
+<tr class="alt"><td>Datadog LLM Obs</td><td>SaaS</td><td>Datadog</td><td>Existing Datadog APM</td></tr>
+</table>
+<div class="band k fade" style="--i:3"><x-icon name="Book" class="ic"></x-icon><p class="sm ink"><b>Shared vocabulary:</b> trace · dataset · experiment (a version run over a dataset) · scorer · annotation queue (human review) · online eval (scorers on sampled live traffic).</p></div>
+<p class="src">Sources: Langfuse, Phoenix, Opik and Weave READMEs; LangSmith, Braintrust, MLflow and Datadog docs (excerpts); ClickHouse, CoreWeave and Dynatrace acquisition announcements.</p>
+<aside>All of these now accept OpenTelemetry traces, which is why instrumenting with OTel first is the safe choice: you can switch backends without re-instrumenting. Two details matter for regulated customers: LangSmith and Arize AX self-hosting are enterprise licences, and Langfuse self-hosted sends usage telemetry unless you turn it off. Galileo (now Cisco) and Patronus are on the guardrails slide because their distinctive product is small judge models.</aside>
+</section>

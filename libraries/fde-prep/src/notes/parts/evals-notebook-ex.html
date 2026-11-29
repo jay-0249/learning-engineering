@@ -1,0 +1,91 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Twelve problems, from concept checks to client-style interview questions, each in a different industry. Try each one on paper first, then open it. The answer shows the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+  <div class="qa">
+
+    <details><summary>[Retail/e-commerce · Warm-up] A teammate tests a product-description generator with <span class="mono">assert output == "A soft cotton tee in navy."</span>. It passes on Monday and fails on Tuesday with no code change. What is wrong with the test, and what should replace it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Notice the system is probabilistic: many different outputs are acceptable, and the same input can produce a different one each run.</li><li>Ask what “good” actually means for a product description: what must always be true?</li><li>Turn each requirement into its own check, and measure a rate over many products, not one.</li></ol>
+      <p><b>Answer:</b> Exact-match on free text tests the wording, not the quality, so it flips at random. Replace it with an eval: a golden set of, say, 50 real products and several binary checks per output. Code checks: mentions the colour and material from the product record; under 40 words; no price (prices change). A validated judge check: “Does the description claim any feature not in the product record?” Report the pass rate per check and compare it with the last version.</p>
+      <p><b>Common trap:</b> “fixing” it by setting temperature to 0. Outputs may still vary, and you would still be testing wording, not whether the description is correct and safe.</p>
+    </details>
+
+    <details><summary>[Healthcare · Warm-up] A patient-message triage assistant must (a) return valid JSON with an <span class="mono">urgency</span> field, (b) tell the patient to call emergency services when chest pain is mentioned, (c) sound kind, and (d) give clinically correct advice. Pick a grader for each.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each requirement, ask: is it objective and checkable by a program?</li><li>If not, does it need expert knowledge (ground truth) or just a clear rubric?</li><li>In high-stakes domains, start with the expert before any automation.</li></ol>
+      <p><b>Answer:</b> (a) Code: parse the JSON and validate it against the schema. (b) Code on labelled cases: for every test case labelled “chest pain”, check that the emergency instruction (or an <span class="mono">escalate</span> tool call) appears. (c) A binary LLM judge with one criterion (“Is there any dismissive or blaming phrase?”), calibrated against a clinician’s labels. (d) A clinician grades pass/fail on, say, 100 cases first; only automate once a judge agrees with that clinician on both passes and fails. The notebook warns judges agreed with experts only 64–68% in some expert domains.</p>
+      <p><b>Common trap:</b> one judge prompt asking “Is this response good?”. It mixes four criteria, can’t be validated, and hides which one failed.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A maths-tutoring bot’s average “helpfulness” score (1–5, LLM judge) rose from 3.4 to 3.6 after a prompt change. The product manager wants to celebrate. What do you say, and what would you measure instead?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask what a 0.2 rise means in behaviour. Nobody can say.</li><li>Find out what “helpful” means for a tutor by reading real sessions (error analysis).</li><li>Replace the fuzzy score with binary checks per failure mode.</li></ol>
+      <p><b>Answer:</b> A 1–5 average can’t be acted on and the judge was never checked against a teacher. Read 30 sessions with a teacher, list the failures, then check each one with a pass/fail question. For example: “Did it reveal the final answer before the student tried?” (should be no); “Did it ask at least one guiding question?”; “Is every maths step correct?” (often checkable with code). If “reveals answer” drops from 30% to 12% of sessions, that is a real, explainable improvement, provided it is outside the noise (idea 11).</p>
+      <p><b>Common trap:</b> treating a higher average as better learning. A judge may also reward longer, chattier answers (verbosity bias) that help the student less.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A judge checks whether a loan-chat reply makes any promise the bank’s policy doesn’t allow. On 100 expert-labelled replies: expert PASS 80, FAIL 20. The judge passes 76 of the expert passes and 12 of the expert fails. Compute overall agreement, the share of real failures it catches, and Cohen’s kappa. Would you trust it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Fill the 2×2: judge PASS/FAIL × expert PASS/FAIL.</li><li>Overall agreement is misleading on a skewed set, so compute recall on fails separately.</li><li>Compare with a lazy “always PASS” judge as a baseline.</li></ol>
+      <p><b>Answer:</b> 2×2: agree-PASS 76, false alarm 4 (expert PASS, judge FAIL), missed failure 12 (expert FAIL, judge PASS), agree-FAIL 8. Overall agreement = (76 + 8) ÷ 100 = 84%. Pass recall = 76 ÷ 80 = 95%. Fail recall = 8 ÷ 20 = 40%: it misses 60% of the risky promises. A judge that always says PASS would score 80% agreement, so 84% is barely better. Kappa: chance agreement = 0.8 × 0.88 + 0.2 × 0.12 = 0.728 (the judge says PASS 88% of the time). κ = (0.84 − 0.728) ÷ (1 − 0.728) = 0.112 ÷ 0.272 ≈ 0.41, only moderate. Don’t trust it yet. Add the 12 missed failures’ expert critiques as few-shot examples, tighten the rubric (“FAIL if even one promise…”), and re-measure on fresh labels.</p>
+      <p><b>Common trap:</b> reporting “84% agreement” and shipping. In a regulated setting the missed failures are exactly what matters.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A delivery-exception classifier scores 78% on 200 test cases. After a prompt change it scores 82%. Is that a real improvement? How many cases would make a 4-point change clear by the notebook’s 2-standard-error rule?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute the standard error of a pass rate near 0.8 on n = 200.</li><li>Compare the gap with about 2 SE.</li><li>Solve for n, then think about cheaper ways to reduce noise.</li></ol>
+      <p><b>Answer:</b> SE ≈ √(0.8 × 0.2 ÷ 200) = √0.0008 ≈ 0.028, about 2.8 points. Two SE ≈ 5.7 points. A 4-point gain is inside that, so it could be noise. For 4 points to equal 2 SE, SE must be 0.02: n = 0.16 ÷ 0.02² = 400 cases. That rule is optimistic: comparing two separate runs, the difference has SE ≈ √2 × 2.8 ≈ 4 points. The better tool is a paired comparison: run both versions on the same cases and count cases that flipped pass→fail vs fail→pass. That removes the case-to-case variation and is “free variance reduction”.</p>
+      <p><b>Common trap:</b> declaring victory on 4 points, then “losing” it next week and blaming the model.</p>
+    </details>
+
+    <details><summary>[Travel · Applied] A flight-rebooking agent succeeds 90% of the time per attempt. Compute pass@3, pass^3 and pass^5. What per-attempt success would you need for pass^5 ≥ 90%? Which metric belongs in the client’s SLO?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>pass@k = 1 − (1 − p)^k (at least one success); pass^k = p^k (all succeed).</li><li>Ask which one matches the user experience: each traveller gets one run.</li><li>Invert p^5 = 0.9 for the target.</li></ol>
+      <p><b>Answer:</b> pass@3 = 1 − 0.1³ = 0.999 (99.9%). pass^3 = 0.9³ = 0.729 (72.9%). pass^5 = 0.9⁵ ≈ 0.590 (59%). For pass^5 ≥ 0.9: p ≥ 0.9^(1/5) ≈ 0.979, so about 98% per attempt. The SLO should use pass^k (consistency): a traveller who is rebooked correctly only sometimes doesn’t trust the product. pass@k suits tasks where you can generate several tries and automatically test and pick one, like code with unit tests.</p>
+      <p><b>Common trap:</b> quoting pass@3 = 99.9% to the client. It describes a world where the agent gets three silent retries and someone magically knows which one was right.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] You read 40 contract-review traces with a lawyer. Notes on the 20 failures: 9 dates read as MM/DD instead of DD/MM, 6 missed clauses that sat inside tables, 3 named a party that isn’t in the contract, 2 had messy bullet formatting. What do you build first?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Group the notes into failure modes and count them (axial coding).</li><li>Weigh frequency against severity: what does each failure cost the client?</li><li>Pick the cheapest reliable grader for each mode.</li></ol>
+      <p><b>Answer:</b> Shares of failures: dates 9/20 = 45% (22.5% of all traces), table clauses 6/20 = 30%, invented party 3/20 = 15%, formatting 2/20 = 10%. Build: (1) a code check comparing extracted dates with gold labels after normalising to ISO format, and fix the parser; (2) a recall check on clauses, with table-heavy contracts as their own slice; (3) a binary check “is every named party present in the source text?”. It is only 15% of failures but the most dangerous, so it gets a regression gate at 100%. Code can do a string match on party names; add a judge only for paraphrases. (4) Formatting is low risk; a simple length/format assertion is enough.</p>
+      <p><b>Common trap:</b> reaching for a generic “legal accuracy” score. The notebook’s Stanford RegLab example shows marketed “hallucination-free” tools still invented content; only checks tied to your failure modes catch that.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] An assistant extracts defect codes from inspection reports. Across the gold set there are 50 true defect codes. The system outputs 45 codes, 40 of them correct. Compute precision, recall and F1. The overall field accuracy across all fields is 96%. Why is that number not enough?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Precision = correct ÷ predicted; recall = correct ÷ true.</li><li>F1 = 2PR ÷ (P + R).</li><li>Ask what a missed defect costs versus an extra one.</li></ol>
+      <p><b>Answer:</b> Precision = 40 ÷ 45 ≈ 0.889. Recall = 40 ÷ 50 = 0.80. F1 = 2 × 0.889 × 0.80 ÷ (0.889 + 0.80) ≈ 0.842. The 96% average blends easy fields (plant ID, date) with the one that matters. Report per field, and set thresholds by risk: a missed defect (10 of 50) may let a faulty part ship, so recall on this field needs the highest bar. Low-confidence extractions should go to a human review queue, as in the notebook’s extraction case.</p>
+      <p><b>Common trap:</b> comparing codes without normalising (“D-07” vs “D7”), which turns correct answers into false misses and lowers both numbers.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] An agent handles “move me to the cheaper plan”. Design its eval. In one test the final account shows the right plan, but the agent called <span class="mono">cancel_plan</span> then <span class="mono">create_plan</span> instead of <span class="mono">change_plan</span>, and lost the customer’s loyalty discount. Did it pass?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate outcome (end state) from trajectory (the tool path).</li><li>List everything the end state must contain, not just the headline field.</li><li>Add cost and step checks, and consistency over repeated runs.</li></ol>
+      <p><b>Answer:</b> It fails. A complete outcome check would catch it: plan = target, discount still present, no gap in service, exactly one change record. A trajectory check makes the reason obvious: <span class="mono">verify_identity</span> before any write; <span class="mono">change_plan</span> called once; <span class="mono">cancel_plan</span> never called for this intent. Also track steps and cost per task, and run each case several times to report pass^k. Run in a sandbox with a fake billing database so the checks read real state.</p>
+      <p><b>Common trap:</b> grading only the final answer text (“Done! You’re on the Saver plan”). The text was right; the world was wrong.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Interview] A client says: “We launch our support bot next week. Just plug in an off-the-shelf helpfulness metric and we’re fine.” How do you respond, and what plan do you propose for the week?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the goal: what does success mean for them (resolved tickets, correct escalations, no invented policies)?</li><li>Name the risk of generic metrics: false confidence.</li><li>Fit a minimal, credible plan into a week.</li></ol>
+      <p><b>Answer:</b> Agree on a success metric and about 30 test cases with their support lead before building more. Day 1: read 30–50 transcripts from a pilot together, name the failure modes (e.g. invents refund policy, misses angry-customer escalation, wrong product version). Days 2–3: golden set of 50–80 cases (real plus edge cases); code checks (escalation tool called when labelled, required ticket fields); one binary judge per fuzzy mode, calibrated on 50 lead-labelled cases. Day 4: wire the suite into CI as a regression gate. Launch: online judge on a small sample of conversations, thumbs and escalations as extra signals, and new failures added to the set. The notebook cites Husain and Yan: generic ready-made metrics “don’t work” on real tasks.</p>
+      <p><b>Common trap:</b> saying “no” without an alternative. The FDE move is a plan that fits their deadline and still protects them.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A benefits agency wants an assistant that answers eligibility questions in English and Spanish. Errors could deny people money they are owed. How do you design the evals, and when would you let an LLM judge grade without a human?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Classify the stakes: high. Expert labels come first.</li><li>Identify slices that could fail differently: language, benefit type, complex households.</li><li>Decide what the system should do when unsure: refuse or escalate correctly.</li></ol>
+      <p><b>Answer:</b> Start with a caseworker grading pass/fail on about 100 cases per language before any automation. Failure modes likely include wrong threshold, outdated rule, missing “you may still qualify, apply anyway”, and a confident answer where it should escalate. Graders: code for numbers (income limit quoted equals the rules table); citation checks (every rule cited exists in the retrieved policy); a binary judge for “should this have been escalated?”. Let the judge run unsupervised only after it agrees with the caseworker on both passes and fails, per slice, and re-validate whenever the judge model, policy or domain changes. Gate CI per slice so a Spanish regression can’t hide behind a better English average. Online: sample traffic for judge scoring plus regular expert audits. The NYC MyCity example in the notebook shows what happens without an expert-written high-risk set.</p>
+      <p><b>Common trap:</b> a single overall pass rate. Slices with fewer users (often the most vulnerable) get drowned out.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Interview] A utility’s billing assistant is offered a model upgrade. Overall pass rate goes from 89% to 91% on 500 cases. The 40-case Spanish slice drops from 85% (34/40) to 70% (28/40). The vendor says “overall is up, ship it.” What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check whether each change is outside the noise.</li><li>A model upgrade is a release and goes through the same gate as code.</li><li>Look at the actual flipped cases before deciding.</li></ol>
+      <p><b>Answer:</b> Overall: SE ≈ √(0.9 × 0.1 ÷ 500) ≈ 0.013, so 2 SE ≈ 2.7 points; +2 points is within the noise. Spanish slice: SE ≈ √(0.775 × 0.225 ÷ 40) ≈ 0.066, so a 15-point drop is about 2.3 SE, past the rough 2-SE line. Six more failures out of 40 is also too large to wave away. Block the upgrade on the per-slice gate. Read the cases that flipped from pass to fail, name the failure mode (for example, answering in English, or misreading Spanish date formats), fix the prompt or add examples, and re-run several times on the same cases. Grow the Spanish slice so future decisions are less noisy.</p>
+      <p><b>Common trap:</b> trusting the overall average. This is the pattern from the notebook’s incidents: changes that passed the general checks but broke a behaviour nobody measured on its own.</p>
+    </details>
+
+  </div>
+</section>

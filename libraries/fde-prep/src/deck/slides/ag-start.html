@@ -1,0 +1,15 @@
+<section id="ag-start">
+<div class="head">
+<p class="eyebrow">CHAPTER 2 · START HERE · PLAIN ENGLISH</p>
+<h2>From text to actions, in six ideas</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="bt">1 · LLM call vs tool call</p><p class="sm">An LLM call is text in, text out. A tool call is the model writing a structured request, like JSON, that your code may choose to run.</p><p class="so" style="font-size:32px">{"tool": "get_order", "id": 812}</p></div>
+<div class="card pop" style="--i:2"><p class="bt">2 · The agent loop</p><p class="sm">An agent repeats: the model picks a tool, your code runs it, the result goes back in, until the model says it is done or a limit is hit.</p><p class="so" style="font-size:32px">think → act → look → repeat</p></div>
+<div class="card pop" style="--i:3"><p class="bt">3 · Workflow vs agent</p><p class="sm">In a workflow, your code fixes the steps. In an agent, the model chooses them. Workflows are cheaper and easier to test, so try one first.</p><p class="so" style="font-size:32px">a recipe vs a chef improvising</p></div>
+<div class="card b pop" style="--i:4"><p class="bt">4 · Errors compound</p><p class="sm">Every step can go wrong, and the chances multiply. A step that works 95% of the time, chained ten times, finishes cleanly only about 60% of the time.</p><p class="so" style="font-size:32px">0.95, ten times over ≈ 0.60</p></div>
+<div class="card pop" style="--i:5"><p class="bt">5 · Tools are an API for the model</p><p class="sm">Few tools, clear names, typed arguments and short outputs. Errors should say what to try next, because the model reads them.</p><p class="so" style="font-size:32px">“not found; try order_search”</p></div>
+<div class="card o pop" style="--i:6"><p class="bt">6 · Guardrails and approval</p><p class="sm">Reading is low risk; writing, paying or deleting is not. Cap the steps, scope the permissions and make risky actions wait for a human “yes”.</p><p class="so" style="font-size:32px">refund? pause and ask</p></div>
+</div>
+<aside>The single most important idea in this chapter is that the model never does anything itself. It only writes text; when that text is shaped like a tool call, your code decides whether to run it. That makes you, not the model, responsible for permissions, limits and approvals. Start with the simplest shape that works: one call, then a fixed chain, and only then a loop. The 95% and ten-step figures are illustrative, but the multiplication is the real lesson: long agent runs need checks along the way. Ten-minute hands-on: write a fake tool get_weather(city) that returns a fixed JSON string, give its definition to any LLM API, ask “Should I take an umbrella in Leeds?”, and print the raw response. Find the tool call in it, run your function, send the result back and read the final answer. You have just built one turn of the agent loop.</aside>
+</section>

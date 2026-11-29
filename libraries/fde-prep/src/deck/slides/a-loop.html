@@ -1,0 +1,23 @@
+<section id="a-loop">
+<div class="head">
+<p class="eyebrow">AGENTS · DEEP DIVE · BUILD THIS BY HAND ONCE</p>
+<h2>The agent loop is about 10 lines of code you own</h2>
+</div>
+<div class="row" style="gap:40px;align-items:flex-start">
+<div class="col" style="width:620px;gap:10px">
+<div class="box y pop" style="--i:1"><p class="bt">1 · Send context</p><p class="sm">goal + history + tool definitions</p></div>
+<x-shape kind="arrow-down" class="arrd"></x-shape>
+<div class="box pop" style="--i:2"><p class="bt">2 · Model replies</p><p class="sm">a final answer, or a tool call as JSON</p></div>
+<x-shape kind="arrow-down" class="arrd"></x-shape>
+<div class="box b pop" style="--i:3"><p class="bt">3 · Your code runs the tool</p><p class="sm">validate the arguments, check permissions</p></div>
+<x-shape kind="arrow-down" class="arrd"></x-shape>
+<div class="box pop" style="--i:4"><p class="bt">4 · Append the result, repeat</p><p class="sm">errors go back as compact messages</p></div>
+</div>
+<div class="col" style="flex:1;gap:18px">
+<p class="code fade" style="--i:3">messages = [system, user_goal]<br>for step in range(MAX_STEPS):<br>&#160;&#160;&#160;&#160;resp = llm(messages, tools=TOOLS)<br>&#160;&#160;&#160;&#160;if resp.stop_reason != "tool_use":<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;return resp.text<br>&#160;&#160;&#160;&#160;call = resp.tool_call<br>&#160;&#160;&#160;&#160;if needs_approval(call): <span class="cmt">pause()</span><br>&#160;&#160;&#160;&#160;result = run_tool(call)<br>&#160;&#160;&#160;&#160;messages += [resp, result]<br>escalate_to_human()&#160;&#160;<span class="cmt"># budget hit</span></p>
+<div class="card pop" style="--i:5"><p class="bt">Always have stop conditions</p><p class="txt">a final answer · a step cap (12-Factor suggests 3–10, maybe 20) · a token or dollar budget · about 3 tool errors in a row → hand to a human</p></div>
+</div>
+</div>
+<p class="src">Sources: HumanLayer, “12-Factor Agents” (factors 7–10): “Tools are just structured outputs.”</p>
+<aside>Why build it by hand? 12-Factor Agents observes that teams using frameworks often get to 70–80% quality and then have to reverse-engineer the framework to go further. Its author notes good agents are “mostly deterministic code, with LLM steps sprinkled in at just the right points.” Owning the loop means you control retries, approvals, logging and state.</aside>
+</section>

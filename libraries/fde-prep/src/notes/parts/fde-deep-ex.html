@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Interview-style prompts: decomposition, system design, behavioural and role-play, each in a different industry. Answer out loud first (time yourself), then open it. The answers show the thinking trail a strong candidate follows, not a script to memorise. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[HR/recruiting · Warm-up] Which role is each? (a) Runs a demo of an AI hiring tool for a prospect next Tuesday. (b) Spends six weeks inside a staffing firm wiring the tool into its applicant system, builds an eval set with recruiters, ships to production, and writes up a reusable connector for the product team. (c) Is paid by the day to write a strategy report on AI in recruitment. (d) Runs quarterly reviews to keep recruiters using the tool.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: before or after the sale? Production code or not? Does the learning go back into a product?</li><li>Apply the notebook’s test: “if billed, it’s consulting”.</li></ol>
+      <p><b>Answer:</b> (a) Sales/solutions engineer: pre-sale. (b) FDE: post-sale, production code in the customer’s environment, evals, and field work turned into product. (c) Consultant: billed hours, report, leaves. (d) Customer success: adoption and retention with little engineering.</p>
+      <p><b>Common trap:</b> calling (b) consulting because it is on site. What makes it FDE work is that it ships production code and leaves something reusable behind.</p>
+    </details>
+
+    <details><summary>[Travel · Warm-up] An airline’s refund process: (1) customer submits a form; (2) check the fare rules for whether the ticket is refundable; (3) read the customer’s free-text reason and any attached medical note; (4) estimate whether the claim is likely fraudulent from past patterns; (5) pay the refund; (6) customers often abandon the form because it asks for the booking reference twice. Classify each step: rules, ML, LLM workflow, agent, or no AI.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each step, pick the cheapest tool that works.</li><li>Ask whether the input is structured (rules, ML) or free text (LLM).</li><li>Look for steps where the fix is the process itself.</li></ol>
+      <p><b>Answer:</b> (1) No AI. (2) Rules: fare rules are a lookup table. (3) LLM workflow: extract reason, dates and document type from text and attachments, with human review for medical notes. (4) ML: a fraud-risk score trained on past refunds. (5) Rules, with a human approving above a threshold. (6) No AI: fix the form. Nothing here needs an agent; every path is known.</p>
+      <p><b>Common trap:</b> proposing one “refund agent” that does everything, which is harder to test and riskier around payments.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] Opening line of a decomposition round: “A fashion retailer wants an AI shopping assistant.” Give your first five clarifying questions, in order.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use the framework’s clarify step: user, decision or workflow, baseline metric, constraints.</li><li>Ask about the problem behind the request; “AI assistant” is a solution, not a goal.</li></ol>
+      <p><b>Answer:</b> (1) “What problem are you hoping it solves: low conversion, high returns, overloaded support?” (2) “Who is the user: shoppers on the site, store staff, or support agents?” (3) “What’s today’s number for that problem, e.g. return rate or conversion, and what would success look like?” (4) “What data do we have: catalogue quality, size and fit data, past returns, chat logs?” (5) “What constraints: brand voice, regions, personal data rules, a launch date?” If the answer to (1) is “returns are 30% because of sizing”, the MVP might be a fit recommender, not a chat assistant at all.</p>
+      <p><b>Common trap:</b> starting with architecture (“we’d use RAG over the catalogue…”) before knowing what the retailer is trying to fix.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] Decomposition: “A parcel company wants to halve delivery time.” Today’s median (illustrative): order to dispatch 18 h, picking 3 h, waiting to load 9 h, transit 20 h, last mile 6 h. Where do you focus, and where does AI fit?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total the timeline and compute each step’s share.</li><li>Separate controllable waiting from physical travel.</li><li>Only then ask which steps AI could help.</li></ol>
+      <p><b>Answer:</b> Total 56 h; halving means removing 28 h. Shares: dispatch 18 h (32%), picking 3 h (5%), loading wait 9 h (16%), transit 20 h (36%), last mile 6 h (11%). Transit is largest but is physical; the 27 h of dispatch and loading waits are mostly queueing and scheduling, so they are the first target. Classify: batching orders for dispatch is rules or optimisation, not an LLM; predicting which orders miss the next truck is ML; an LLM might help only in exceptions (reading address-problem emails). MVP: dynamic dispatch batching for one depot, measured against the 56 h baseline. Risk: shifting delay into the depot rather than removing it.</p>
+      <p><b>Common trap:</b> “let’s build an AI agent for logistics” before noticing that half the time is parcels waiting in a queue.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A hospital offers three use cases. (A) Draft discharge summaries: 40 doctors spend 20 min a day each; AI might halve it; needs integration with the patient record and clinical-safety review. (B) Draft prior-authorisation letters: 6 admin staff spend 2 h a day each; AI might halve it; templates exist. (C) A visitor FAQ bot (parking, visiting hours): saves about 10 h a week. Which first, and why? Assume a 5-day week.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Put impact in the same unit: hours saved per week.</li><li>Score effort and risk separately.</li><li>Pick the MVP that proves value fastest and safely.</li></ol>
+      <p><b>Answer:</b> A: 40 × 20 min × 5 = 4,000 min ≈ 66.7 h a week; half ≈ 33.3 h saved, but high effort and clinical risk. B: 6 × 2 h × 5 = 60 h; half = 30 h saved, medium effort, administrative risk only. C: 10 h, low effort, but a better web page might do it without AI. Start with B: nearly the same saving as A at lower effort and risk, with a clear baseline (letters per day, approval rate). Use its evals and integration work as the stepping stone to A.</p>
+      <p><b>Common trap:</b> choosing A because doctors’ time feels more valuable, without weighing the clinical-safety work that would delay any result for months.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Applied] A software company gets 20,000 tickets a month; a human resolves one for $6. An AI assistant costs $0.50 per conversation (every ticket goes through it) and resolves 40% fully; the rest go to humans. What is the monthly saving, and what would you insist on measuring alongside it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Baseline cost, then new cost: AI on every ticket plus humans on the remainder.</li><li>Ask what “resolved” means and how it is verified.</li><li>Name the guardrail metrics.</li></ol>
+      <p><b>Answer:</b> Baseline: 20,000 × $6 = $120,000. New: 20,000 × $0.50 = $10,000 plus 12,000 × $6 = $72,000, total $82,000. Saving: $38,000 a month, about 32%. Insist on: resolution verified (no reopen within 7 days), customer satisfaction against the human baseline, escalation quality (does the human get a useful summary?), and harmful-answer rate. Report cost per resolved ticket, not deflection.</p>
+      <p><b>Common trap:</b> counting every conversation the bot ended as “resolved”. A volume metric can look great while customers quietly come back or give up.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied · Behavioural] Rewrite this weak answer to “Tell me about a prototype you took to production”: “We built a cool AI tool for a factory that used GPT to read maintenance logs. It worked really well and everyone liked it.”</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Apply STAR plus “what I codified”.</li><li>Replace “we” with what you did; replace “worked well” with a number against a baseline.</li><li>Include a hard moment and a trade-off.</li></ol>
+      <p><b>Answer (model):</b> “<b>Situation:</b> a plant had 400 unplanned stoppages a year; engineers spent about 30 minutes per incident searching old maintenance logs. <b>Task:</b> I owned taking a two-week prototype to production in a quarter. <b>Action:</b> I sat with three engineers for two days to map how they searched, built a 120-question eval set from real incidents, found retrieval was failing on part numbers and added exact-match search alongside semantic search. Security blocked cloud access to logs, so I ran evals on synthetic logs while we agreed a redaction step. <b>Result:</b> answer accuracy rose from 62% to 91% on the eval set; search time fell to about 8 minutes; it is used on every shift. <b>Codified:</b> the redaction step and eval template became the default for two later plants.”</p>
+      <p><b>Common trap:</b> a story with no baseline, no conflict and no “I”. It sounds like a demo, not a deployment.</p>
+    </details>
+
+    <details><summary>[Legal · Applied · Role-play] The general counsel of a law firm says: “Your contract-review tool missed a clause last week. Can’t you just make it 100% accurate?” The firm reviews 2,000 contracts a month; a full human second review takes 30 minutes at $150 an hour. Respond.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Acknowledge before explaining.</li><li>Diagnose: which clause type, and how often?</li><li>Reframe around the human baseline and the cost of each extra point, by risk tier.</li></ol>
+      <p><b>Answer:</b> Acknowledge: “That miss matters, and I’ve added that contract to our test set.” Diagnose: “Was it an indemnity clause? I’ll check how often we miss that type.” Options: no system, human or AI, is 100%; the useful question is how it compares with your current first-pass review, and where to add human checks. A full second review of every contract costs 2,000 × 0.5 h × $150 = $150,000 a month. A human review of only the 20% the tool flags as high-risk costs 400 × 0.5 h × $150 = $30,000; adding every indemnity and liability clause to that check costs a little more but targets the clause types that hurt most. Commit: “I’ll bring miss rates by clause type and both options to Friday’s meeting.” Follow up with the metric after a month.</p>
+      <p><b>Common trap:</b> getting defensive or technical (“LLMs are probabilistic…”). Lead with ownership and a decision the counsel can make.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Interview · System design] Design an assistant that answers customer calls and chats during power outages for a utility with 2 million customers. On a normal day there are 3,000 contacts; during a storm, 60,000 in a few hours.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Requirements first: the KPI (wait time, accurate restoration estimates), the risk (safety: downed lines, people on medical equipment).</li><li>Data: outage map, restoration estimates, customer account, priority-customer list.</li><li>Simplest architecture that survives a 20× spike.</li></ol>
+      <p><b>Answer:</b> Requirements: answer “is my area affected and when will it be back?” within seconds; never delay a safety report. Data: live outage system and account lookup (read-only), with personal data minimised. Architecture: a workflow, not a free agent: identify the customer by postcode or account → look up the outage → answer from the outage system’s own estimate, never an invented one. Hard rules route any mention of downed lines, fire, or medical equipment straight to a human or emergency script. Scale: at 60,000 contacts, most ask the same thing, so cache outage-area answers and use a small, fast model; load-test at 20×. Evals: 50 real storm transcripts, including safety cases. Rollout: chat first, voice later; shadow during a minor storm. Monitoring: estimate accuracy versus actual restoration, escalation rate, wait time.</p>
+      <p><b>Common trap:</b> letting the model generate restoration times. Only the outage system’s estimate is allowed.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview · Role-play] You are three weeks into a pilot with a tax authority. The head of IT says nothing can leave their data centre; the policy director wants a public chatbot live before tax season in six weeks; the data-protection officer has not been consulted. You have a call with all three. How do you run it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Find the single accountable owner and the agreed KPI; conflicting stakeholders usually lack both.</li><li>Bring data protection in now, not at launch.</li><li>Look for a phase one that satisfies the hard constraints.</li></ol>
+      <p><b>Answer:</b> Acknowledge each concern by name. Ask who owns the outcome and what tax season must prove: e.g. fewer calls about filing deadlines. Propose phase one: a chatbot that answers only from published public guidance (no personal data, so nothing sensitive leaves the data centre), reviewed by the data-protection officer this week, with refusals and handoff for anything account-specific. Phase two, after tax season: account-specific answers, deployed where IT requires. Commit to a written decision log and a date for the eval results. Measure: answer accuracy on 100 real questions, call volume on covered topics against last year.</p>
+      <p><b>Common trap:</b> siding with whoever is loudest, or promising the full scope in six weeks.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Interview · Decomposition] “A bank wants AI to speed up small-business loan approvals.” Today (illustrative): application 1 day, collecting documents 9 days, waiting for an underwriter 6 days, underwriting 1 day, decision letter 2 days, funding 2 days. Walk through it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify: loan sizes, approval rate, regulatory limits on automated decisions, today’s 21-day baseline.</li><li>Find the bottleneck by share of time.</li><li>Keep the credit decision human; automate around it.</li></ol>
+      <p><b>Answer:</b> Total 21 days. Document collection is 9 days (43%) and the underwriter queue 6 days (29%); the actual underwriting is 1 day (5%). Classify: a document checklist and automatic chasers (rules) plus document extraction and completeness checks (LLM workflow) attack the 9 days; a pre-filled underwriting summary with cited figures (LLM workflow) shortens the queue by making each file faster to review; the decision stays with the underwriter (regulated, and explainability matters); the letter can be drafted from templates. MVP: extraction plus chaser for one loan product. Measure: days to complete file, extraction accuracy on 200 labelled files, decision time, zero unreviewed decisions. Roll out: shadow, then assisted. Risk: fair-lending concerns if any automated scoring creeps in.</p>
+      <p><b>Common trap:</b> proposing an “AI underwriter”, which targets the 1 day of work and carries the most regulatory risk.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Interview · Behavioural] “Tell me about a time a customer kept adding scope.” Set-up: midway through a pilot of AI-generated show summaries for a streaming service, the content team asks for trailers, social posts, artwork captions and five more languages, still by the same launch date.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Go back to what phase one must prove.</li><li>Make the scope, speed and quality trade-off explicit, with numbers.</li><li>Turn new asks into a ranked backlog, not a refusal.</li></ol>
+      <p><b>Answer (model):</b> “I reopened the phase-one goal we had agreed: summaries for 500 titles in English, rated acceptable by editors at least 90% of the time. I listed each new request with rough effort and what it would do to the date and the quality bar: five languages alone meant five new eval sets. I offered two options: keep the date with the original scope, or add Spanish only and slip two weeks. The content lead chose the first; we put the rest on a ranked list for phase two. We hit 93% editor acceptance on time, and the language eval template I built made phase two faster.”</p>
+      <p><b>Common trap:</b> a story where you either said yes to everything and worked weekends, or said no without offering a path.</p>
+    </details>
+  </div>
+</section>

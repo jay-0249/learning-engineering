@@ -1,0 +1,453 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Memory &amp; RAG <span class="pen">deep notes</span></h1>
+    <p class="lede">The companion to chapter 3. The model remembers nothing; everything it “knows” at a given step is what you put in the window. These notes cover context engineering, short-term and long-term memory, memory systems and their benchmark fights, the RAG pipeline stage by stage with real numbers, advanced retrieval (contextual retrieval, late interaction, GraphRAG, agentic search), long context vs RAG, how to evaluate both, solution designs, tools and adoption, production cases, incidents, trends, 20 interview questions and a cheat sheet.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 3<br>as of 24 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#map">1 · The map</a>
+  <a href="#ce">2 · Context engineering</a>
+  <a href="#short">3 · Short-term memory</a>
+  <a href="#long">4 · Long-term memory</a>
+  <a href="#systems">5 · Memory systems</a>
+  <a href="#pipeline">6 · RAG pipeline</a>
+  <a href="#vectors">7 · Embeddings &amp; storage</a>
+  <a href="#advanced">8 · Advanced retrieval</a>
+  <a href="#lc">9 · Long context vs RAG</a>
+  <a href="#eval">10 · Evaluating</a>
+  <a href="#designs">11 · Solution designs</a>
+  <a href="#tools">12 · Tools &amp; adoption</a>
+  <a href="#wild">13 · In production</a>
+  <a href="#incidents">14 · Incidents &amp; risks</a>
+  <a href="#trends">15 · Trends &amp; gaps</a>
+  <a href="#indep">✓ Independent check</a>
+  <a href="#interview">16 · Interview</a>
+  <a href="#gloss">17 · Glossary</a>
+  <a href="#cheat">18 · Cheat sheet</a>
+  <a href="https://claude.ai/artifact/KYbeA8rKTRqwbC4DeBckP9">→ Production flows</a>
+</nav>
+
+<!-- 1 -->
+<section class="pg" id="map">
+  <h2><span class="num">1</span> The map: three kinds of “remembering”</h2>
+  <p class="sub">Interviewers mix these up on purpose. Keep them apart: <span class="hl">context</span> is what’s in this call, <span class="hl">memory</span> is what you carry across calls about this user or task, <span class="hl">knowledge</span> is the shared corpus you retrieve from (RAG).</p>
+  <div class="stack" aria-label="Memory and knowledge layers">
+    <div class="lyr k"><b>Context window<small>this call only</small></b><div><span class="chip">system prompt</span> <span class="chip">conversation</span> <span class="chip">tool results</span> <span class="chip">working state</span> <span class="chip">retrieved chunks</span></div></div>
+    <div class="down">↑ select · compress ↑</div>
+    <div class="lyr b"><b>Short-term memory<small>this thread or task</small></b><div><span class="chip">trimmed history</span> <span class="chip">summaries</span> <span class="chip">checkpoints</span> <span class="chip">notes files</span></div></div>
+    <div class="down">↑ read just in time · write what matters ↑</div>
+    <div class="lyr b"><b>Long-term memory<small>across sessions, per user/org</small></b><div><span class="chip">semantic: facts</span> <span class="chip">episodic: past events</span> <span class="chip">procedural: rules, skills</span></div></div>
+    <div class="down">↑ retrieve ↑</div>
+    <div class="lyr p"><b>Knowledge<small>shared corpus</small></b><div><span class="chip">documents</span> <span class="chip">tickets</span> <span class="chip">code</span> <span class="chip">databases (SQL, not RAG)</span></div></div>
+  </div>
+  <div class="grid g3">
+    <div class="box y"><h3>First principle</h3><p>The model is stateless and the window is finite. Every token you add costs money and latency and competes for attention. Memory and RAG are both <b>selection problems</b>: what does the model need for the next step, and nothing more?</p></div>
+    <div class="box"><h3>Default stack in 2026</h3><p>Stable system prompt (cached) · small structured state · tool-result clearing and compaction · hybrid retrieval with reranking for knowledge · long-term memory only where users expect it.</p></div>
+    <div class="box"><h3>Where this connects</h3><p>Deck chapter 3 (budget, map, hygiene, RAG in one slide) · <a href="https://claude.ai/artifact/NfVPu38VeXnrRnYJ9uU2vC">Building Agents §5</a> · <a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a> checkpointers and Store · <a href="https://claude.ai/artifact/R5oQ9x1PAxbLHmjwAE25wb">Evals</a> RAG metrics.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="pg" id="ce">
+  <h2><span class="num">2</span> Context engineering: the core skill</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Definitions worth quoting</h3>
+      <p><b>Karpathy</b> (Jun 2025): “the delicate art and science of filling the context window with just the right information for the next step.”</p>
+      <p><b>Anthropic</b> (“Effective context engineering for AI agents”, Sep 2025): context “must be treated as a finite resource with diminishing marginal returns”; aim for “the smallest possible set of high-signal tokens that maximize the likelihood of some desired outcome.”</p>
+      <p><b>Why it degrades:</b> attention relates every token to every other (n² pairs), so each token spends an “attention budget”. Chroma’s “Context Rot” study (Jul 2025, 18 models) found reliability falls as input grows, even on trivial tasks, and distractors make it worse.</p></div>
+    <div class="box"><h3>Four strategies (Lance Martin, Jun 2025)</h3>
+      <ul><li><b>Write:</b> save outside the window (notes files, memory, state)</li>
+      <li><b>Select:</b> pull in only what’s relevant (retrieval, just-in-time tools)</li>
+      <li><b>Compress:</b> summarise, trim, clear old tool results</li>
+      <li><b>Isolate:</b> split across subagents or sandboxes, each with a clean window</li></ul>
+      <p><b>Four failure modes</b> (Drew Breunig): poisoning (an error keeps being reused), distraction (history crowds out planning), confusion (irrelevant docs or tools), clash (contradictions).</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Manus: KV-cache first</h3><p>“KV-cache hit rate is the single most important metric for a production-stage AI agent.” Input:output ≈ 100:1; cached Sonnet input $0.30 vs $3 per MTok. Stable prefix (no timestamps), append-only context, deterministic serialisation, mask tools rather than remove them, filesystem as “the ultimate context”.</p></div>
+    <div class="box"><h3>Just-in-time retrieval</h3><p>Keep lightweight identifiers (paths, IDs, queries) and load content through tools when needed. Claude Code is hybrid: CLAUDE.md loaded up front, glob and grep fetch files on demand, “bypassing the issues of stale indexing”.</p></div>
+    <div class="box"><h3>Right altitude</h3><p>Prompts neither hard-coded if/else nor vague; a few canonical examples (“pictures worth a thousand words”); avoid bloated tool sets. “Do the simplest thing that works.”</p></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="pg" id="short">
+  <h2><span class="num">3</span> Short-term memory: keeping one thread healthy</h2>
+  <p class="sub">Lightest fix first. These are the deck’s five moves with the real APIs and numbers behind them.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Technique</th><th>How</th><th>Cost</th><th>Real implementations</th></tr></thead>
+    <tbody>
+      <tr><td>Trim ★</td><td>Keep the last N turns</td><td>Loses early details</td><td>OpenAI Agents SDK <code>TrimmingSession(max_turns)</code> (cookbook, Sep 2025)</td></tr>
+      <tr><td>Structured state ★</td><td>A small JSON object (policy_id, claim_id, goal) updated each step and always included</td><td>Needs schema design</td><td>LangGraph state; ADK session state</td></tr>
+      <tr><td>Clear tool results ◐</td><td>Replace used tool output with a stub</td><td>Invalidates the prompt cache from that point</td><td>Claude context editing <code>clear_tool_uses_20250919</code>: <code>trigger</code> (e.g. 30K input tokens), <code>keep</code> (e.g. last 3), <code>clear_at_least</code>, <code>exclude_tools</code></td></tr>
+      <tr><td>Compaction ◐</td><td>Summarise and restart with the summary</td><td>Lossy: “overly aggressive compaction can result in the loss of subtle but critical context” (Anthropic)</td><td>Claude server-side compaction (beta <code>compact-2026-09-04</code>); Claude Code keeps the summary plus the five most recently accessed files</td></tr>
+      <tr><td>Subagents ○</td><td>Give a subtask a clean window; return a summary</td><td>~4–15× tokens overall</td><td>Subagent results “often 1,000–2,000 tokens” (Anthropic)</td></tr>
+      <tr><td>Notes files ○</td><td>Agent writes progress/plan to a file and rereads it</td><td>Discipline in the prompt</td><td>NOTES.md, todo.md recitation (Manus: ~50 tool calls per task)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Anthropic’s measured gains (vendor, Sep 2025)</h3><p>On an internal agentic-search eval: memory tool + context editing <b>+39%</b>; context editing alone <b>+29%</b>; in a 100-turn web-search eval, token use <b>−84%</b>.</p></div>
+    <div class="box"><h3>Compaction tuning rule</h3><p>“Start by maximizing recall… then… precision” (Anthropic). Tool-result clearing is “one of the safest lightest touch forms of compaction”. Manus: prefer <i>restorable</i> compression (drop content, keep the URL or path).</p></div>
+    <div class="box p"><h3>Cache interaction</h3><p>Clearing or compacting changes the prefix, so the next call misses the cache. Clear enough tokens each time to be worth the miss, and never put timestamps or shuffled tool lists in the prefix.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="pg" id="long">
+  <h2><span class="num">4</span> Long-term memory: what to remember, and how</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Types (CoALA, 2023)</h3><ul><li><b>Working:</b> the current decision cycle</li><li><b>Semantic:</b> facts (“customer prefers email”)</li><li><b>Episodic:</b> past experiences (“last claim was denied for late filing”)</li><li><b>Procedural:</b> how to act (system prompt, skills, code)</li></ul></div>
+    <div class="box"><h3>Scopes</h3><ul><li><b>Thread/session</b></li><li><b>User</b> (ChatGPT, Claude memory)</li><li><b>Project</b> (Claude projects, per-repo memory)</li><li><b>Org</b> (managed CLAUDE.md; read-only org stores)</li></ul><p class="red">Scope is your main defence against cross-tenant leaks.</p></div>
+    <div class="box"><h3>Write paths</h3><ul><li><b>Explicit:</b> “remember this”</li><li><b>Hot path:</b> agent calls a memory tool before answering (adds latency)</li><li><b>Background:</b> extract after the turn (Mem0, ChatGPT history summary)</li><li><b>Reflection:</b> offline consolidation (Letta sleep-time)</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box y"><h3>Read paths</h3><p><b>Always-loaded profile</b>: CLAUDE.md, MEMORY.md index (first 200 lines or 25 KB load at start), ChatGPT’s chat-history summary injected into every new chat. Cheap and predictable, but it grows.</p><p><b>Just-in-time retrieval</b>: search memory with a tool, vector or graph lookup. Scales, but the model must decide to look.</p></div>
+    <div class="box"><h3>Hygiene rules</h3><ul><li>Store facts with <b>provenance</b> (source, time, who said it) and <b>confidence</b></li><li><b>Supersede</b> rather than append (Zep keeps validity windows on facts)</li><li>TTL and decay; a deletion API for the right to be forgotten</li><li>Separate facts from instructions: never store “always do X” from untrusted text</li><li>Let users see and edit memory (Claude shows an editable summary)</li></ul></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="pg" id="systems">
+  <h2><span class="num">5</span> Memory systems compared</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>System</th><th>Mechanism</th><th>Notable facts</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic memory tool</td><td>Client-side files under <code>/memories</code>: view, create, str_replace, insert, delete, rename. You own storage.</td><td>Docs warn about path traversal (<code>/memories/../../secrets.env</code>), size caps, expiry, stripping sensitive data</td></tr>
+      <tr><td>Claude Managed Agents memory</td><td>Files mounted on a filesystem; scoped stores (org read-only + per-user read/write); audit logs, rollback, redaction</td><td>Public beta 23 Apr 2026. Customer claims (vendor): Rakuten 97% fewer first-pass errors at 27% lower cost</td></tr>
+      <tr><td>Claude Code</td><td>CLAUDE.md (human-written; project/user/org) + auto memory (MEMORY.md index + topic files)</td><td>Keep each CLAUDE.md under 200 lines. “They aren’t enforced configuration”: it’s context, not rules</td></tr>
+      <tr><td>ChatGPT memory</td><td>“Saved memories” + “chat history” (since Apr 2025)</td><td>Reverse-engineered: history is a summary injected into each new chat, “not… RAG” (Willison). Deleting a chat doesn’t delete derived memories</td></tr>
+      <tr><td>Letta / MemGPT</td><td>OS analogy: main context (FIFO queue + working context) vs archival and recall storage; eviction with recursive summary</td><td>MemGPT DMR 93.4% vs 35.3% baseline (paper). Sleep-time compute: ~5× less test-time compute at equal accuracy; MemFS (git-backed)</td></tr>
+      <tr><td>Mem0</td><td>Extract facts, then add/update/delete; optional graph</td><td>Paper (vendor) on LoCoMo: Mem0 66.9, graph 68.4, Zep 66.0, OpenAI 52.9, <b>full context 72.9</b>; −91% p95 latency, &gt;90% token savings vs full context</td></tr>
+      <tr><td>Zep / Graphiti</td><td>Temporal knowledge graph; facts carry validity windows</td><td>Paper (vendor): LongMemEval gpt-4o 60.2% → 71.2% with context 115K → 1.6K tokens, latency 28.9 s → 2.58 s</td></tr>
+      <tr><td>LangGraph Store / LangMem</td><td>Namespaced cross-thread store with semantic search; hot-path or background writes</td><td>PostgresStore uses pgvector</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box p"><h3>The benchmark fight (know this story)</h3><p>Mem0 claimed state of the art on <b>LoCoMo</b>. Zep replied (“Lies, Damn Lies, Statistics”) that Mem0 misconfigured Zep and re-ran it at 75.14% ± 0.17 (corrected figure; Zep later posted 80%); Mem0’s rebuttal re-ran it at ~58%. Letta then showed an agent with <b>only file tools</b> scoring 74.0% on LoCoMo (gpt-4o-mini; vs Mem0’s reported 68.5% graph variant), arguing the benchmark mostly tests retrieval and tool use. Zep’s own paper notes DMR conversations fit in context.</p><p><b>Lesson:</b> memory numbers are vendor-run with different judges and prompts, and full-context baselines are often as good on accuracy. Memory wins on <b>cost and latency</b>.</p></div>
+    <div class="box"><h3>Benchmarks</h3><ul>
+      <li><b>LoCoMo</b> (2024): ~300 turns, up to 35 sessions</li>
+      <li><b>LongMemEval</b> (ICLR 2025): 500 questions over extraction, multi-session reasoning, temporal reasoning, knowledge updates, abstention; commercial assistants drop ~30%</li>
+      <li><b>MemoryAgentBench</b> (2025): retrieval, test-time learning, long-range understanding, selective forgetting; no method masters all four</li>
+      <li><b>BEAM</b> (2025): up to 10M tokens; even 1M-context models struggle</li></ul></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="pg" id="pipeline">
+  <h2><span class="num">6</span> The RAG pipeline, stage by stage</h2>
+  <p class="sub">★ = what most teams start with · ◐ = common upgrade · ○ = specialised. The number-one failure is upstream (parsing and chunking), not the model.</p>
+  <div class="flow" aria-label="Offline indexing">
+    <div class="st"><b>Parse</b>PDF, HTML, tables, scans</div><span class="ar">→</span>
+    <div class="st"><b>Chunk</b>by structure, ~200–800 tokens</div><span class="ar">→</span>
+    <div class="st"><b>Enrich</b>titles, metadata, ACLs, context</div><span class="ar">→</span>
+    <div class="st"><b>Embed</b>+ keyword index</div><span class="ar">→</span>
+    <div class="st k"><b>Store</b>vector + BM25, filters</div>
+  </div>
+  <div class="flow" aria-label="Online query" style="margin-top:8px">
+    <div class="st"><b>Query</b>rewrite, decompose</div><span class="ar">→</span>
+    <div class="st"><b>Retrieve</b>hybrid top 50–150</div><span class="ar">→</span>
+    <div class="st"><b>Rerank</b>keep top 5–20</div><span class="ar">→</span>
+    <div class="st"><b>Generate</b>answer only from chunks</div><span class="ar">→</span>
+    <div class="st k"><b>Cite</b>+ abstain if unsupported</div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="box"><h3>Parse</h3><p>Docling (IBM, MIT licence: layout + TableFormer), Unstructured, vision-LLM parsing for messy pages. OmniDocBench (2024) exists because parsing benchmarks were “narrow” and “unrealistic”. Uber converted policy PDFs to Google Docs and tables to Markdown before indexing.</p></div>
+    <div class="box"><h3>Chunk ★</h3><p>Split on structure (headings, sections) with a recursive splitter. Chroma’s chunking study found a well-tuned recursive splitter (e.g. 200 tokens, no overlap) does well and popular defaults can do poorly; semantic chunking’s gains are disputed (arXiv 2410.13070). <b>Late chunking</b> (Jina) embeds the whole document first, then pools per chunk.</p></div>
+    <div class="box"><h3>Enrich ◐</h3><p>Prepend document title and section path; add summaries, FAQs, keywords as metadata (Uber); attach ACLs and tenant IDs. Anthropic’s <b>contextual retrieval</b> adds 50–100 LLM-written tokens per chunk (§8).</p></div>
+    <div class="box"><h3>Hybrid retrieval ★</h3><p>BM25 catches exact terms (claim IDs, policy codes, acronyms) that dense vectors miss; dense catches paraphrase. Fuse with <b>RRF</b> (k = 60 is the common constant). Weaviate defaults: alpha 0.75, relative-score fusion. BEIR: BM25 is a robust zero-shot baseline.</p></div>
+    <div class="box"><h3>Rerank ◐</h3><p>A cross-encoder scores query–chunk pairs: retrieve ~150, rerank, pass ~20 (Anthropic’s setup). Options: Cohere, Voyage, Jina, BGE, Qwen3 rerankers (0.6B–8B). Adds latency; measure it, no reliable published per-request figure.</p></div>
+    <div class="box"><h3>Query transformation ◐</h3><p>Rewrite follow-ups into standalone questions; decompose multi-part questions (Uber’s pre-processing agents); <b>HyDE</b> embeds a hypothetical answer (2022). Each adds an LLM call: use only where evals show gains.</p></div>
+    <div class="box y"><h3>Access control ★</h3><p>Filter by ACL <b>inside</b> the retriever (pre-filter), so unauthorised chunks never reach the model. Post-filtering after generation is too late: the model has already read them.</p></div>
+    <div class="box"><h3>Generate + cite ★</h3><p>“Answer only from the given sources; say you don’t know otherwise.” Anthropic’s Citations API returns valid character pointers, and <code>cited_text</code> isn’t billed as output (can’t be combined with structured outputs).</p></div>
+    <div class="box p"><h3>Not everything is RAG</h3><p>Tables and numbers → SQL tools. Small fixed corpus → long context with caching. Live code → grep and file tools. Relationships across records → a graph or joins.</p></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="pg" id="vectors">
+  <h2><span class="num">7</span> Embeddings, indexes and storage math</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Embedding model</th><th>Released</th><th>Dimensions</th><th>Reported score (vendor, at release)</th></tr></thead>
+    <tbody>
+      <tr><td>OpenAI text-embedding-3-small · large</td><td>Jan 2024</td><td>1536 · 3072 (shortenable)</td><td>MTEB 62.3 · 64.6; $0.02 · $0.13 per 1M tokens</td></tr>
+      <tr><td>Qwen3-Embedding-8B (Apache-2.0)</td><td>Jun 2025</td><td>32–4096</td><td>MTEB multilingual 70.58 (#1 at release)</td></tr>
+      <tr><td>Gemini Embedding 2 (text, image, video, audio)</td><td>GA Apr 2026</td><td>3072, truncatable</td><td>MTEB multilingual 69.9, code 84.0</td></tr>
+      <tr><td>Microsoft harrier-oss-v1 (270M · 0.6B · 27B)</td><td>Mar 2026</td><td>640 · 1024 · 5376</td><td>Multilingual MTEB v2 66.5 · 69.0 · 74.3</td></tr>
+      <tr><td>EmbeddingGemma 300M</td><td>Sep 2025</td><td>—</td><td>Best under 500M parameters (at release)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">The live MTEB leaderboard couldn’t be read from here; these are dated release claims. MMTEB (2025, 500+ tasks) found a 560M model was the best public one at the time: bigger isn’t automatically better, and leaderboard ranks often don’t transfer to your data. Benchmark on your own queries.</p>
+  <div class="grid g3">
+    <div class="box"><h3>Indexes</h3><p><b>HNSW</b> (graph, the default in most vector DBs): fast, memory-hungry. <b>IVF-PQ</b>: compressed, lower recall. <b>DiskANN</b>: 1B vectors on one machine (64 GB RAM + SSD), &gt;5,000 QPS at &lt;3 ms mean with 95%+ recall@1 (NeurIPS 2019).</p></div>
+    <div class="box"><h3>Quantisation</h3><p>Sentence-Transformers maintainers (2024): int8 keeps ~99.3% of quality at 4× less memory; binary keeps ~92.5% at 32× less, ~96% with float rescoring and up to 45× faster. Qdrant: scalar 4×, binary 32×, PQ up to 64×. <b>Matryoshka</b> models let you truncate dimensions.</p></div>
+    <div class="box y"><h3>Storage math</h3><p>1M chunks × 1,024 dims × 4 bytes ≈ <b>4.1 GB</b> float32 (plus HNSW links). int8 ≈ 1.0 GB; binary ≈ 128 MB; 3,072 dims ≈ 12.3 GB.</p></div>
+    <div class="box"><h3>Embedding cost math</h3><p>1M chunks × 500 tokens = 500M tokens: text-embedding-3-small ≈ <b>$10</b>; 3-large ≈ $65. Contextual retrieval preprocessing at $1.02 per 1M document tokens ≈ $510 one-off.</p></div>
+    <div class="box"><h3>Re-embedding is a migration</h3><p>Changing the embedding model means re-indexing everything; query and document embeddings must come from the same model. Version your index.</p></div>
+    <div class="box"><h3>Postgres by default</h3><p>pgvector is the most-downloaded vector client (43M/month, §12); Notion moved to turbopuffer for 10× scale at 1/10 the cost; Harvey runs LanceDB for 15M-row projects and Postgres for small ones. Start with the database you already run.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="advanced">
+  <h2><span class="num">8</span> Advanced retrieval: what works, with evidence</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Contextual retrieval (Anthropic, Sep 2024)</h3><p>An LLM writes 50–100 tokens situating each chunk in its document, prepended before embedding <i>and</i> BM25 indexing. Top-20 retrieval failure rate: 5.7% baseline → 3.7% contextual embeddings (<b>−35%</b>) → 2.9% + contextual BM25 (<b>−49%</b>) → 1.9% + reranking (<b>−67%</b>). Cost ≈ $1.02 per 1M document tokens with prompt caching. Rule of thumb from the same post: under ~200K tokens of knowledge, skip RAG and put it all in the prompt.</p></div>
+    <div class="box"><h3>Late interaction: ColBERT, ColPali</h3><p>ColBERT keeps a vector per token and scores with MaxSim: more precise than one vector per chunk, more storage. <b>ColPali</b> embeds page <i>images</i> directly, skipping OCR: ViDoRe nDCG@5 81.3. But ViDoRe V3 (Nov 2025) shows the best models at ~65% nDCG@10 in English and under 60% multilingual: visual document retrieval isn’t solved. Hamel Husain and Ben Clavié argue what’s dead is “single-vector brute force”, not retrieval.</p></div>
+    <div class="box"><h3>GraphRAG: honest evidence</h3><p>Microsoft GraphRAG (2024) builds an entity graph and community summaries; it wins on comprehensiveness for “global sensemaking” questions, judged by an LLM. LazyGraphRAG matches it at 0.1% of the indexing cost. Independent work: “RAG vs. GraphRAG” (KDD 2026) finds <b>no consistent winner</b> (plain RAG better on single-hop detail, GraphRAG on multi-hop) and that LLM-judge position bias can flip conclusions. GraphRAG-Bench: it “frequently underperforms vanilla RAG”. Dropbox moved from graph databases to precomputed “knowledge bundles” because of latency.</p></div>
+    <div class="box"><h3>Agentic retrieval</h3><p>The model searches iteratively with tools: grep, search APIs, SQL, sub-agents. Boris Cherny (Claude Code): early versions used RAG with a local vector DB, but “agentic search generally works better” (simplicity, no stale index, security). Counterpoint, Cursor (Nov 2025): adding semantic search to grep gave +12.5% offline accuracy (6.5–23.5% by model) and +2.6% code retention on 1,000+ file repos. Best answer: <b>both</b>, chosen by evals. Deep research runs cost ~15× chat tokens.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Cache-augmented generation</h3><p>Preload a small fixed corpus once, cache it, skip retrieval (arXiv 2412.15605). Cache reads cost 0.1× input (0.05× on Opus/Sonnet 5.5); writes 1.25× (5 min) or 2× (1 hour).</p></div>
+    <div class="box"><h3>Knowledge graph from tickets</h3><p>LinkedIn built a graph of past support tickets (structure within each, links between): +77.6% MRR, and −28.6% median resolution time over ~6 months in production (SIGIR 2024).</p></div>
+    <div class="box"><h3>Grounding guardrail</h3><p>DoorDash checks every answer for grounding in retrieved text, coherence and policy; on failure, retry or hand to a human: −90% hallucinations, −99% severe compliance issues (self-reported), at a latency cost.</p></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="lc">
+  <h2><span class="num">9</span> Long context vs RAG</h2>
+  <div class="grid g2">
+    <div class="box"><h3>The evidence</h3><ul>
+      <li><b>Lost in the Middle</b> (2023): accuracy is U-shaped by position; with the answer in the middle, GPT-3.5 scored below its closed-book 56.1% (oracle 88.3%)</li>
+      <li><b>Databricks</b> (Nov 2024, 20 models, 2K–2M tokens): only a handful stayed consistent above 64K</li>
+      <li><b>LaRA</b> (2025, 11 models): “no silver bullet”. RAG beat long context by 38% for a 12B model at 128K; strong models (GPT-4o, Claude 3.5 Sonnet) generally did better with long context</li>
+      <li><b>Context Rot</b> (Chroma, 2025): degradation even on simple tasks as length grows</li></ul></div>
+    <div class="box y"><h3>Decision rule</h3><ul>
+      <li><b>&lt; ~200K tokens, stable, reused</b> → long context + prompt caching</li>
+      <li><b>Large, changing, permissioned</b> → RAG (you can’t put 10M tokens or per-user ACLs in a prompt)</li>
+      <li><b>Strong model, one-off deep reading</b> → long context, possibly after a coarse retrieval</li>
+      <li><b>Exploring live code or files</b> → agentic search</li>
+      <li>Always: put the most important material at the start or end, and measure on your data</li></ul></div>
+  </div>
+  <p class="sticky">Long context changed the threshold for RAG, not the need for it. Retrieval is still how you handle scale, freshness, cost and permissions.</p>
+</section>
+
+<!-- 10 -->
+<section class="pg" id="eval">
+  <h2><span class="num">10</span> Evaluating RAG and memory</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Evaluate retrieval first (Hamel Husain, Jun 2025)</h3><p>Use IR metrics: <b>recall@k</b> (did the right chunk appear?), precision@k, <b>MRR</b> (how high?), <b>nDCG</b> (graded relevance). Build query–chunk pairs synthetically from your corpus, then check samples by hand. Only then evaluate generation with error analysis and judges calibrated on human labels.</p><p>Jason Liu’s starting point: synthetic questions per chunk; in his GitHub-issues test, full-text search got ~55% recall vs ~65% for embeddings.</p></div>
+    <div class="box"><h3>“There are only 6 RAG evals” (Jason Liu, May 2025)</h3><p>With Q = question, C = context, A = answer:</p><ul><li><b>Tier 1:</b> retrieval precision and recall</li><li><b>Tier 2:</b> context relevance (C|Q), <b>faithfulness</b> (A|C), answer relevance (A|Q)</li><li><b>Tier 3:</b> C|A, Q|C, Q|A</li></ul><p>Ragas metrics map onto these: context precision/recall, faithfulness, response relevancy, noise sensitivity.</p></div>
+    <div class="box"><h3>Production practice</h3><ul><li>Expert-curated golden sets: Uber 100+ questions; Harvey builds sets with lawyers because no public ground truth exists</li><li>Dropbox: 1–5 relevance judge; first prompt disagreed with humans 8% of the time, improved with prompt tuning, a stronger model, “RAG as a judge”, then DSPy</li><li>Online: sample traffic for faithfulness; watch “no answer” rates and citation clicks</li></ul></div>
+    <div class="box p"><h3>Traps</h3><ul><li>Judging only the final answer hides whether retrieval or generation failed</li><li>LLM-judge position bias can flip comparisons (GraphRAG study)</li><li>MTEB rank ≠ your corpus</li><li>Memory evals: test <b>knowledge updates</b> and <b>abstention</b>, not just recall (LongMemEval), and compare against a full-context baseline</li></ul></div>
+  </div>
+  <p class="muted">More tools and judges: <a href="https://claude.ai/artifact/R5oQ9x1PAxbLHmjwAE25wb">Evals notes</a>. Step-by-step evaluation, observability, security, reliability, scale, cost and governance flows with practical numbers: <a href="https://claude.ai/artifact/KYbeA8rKTRqwbC4DeBckP9">Memory &amp; RAG production flows</a>.</p>
+</section>
+
+<!-- 11 -->
+<section class="pg" id="designs">
+  <h2><span class="num">11</span> Solution designs: Harbor Mutual</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>A · Policy Q&amp;A for customers</h3><p><b>Corpus:</b> ~4,000 policy PDFs across 50 states, updated monthly: too big and too permissioned for long context.</p><ul><li>Docling parse; split by clause headings; prepend product, state and effective date</li><li>Hybrid BM25 + dense (policy codes need exact match), RRF, rerank to top 8</li><li>Pre-filter by the customer’s state and product; never retrieve other customers’ documents</li><li>Answer with citations; abstain and offer an agent when unsupported</li><li>Evals: 150 expert questions; recall@20 ≥ 0.95, faithfulness checked weekly</li></ul></div>
+    <div class="box"><h3>B · Claims agent memory</h3><ul><li>Structured state: policy_id, claim_id, stage, open questions</li><li>Context editing clears raw claim records after use; compaction at ~70% of the window</li><li>Per-customer long-term memory: preferences and past outcomes with source and date; superseded, not appended</li><li>Never write memory from uploaded documents (untrusted); the extractor agent has no memory tool (Rule of Two)</li><li>Deletion API wired to the customer data-deletion process</li></ul></div>
+    <div class="box"><h3>C · Adjuster precedent search</h3><p>“Find similar past water-damage claims and how they were settled.” Episodic memory over 2M closed claims: structured filters (peril, region, amount) in SQL first, then semantic similarity on adjuster notes; optional ticket graph as LinkedIn did. Evaluate with adjusters rating the top 5.</p></div>
+    <div class="box"><h3>D · Internal FAQ bot</h3><p>120 pages of HR and IT FAQs ≈ 90K tokens, changing quarterly: <b>no vector database</b>. Put it in the cached system prompt, update on change, cite section headings. Revisit only if it outgrows ~200K tokens.</p></div>
+  </div>
+  <p class="sticky b">Interview structure: corpus size and change rate → permissions → query types (exact vs semantic vs relational) → latency budget → eval plan → failure handling.</p>
+</section>
+
+<!-- 12 -->
+<section class="pg" id="tools">
+  <h2><span class="num">12</span> Tools and adoption</h2>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Package (PyPI, last 30 days, read 24 Nov 2026)</th><th>Downloads</th></tr></thead>
+      <tbody>
+        <tr><td>pgvector</td><td>43.3M</td></tr>
+        <tr><td>opensearch-py · elasticsearch</td><td>35.8M · 35.5M</td></tr>
+        <tr><td>sentence-transformers</td><td>22.4M</td></tr>
+        <tr><td>qdrant-client</td><td>16.1M</td></tr>
+        <tr><td>faiss-cpu</td><td>12.7M</td></tr>
+        <tr><td>cohere · rank-bm25</td><td>11.1M · 9.8M</td></tr>
+        <tr><td>chromadb · lancedb</td><td>8.3M · 6.6M</td></tr>
+        <tr><td>voyageai · llama-index-core</td><td>5.7M · 5.6M</td></tr>
+        <tr><td>weaviate-client · pinecone</td><td>5.1M · 4.5M</td></tr>
+        <tr><td>docling · pymilvus · unstructured</td><td>4.3M · 3.5M · 2.5M</td></tr>
+        <tr><td>llama-parse · ragas</td><td>1.5M · 1.2M</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box"><h3>Reading the landscape</h3><ul>
+      <li>Downloads include CI and dependencies, and Elastic/OpenSearch are used far beyond AI: use them as tiers, not market share</li>
+      <li><b>Surveys:</b> RAG in 51% of enterprise AI implementations (Menlo, Nov 2024; Menlo is a Pinecone investor); 2025: incumbent databases hold 56% of AI data infrastructure; Databricks saw vector DB use +377% in a year (its own customers)</li>
+      <li><b>Money:</b> Qdrant $50M Series B (Mar 2026); Pinecone changed CEO (Sep 2025) and reportedly explored a sale; LanceDB $30M Series A (Jun 2025); Databricks bought Neon and Snowflake bought Crunchy Data (2025): the Postgres bet</li>
+      <li><b>Memory products:</b> Letta, Mem0, Zep, LangMem, plus provider memory (Claude, ChatGPT) and managed agent memory</li></ul></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="pg" id="wild">
+  <h2><span class="num">13</span> In production</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Who</th><th>What they built</th><th>Design choices</th><th>Reported result</th></tr></thead>
+    <tbody>
+      <tr><td>LinkedIn (paper)</td><td>Support Q&amp;A over past tickets</td><td>Knowledge graph within and across tickets</td><td>−28.6% median resolution time, ~6 months in production</td></tr>
+      <tr><td>Dropbox Dash (eng. blog)</td><td>Work search and Q&amp;A</td><td>Lexical retrieval + embedding reranking; “BM25 was very effective on its own”; knowledge bundles instead of graph DBs; judge tuned with DSPy</td><td>&lt;1–2 s for 95%+ of queries; MCP query up to 45 s vs seconds on the raw index</td></tr>
+      <tr><td>Uber (eng. blog)</td><td>Genie policy copilot, EAg-RAG</td><td>Docs→Markdown tables, metadata enrichment, query rewriting agents, 100+ expert golden set</td><td>+27% acceptable answers, −60% incorrect advice (relative)</td></tr>
+      <tr><td>DoorDash (eng. blog)</td><td>Dasher support RAG</td><td>Online grounding/policy guardrail, retry or human handoff</td><td>−90% hallucinations, −99% severe compliance issues</td></tr>
+      <tr><td>Harvey (eng. blog)</td><td>Legal retrieval</td><td>Sparse + dense (rare case IDs break dense); LanceDB for 15M rows, Postgres for small; expert eval sets</td><td>&lt;2 s P50 at 15M rows with filters (their benchmark)</td></tr>
+      <tr><td>Notion (eng. blog)</td><td>AI Q&amp;A vector search</td><td>Migrated to turbopuffer (2024–25)</td><td>10× scale at 1/10 the cost</td></tr>
+      <tr><td>Morgan Stanley (OpenAI story)</td><td>Advisor assistant</td><td>Eval framework per use case before launch</td><td>98% of advisor teams use it; document access 20% → 80% (vendor)</td></tr>
+      <tr><td>Thomson Reuters (vendor)</td><td>CoCounsel / Westlaw Deep Research</td><td>Parallel agents over Westlaw tools; 2026 rebuild with “citation ledger”</td><td>Claims “designed to eliminate” hallucinations: compare Stanford’s study in §14</td></tr>
+      <tr><td>Cursor (vendor)</td><td>Code search</td><td>Embeddings alongside grep</td><td>+12.5% offline accuracy; +2.6% retention on large repos</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: lexical + dense + rerank as the baseline, expert-built eval sets, a grounding check before the user sees anything.</p>
+</section>
+
+<!-- 14 -->
+<section class="pg" id="incidents">
+  <h2><span class="num">14</span> Incidents and risks</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Moffatt v. Air Canada (Feb 2024)</td><td>Chatbot misstated bereavement fares; the tribunal rejected the argument that the bot was separate from the airline: C$812 award</td><td>You own what your bot says; ground answers in current policy</td></tr>
+      <tr><td>Stanford RegLab “Hallucination-Free?” (2024/2025)</td><td>Legal RAG tools hallucinated on &gt;17% (Lexis+ AI) to ~33% (Westlaw) of queries</td><td>RAG reduces but doesn’t remove hallucination; verify citations</td></tr>
+      <tr><td>Fabricated legal citations</td><td>~1,100+ US court cases logged by mid-2026 (Charlotin database, crowd-sourced)</td><td>Human verification of cited sources</td></tr>
+      <tr><td>Slack AI (Aug 2024)</td><td>Injected text in a public channel got retrieved and leaked private-channel data through a link</td><td>Retrieved content is untrusted input; block exfiltration channels</td></tr>
+      <tr><td>EchoLeak, CVE-2025-32711 (Jun 2025)</td><td>Zero-click: one email made Microsoft 365 Copilot retrieve and leak data (CVSS 9.3); fixed server-side</td><td>Retrieval + untrusted input + exfiltration = the lethal trifecta</td></tr>
+      <tr><td>ChatGPT “SpAIware” (Sep 2024)</td><td>A web page wrote a persistent memory that exfiltrated later chats; the fix closed the channel, not memory writes</td><td>Memory poisoning persists across sessions</td></tr>
+      <tr><td>ZombieAgent (fixed Dec 2025)</td><td>Injected instructions set persistent memory rules in ChatGPT; a variant leaked memory before replying</td><td>Gate memory writes from untrusted content</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box p"><h3>Memory poisoning defences</h3><p>Never write memory while untrusted content is in context, or require user confirmation; store provenance; separate facts from instructions; let users audit memory; red-team it (AgentPoison, MINJA show the attack classes).</p></div>
+    <div class="box"><h3>Privacy</h3><p>Deletion must cover derived memories (ChatGPT: deleting a chat doesn’t delete them); TTLs; incognito modes; admin off-switches; PII stripping before storage.</p></div>
+    <div class="box"><h3>Tenancy</h3><p>Namespaces per tenant and user; ACL pre-filtering in retrieval; read-only org stores; audit logs; tests that try to retrieve another tenant’s data.</p></div>
+  </div>
+  <p class="muted">More in the <a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security notes</a>.</p>
+</section>
+
+<!-- 15 -->
+<section class="pg" id="trends">
+  <h2><span class="num">15</span> Trends and gaps</h2>
+  <div class="grid g2">
+    <div class="box b"><h3>Trends</h3><ul>
+      <li><b>Filesystem as memory:</b> Anthropic memory tool, Claude Code MEMORY.md, Managed Agents, Letta MemFS, Manus</li>
+      <li><b>Server-side context management:</b> context editing, compaction APIs, SDK compaction sessions</li>
+      <li><b>Background consolidation:</b> sleep-time compute and “dreaming”</li>
+      <li><b>Agentic and just-in-time retrieval</b> next to vector search, not instead of it</li>
+      <li><b>LLM-backbone, multimodal embedders</b> with truncatable dimensions</li>
+      <li><b>Postgres and lake-native vectors;</b> specialised engines at the high end</li>
+      <li><b>GraphRAG reassessed:</b> cheaper variants, task-dependent wins</li></ul></div>
+    <div class="box p"><h3>Gaps</h3><ul>
+      <li>No neutral, reproducible memory benchmark; full context often matches memory on accuracy</li>
+      <li>Selective forgetting and knowledge updates remain weak</li>
+      <li>Compaction is lossy and hard to evaluate</li>
+      <li>Parsing tables, scans and handwriting</li>
+      <li>Multilingual and visual retrieval (ViDoRe V3 &lt; 65%)</li>
+      <li>Unreliable judges; MTEB ranks don’t transfer</li>
+      <li>Memory poisoning and user control over what’s remembered</li></ul></div>
+  </div>
+</section>
+
+<!-- Independent check -->
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts come from third-party evidence: academic papers, independent benchmarks, practitioner write-ups and community reports (labelled), checked 25 Nov 2026. <b>Supported</b> = independent evidence agrees · <b>Mixed</b> = true only under conditions · <b>Disputed</b> = independent evidence contradicts · <b>Unverified</b> = no independent evidence found.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+      <tr><td>Contextual retrieval −35/−49/−67% failures (Anthropic)</td><td>Mixed</td><td>Practitioner ablations: no gain on a biomedical set with an already-strong hybrid + rerank stack; a 46K-chunk test found it fixed previously refused questions while BM25 added nothing (dev.to, 2026). No peer-reviewed replication.</td><td>Biggest win when you only have dense retrieval; run a small ablation before a full-corpus pass.</td></tr>
+      <tr><td>Mem0: −91% latency, +26% vs OpenAI on LoCoMo</td><td class="red">Disputed</td><td>Zep says its system was misconfigured and scored 75% corrected; a full-context baseline beat Mem0’s best. Atlan (2026): no score in this category is independent.</td><td>Memory systems win on cost and latency vs full context; accuracy rankings depend on configuration.</td></tr>
+      <tr><td>Zep: +18.5% LongMemEval, −90% latency</td><td class="red">Disputed</td><td>Mem0 counters Zep’s scoring; vendors use different judge models.</td><td>Cross-vendor memory leaderboards aren’t comparable.</td></tr>
+      <tr><td>Letta: a filesystem scores 74% on LoCoMo</td><td>Supported (as a critique)</td><td>PwC “Is Grep All You Need?” (2026): grep beat vector retrieval on LongMemEval in every setup; harness mattered more than retriever. Community reports of LoCoMo answer-key errors.</td><td>LoCoMo is too small to rank memory; use MemoryAgentBench, BEAM and your own lengths.</td></tr>
+      <tr><td>Qdrant’s benchmark: fastest, p95 ~3 ms</td><td class="red">Disputed</td><td>Zilliz says it used an old Milvus with poor settings; MariaDB’s run ranks differently (also vendor-run); a VLDB paper says common ANN benchmarks ignore filtered queries.</td><td>Every vendor wins its own benchmark; test filtered queries on your data.</td></tr>
+      <tr><td>pgvectorscale: 28× lower p95 vs Pinecone</td><td>Mixed</td><td>Comparison was against Pinecone’s s1 tier; vs p2 the gap was 1.4× (Timescale’s own post); Qdrant still won tail latency.</td><td>“Postgres is enough” holds at moderate scale; the 28× is a tier choice.</td></tr>
+      <tr><td>Pinecone dedicated nodes, turbopuffer latency</td><td>Unverified</td><td>Notion (customer) reports a 60% cut in search spend after moving to turbopuffer, within broader ~90% savings.</td><td>Object-storage engines save money at very large multi-tenant scale; check which metric a saving refers to.</td></tr>
+      <tr><td>S3 Vectors: up to 90% cheaper, ~100 ms</td><td>Supported, with caveats</td><td>Independent test: ~112 ms at 10K vectors rising to ~382 ms at 10M; recall@4 0.97 → 0.91; slower ingest than OpenSearch (dev.to, AWS builder post).</td><td>Cheap cold tier; not for &lt;50 ms or high QPS.</td></tr>
+      <tr><td>voyage-code-3 +13.8% vs OpenAI</td><td>Unverified</td><td>Only Voyage’s own suite.</td><td>Plausible; test on your repository.</td></tr>
+      <tr><td>Voyage rerank-2.5-lite +7.2% vs Cohere</td><td>Mixed</td><td>Third-party roundups: top rerankers within 1–3 nDCG@10 points on most English corpora.</td><td>Choose rerankers on latency and cost with your own eval.</td></tr>
+      <tr><td>MTEB rank predicts real-world quality</td><td class="red">Disputed</td><td>Hugging Face RTEB: notable drops on private held-out sets; a 2026 paper shows prompt choice can move any model to #1.</td><td>Use MTEB for a shortlist only.</td></tr>
+      <tr><td>Cursor: semantic search +12.5% accuracy</td><td>Mixed</td><td>Cursor’s own production A/B: +0.3% code retention overall (+2.6% on 1,000+ file repos).</td><td>Offline gains shrink online; embeddings help most in big repos and fuzzy queries.</td></tr>
+      <tr><td>Claude Code: agentic search beats RAG</td><td>Supported, context-dependent</td><td>Practitioner consensus: grep for exact symbols, embeddings for fuzzy intent; PwC grep paper.</td><td>Grep wins on fresh code; add an index when search cost or latency bites.</td></tr>
+      <tr><td>Prompt Guard 2 (97.5% recall at 1% FPR); LlamaFirewall 1.75% ASR</td><td class="red">Disputed</td><td>“When Benchmarks Lie” (ICLR 2026): such classifiers caught ~7–37% of indirect agent attacks; “The Attacker Moves Second”: adaptive attacks beat most defences at &gt;90%.</td><td>Classifiers stop known strings, not motivated attackers; design with capability limits.</td></tr>
+      <tr><td>Lakera / Azure Prompt Shields leaderboards</td><td>Mixed</td><td>The PINT benchmark was created by Lakera (not independent).</td><td>Measure false positives at a fixed low rate on your own traffic.</td></tr>
+      <tr><td>DoorDash −90% hallucinations; Uber +27%/−60%; LinkedIn −28.6%</td><td>Unverified</td><td>Self-reported (LinkedIn’s is a peer-reviewed paper, but self-measured).</td><td>Read for architecture, not effect sizes.</td></tr>
+      <tr><td>Klarna “700 agents’ work”</td><td class="red">Disputed</td><td>Klarna’s CEO (May 2025): cost had been “a too predominant evaluation factor”; resumed hiring humans.</td><td>Track CSAT and escalations, not just deflection.</td></tr>
+      <tr><td>Legal RAG “hallucination-free”</td><td class="red">Disputed</td><td>Stanford RegLab/HAI (2025): 17%+ hallucination; accuracy 65% (Lexis+ AI) and 42% (Westlaw).</td><td>Keep citation checks human.</td></tr>
+      <tr><td>RouteLLM: &gt;2× savings at 95% quality</td><td>Mixed</td><td>LLMRouterBench (2026), RouterBench: routers often fail to beat the best single model out of domain.</td><td>Route only with in-domain data and a big price gap; re-test after model releases.</td></tr>
+      <tr><td>Semantic cache 61–69% hit rate</td><td class="red">Disputed for production</td><td>Practitioners report 20–45% typical; InfoQ found high false positives at naive thresholds.</td><td>Exact-match cache first; tune semantic thresholds for precision.</td></tr>
+      <tr><td>Prompt caching savings</td><td>Supported</td><td>Pricing is mechanical; Datadog 2026 finds only ~28% of eligible spans use it.</td><td>Most reliable lever, most often missed.</td></tr>
+      <tr><td>Docling speed and quality</td><td>Mixed</td><td>olmOCR-bench run (vendor-run by Datalab): Docling 50% vs Marker 76%, MinerU 73% accuracy at similar speed.</td><td>Fast and permissive; weaker on complex layouts.</td></tr>
+      <tr><td>Mistral OCR 2,000 pages/min; LlamaParse/Reducto benchmarks</td><td>Unverified</td><td>“The benchmark creator is almost always on the podium” (Artifex, 2026); use OmniDocBench and olmOCR-bench.</td><td>Test parsers on your own sample documents.</td></tr>
+      <tr><td>GraphRAG wins global questions; LazyGraphRAG 96/96</td><td>Mixed / Unverified</td><td>Independent studies: task-dependent wins; LazyGraphRAG only judged by Microsoft’s LLM-judge suite.</td><td>Use for corpus-wide sense-making only, after an eval.</td></tr>
+      <tr><td>1M-token context, MRCR 76% (Opus 4.6)</td><td>Mixed</td><td>Context Rot, NoLiMa, BEAM: degradation on non-lexical tasks at length.</td><td>Usable length is below the window for reasoning; curate context.</td></tr>
+      <tr><td>ColPali at practical cost</td><td>Mixed</td><td>&gt;1,000 vectors per page; token pooling cuts storage 50% with no average loss (Clavié et al.).</td><td>Pool or quantise; two-stage retrieve then rerank.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box b"><h3>What tends to hold</h3><ul><li><b>Mechanical claims:</b> caching discounts, S3 Vectors’ cheap-but-slower trade, ColPali storage overhead</li><li><b>Directional claims:</b> contextual retrieval helps, hybrid + rerank helps, grep works for agents</li><li><b>Cost wins at large scale</b> reported by customers (Notion)</li></ul></div>
+    <div class="box p"><h3>What tends not to</h3><ul><li><b>Head-to-head vendor benchmarks</b> (Mem0 vs Zep, Qdrant vs Milvus, pgvectorscale vs Pinecone s1)</li><li><b>Benchmarks the vendor built</b> (PINT, ParseBench, BenchmarkQED, LoCoMo setups)</li><li><b>Absolute guarantees</b> (“hallucination-free”, near-perfect injection recall)</li><li><b>Unaudited production metrics</b> (Klarna, DoorDash)</li></ul></div>
+  </div>
+  <p class="sticky">Rule: treat a vendor quality number as an upper bound on your data, and a vendor security number as a lower bound on your risk. Gains shrink against strong baselines and in production A/B tests.</p>
+</section>
+
+<!-- 16 -->
+<section class="pg" id="interview">
+  <h2><span class="num">16</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>1. What’s the difference between context, memory and RAG?</summary><p>Context is what’s in this call. Memory is what you carry across calls about a user or task (semantic, episodic, procedural). RAG retrieves from a shared knowledge corpus. All three are selection problems over a finite window.</p></details>
+    <details><summary>2. A 40-turn agent gets slow, costly and forgetful. Fix it.</summary><p>Structured state for key facts; clear used tool results; compaction near a threshold; notes files; subagents for verbose subtasks. Keep the prefix stable for caching. Anthropic reported −84% tokens and +29–39% on its eval with context editing and memory.</p></details>
+    <details><summary>3. When would you not use RAG?</summary><p>Small, stable corpus under ~200K tokens: long context with caching. Tabular questions: SQL. Live code: grep and file tools. Relationship questions: a graph or joins.</p></details>
+    <details><summary>4. Walk through a production RAG pipeline.</summary><p>Parse → structure-aware chunks → enrich (titles, metadata, ACLs, context) → embed + BM25 → hybrid retrieve top ~100 with ACL pre-filters → rerank to ~10 → answer only from sources with citations → abstain when unsupported → eval retrieval and generation separately.</p></details>
+    <details><summary>5. Why hybrid search?</summary><p>Dense vectors miss exact tokens (IDs, codes, acronyms); BM25 misses paraphrase. Fuse with RRF. Harvey found rare case IDs break dense search; Dropbox found BM25 strong on its own.</p></details>
+    <details><summary>6. What is contextual retrieval and is it worth it?</summary><p>Prepend LLM-written context to each chunk before embedding and BM25. Anthropic: −35% failures alone, −49% with BM25, −67% with reranking, ~$1 per 1M document tokens one-off. Worth it when chunks lose meaning out of their document.</p></details>
+    <details><summary>7. How do you choose chunk size?</summary><p>Split on document structure, start around a few hundred tokens, then tune with retrieval recall on your queries. Studies show tuned recursive splitters do well and semantic chunking’s gains are disputed.</p></details>
+    <details><summary>8. How do you evaluate a RAG system?</summary><p>Retrieval first (recall@k, MRR on a synthetic or expert query set), then generation (faithfulness, answer relevance) with judges calibrated on human labels; online sampling; error analysis by failure type.</p></details>
+    <details><summary>9. GraphRAG: when?</summary><p>Multi-hop and global “what are the themes” questions over a corpus where relationships matter. Independent studies find no consistent win and big indexing costs; try LazyGraphRAG-style or precomputed summaries, and prove it with evals.</p></details>
+    <details><summary>10. Is RAG dead because of long context and agentic search?</summary><p>No: long context raises the threshold and degrades with length (context rot, Databricks, LaRA). Agentic search beats a stale index for live code (Claude Code), but Cursor found embeddings plus grep beat grep alone. Retrieval still handles scale, freshness, cost and permissions.</p></details>
+    <details><summary>11. Design long-term memory for a support agent.</summary><p>Per-user namespace; facts with provenance and time; supersede not append; background extraction after resolved conversations; just-in-time reads; TTL, deletion API, user-visible memory; no writes from untrusted documents.</p></details>
+    <details><summary>12. How would you compare memory systems like Mem0, Zep and Letta?</summary><p>Run them on my own traces with a full-context baseline, measuring accuracy, knowledge updates, abstention, cost and latency. Public LoCoMo numbers are vendor-run and disputed; Letta’s file-tools agent scored 74% vs Mem0’s ~68%.</p></details>
+    <details><summary>13. How do you stop memory poisoning?</summary><p>Gate writes (no writes with untrusted content in context, or user confirmation), provenance and trust levels, separate instructions from facts, audit and rollback, red-team with injected documents.</p></details>
+    <details><summary>14. Multi-tenant RAG: how do you prevent leaks?</summary><p>ACL and tenant pre-filters in the retriever, per-tenant namespaces or indexes, no shared caches across tenants, tests that attempt cross-tenant retrieval, audit logs.</p></details>
+    <details><summary>15. How do you handle tables and scanned PDFs?</summary><p>Layout-aware parsing (Docling, vision models), tables to Markdown or SQL, keep page images for visual retrieval (ColPali) where layout matters, and test parsing quality separately.</p></details>
+    <details><summary>16. Estimate storage and cost for 1M chunks.</summary><p>1,024-dim float32 ≈ 4.1 GB (int8 ≈ 1 GB, binary ≈ 128 MB). Embedding 500M tokens ≈ $10 with text-embedding-3-small. Re-embedding on model change is a full migration.</p></details>
+    <details><summary>17. How does prompt caching interact with memory and RAG?</summary><p>Stable content first (system prompt, tools, fixed knowledge) to hit the cache; volatile retrieved chunks and memory last. Clearing or compaction invalidates the cache from that point.</p></details>
+    <details><summary>18. Your RAG bot gives confident wrong answers. Diagnose.</summary><p>Check retrieval recall on the failing questions first; then whether the right chunk was present but ignored (position, too many chunks); then generation faithfulness. Add abstention, citations and a grounding check like DoorDash’s.</p></details>
+    <details><summary>19. What changed in 2025–26?</summary><p>Context engineering as a discipline; server-side context editing and compaction; filesystem memory; agentic retrieval; LLM-backbone multimodal embedders; Postgres consolidation; GraphRAG reassessed.</p></details>
+    <details><summary>20. What would you tell a VP who wants “ChatGPT memory” in their product?</summary><p>Define what’s worth remembering and why; start with a small explicit profile users can see and edit; measure benefit against a no-memory baseline; plan deletion, privacy and poisoning defences before launch.</p></details>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="pg" id="gloss">
+  <h2><span class="num">17</span> Glossary</h2>
+  <div class="box gloss">
+    <p><b>Context engineering</b> · choosing what enters the window each step</p><p><b>Context rot</b> · quality falls as input grows</p><p><b>Compaction</b> · summarise and restart</p><p><b>Context editing</b> · clearing stale tool results</p><p><b>Working / semantic / episodic / procedural memory</b> · CoALA types</p><p><b>Hot-path vs background write</b> · remember before answering vs after</p><p><b>Just-in-time retrieval</b> · load by reference when needed</p><p><b>Chunk</b> · unit of retrieval</p><p><b>Late chunking</b> · embed whole doc, pool per chunk</p><p><b>Embedding</b> · vector for meaning</p><p><b>Matryoshka (MRL)</b> · truncatable embedding dimensions</p><p><b>HNSW · IVF-PQ · DiskANN</b> · ANN index types</p><p><b>BM25</b> · keyword ranking</p><p><b>Hybrid search · RRF</b> · combine keyword and vector ranks</p><p><b>Reranker (cross-encoder)</b> · scores query–chunk pairs</p><p><b>HyDE</b> · embed a hypothetical answer</p><p><b>Contextual retrieval</b> · LLM context prepended to chunks</p><p><b>ColBERT · ColPali</b> · late interaction for text · page images</p><p><b>GraphRAG</b> · entity graph + community summaries</p><p><b>Agentic retrieval</b> · iterative tool-driven search</p><p><b>CAG</b> · cache-augmented generation</p><p><b>recall@k · MRR · nDCG</b> · retrieval metrics</p><p><b>Faithfulness</b> · answer supported by context</p><p><b>LoCoMo · LongMemEval · BEAM</b> · memory benchmarks</p><p><b>Memory poisoning</b> · persistent injected memories</p><p><b>ACL pre-filtering</b> · permission filter inside retrieval</p>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="pg" id="cheat">
+  <h2><span class="num">18</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Context &amp; memory</h3><ul><li>Smallest set of high-signal tokens</li><li>Stable prefix → cache; volatile last</li><li>State object, clear tool results, compact, subagents</li><li>+39% / −84% tokens (Anthropic, vendor)</li><li>Memory: provenance, supersede, TTL, deletion, no untrusted writes</li><li>Full context often matches memory on accuracy; memory wins on cost</li></ul></div>
+    <div><h3>RAG</h3><ul><li>Parsing and chunking fail first</li><li>Hybrid BM25 + dense, RRF, rerank</li><li>ACL pre-filter inside retrieval</li><li>Contextual retrieval −35/−49/−67%</li><li>&lt; ~200K tokens → long context + cache</li><li>1M × 1,024 float32 ≈ 4.1 GB; int8 keeps ~99%</li><li>GraphRAG: prove it, no consistent win</li></ul></div>
+    <div><h3>Evals &amp; risks</h3><ul><li>Retrieval first: recall@k, MRR</li><li>Then faithfulness with calibrated judges</li><li>Expert golden sets (Uber 100+, Harvey)</li><li>Retrieved text and memory are untrusted</li><li>Legal RAG still hallucinates 17–33%</li></ul>
+      <h3 style="margin-top:12px" class="pen">Say it</h3><ul><li>“What does the model need for the next step?”</li><li>“I measure retrieval and generation separately.”</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="readnext">
+  <div class="box y"><h3>Read next, in order</h3><ol>
+    <li>Anthropic, “Effective context engineering for AI agents” (Sep 2025): the canon in one post</li>
+    <li>Anthropic, “Contextual Retrieval” (Sep 2024): the cleanest RAG ablation you’ll find</li>
+    <li>Hamel Husain, “How should I approach evaluating my RAG system?” and the “Stop Saying RAG Is Dead” series (2025)</li>
+    <li>Dropbox, Josh Clemm on Dash (Jan 2026): graphs, MCP limits and DSPy judges in production</li>
+    <li>Manus, “Context Engineering for AI Agents” (Jul 2025): KV-cache and filesystem memory</li>
+    <li>Zep and Mem0 papers, then Letta’s “Is a filesystem all you need?”: read them together</li>
+    <li>LinkedIn’s ticket knowledge-graph paper (SIGIR 2024) and Uber’s EAg-RAG post</li></ol>
+    <p><b>Next:</b> <a href="https://claude.ai/artifact/KYbeA8rKTRqwbC4DeBckP9">Memory &amp; RAG production flows</a> (eleven flows with components, options and numbers). Related notes: <a href="https://claude.ai/artifact/NfVPu38VeXnrRnYJ9uU2vC">Building Agents</a> · <a href="https://claude.ai/artifact/R5oQ9x1PAxbLHmjwAE25wb">Evals</a> · <a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security</a> · <a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a> (checkpointers, Store) · <a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a></p></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read on primary pages (Nov 2026):</b> Anthropic “Effective context engineering”, “Managing context on the Claude Developer Platform”, “Contextual Retrieval”, multi-agent research system; Claude docs (context editing, compaction, memory tool, prompt caching, citations); Claude Code memory docs; claude.com memory and Managed Agents memory posts · OpenAI memory page and Agents SDK session cookbook; text-embedding-3 announcement · arXiv: CoALA, MemGPT, sleep-time compute, Mem0, Zep, LoCoMo, LongMemEval, MemoryAgentBench, BEAM, Lost in the Middle, Databricks long-context RAG, LaRA, GraphRAG, LightRAG, “RAG vs. GraphRAG”, GraphRAG-Bench, ColBERT, ColPali, HyDE, BEIR, MMTEB, Docling, OmniDocBench, DiskANN, HNSW, CAG, late chunking, Qwen3 embeddings, LinkedIn KG-RAG, Stanford legal RAG · Hugging Face model cards and quantisation blog · Qdrant and Weaviate docs · Docs.langchain memory concepts · Dropbox, DoorDash, Harvey engineering posts · Lance Martin, Manus, Simon Willison, Hamel Husain, Jason Liu posts · Cursor semantic search post · Air Canada tribunal decision · pypistats.org (read 24 Nov 2026) · Zep “Lies, Damn Lies, Statistics” and Letta filesystem posts (read 25 Nov 2026)</li>
+    <li><b>Search excerpts only:</b> Uber EAg-RAG and Notion vector-search posts (blocked hosts), Chroma chunking and Context Rot pages (host redirects to a blocked domain), Mem0 rebuttal, Gemini memory, Cohere pricing, Databricks State of Data + AI, funding coverage, Charlotin database counts, ZombieAgent and SpAIware coverage, Boris Cherny quote (as reported)</li>
+  </ul>
+  <p style="margin-top:10px">Vendor-reported results are labelled in the text. The live MTEB leaderboard couldn’t be read; embedding scores are release-time claims.</p>
+</footer>
+</div>

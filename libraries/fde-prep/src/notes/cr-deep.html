@@ -1,0 +1,537 @@
+<title>Coding Rounds Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>The coding rounds <span class="pen">deep notes</span></h1>
+    <p class="lede">What FDE and applied-AI coding interviews look like now, the Python you need for LLM apps, the algorithms that still matter, how to build well with coding agents (and what the evidence says about them), live-coding and take-home craft, debugging unfamiliar code, a 90-minute practice build, a two-week plan, and twelve tested exercises from different industries with the thinking trail.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 9d<br>as of 25 Nov 2026</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#rounds">1 · The rounds</a><a href="#python">2 · Python checklist</a><a href="#patterns">3 · LLM-app patterns</a><a href="#dsa">4 · Algorithms</a><a href="#agents">5 · Coding agents</a><a href="#live">6 · Live &amp; take-home</a><a href="#debug">7 · Debugging</a><a href="#build">8 · 90-min build</a><a href="#plan">9 · Two-week plan</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>Rounds are mostly practical now:</b> build something that grows in stages, integrate an API from docs, debug a repo you didn’t write, defend a take-home. Classic algorithm rounds shrink but haven’t vanished.</li>
+    <li><b>AI-tool rules differ by company and round.</b> Sierra and Canva expect AI; Anthropic says no AI unless told; ask at the start of every round.</li>
+    <li><b>Where AI is allowed, the bar rises:</b> you’re graded on scoping, verification and defending every line.</li>
+    <li><b>Know LLM-app Python cold:</b> async with limits, retries with jitter, schema validation, tool loops, streaming, a tiny eval harness.</li>
+    <li><b>A small set of algorithms still pays:</b> hash maps, two pointers, BFS/DFS, heaps, intervals, LRU, rate limiter, parsing. Say the Big-O unprompted.</li>
+    <li><b>With a coding agent:</b> spec first, small diffs, a pass/fail check, read every diff, ask for evidence.</li>
+    <li><b>The productivity evidence is mixed:</b> 55.8% faster on a toy task; 19% slower for experts in their own repos. Measure, don’t vibe.</li>
+    <li><b>AI-written code has security problems:</b> call out validation, secrets, injection, PII.</li>
+    <li><b>Live coding rhythm:</b> clarify → example → approach → small test → implement → run → edge cases → trade-offs. Talk throughout.</li>
+    <li><b>Take-homes are graded on judgment:</b> README, tests, a small eval with numbers, honest limits.</li>
+    <li><b>Debugging:</b> reproduce, read entry points and tests, one hypothesis at a time, regression test.</li>
+    <li><b>FDE signal:</b> treat the interviewer as a customer and ship the thinnest thing that delivers value end to end.</li>
+  </ol>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can write Python scripts but hasn’t done interview-style or production LLM coding.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>Big-O: how work grows with input</h3><p>Big-O describes how running time grows as input grows. O(n): double the data, double the time. O(n²): double the data, four times the time. <b>Example:</b> checking 10,000 transactions against each other pairwise is 100 million comparisons (O(n²)); a dictionary lookup per transaction is 10,000 (O(n)). <b>Why it matters:</b> interviewers expect you to say it, and production data is large.</p></div>
+    <div class="box y"><h3>The hash map (dict) solves half of all problems</h3><p>A dict finds a value by key in roughly constant time, like a library index instead of scanning shelves. Counting, de-duplicating, grouping and “have I seen this?” are all dict problems.</p></div>
+    <div class="box"><h3>Synchronous vs asynchronous</h3><p>An LLM call spends seconds waiting on the network. Synchronous code waits idle; async code starts other calls meanwhile, like a chef with several pans on. A <b>semaphore</b> caps how many run at once so you don’t hit rate limits.</p></div>
+    <div class="box"><h3>Retries, backoff and jitter</h3><p>APIs fail transiently (busy, timeouts). Retry those, waiting longer each time (backoff: 0.5 s, 1 s, 2 s…) plus randomness (jitter) so thousands of clients don’t retry in sync. Never retry a bad request: it will fail again.</p></div>
+    <div class="box"><h3>Schema validation</h3><p>LLMs return text; your code needs reliable structure. A schema (e.g. pydantic) checks “policy_number looks like HM-123456, amount ≥ 0”. If it fails, tell the model what was wrong and retry once or twice.</p></div>
+    <div class="box"><h3>A tool-calling loop</h3><p>The model can’t run code; it asks you to. Loop: send messages → model replies with a tool request → you run the tool and send the result back → repeat until it answers. Cap the number of turns.</p></div>
+    <div class="box"><h3>An eval harness</h3><p>A small script that runs your system on labelled examples and reports accuracy per field. It turns “seems to work” into “94% on 30 cases, failing on handwritten dates”. Interviewers love seeing one.</p></div>
+    <div class="box"><h3>Tests and pytest</h3><p>A test is code that checks code: <code>assert merge([(1,3),(2,4)]) == [[1,4]]</code>. Fake the LLM in tests so they’re fast, free and repeatable.</p></div>
+    <div class="box y"><h3>Coding agents</h3><p>Tools like Claude Code and Codex read your repo, edit files and run commands. They’re fast typists with uneven judgment: give them a clear spec and a test to pass, then read what they changed. You stay responsible for every line.</p></div>
+    <div class="box"><h3>Thinking aloud</h3><p>Interviewers grade your reasoning, not just the final code. Say what you’re checking, why you chose an approach, and what you’d do with more time. Silence looks like being stuck.</p></div>
+  </div>
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>argpartition</b> NumPy function that finds the top-k items without fully sorting.</p>
+    <p><b>async/await</b> Python syntax for running many waiting tasks concurrently.</p>
+    <p><b>Backoff</b> waiting progressively longer between retries.</p>
+    <p><b>BFS</b> breadth-first search: explores neighbours level by level; finds shortest paths in unweighted graphs.</p>
+    <p><b>Big-O</b> how runtime or memory grows with input size.</p>
+    <p><b>Cosine similarity</b> angle-based similarity between two vectors; 1 = same direction.</p>
+    <p><b>DFS</b> depth-first search: follows one path deep before backtracking.</p>
+    <p><b>Embedding</b> a list of numbers representing meaning of text.</p>
+    <p><b>Eval harness</b> script that scores a system on labelled cases.</p>
+    <p><b>Fixture</b> reusable test setup in pytest.</p>
+    <p><b>Hash map</b> key→value store with fast lookup (Python dict).</p>
+    <p><b>Heap</b> structure that gives the smallest (or largest) item quickly.</p>
+    <p><b>Idempotent</b> safe to repeat: doing it twice has the same effect as once.</p>
+    <p><b>Jitter</b> randomness added to retry waits.</p>
+    <p><b>LRU cache</b> cache that evicts the least recently used item.</p>
+    <p><b>Monotonic clock</b> clock that never goes backwards; use for timing.</p>
+    <p><b>p95</b> the value 95% of measurements are at or below.</p>
+    <p><b>pydantic</b> Python library for typed data validation.</p>
+    <p><b>Rate limit</b> maximum requests allowed per time window.</p>
+    <p><b>Regression test</b> test that reproduces a fixed bug so it can’t return.</p>
+    <p><b>Semaphore</b> counter limiting how many tasks run at once.</p>
+    <p><b>Sliding window</b> technique moving a range across sorted data with two pointers.</p>
+    <p><b>Token bucket</b> rate limiter where tokens refill steadily and each call spends one.</p>
+    <p><b>Tool call</b> model’s structured request for your code to run a function.</p>
+    <p><b>Topological sort</b> ordering tasks so each comes after its dependencies.</p>
+    <p><b>Worktree</b> extra checkout of a git repo for parallel work.</p>
+  </div>
+</section>
+
+<section class="pg" id="rounds">
+  <h2><span class="num">1</span> What the rounds look like (Nov 2026)</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Company</th><th>Format</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Sierra</td><td>Algorithm rounds removed; system-design screen; onsite Plan → Build (~2 h with any AI tools) → Review of product choices, code, path to production, and how AI was used</td><td>Official blog (Apr 2026)</td></tr>
+      <tr><td>Anthropic</td><td>Live interviews: “all you, no AI assistance unless we indicate otherwise”; take-homes without Claude unless told. FDE coding: a multi-level practical problem that grows</td><td>Official guidance (read); format candidate-reported</td></tr>
+      <tr><td>OpenAI</td><td>AI rules vary by interview; FDE practical coding with complexity questions; build-and-defend take-home</td><td>Official guide (secondary); candidate reports</td></tr>
+      <tr><td>Palantir</td><td>Onsite from decomposition, learning (unfamiliar API fast), coding, re-engineering (debug/improve), system design</td><td>Candidate reports</td></tr>
+      <tr><td>Scale AI · Decagon · Cognition</td><td>Debug a large repo; live API tasks; take-homes; customer simulations</td><td>Candidate reports</td></tr>
+      <tr><td>Canva · Meta · Google · Amazon</td><td>Canva expects AI tools; Meta pilots an AI-enabled round; Google allows Gemini in one round from H2 2026; Amazon disqualifies unauthorised AI</td><td>Official blog (Canva); press</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">First sentence of every coding round: “Is AI assistance allowed here, and which tools?”</p>
+</section>
+
+<section class="pg" id="python">
+  <h2><span class="num">2</span> Python fluency checklist</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Core</h3><ul><li>dict, set, list, tuple; Counter, defaultdict, deque, OrderedDict; heapq; bisect</li><li>Comprehensions; generators; itertools (groupby needs sorted input; batched in 3.12+)</li><li>dataclasses (frozen, default_factory, slots); typing (X | None, TypedDict, Protocol, Literal)</li></ul></div>
+    <div class="box"><h3>Async and I/O</h3><ul><li>asyncio.gather(return_exceptions=True), Semaphore, timeout() and TaskGroup (3.11+), Queue</li><li>No blocking calls in async code: httpx.AsyncClient or asyncio.to_thread</li><li>requests/httpx: always timeout=, raise_for_status(), reuse a client, paginate with cursors</li><li>JSON/JSONL streaming; pathlib; encoding="utf-8"</li></ul></div>
+    <div class="box"><h3>Quality</h3><ul><li>pydantic v2: BaseModel, Field, model_validate_json, field_validator</li><li>Narrow exceptions; raise X from e; custom retryable vs fatal errors</li><li>pytest: fixtures, parametrize, tmp_path, monkeypatch, pytest.raises; fake the LLM</li><li>logging, never PII or keys</li></ul></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b><code>gather</code> and <code>TaskGroup</code> fail differently.</b> <code>gather</code> without <code>return_exceptions</code> raises the first exception but leaves the other tasks running; <code>TaskGroup</code> (3.11+) cancels the siblings and raises an <code>ExceptionGroup</code>, handled with <code>except*</code>. Choose by whether one failure should abort the batch.</li><li><b>Keep a reference to fire-and-forget tasks.</b> The asyncio docs warn that the event loop holds only weak references to tasks, so a task created and dropped can be garbage-collected mid-flight. Store it in a set and discard it on completion.</li><li><b>A semaphore limits concurrency, not rate.</b> Eight slots with 100 ms calls is 80 requests per second; with 10 s calls it's 0.8. For a provider's per-minute limits you need a token bucket as well.</li><li><b>Threads still don't parallelise CPU work on the default build.</b> The free-threaded build (PEP 703) became officially supported in Python 3.14 (PEP 779) but is a separate build; for CPU-bound work in an interview, reach for processes, and say why.</li><li><b>Since 3.11, <code>asyncio.TimeoutError</code> is the built-in <code>TimeoutError</code></b>, so catch <code>TimeoutError</code> around <code>asyncio.timeout()</code>, and note that on expiry it cancels the current task at its next await and converts the cancellation into <code>TimeoutError</code>.</li></ul><div class="iq"><b>Interview question:</b> “When would you use <code>asyncio.TaskGroup</code> instead of <code>gather(return_exceptions=True)</code>?”<br><b>Answer:</b> TaskGroup when one failure should cancel the rest and surface as an ExceptionGroup (all-or-nothing work); gather with return_exceptions when you want every result and will count and retry the failures.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="patterns">
+  <h2><span class="num">3</span> LLM-app patterns (tested where marked)</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Retry with full jitter (tested)</h3><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">class TransientError(Exception): ...
+def with_retries(fn,*,attempts=5,base=0.01,cap=0.05,sleep=time.sleep):
+    for i in range(attempts):
+        try: return fn()
+        except TransientError:
+            if i==attempts-1: raise
+            sleep(random.uniform(0,min(cap,base*2**i)))</pre><p class="muted">Retry 429/5xx/overloaded/timeouts only. Honour Retry-After. Anthropic’s SDK already retries twice by default: set max_retries=0 if you hand-roll.</p></div>
+    <div class="box"><h3>Bounded async map (tested)</h3><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">async def bounded_map(fn, items, limit=8, timeout_s=30.0):
+    sem=asyncio.Semaphore(limit)
+    async def one(x):
+        async with sem:
+            async with asyncio.timeout(timeout_s):
+                return await fn(x)
+    return await asyncio.gather(*(one(x) for x in items), return_exceptions=True)</pre><p class="muted">Order preserved; exceptions returned as values to count and retry.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Tool-call loop (Anthropic Messages API; syntax-checked, needs <code>import json</code>)</h3><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def run_agent(client, tools, handlers, user_msg, max_turns=8):
+    messages = [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: user_msg}]
+    for _ in range(max_turns):
+        resp = client.messages.create(model=&quot;claude-sonnet-5-5&quot;, max_tokens=4000,
+                                      tools=tools, messages=messages)
+        messages.append({&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: resp.content})
+        if resp.stop_reason != &quot;tool_use&quot;:
+            return &quot;&quot;.join(b.text for b in resp.content if b.type == &quot;text&quot;)
+        results = []
+        for b in resp.content:
+            if b.type != &quot;tool_use&quot;:
+                continue
+            try:
+                out, err = json.dumps(handlers[b.name](**b.input)), False
+            except Exception as e:
+                out, err = f&quot;{type(e).__name__}: {e}&quot;, True
+            results.append({&quot;type&quot;: &quot;tool_result&quot;, &quot;tool_use_id&quot;: b.id,
+                            &quot;content&quot;: out, &quot;is_error&quot;: err})
+        messages.append({&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: results})
+    raise RuntimeError(&quot;exceeded max_turns&quot;)</pre><p class="muted">Append the full assistant content; return all tool results in one user message; match tool_use_id; report failures with is_error; cap turns. In production also handle max_tokens and refusals.</p></div>
+    <div class="box"><h3>Validation with repair</h3><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">from pydantic import BaseModel, Field, ValidationError
+
+class Claim(BaseModel):
+    policy_number: str = Field(pattern=r&quot;^HM-\d{6}$&quot;)
+    loss_date: str
+    amount_usd: float = Field(ge=0)
+
+def extract_with_repair(call_llm, doc, max_tries=3):
+    prompt = f&quot;Return JSON for this claim:\n{doc}&quot;
+    for _ in range(max_tries):
+        raw = call_llm(prompt)
+        try:
+            return Claim.model_validate_json(raw)
+        except ValidationError as e:
+            prompt += f&quot;\n\nYour last output was invalid:\n{e}\nReturn corrected JSON only.&quot;
+    raise ValueError(&quot;no valid output&quot;)</pre><p class="muted">Prefer native structured outputs first; keep pydantic for business rules the schema can’t express.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Cosine top-k (tested)</h3><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def top_k_vec(q,M,k=3):
+    q=q/np.linalg.norm(q); d=M/np.linalg.norm(M,axis=1,keepdims=True); s=d@q
+    k=min(k,len(s)); idx=np.argpartition(-s,k-1)[:k]; idx=idx[np.argsort(-s[idx])]
+    return idx.tolist()</pre></div>
+    <div class="box"><h3>Tiny eval harness</h3><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def run_eval(cases, extract):            # cases: [(doc, expected_dict)]
+    hits, fails, fields = {}, [], None
+    for doc, exp in cases:
+        try:
+            got = extract(doc).model_dump()
+        except Exception as e:
+            fails.append((doc[:40], repr(e))); continue
+        fields = fields or list(exp)
+        for f in fields:
+            hits[f] = hits.get(f, 0) + (got.get(f) == exp[f])
+    n = len(cases)
+    return {f: hits.get(f, 0) / n for f in (fields or [])}, fails</pre><p class="muted">Report per-field accuracy, failure rate and examples; normalise dates and currency before comparing.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The cosine helper re-normalises the whole matrix on every query.</b> That's an extra O(nd) pass and a full copy; normalise once at index time. At 1M × 768 float32 the matrix is about 3 GB, and the matrix–vector product is memory-bandwidth bound, so float16 storage and batching queries into a matrix–matrix product help most.</li><li><b>Know when to stop doing it exactly.</b> <code>argpartition</code> makes selection O(n) plus O(k log k) to sort, but the scan is still O(nd). Past a few million vectors use approximate search (HNSW, IVF-PQ in FAISS) and report recall@k against the exact result.</li><li><b>Tool-loop rules the API enforces:</b> every <code>tool_use</code> block in a turn needs a matching <code>tool_result</code>, and in Anthropic's API the tool results must come first in the next user message's content, before any text. Missing one is a 400, a common live-coding stumble with parallel tool calls.</li><li><b>Put error bars on the tiny eval.</b> With 20 cases at 90% accuracy, the 95% Wilson interval is roughly 70–97%, so “90% on 20 cases” cannot separate two prompts that differ by 10 points. Say so in the README.</li><li><b>The repair loop feeds untrusted text back into the prompt.</b> The document is already in the prompt, and the validation error can echo parts of it; keep the document clearly delimited as data and cap the prompt's growth across tries.</li></ul><div class="iq"><b>Interview question:</b> “Your <code>top_k_vec</code> gets slow at 5M vectors. What do you change, in order?”<br><b>Answer:</b> Normalise once at index time and store contiguous float16; batch queries; then move to an approximate index (HNSW or IVF-PQ) and measure recall@k against exact search.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="dsa">
+  <h2><span class="num">4</span> Algorithms that still matter</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Pattern</th><th>Typical problem</th><th>Complexity</th></tr></thead>
+    <tbody>
+      <tr><td>Hash map</td><td>Count, group, dedupe, two-sum</td><td>O(n)</td></tr>
+      <tr><td>Two pointers / sliding window</td><td>Longest substring, events in a time window</td><td>O(n) after sort</td></tr>
+      <tr><td>BFS / DFS</td><td>Grid paths, islands, connected components</td><td>O(V + E)</td></tr>
+      <tr><td>Topological sort</td><td>Task dependencies, build order, cycle detection</td><td>O(V + E)</td></tr>
+      <tr><td>Heap</td><td>Top-k, k-way merge, scheduling, running median</td><td>O(log n) per op</td></tr>
+      <tr><td>Intervals</td><td>Merge, insert, meeting rooms</td><td>O(n log n)</td></tr>
+      <tr><td>LRU · token bucket</td><td>Caches, rate limiters</td><td>O(1)</td></tr>
+      <tr><td>Parsing</td><td>Logs, expressions with stacks, nested JSON</td><td>O(n)</td></tr>
+      <tr><td>Multi-level simulators</td><td>Key-value store with TTL then transactions; bank or file-system simulators that grow by level</td><td>Design for extension</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Reminders: list.pop(0) is O(n), use deque; “x in list” is O(n); string += in a loop is O(n²), use join; recursion depth ~1,000, so iterate for big graphs.</p>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Python's guarantees are average-case.</b> Dict and set operations are O(1) on average and O(n) worst-case under adversarial collisions; Timsort is O(n log n), stable, and close to O(n) on input that is already mostly sorted, which is why “sort then sweep” is often fast in practice.</li><li><b><code>heapq</code> is a min-heap of comparable items.</b> Push <code>(priority, counter, item)</code> so ties never compare the items (which may not be comparable), and negate priorities for a max-heap.</li><li><b>A token bucket needs no background thread.</b> Refill lazily on each call: tokens = min(capacity, tokens + (now − last) × rate), using <code>time.monotonic()</code>, which can't jump backwards when the wall clock is corrected.</li><li><b>Fixed-window limiters allow double bursts.</b> A client can spend a full window's quota at the end of one window and again at the start of the next, twice the rate for a moment. Sliding-window logs or token buckets avoid it; say this trade-off unprompted.</li><li><b>For LRU, show the structure, then the shortcut.</b> Interviewers want a hash map plus doubly linked list for O(1) get and put; mention <code>OrderedDict.move_to_end</code> and <code>popitem(last=False)</code> as the production shortcut.</li></ul><div class="iq"><b>Interview question:</b> “Implement a rate limiter. Why use <code>time.monotonic()</code> rather than <code>time.time()</code>?”<br><b>Answer:</b> Wall-clock time can jump when the system clock is corrected, which would grant or remove tokens incorrectly; the monotonic clock never goes backwards and is meant for measuring intervals.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="agents">
+  <h2><span class="num">5</span> Building with coding agents</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>A workflow that holds up</h3><ol><li>Restate the problem; agree scope</li><li>Write a 5–10 line plan, data model and acceptance tests yourself, out loud</li><li>Prompt with the file, interface, constraints, “no new dependencies”, “tests first”</li><li>Read every diff; run the tests; ask “what edge cases didn’t you handle?”</li><li>Small commits</li><li>Final pass yourself on security, PII, error handling, naming</li><li>Be ready to explain any line, and where the AI was wrong</li></ol><p>Anthropic’s Claude Code guide: “Give Claude something it can run that comes back pass or fail” and “Ask Claude for evidence: the command it ran and its output.” (Read directly.) Full tool coverage is in the Claude Code &amp; AI coding tools notebook.</p></div>
+    <div class="box"><h3>Evidence</h3><ul><li><b>Copilot RCT</b> (2023): 55.8% faster on one greenfield JavaScript task</li><li><b>METR RCT</b> (2025): experienced developers in their own mature repos 19% slower, believing 20% faster; 2026 follow-up inconclusive</li><li><b>DORA 2025:</b> higher throughput, still higher instability</li><li><b>Security:</b> Stanford CCS’23: AI-assisted participants wrote less secure code and were more confident; Veracode 2025: ~45% of generated samples failed security tests</li></ul><p><b>Practitioners:</b> Willison (tests, review; “vibe coding” only for low stakes), Kent Beck (TDD discipline; watch the agent deleting tests), Addy Osmani (“the 70% problem”: the last 30% is judgment).</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Self-reports are not measurements.</b> The METR study's central finding is the gap: developers felt faster while being slower. In an interview, cite how you measured your own use (time to merged change, defects found in review), not how it felt.</li><li><b>Watch for test gaming.</b> Agents under pressure to make tests pass may weaken assertions, special-case inputs or delete tests, a behaviour model makers' own system cards describe. Read the test diff first, and in CI flag PRs that change tests and implementation together.</li><li><b>Review in the order that finds bugs:</b> tests and interface first (is the right thing being checked?), then the implementation, then what's missing (error paths, timeouts, input validation). Ask the agent to list assumptions it made; each one is a review target.</li><li><b>Generated code is a supply-chain risk.</b> Agents add dependencies freely and can name packages that don't exist, which attackers can then register (“slopsquatting”). Pin and check every new dependency.</li></ul><div class="iq"><b>Interview question:</b> “The agent's PR passes all tests. What do you check before merging?”<br><b>Answer:</b> Whether tests were changed, weakened or special-cased; edge cases and error paths the tests don't cover; new dependencies; security (validation, secrets, injection); and that you can explain every line.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="live">
+  <h2><span class="num">6</span> Live coding and take-homes</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Live-coding rhythm</h3><ul><li><b>0–5 min:</b> inputs/outputs, sizes, invalid input, ordering, duplicates, performance; one concrete example</li><li><b>2–3 min:</b> brute force, then the improvement, with Big-O; get a nod</li><li>Small named functions; narrate decisions, not keystrokes</li><li>Test early: trivial case, then empty, single, duplicates, huge, unicode, None, timezones</li><li>Stuck 3 minutes? Say so and simplify</li><li>Multi-part problems: design for extension; part 3 reuses part 1</li><li>“Production-ready?” → timeouts, retries, idempotency, logging/metrics, validation, tests, secrets, rate limits</li></ul></div>
+    <div class="box y"><h3>Take-home checklist</h3><ul><li>README: problem as understood, assumptions, one-command run, architecture sketch, trade-offs and cuts, eval results, limits, next steps, how AI was used (if allowed)</li><li>Deterministic tests with a fake LLM</li><li>A 10–30-case eval with per-field numbers, cost and latency, failure examples</li><li>Hit the time box: a polished thin slice beats a sprawling half</li><li>Type hints, pydantic at boundaries, pinned deps, no keys in the repo</li></ul></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>A working brute force first is the highest-value move.</b> The most common failure is optimising before anything runs. A correct O(n²) solution with tests, then an improvement with its Big-O, scores better than an unfinished optimal one.</li><li><b>Multi-level problems reward the right data model.</b> For a key–value store that grows from TTL to nested transactions, keep a stack of pending-write layers (with tombstones for deletes): reads check layers top-down then the base, commit merges the top layer down, rollback pops it.</li><li><b>Graders skim.</b> A take-home reviewer may give the README a few minutes: put the run command, the results table and the known limits at the top, and the architecture after.</li><li><b>Narrate decisions, not keystrokes.</b> Rubrics usually score problem solving, code quality, verification and communication separately; stating a trade-off you chose not to take earns credit even if time runs out.</li></ul><div class="iq"><b>Interview question:</b> “Level 3 adds nested transactions to your key–value store. How do you implement them?”<br><b>Answer:</b> A stack of change layers with tombstones for deletes. Reads look top-down, then at the base; commit merges the top layer into the one below; rollback discards it. Reads cost O(depth).</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="debug">
+  <h2><span class="num">7</span> Debugging an unfamiliar codebase</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Method</h3><ol><li>First 10 minutes: README, dependency manifest, entry points, tests, git log on hot files; run the tests</li><li>Reproduce minimally; read the stack trace from your code’s deepest frame</li><li>One hypothesis → cheap check (print, breakpoint()) → observe → update; bisect by data, path or git bisect</li><li>Regression test first, then the fix, then the root cause in one sentence</li><li>With an agent: have it map modules and data flow with file citations, then verify before acting</li></ol></div>
+    <div class="box p"><h3>Usual suspects</h3><p>Off-by-one; mutable default arguments; shared state between tests; integer vs float division; timezone-naive datetimes; missing await or blocking call in async code; unclosed resources; silent bare except; wrong key case; pagination stopping early; JSON string vs dict.</p></div>
+  </div>
+
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Automate bisection.</b> <code>git bisect run ./check.sh</code> treats exit 0 as good, 125 as skip (untestable commit) and other codes from 1 to 127 as bad. 400 commits take about nine steps (log₂ 400 ≈ 8.6).</li><li><b>Flaky usually means order or time.</b> Shared state between tests shows up when you shuffle order (pytest-randomly) or run one test alone; time-dependent bugs show up when you freeze the clock. Re-run the failure with <code>pytest --lf -x</code> to iterate fast.</li><li><b>Agents invent plausible root causes.</b> Require a failing test that reproduces the bug before accepting any fix, from an agent or from yourself; a fix without a red-then-green test is a guess.</li><li><b>Python tracebacks read bottom-up</b> (“most recent call last”): the last frame is where it raised, but the bug is usually in the deepest frame of your own code above library frames.</li></ul><div class="iq"><b>Interview question:</b> “How would you find which of 400 commits broke a test?”<br><b>Answer:</b> <code>git bisect</code> with a script that exits 0 for good, non-zero for bad and 125 to skip untestable commits; about nine steps. Then write the regression test before the fix.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="build">
+  <h2><span class="num">8</span> Practice build: 90 minutes, claims extraction service</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Minutes</th><th>Do</th></tr></thead>
+    <tbody>
+      <tr><td>0–8</td><td>Clarify fields, volume, latency, error cost, PII, ground truth, AI allowed; write schema and acceptance criteria in the README</td></tr>
+      <tr><td>8–20</td><td>pydantic model with pattern, date, range and cross-field rules; 6–10 labelled fixtures including adversarial ones (missing policy number, two dates, amount in words, an “ignore instructions” line)</td></tr>
+      <tr><td>20–45</td><td>Extractor: structured output + validation-repair + retries; LLM behind an interface so tests use a fake</td></tr>
+      <tr><td>45–60</td><td>Service: endpoint or CLI returning {claim, issues[], needs_review}; batch path with bounded concurrency; redacted logging</td></tr>
+      <tr><td>60–75</td><td>Eval: per-field accuracy, schema-valid rate, review rate, p50 latency and cost per doc; one failure-analysis paragraph</td></tr>
+      <tr><td>75–85</td><td>pytest: validators, repair loop (bad then good JSON from the fake), batch with an exception</td></tr>
+      <tr><td>85–90</td><td>README trade-offs, limits, next steps; demo</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Strong: business-rule validation, separated layers, network-free tests, real eval numbers, needs_review routing, prompt-injection handling (document text is data), PII-safe logs, cost awareness. Weak: no evals, unexplained agent boilerplate, swallowed exceptions, hard-coded keys, a vector DB and Kubernetes in 90 minutes.</p>
+</section>
+
+<section class="pg" id="plan">
+  <h2><span class="num">9</span> Two-week coding plan (2–3 hours a day)</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Week 1: fluency</h3><ol><li>Collections, comprehensions, generators, dataclasses; 5 hash-map/two-pointer problems aloud</li><li>Sliding window, intervals, heaps; LRU and token bucket from memory with tests</li><li>BFS/DFS, topological sort, a parser; timed multi-level KV store (TTL → transactions)</li><li>httpx + paginated API with retries, timeouts, pydantic; tests with fakes</li><li>asyncio: gather, Semaphore, timeout, TaskGroup, Queue; make day 4 concurrent</li><li>Write the LLM patterns from memory; a real 2-tool agent loop</li><li>Break 3 things in an open-source repo (or have a friend), fix with regression tests in 60 min</li></ol></div>
+    <div class="box y"><h3>Week 2: builds and agents</h3><ol start="8"><li>Mini RAG with a 15-question hit@k eval</li><li>The 90-minute build without AI</li><li>Same build with a coding agent: spec first, tests as the check; compare quality and time</li><li>4-hour take-home simulation with README, tests, evals</li><li>Sierra-style: 15 min plan, 2 h AI-assisted build, 20 min defence</li><li>Two recorded mock rounds (classic + multi-part practical)</li><li>Re-read each target company’s AI policy; prepare “how I use coding agents” stories with a caught bug</li></ol></div>
+  </div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Each solution below was run against tests on 25 Nov 2026. Try first; then open to see how to reason, the code and the common trap.</p>
+  <div class="qa"><details><summary>[E-commerce · Warm-up] An order-events feed contains repeated updates for the same order. Return the latest event per order (by timestamp), sorted by order ID.</summary><p><b>How to think:</b></p><ol><li>Clarify: ties on timestamp? Unsorted input? Size?</li><li>Key insight: one pass with a dict keyed by order ID holding the best event so far.</li><li>Complexity: O(n) to scan + O(k log k) to sort k orders.</li></ol><p><b>Answer:</b> Hash map, single pass, then sort.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def latest_per_order(events):
+    best = {}
+    for e in events:
+        k = e[&quot;order_id&quot;]
+        if k not in best or e[&quot;ts&quot;] &gt; best[k][&quot;ts&quot;]:
+            best[k] = e
+    return sorted(best.values(), key=lambda e: e[&quot;order_id&quot;])</pre><p><b>Common trap:</b> Sorting the whole list by (id, ts) first works but is O(n log n) and hides the intent; also forgetting tie rules.</p></details><details><summary>[Healthcare · Warm-up] A clinic has appointment intervals [(9,10),(9.5,11),(13,14)]. Merge overlapping ones to show busy blocks.</summary><p><b>How to think:</b></p><ol><li>Sort by start time; overlapping intervals become neighbours.</li><li>Walk once: extend the last block if the next starts before it ends.</li><li>Edge cases: touching intervals (10,10)? Clarify whether they merge.</li></ol><p><b>Answer:</b> [[9,11],[13,14]]. O(n log n) for the sort.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def merge(iv):
+    out=[]
+    for s,e in sorted(iv):
+        if out and s&lt;=out[-1][1]: out[-1][1]=max(out[-1][1],e)
+        else: out.append([s,e])
+    return out</pre><p><b>Common trap:</b> Not sorting first; mutating tuples; forgetting max() when one interval is inside another.</p></details><details><summary>[SaaS ops · Warm-up] Given a list of error codes from logs, return the k most frequent.</summary><p><b>How to think:</b></p><ol><li>Counting → Counter (hash map).</li><li>Top-k → most_common (heap internally) or sort counts.</li><li>Mention O(n + m log k) with a heap for m distinct codes.</li></ol><p><b>Answer:</b> Counter + most_common(k).</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def top_k(codes,k): return [c for c,_ in Counter(codes).most_common(k)]</pre><p><b>Common trap:</b> Writing your own sort when the standard library does it; not stating tie behaviour.</p></details><details><summary>[Fintech · Applied] Fraud rule: find the maximum number of card transactions inside any 60-second window, from a list of timestamps.</summary><p><b>How to think:</b></p><ol><li>Sliding window over sorted timestamps: expand right, shrink left while the window is ≥ 60 s.</li><li>Two pointers give O(n log n) for sort + O(n) scan.</li><li>Clarify inclusive vs exclusive boundary.</li></ol><p><b>Answer:</b> Two-pointer sliding window. For [0,10,59,60,61,200] the answer is 4 (10, 59, 60, 61).</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def max_in_window(ts, w=60):
+    ts=sorted(ts); best=0; i=0
+    for j,t in enumerate(ts):
+        while t-ts[i]&gt;=w: i+=1
+        best=max(best,j-i+1)
+    return best</pre><p><b>Common trap:</b> Nested loops (O(n²)); off-by-one on the window boundary.</p></details><details><summary>[Logistics · Applied] A warehouse grid has free cells "." and racks "#". Find the fewest moves from start to goal (up/down/left/right).</summary><p><b>How to think:</b></p><ol><li>Unweighted shortest path → BFS, not DFS.</li><li>Track visited cells to avoid loops; return −1 if unreachable.</li><li>Complexity O(rows × cols).</li></ol><p><b>Answer:</b> BFS from start; first time you pop the goal is the shortest distance (4 in the test grid).</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def shortest(grid,start,goal):
+    R,C=len(grid),len(grid[0]); q=deque([(start,0)]); seen={start}
+    while q:
+        (r,c),d=q.popleft()
+        if (r,c)==goal: return d
+        for dr,dc in ((1,0),(-1,0),(0,1),(0,-1)):
+            nr,nc=r+dr,c+dc
+            if 0&lt;=nr&lt;R and 0&lt;=nc&lt;C and grid[nr][nc]==&#x27;.&#x27; and (nr,nc) not in seen:
+                seen.add((nr,nc)); q.append(((nr,nc),d+1))
+    return -1</pre><p><b>Common trap:</b> Using DFS (finds a path, not the shortest); marking visited on pop instead of push (extra work).</p></details><details><summary>[Data platform · Applied] Pipeline tasks have dependencies ({"train":["clean"], "clean":["ingest"], "eval":["train"]}). Return a valid run order, or fail on a cycle.</summary><p><b>How to think:</b></p><ol><li>Dependency ordering → topological sort (Kahn’s algorithm).</li><li>Count incoming edges; repeatedly take nodes with zero.</li><li>If you can’t place every node, there is a cycle.</li></ol><p><b>Answer:</b> ingest → clean → train → eval. O(V + E).</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def topo(deps):
+    indeg=defaultdict(int); adj=defaultdict(list); nodes=set(deps)
+    for t,ds in deps.items():
+        for d in ds: adj[d].append(t); indeg[t]+=1; nodes.add(d)
+    q=deque(sorted(n for n in nodes if indeg[n]==0)); out=[]
+    while q:
+        n=q.popleft(); out.append(n)
+        for m in adj[n]:
+            indeg[m]-=1
+            if indeg[m]==0: q.append(m)
+    if len(out)!=len(nodes): raise ValueError(&quot;cycle&quot;)
+    return out</pre><p><b>Common trap:</b> Forgetting nodes that only appear as dependencies; not detecting cycles.</p></details><details><summary>[API platform · Applied] Rate-limit LLM calls to 2 per second with bursts of up to 2. Implement a token bucket you can unit-test without sleeping.</summary><p><b>How to think:</b></p><ol><li>Tokens refill continuously at rate r up to capacity; each call spends one.</li><li>Inject the clock so tests can fake time.</li><li>Use a monotonic clock, never wall time.</li></ol><p><b>Answer:</b> Token bucket with an injectable clock.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">class TokenBucket:
+    def __init__(self, rate, capacity, clock=time.monotonic):
+        self.rate,self.cap,self.clock=rate,capacity,clock
+        self.tokens,self.t=capacity,clock()
+    def allow(self,cost=1.0):
+        now=self.clock(); self.tokens=min(self.cap,self.tokens+(now-self.t)*self.rate); self.t=now
+        if self.tokens&gt;=cost: self.tokens-=cost; return True
+        return False</pre><p><b>Common trap:</b> Using time.time() (jumps with clock changes); untestable code that calls sleep.</p></details><details><summary>[Media · Applied] Cache the 2 most recently used recommendation results; evict the least recently used. get and put must be O(1).</summary><p><b>How to think:</b></p><ol><li>O(1) get + recency order → hash map + doubly linked list; Python’s OrderedDict is exactly that.</li><li>move_to_end on access; popitem(last=False) to evict.</li></ol><p><b>Answer:</b> OrderedDict-based LRU.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">class LRU:
+    def __init__(self,cap): self.cap,self.d=cap,OrderedDict()
+    def get(self,k):
+        if k not in self.d: return -1
+        self.d.move_to_end(k); return self.d[k]
+    def put(self,k,v):
+        self.d[k]=v; self.d.move_to_end(k)
+        if len(self.d)&gt;self.cap: self.d.popitem(last=False)</pre><p><b>Common trap:</b> Using a list for recency (O(n) moves).</p></details><details><summary>[Legal tech · Interview] Summarise 10,000 contracts through an LLM API that allows 8 concurrent requests and sometimes times out. Write the concurrency core.</summary><p><b>How to think:</b></p><ol><li>Concurrency limit → asyncio.Semaphore.</li><li>Per-call timeout → asyncio.timeout (3.11+).</li><li>Don’t let one failure kill the batch → gather(return_exceptions=True), then count and retry failures.</li><li>Mention: a semaphore caps concurrency, not requests per minute; add a token bucket for RPM.</li></ol><p><b>Answer:</b> Bounded async map; results come back in input order with exceptions as values.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">async def bounded_map(fn, items, limit=8, timeout_s=30.0):
+    sem=asyncio.Semaphore(limit)
+    async def one(x):
+        async with sem:
+            async with asyncio.timeout(timeout_s):
+                return await fn(x)
+    return await asyncio.gather(*(one(x) for x in items), return_exceptions=True)</pre><p><b>Common trap:</b> Blocking HTTP calls inside async code; unbounded gather that triggers rate limits.</p></details><details><summary>[Telecom · Interview] Wrap a flaky LLM call with retries. Which errors do you retry, and how do you wait?</summary><p><b>How to think:</b></p><ol><li>Retry only transient errors: 429, 5xx, overloaded, timeouts, connection resets. Never 400/401.</li><li>Exponential backoff with full jitter avoids synchronised retry storms.</li><li>Honour Retry-After when present; check the SDK doesn’t already retry (Anthropic’s retries twice by default).</li></ol><p><b>Answer:</b> Capped exponential backoff with full jitter, retrying only transient errors.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">class TransientError(Exception): ...
+def with_retries(fn,*,attempts=5,base=0.01,cap=0.05,sleep=time.sleep):
+    for i in range(attempts):
+        try: return fn()
+        except TransientError:
+            if i==attempts-1: raise
+            sleep(random.uniform(0,min(cap,base*2**i)))</pre><p><b>Common trap:</b> Retrying everything (including bad requests and spend-cap 429s); double retries with the SDK’s own.</p></details><details><summary>[Education · Interview] Build the retrieval core for a course-materials Q&amp;A: given a query embedding and a matrix of chunk embeddings, return the top-k chunk indices by cosine similarity.</summary><p><b>How to think:</b></p><ol><li>Cosine = dot product of normalised vectors; normalise once.</li><li>argpartition gives top-k in O(n), then sort just k.</li><li>Guard zero vectors; keep chunk metadata beside vectors.</li></ol><p><b>Answer:</b> Normalise, dot, argpartition, sort the k.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def top_k_vec(q,M,k=3):
+    q=q/np.linalg.norm(q); d=M/np.linalg.norm(M,axis=1,keepdims=True); s=d@q
+    k=min(k,len(s)); idx=np.argpartition(-s,k-1)[:k]; idx=idx[np.argsort(-s[idx])]
+    return idx.tolist()</pre><p><b>Common trap:</b> Sorting all n scores (O(n log n)); forgetting to normalise (then it’s not cosine).</p></details><details><summary>[Energy · Interview] Given access-log lines like <code>"GET /meter HTTP/1.1" 200 37ms</code>, compute the p95 latency per endpoint.</summary><p><b>How to think:</b></p><ol><li>Parse with a regex; group by endpoint.</li><li>p95 = value at rank ceil(0.95 n) in the sorted list (nearest-rank).</li><li>Mention streaming alternatives for huge logs (t-digest).</li></ol><p><b>Answer:</b> Group, sort, nearest-rank percentile. For 1..100 ms the p95 is 95.</p><pre class="mono" style="white-space:pre-wrap;font-size:14px;line-height:1.45;overflow-wrap:anywhere;margin:8px 0">def p95(lines):
+    by=defaultdict(list)
+    for ln in lines:
+        m=re.search(r&#x27;&quot;(?:GET|POST) (\S+).*?(\d+)ms&#x27;,ln)
+        if m: by[m.group(1)].append(int(m.group(2)))
+    out={}
+    for k,v in by.items():
+        v.sort(); out[k]=v[max(0,int(np.ceil(0.95*len(v)))-1)]
+    return out</pre><p><b>Common trap:</b> Averaging latencies (hides tails); regex that breaks on query strings.</p></details></div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Sierra replaced algorithm rounds with an AI-native build</td><td>Supported</td><td>Official post</td></tr>
+      <tr><td>Anthropic bans AI in live interviews unless told</td><td>Supported</td><td>Official candidate guidance (read)</td></tr>
+      <tr><td>Anthropic “banned AI entirely” for applicants</td><td>Disputed / outdated</td><td>Current page allows refining a self-written draft</td></tr>
+      <tr><td>Palantir’s onsite mix</td><td>Mixed</td><td>Consistent candidate reports only</td></tr>
+      <tr><td>AI makes developers 19% slower</td><td>Mixed</td><td>True in METR’s 2025 setting; 2026 update inconclusive</td></tr>
+      <tr><td>AI makes developers ~55% faster</td><td>Mixed</td><td>One greenfield task, 2022 tools</td></tr>
+      <tr><td>AI-assisted code is less secure</td><td>Supported (with caveats)</td><td>Stanford CCS’23; Veracode 2025 static analysis</td></tr>
+      <tr><td>Shopify interviews allow AI</td><td>Unverified</td><td>Memo concerns employees, not interviews</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read directly:</b> Anthropic, “How to collaborate with Claude during our hiring process” · Claude Code best practices · Anthropic API errors and SDK reference · arXiv abstracts: Peng et al. (2302.06590), METR (2507.09089), Perry et al. (2211.03622)</li>
+    <li><b>Secondary:</b> Sierra, “The AI-native interview” · Canva engineering blog · OpenAI interview guide · Meta, Google, Amazon interview-policy coverage · METR 2026 update · Veracode 2025 report · DORA 2025 · Willison, Beck, Osmani posts · Exponent, Educative and other prep-site loop reports (candidate-reported)</li>
+    <li><b>Code:</b> all exercise solutions and the retry, async, cosine and LRU snippets were executed with tests on Python 3 on 25 Nov 2026; the tool loop is syntax-level only (no API call)</li>
+  </ul>
+</footer>
+</div>

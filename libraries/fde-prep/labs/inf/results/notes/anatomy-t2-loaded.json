@@ -1,0 +1,58 @@
+{
+ "env": {
+  "when": "2026-11-25 19:49",
+  "llama_cpp": "b12728",
+  "cpus": 4,
+  "loadavg_1m": 16.54,
+  "python": "3.13.18"
+ },
+ "rows": [
+  {
+   "prompt_tok": 607,
+   "out_tok": 32,
+   "ttft_s": 10.648,
+   "tpot_ms": 916.2,
+   "e2e_s": 39.061,
+   "ttft+(n-1)tpot": 39.051,
+   "srv_prefill_ms": 10615,
+   "srv_decode_ms_tok": 916.8
+  },
+  {
+   "prompt_tok": 607,
+   "out_tok": 128,
+   "ttft_s": 22.039,
+   "tpot_ms": 1017.5,
+   "e2e_s": 151.265,
+   "ttft+(n-1)tpot": 151.264,
+   "srv_prefill_ms": 22013,
+   "srv_decode_ms_tok": 1017.6
+  },
+  {
+   "prompt_tok": 1826,
+   "out_tok": 32,
+   "ttft_s": 28.418,
+   "tpot_ms": 327.9,
+   "e2e_s": 38.584,
+   "ttft+(n-1)tpot": 38.583,
+   "srv_prefill_ms": 28407,
+   "srv_decode_ms_tok": 327.9
+  },
+  {
+   "prompt_tok": 1842,
+   "out_tok": 128,
+   "ttft_s": 44.028,
+   "tpot_ms": 532.0,
+   "e2e_s": 111.596,
+   "ttft+(n-1)tpot": 111.595,
+   "srv_prefill_ms": 44006,
+   "srv_decode_ms_tok": 532.1
+  },
+  {
+   "prompt_tok": 808,
+   "out_tok": 128,
+   "ttft_s": "hidden",
+   "tpot_ms": "hidden",
+   "e2e_s": 77.998
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open the answer. Answers show the thinking trail, not just the result: what to notice, what to compute, what to decide. All numbers are illustrative and were checked with Python.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] A hospital’s discharge-note summariser passes 90 of 100 clinician-reviewed cases. What is the 95% confidence interval, and should you tell the client “90% accurate”?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>It’s a proportion: p = 0.90, n = 100.</li>
+        <li>Standard error: √(0.9 × 0.1 ÷ 100) = √0.0009 = 0.03, so 3 points.</li>
+        <li>Wald 95% CI: 90 ± 1.96 × 3 = 90 ± 5.9 → [84.1%, 95.9%].</li>
+        <li>n is small and p is near the top, so prefer Wilson: [82.6%, 94.5%].</li>
+        <li>Ask: does clinical safety need a lower bound above some threshold? That decides whether 100 cases is enough.</li>
+      </ol>
+      <p><b>Answer:</b> About [83%, 94%] (Wilson). Say “90% on our 100-case set; the true rate is plausibly anywhere from the low 80s to the mid 90s”. If the client needs “at least 90%”, this eval cannot show it yet.</p>
+      <p><b>Common trap:</b> quoting the point estimate as a fact, or using the Wald interval near 100%, where it is too optimistic at the top.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A school-district tutoring bot test reports “p = 0.03 for higher quiz scores”. Which are true? (a) 97% chance the bot helps; (b) if the bot had no effect, data this extreme would turn up about 3% of the time; (c) the effect is large; (d) p = 0.20 would have meant no effect.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Recall the definition: the p-value is computed <i>assuming the null</i> (no effect) is true.</li>
+        <li>So it is a statement about the data given the null, not about the null given the data.</li>
+        <li>Size of effect and importance are separate questions; power decides what a large p means.</li>
+      </ol>
+      <p><b>Answer:</b> Only (b) is right. (a) confuses P(data | no effect) with P(no effect | data). (c) p says nothing about size; with thousands of pupils, a 0.1-point gain can be “significant”. (d) a large p from a small or noisy study means “we can’t tell”, not “no effect”. Ask for the effect with its interval, e.g. “+2.1 points [0.2, 4.0]”.</p>
+      <p><b>Common trap:</b> reading p = 0.03 as “97% sure”. If good ideas are rare, a lot of “significant wins” are false (around 22% at a 10% success rate, per the notes).</p>
+    </details>
+
+    <details><summary>[Gaming · Warm-up] A game studio sees that players who use the in-game AI hint assistant spend 40% more on in-app purchases. The product lead wants to say “the assistant drives revenue”. What do you say?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Who chooses to use the assistant? The players themselves. That is self-selection.</li>
+        <li>Find a plausible confounder: highly engaged players both explore features and spend more.</li>
+        <li>Ask what experiment would separate the two: randomly offer (or hide) the assistant.</li>
+      </ol>
+      <p><b>Answer:</b> It’s a correlation. Engagement likely drives both hint use and spending. To claim cause, run an A/B test: randomly enable the assistant for half of new players, measure spend per player (the randomisation unit), with guardrails such as retention and complaints.</p>
+      <p><b>Common trap:</b> “controlling for” a few variables and calling it causal. Randomisation handles confounders you didn’t think of.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] An e-commerce firm wants its product-question bot’s accuracy measured to within ±3 points (95% CI). They expect around 85%. How many labelled questions do you need? What if they accept ±5?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Turn the requirement around: half-width h = 1.96 × √(p(1−p)/n), so n = 1.96² × p(1−p) ÷ h².</li>
+        <li>Plug in p = 0.85: p(1−p) = 0.1275.</li>
+        <li>h = 0.03: n = 3.8416 × 0.1275 ÷ 0.0009 = 544.2 → 545.</li>
+        <li>h = 0.05: n = 3.8416 × 0.1275 ÷ 0.0025 = 195.9 → 196.</li>
+        <li>Then check independence: if many questions come from the same product page, add margin for clustering.</li>
+      </ol>
+      <p><b>Answer:</b> About 545 questions for ±3; about 196 for ±5. Going from ±5 to ±3 nearly triples the labelling cost, so ask which decision needs ±3.</p>
+      <p><b>Common trap:</b> assuming 50% is the “safe” guess when they’ll be near 85%. It is safe (p(1−p) peaks at 0.25, giving 1,068 for ±3) but doubles the labelling bill.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] Two prompts for a bank’s fraud-alert explainer are graded on the same 300 alerts. Both right: 250; both wrong: 20; only A right: 8; only B right: 22. Is B better?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Same items, binary outcome → paired test (McNemar). Only discordant pairs count: b = 8, c = 22.</li>
+        <li>χ² = (|8 − 22| − 1)² ÷ (8 + 22) = 13² ÷ 30 = 169 ÷ 30 = 5.63 → p ≈ 0.018 (exact binomial 0.016).</li>
+        <li>Compare with the wrong (unpaired) analysis: A = 258/300 = 86.0%, B = 272/300 = 90.7%; two-proportion z = 1.78, p ≈ 0.075.</li>
+        <li>Before shipping: check whether alerts cluster (several per customer) and whether the grader is validated.</li>
+      </ol>
+      <p><b>Answer:</b> Yes, B looks better: +4.7 points, paired p ≈ 0.02. The unpaired test would have called it “not significant” on the same data, because it ignores that 270 alerts tell you nothing about the difference.</p>
+      <p><b>Common trap:</b> comparing two overall scores as if they came from different alerts. Pairing is free variance reduction.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A freight firm’s booking agent succeeds on a task 90% of the time per run. (i) What are pass@3 and pass^5? (ii) In a test you ran one task 10 times and it succeeded 8 times. Estimate pass@3 and pass^3 without assuming independence.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>pass@k = 1 − (1−p)<sup>k</sup>; pass^k = p<sup>k</sup>.</li>
+        <li>(i) pass@3 = 1 − 0.1³ = 0.999. pass^5 = 0.9<sup>5</sup> = 0.590.</li>
+        <li>(ii) Use the unbiased counting formulas with n = 10, c = 8, k = 3.</li>
+        <li>pass@3 = 1 − C(2,3)/C(10,3). C(2,3) = 0 (you can’t choose 3 failures from 2), so pass@3 = 1.0.</li>
+        <li>pass^3 = C(8,3)/C(10,3) = 56 ÷ 120 = 0.467. (The plug-in 0.8³ = 0.512 overstates it slightly.)</li>
+      </ol>
+      <p><b>Answer:</b> (i) 99.9% and 59%. (ii) pass@3 = 100%, pass^3 ≈ 47%. A dispatcher who books five loads a day with this agent will see a fully clean day only about 59% of the time at a 90% per-run rate. Report pass^k for anything customers run repeatedly.</p>
+      <p><b>Common trap:</b> quoting pass@k (“99.9%!”) as if it were reliability. It assumes someone checks and retries.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A law firm checks an LLM judge that flags risky contract clauses against a senior lawyer on 100 clauses. Both “risky”: 30; both “fine”: 50; judge-only risky: 15; lawyer-only risky: 5. Compute raw agreement and Cohen’s κ. Is the judge good enough to track 3-point changes?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Raw agreement p<sub>o</sub> = (30 + 50) ÷ 100 = 0.80.</li>
+        <li>Marginals: judge says risky (30 + 15) ÷ 100 = 45%; lawyer (30 + 5) ÷ 100 = 35%.</li>
+        <li>Chance agreement p<sub>e</sub> = 0.45 × 0.35 + 0.55 × 0.65 = 0.1575 + 0.3575 = 0.515.</li>
+        <li>κ = (0.80 − 0.515) ÷ (1 − 0.515) = 0.285 ÷ 0.485 = 0.588.</li>
+        <li>Look at the direction of errors: 15 vs 5, so the judge over-flags.</li>
+      </ol>
+      <p><b>Answer:</b> 80% raw, κ ≈ 0.59 (“moderate”). The judge flags too much, so it misses little (it catches 30 of the lawyer’s 35 risky clauses, 86%) but raises many false alarms. Recalibrate (better rubric, examples) and aim for κ ≥ 0.7 before trusting small deltas.</p>
+      <p><b>Common trap:</b> reporting 80% agreement as “80% accurate”. Report κ plus the true-positive and true-negative rates.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service A/B tests AI-written show descriptions with a planned 50/50 split. Control gets 50,000 users, treatment 48,800. The team tracks 20 metrics and two came out significant. Ship?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Trust check first: sample-ratio mismatch. Expected 49,400 each.</li>
+        <li>χ² = (600² + 600²) ÷ 49,400 = 14.6, p ≈ 0.00013. That is below the 0.0005 flag the notes cite: something is broken (bot filter, a redirect, a logging bug for treatment).</li>
+        <li>Even if the split were fine: 20 metrics at α = 0.05 → 1 − 0.95<sup>20</sup> = 64% chance of at least one false positive; about 1 expected by luck.</li>
+        <li>So two “wins” out of 20 is barely more than chance, unless one is the pre-agreed primary metric.</li>
+      </ol>
+      <p><b>Answer:</b> Don’t ship, and don’t interpret the metrics yet. Find the cause of the SRM and rerun. Then judge on the pre-registered primary metric, apply Benjamini–Hochberg to the rest, and check guardrails.</p>
+      <p><b>Common trap:</b> treating a 1.2% imbalance as “close enough”. With 100,000 users it is far outside chance, and the missing users are rarely random.</p>
+    </details>
+
+    <details><summary>[SaaS support · Interview] A software company launched a support chatbot. The VP says: “Tickets fell 15%, from 1,000 to 850 a week, so the bot saved 150 tickets a week.” A region without the bot went from 1,100 to 1,000 over the same weeks. What do you tell them?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Clarify the claim: a causal ROI figure from a before/after comparison.</li>
+        <li>List what else changed: seasonality, a product fix, a docs update. The untreated region fell too, so something shared happened.</li>
+        <li>Difference-in-differences: (850 − 1,000) − (1,000 − 1,100) = −150 − (−100) = −50 tickets a week, about 5% of the baseline. (In percentages: −15% vs −9.1%, a gap of about 6 points.)</li>
+        <li>Check the assumption: plot several pre-launch weeks for both regions. Do they move in parallel?</li>
+        <li>Propose a better design going forward: a randomised holdout of 5–10% of customers.</li>
+      </ol>
+      <p><b>Answer:</b> “The bot probably helps, but the evidence supports about 50 tickets a week, roughly a third of the headline, because tickets fell everywhere. If the earlier weeks moved in parallel, I’d use 50 in the business case, and I’d set up a small holdout to firm it up.”</p>
+      <p><b>Common trap:</b> also forgetting the quality side. Fewer tickets could mean customers gave up. Add guardrails: CSAT, reopen rate, churn.</p>
+    </details>
+
+    <details><summary>[Government · Interview] A city government is choosing between two vendors’ models for a permit-question assistant. Each was tested on its own 150 questions: Vendor X 84%, Vendor Y 80%. Procurement wants to pick X “on the numbers”. Advise them.</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Note the design: different question sets, so the comparison is unpaired, and the sets might differ in difficulty.</li>
+        <li>Intervals: X 126/150 → Wilson [77.3%, 89.0%]; Y 120/150 → [72.9%, 85.6%]. Heavy overlap.</li>
+        <li>Power: if the true rates really were 84% and 80%, a 150-per-arm unpaired test would detect it only about 14% of the time.</li>
+        <li>What would work: unpaired needs about 1,450 per vendor. Paired on one shared set needs far fewer, about 490 questions if the models disagree on about 10% of them.</li>
+        <li>Fairness: a public body must defend the choice, so pre-register the set, the grading rubric and the threshold.</li>
+      </ol>
+      <p><b>Answer:</b> “These results can’t separate the vendors: a 4-point gap is well inside the noise. Let’s build one shared set of about 500 real permit questions, run both vendors on it, grade blind, and decide on the paired difference plus cost and latency. The decision will then stand up to an audit or appeal.”</p>
+      <p><b>Common trap:</b> treating the vendors’ own test sets as comparable. They chose them.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Interview] A factory’s vision model flagged 0 false accepts on 300 inspection images, and the plant manager wants to announce “zero defects slip through”. The 300 images came from 30 parts, 10 photos each. What’s your answer?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Zero observed failures is not a zero rate. Rule of three: 95% upper bound ≈ 3 ÷ 300 = 1.0% (exact 0.99%).</li>
+        <li>But the photos aren’t independent: 10 per part. Suppose within-part correlation ρ = 0.3 (illustrative; measure it).</li>
+        <li>Design effect = 1 + (10 − 1) × 0.3 = 3.7. Effective sample ≈ 300 ÷ 3.7 ≈ 81 independent images.</li>
+        <li>Rough upper bound ≈ 3 ÷ 81 ≈ 3.7%. In the extreme, you really have 30 parts: 3 ÷ 30 = 10%.</li>
+        <li>Ask what a slipped defect costs (a recall? a safety issue?) to decide how tight the bound must be.</li>
+      </ol>
+      <p><b>Answer:</b> “We saw none in this test, which means the miss rate is probably below a few percent, not zero. To support a ‘below 1 in 1,000’ claim we’d need roughly 3,000 independent parts with none missed. Until then, keep human spot checks on a sample.”</p>
+      <p><b>Common trap:</b> counting photos rather than parts. Clustering can shrink your real sample several-fold.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An airline tests an AI rebooking assistant for disrupted passengers. The test is planned for 4 weeks. On day 3, the dashboard shows rebooking completion up 6%, p = 0.04, and an executive wants to roll out now. How do you respond?</summary>
+      <p><b>How to think:</b></p>
+      <ol>
+        <li>Check trust first: is the split as planned (SRM)? Any logging changes?</li>
+        <li>Recognise peeking. The 5% false-alarm rate holds only for one look at the planned end. Checking 5 times pushes it to about 14%; daily checking more.</li>
+        <li>Day 3 is also too early for novelty effects and weekly cycles. Disruptions vary by weekday and weather.</li>
+        <li>Check guardrails: wrong rebookings, complaints, call-centre escalations, cost.</li>
+        <li>Offer a path that respects the urgency.</li>
+      </ol>
+      <p><b>Answer:</b> “It’s encouraging, but a day-3 p-value isn’t the 5% risk it looks like; we’ve peeked, and we haven’t seen a full week of disruption patterns. I recommend we hold to the 4-week plan, or, if speed matters, switch to a pre-planned sequential design with an O’Brien–Fleming interim look at week 2. Meanwhile I’ll confirm the split and guardrails are clean.”</p>
+      <p><b>Common trap:</b> saying “Bayesian methods fix peeking”. Stopping rules still matter.</p>
+    </details>
+  </div>
+</section>

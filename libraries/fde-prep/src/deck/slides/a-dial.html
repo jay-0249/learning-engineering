@@ -1,0 +1,20 @@
+<section id="a-dial">
+<div class="head">
+<p class="eyebrow">AGENTS · BIRD’S-EYE VIEW</p>
+<h2>Autonomy is a dial: start low, turn it up only when you must</h2>
+</div>
+<div class="g2" style="gap:24px">
+<div class="box k"><p class="bt">Workflow</p><p class="txt">LLMs and tools “orchestrated through predefined code paths.” You decide the steps.</p></div>
+<div class="box k"><p class="bt">Agent</p><p class="txt">LLMs “dynamically direct their own processes and tool usage.” The model decides the steps.</p></div>
+</div>
+<div class="g5">
+<div class="card pop" style="--i:1"><p class="tag def">★ DEFAULT</p><h3>Augmented LLM</h3><p class="sm">One call with retrieval, tools or memory attached. The building block of everything else.</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">★ DEFAULT</p><h3>Prompt chain</h3><p class="sm">Fixed steps in code, with checks between them. Predictable and testable.</p></div>
+<div class="card pop" style="--i:3"><p class="tag def">★ DEFAULT</p><h3>Router</h3><p class="sm">Classify the request, then send it to the right prompt, tool or model.</p></div>
+<div class="card pop" style="--i:4"><p class="tag com">◐ COMMON</p><h3>Agent loop</h3><p class="sm">The model picks tools until it is done. Use it when you can’t predict the steps.</p></div>
+<div class="card pop" style="--i:5"><p class="tag adv">○ LATER</p><h3>Multi-agent</h3><p class="sm">A lead agent spawns subagents in parallel. For broad research, at high cost.</p></div>
+</div>
+<div class="band o fade" style="--i:6;background:linear-gradient(90deg,#DCE7F3,#F6DFC9)"><p class="txt ink"><b>Moving right:</b> more flexible, harder to test, more expensive. Anthropic measured agents at about 4× the tokens of chat, and multi-agent systems at about 15×.</p></div>
+<p class="src">Sources: Anthropic, “Building effective agents” and “How we built our multi-agent research system.”</p>
+<aside>Anthropic’s advice is to find the simplest solution possible and only add complexity when needed, starting with LLM APIs directly rather than a framework. A strong interview move is to ask out loud: “Can this be a workflow?” Most enterprise processes have known steps, and a workflow is far easier to evaluate, debug and get approved by a risk team.</aside>
+</section>

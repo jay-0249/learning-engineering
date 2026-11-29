@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundations &amp; Cost Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Foundations &amp; cost <span class="pen">deep notes</span></h1>
+    <p class="lede">The companion to chapter 1 and every napkin-maths question: tokens and tokenizers, sampling and determinism, reasoning effort, structured outputs, prompting, the Nov 2026 model landscape with independent rankings, pricing mechanics and the price trend, where to run models, inference economics and break-even, fine-tuning vs RAG vs distillation vs quantisation, AI FinOps, an independent check of vendor claims, 18 interview questions and a cheat sheet.</p>
+  </div>
+  <p class="meta"><a href="../index.html" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 1<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections"><a href="#primer">◎ Start here</a>
+  <a href="#map">0 · Map</a>
+  <a href="#tokens">1 · Tokens</a>
+  <a href="#sampling">2 · Sampling</a>
+  <a href="#reasoning">3 · Reasoning</a>
+  <a href="#structured">4 · Structured outputs</a>
+  <a href="#prompting">5 · Prompting</a>
+  <a href="#models">6 · Models</a>
+  <a href="#pricing">7 · Pricing</a>
+  <a href="#hosting">8 · Where to run</a>
+  <a href="#selfhost">9 · Inference economics</a>
+  <a href="#adapt">10 · Adapting models</a>
+  <a href="#finops">11 · FinOps</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Independent check</a>
+  <a href="#trends">12 · Trends &amp; gaps</a>
+  <a href="#interview">13 · Interview</a>
+  <a href="#gloss">14 · Glossary</a>
+  <a href="#cheat">15 · Cheat sheet</a>
+</nav>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never priced or chosen a model. Read the boxes in order; each builds on the one before. Every price here is one quoted in the notes below (Nov 2026); they change monthly, so the method matters more than the figures.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Tokens: the unit of everything</h3><p>Models do not read letters or words; they read <b>tokens</b>, chunks of text produced by a <b>tokenizer</b> (for example <b>BPE</b>, byte-pair encoding, which merges frequent letter pairs into one token). Price, limits and speed are all counted in tokens.</p><p>Rule of thumb for English: 1 token ≈ 4 characters ≈ ¾ of a word. So a 750-word email ≈ 750 ÷ 0.75 = 1,000 tokens, and 4,000 characters ≈ 4,000 ÷ 4 = 1,000 tokens. <b>Why it matters:</b> the same text can take up to 15× more tokens in some languages, and a new tokenizer can add ~30% (Claude 4.7+ vs 4.6). Same price per token, different price per message.</p></div>
+
+    <div class="box y"><h3>2 · Pricing per million tokens</h3><p>Providers quote dollars per million tokens (“per 1M” or “per MTok”), separately for input and output. Cost = tokens × price ÷ 1,000,000.</p><p>Worked example on Sonnet 5.5 ($2 in, $10 out per 1M). A request sends 2,000 tokens and gets 500 back. Input: 2,000 × 2 ÷ 1,000,000 = $0.004. Output: 500 × 10 ÷ 1,000,000 = $0.005. Total $0.009. At 100,000 requests a day: 100,000 × $0.009 = $900 a day. Analogy: a taxi meter with two rates, one for distance you bring and a higher one for distance it drives. <b>Why it matters:</b> tiny per-call numbers become large bills at volume; always multiply out.</p></div>
+
+    <div class="box y"><h3>3 · Input, output and cached tokens</h3><p><b>Output</b> tokens cost more than input (here 5×). <b>Cached</b> input is a repeat of an identical prefix the provider has already processed; a <b>cache read</b> costs a fraction (0.05× on Opus/Sonnet 5.5, so $0.10 instead of $2), and a <b>cache write</b> costs a premium (1.25× for 5 minutes). <b>Reasoning tokens</b> (hidden thinking) bill as output. <b>Batch</b> jobs (results within hours) cost −50%.</p><p>Same request as box 2, with 1,500 of the 2,000 input tokens cached: 1,500 × $0.10 + 500 × $2 + 500 × $10, all ÷ 1M = $0.00015 + $0.001 + $0.005 = $0.00615, about 32% cheaper. <b>Why it matters:</b> caching is the most reliable cost lever and the most often missed (only ~28% of eligible calls use it).</p></div>
+
+    <div class="box"><h3>4 · Context window and statelessness</h3><p>The <b>context window</b> is the maximum tokens one call can hold (input plus output). Claude 5.5 models: 1M in, 128K out. The API is <b>stateless</b>: it remembers nothing, so you resend the whole conversation every turn.</p><p>Example: a chat adds 500 tokens per turn. Turn 1 sends 500, turn 2 sends 1,000, … turn 10 sends 5,000. Total input across 10 turns = 500 × (1 + 2 + … + 10) = 500 × 55 = 27,500 tokens, though only 5,000 are new. Analogy: re-reading the whole letter thread aloud before each reply. <b>Why it matters:</b> cost grows roughly with the square of conversation length; caching and compaction exist for this. The window is a ceiling, not a target: quality drops with length.</p></div>
+
+    <div class="box"><h3>5 · Sampling, temperature and structured outputs</h3><p>A model picks each next token from a probability distribution. <b>Temperature</b> used to control how random that pick was; providers are now removing it (Anthropic returns an error), and even temperature 0 was not deterministic: 1,000 identical requests gave 80 different answers because of server batching. <b>Structured outputs</b> force the reply to match a JSON schema by <b>constrained decoding</b>.</p><p>Example: you need {"risk": "low|medium|high"}. With structured outputs the shape is guaranteed; whether “medium” is right is not. <b>Why it matters:</b> consistency comes from clear instructions, examples, pinned model versions and evals, not from a knob.</p></div>
+
+    <div class="box"><h3>6 · Reasoning effort</h3><p>Reasoning models “think” before answering, and an <b>effort</b> setting (low, medium, high, xhigh, max) controls how much. More thinking means more output tokens and a longer wait before the first visible word.</p><p>Number (Artificial Analysis on GPT-5): Intelligence Index minimal 44 → low 64 → medium 67 → high 68, with high using ~23× the tokens of minimal. Medium → high bought one point. Analogy: proofreading a text message ten times. <b>Why it matters:</b> set effort per route by eval. Low for chat and classification; high for coding and long agents. More thinking can even hurt some tasks.</p></div>
+
+    <div class="box y"><h3>7 · Model tiers: price per token ≠ price per task</h3><p>Providers sell tiers: small and cheap (Haiku 5.5: $0.10 / $0.50), mid (Sonnet 5.5: $2 / $10), large (Opus 5.5: $4 / $20), frontier (Fable 5.2: $8 / $40). But the bill depends on <i>tokens used</i>, and models differ in how many they use.</p><p>Example from the notes: Fable 5.2 and GPT-6.2 Astra have the same list price, yet running the same benchmark cost $22,191 vs $4,530: 22,191 ÷ 4,530 ≈ 4.9× more, because Fable wrote about 4× the output tokens (275M vs 66M), for +2.6 index points. <b>Why it matters:</b> compare models by cost per completed task on your evals, never by the price list.</p></div>
+
+    <div class="box y"><h3>8 · Cost per resolved task</h3><p>The number to manage is not cost per call but cost per <i>successful</i> outcome: cost per task ÷ success rate, plus fixed costs (evals, operations, people).</p><p>Example (the notes’ support bot): 5K uncached input × $2 + 15K cached × $0.10 + 1.5K output × $10, all ÷ 1M = $0.010 + $0.0015 + $0.015 = $0.0265 per conversation. At a 60% resolution rate: $0.0265 ÷ 0.6 ≈ $0.044 per resolved ticket. Analogy: a cheap plumber who needs three visits costs more than a dear one who needs one. <b>Why it matters:</b> a cheaper model that resolves fewer tickets can cost more once escalations to humans are counted.</p></div>
+
+    <div class="box"><h3>9 · Latency basics</h3><p>How long a user waits ≈ <b>TTFT</b> (time to first token; includes queueing and any thinking) + output tokens ÷ speed (tokens per second) + time for tools and retrieval. <b>Streaming</b> shows words as they arrive, so the user feels TTFT most.</p><p>Illustrative example (the Memory &amp; RAG flows notes list measured figures): a model takes 3.7 s to its first answer token, then writes ~133 tokens/s. A 300-token reply takes 3.7 + 300 ÷ 133 ≈ 3.7 + 2.26 ≈ 5.96 s to finish. A 50-token reply: ≈ 4.1 s. <b>Why it matters:</b> shorter outputs and lower effort cut latency more than almost anything else; reasoning happens before the first visible token.</p></div>
+
+    <div class="box"><h3>10 · Where to run a model</h3><p>Four options. <b>Provider API</b> (Anthropic, OpenAI, Google): pay per token, no operations; the default. <b>Cloud platform</b> (Bedrock, Vertex, Azure): same models inside your cloud contract, with residency and reserved capacity (<b>provisioned throughput</b>, billed used or not). <b>Open-model API</b> (Together, Groq, Fireworks…): <b>open-weights</b> models (downloadable) without running servers, often 10–50× cheaper. <b>Self-host</b> (vLLM on rented GPUs): you pay per GPU-hour.</p><p>Analogy: taxi, company car scheme, minicab app, owning a car. <b>Why it matters:</b> the same open model scored 78% to ~100% of reference accuracy across 15 providers. Evaluate the exact endpoint you will ship on.</p></div>
+
+    <div class="box"><h3>11 · Self-hosting maths and memory</h3><p>Self-hosted cost per token = GPU price per hour ÷ tokens served per hour, and you pay for idle time. <b>Utilisation</b> is the share of paid time doing work.</p><p>Example: an H200 at $3.99/h serving gpt-oss-120b at ~6,900 tokens/s (about 25M tokens/h) ≈ $3.99 ÷ 25 ≈ $0.16 per 1M at 100% busy; at 25% busy, 4× that, ≈ $0.64. APIs sell the same model at $0.07–0.26. Memory check: parameters × bytes each. A 70B model in BF16 (2 bytes) needs 70 × 2 = 140 GB, more than an 80 GB H100; in 4-bit about 43 GB. <b>Quantisation</b> (fewer bits per weight) is how big models fit. <b>Why it matters:</b> renting GPUs rarely beats APIs unless volume is high and steady, or a mandate requires it.</p></div>
+
+    <div class="box y"><h3>12 · Prompting, RAG, fine-tuning: what each changes</h3><p><b>Prompting</b> changes instructions and examples: behaviour, format, tone. Cheapest; always first. <b>RAG</b> changes what the model can read at answer time: fresh or permissioned knowledge. <b>Fine-tuning</b> (e.g. <b>LoRA</b>, training a small add-on to the weights) changes the model itself: narrow, repetitive behaviour, or making a small model do a big model’s job. <b>Distillation</b> trains a small model on a big one’s outputs.</p><p>Analogy for a new hire: instructions, a reference binder, a training course. Example: weekly-changing tariffs belong in RAG; a fixed 25-field output format may justify tuning. <b>Why it matters:</b> order is prompt → RAG → route to a cheaper model → fine-tune only with evals proving it. OpenAI has closed fine-tuning to new users.</p></div>
+
+    <div class="box y"><h3>13 · Benchmarks and why vendor numbers need checking</h3><p>A <b>benchmark</b> is a fixed test set with a score. An <b>intelligence index</b> (Artificial Analysis’s Intelligence Index) combines several benchmarks into one number and also reports the cost and speed of running them. Vendors publish launch tables; independent boards re-run models with the same harness.</p><p>Example: Google said Gemini 4 Neon leads most benchmarks; independently it ranked #3 on Artificial Analysis and #8 on Terminal-Bench 4.1. Scores also depend on effort: Opus 5.5 scores 59.1 at max and 48.3 at medium. <b>Why it matters:</b> treat a vendor quality number as an upper bound, note the harness and effort, and run your own evals on your data.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Tokens per task</b>prompt, history, retrieval, reasoning, turns</div><span class="ar">→</span>
+    <div class="st"><b>× price per token</b>tier, input vs output, cache, batch</div><span class="ar">→</span>
+    <div class="st"><b>÷ success rate</b>from your evals</div><span class="ar">→</span>
+    <div class="st"><b>+ fixed costs</b>evals, ops, people, GPUs if self-hosting</div><span class="ar">→</span>
+    <div class="st k"><b>Cost per resolved task</b>compare with the human or legacy cost; then pick model, effort and hosting</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Artificial Analysis</b> An independent service measuring model quality, speed and price.</p>
+    <p><b>Batch API</b> Asynchronous requests at −50%, returned within hours.</p>
+    <p><b>Batch-invariance</b> Getting identical outputs whatever the server batch size; its absence makes temperature 0 non-deterministic.</p>
+    <p><b>Benchmark</b> A fixed test set and scoring method used to compare models.</p>
+    <p><b>BF16</b> A 16-bit (2-byte) number format for model weights.</p>
+    <p><b>Blended price</b> One average price per 1M tokens mixing input and output at a typical ratio.</p>
+    <p><b>BPE</b> Byte-pair encoding: a tokenizer that merges frequent character pairs into tokens.</p>
+    <p><b>Cache read / write</b> Reusing a cached prefix (cheap) / storing it the first time (small premium).</p>
+    <p><b>Constrained decoding</b> Restricting each next token so output must match a schema.</p>
+    <p><b>Context window</b> Maximum tokens (input plus output) in one call.</p>
+    <p><b>Continuous batching</b> Serving technique that adds and removes requests from a running batch to keep GPUs busy.</p>
+    <p><b>Cost per resolved task</b> Total cost ÷ tasks that succeeded; the unit to manage.</p>
+    <p><b>Data residency</b> Keeping processing in a region (e.g. US-only), sometimes at a surcharge.</p>
+    <p><b>Distillation</b> Training a small model on a big model’s outputs.</p>
+    <p><b>Effort</b> A setting controlling how much a reasoning model thinks.</p>
+    <p><b>Few-shot / zero-shot</b> Prompting with a few worked examples / with none.</p>
+    <p><b>Fine-tuning</b> Further training a model’s weights on your examples.</p>
+    <p><b>FinOps for AI</b> Allocating, tracking and optimising AI spend by team and unit of value.</p>
+    <p><b>FP8 / INT8 / INT4</b> 8-bit and 4-bit number formats used to quantise models.</p>
+    <p><b>GGUF</b> A file format for quantised models used by llama.cpp and Ollama.</p>
+    <p><b>GPU-hour</b> Renting one GPU for one hour; the unit of self-hosting cost.</p>
+    <p><b>Inference</b> Running a trained model to produce outputs (as opposed to training it).</p>
+    <p><b>Intelligence Index</b> Artificial Analysis’s composite score across hard benchmarks.</p>
+    <p><b>JSON mode</b> Guarantees valid JSON but not that it matches your schema.</p>
+    <p><b>KL-divergence</b> A measure of how far a quantised model’s output probabilities drift from the original.</p>
+    <p><b>KV cache</b> Memory a model keeps per token during generation; grows with context length.</p>
+    <p><b>Latency</b> Time a user waits for a response.</p>
+    <p><b>LMArena</b> A leaderboard built from human preference votes between models.</p>
+    <p><b>Logprobs</b> The model’s log-probabilities for tokens; useful for confidence scoring where offered.</p>
+    <p><b>Long-context price step</b> A higher per-token price once a prompt passes a size threshold.</p>
+    <p><b>LoRA / QLoRA</b> Fine-tuning a small add-on to frozen weights / the same on a 4-bit base.</p>
+    <p><b>MLPerf</b> An audited industry benchmark of hardware training and inference speed.</p>
+    <p><b>MoE</b> Mixture of experts: only part of the model (e.g. 5.1B of 120B parameters) runs per token.</p>
+    <p><b>Neocloud</b> A GPU-rental specialist (e.g. Lambda, RunPod), often cheaper than hyperscalers.</p>
+    <p><b>Open weights</b> Model weights you can download and run yourself.</p>
+    <p><b>Output limit</b> Maximum tokens a model may write in one reply (e.g. 128K).</p>
+    <p><b>PagedAttention</b> vLLM’s technique for storing the KV cache in pages to serve more requests.</p>
+    <p><b>Parameters / weights</b> The learned numbers inside a model; their count sets memory needs.</p>
+    <p><b>Prefix caching</b> Reusing computation for a shared prompt start, in providers or servers.</p>
+    <p><b>Prompt caching</b> Provider discount for re-sending an identical prompt prefix.</p>
+    <p><b>Provisioned throughput</b> Reserved model capacity (GSU, PTU, model units), billed whether used or not.</p>
+    <p><b>Quantisation</b> Storing weights in fewer bits to save memory and speed up serving.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant text and add it to the prompt.</p>
+    <p><b>Rate limit</b> A cap on requests or tokens per minute; exceeding it returns errors.</p>
+    <p><b>Reasoning tokens</b> Hidden thinking tokens, billed as output.</p>
+    <p><b>Routing</b> Sending each request to the cheapest model that can handle it.</p>
+    <p><b>Self-hosting</b> Running models on GPUs you rent or own, with engines such as vLLM.</p>
+    <p><b>SFT</b> Supervised fine-tuning: training on input → correct output pairs.</p>
+    <p><b>Speculative decoding</b> A small model drafts tokens that the big model checks in bulk, for speed.</p>
+    <p><b>Stateless</b> The API keeps no memory; you resend history every call.</p>
+    <p><b>Streaming</b> Sending tokens to the user as they are generated.</p>
+    <p><b>Structured outputs</b> Schema-constrained replies guaranteed to match a JSON schema.</p>
+    <p><b>SWE-bench / Terminal-Bench</b> Coding-agent benchmarks; Terminal-Bench is independently run.</p>
+    <p><b>Temperature</b> A sampling knob for randomness, now being removed by providers.</p>
+    <p><b>Throughput</b> Tokens a server produces per second across all users.</p>
+    <p><b>Token</b> A chunk of text (≈ ¾ English word) that models read, write and bill in.</p>
+    <p><b>Tokenizer</b> The component that splits text into tokens; differs between models.</p>
+    <p><b>TTFT</b> Time to first token.</p>
+    <p><b>Utilisation</b> Share of paid GPU time doing useful work.</p>
+    <p><b>vLLM</b> The default open-source engine for serving models fast.</p>
+  </div>
+</section>
+
+<section class="pg" id="map">
+  <h2><span class="num">0</span> The map: what drives quality, cost and latency</h2>
+  <div class="stack" aria-label="Cost drivers">
+    <div class="lyr k"><b>Per token<small>the price list</small></b><div><span class="chip">model tier</span> <span class="chip">input vs output price</span> <span class="chip">cache reads</span> <span class="chip">batch</span> <span class="chip">fast tier</span> <span class="chip">residency</span></div></div>
+    <div class="down">×</div>
+    <div class="lyr b"><b>Tokens per task<small>your design</small></b><div><span class="chip">prompt size</span> <span class="chip">history resent</span> <span class="chip">retrieved context</span> <span class="chip">tool definitions</span> <span class="chip">reasoning effort</span> <span class="chip">agent turns</span> <span class="chip">language</span></div></div>
+    <div class="down">÷</div>
+    <div class="lyr p"><b>Tasks that succeed<small>quality</small></b><div><span class="chip">resolution rate</span> <span class="chip">retries</span> <span class="chip">escalations</span> <span class="chip">evals</span></div></div>
+    <div class="down">=</div>
+    <div class="lyr"><b>Cost per resolved task<small>the number to manage</small></b><div><span class="chip">compare with the human or legacy cost</span> <span class="chip">add fixed costs: evals, ops, people</span></div></div>
+  </div>
+  <p class="muted">Latency follows the same shape: time to first token (rises with reasoning effort) + output tokens ÷ speed + tool and retrieval time. Measured numbers are in the <a href="observability-deep.html">Observability</a> and <a href="memrag-flows.html">Memory &amp; RAG flows</a> notes.</p>
+</section>
+<!-- 1 -->
+<section class="pg" id="tokens">
+  <h2><span class="num">1</span> Tokens, windows and statelessness</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="../concepts/index.html#c=tokenization" target="_blank" rel="noopener">Tokenisation (BPE)</a></p><!--/anim-->
+
+
+  <p class="sub">Everything you pay for and everything that limits you is counted in tokens. Get these five ideas exact and most cost and latency questions answer themselves.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Idea</th><th>What’s true (Nov 2026)</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><b>Token</b></td><td>English: 1 token ≈ 4 characters ≈ ¾ word; 100 tokens ≈ 75 words (OpenAI); Gemini 100 tokens ≈ 60–80 words. OpenAI uses BPE <code>o200k_base</code>.</td><td>Price, limits and speed are all per token.</td></tr>
+      <tr><td><b>Tokenizers differ</b></td><td>Claude 4.7+ produces ~30% more tokens for the same text than Claude 4.6 (Anthropic). Re-baseline with <code>count_tokens</code> after a model change.</td><td>Same price per token ≠ same price per task.</td></tr>
+      <tr><td><b>Language tax</b></td><td>The same text can take <b>up to 15×</b> more tokens in some languages (Petrov et al., NeurIPS 2023); speakers of many languages pay more for worse results (Ahia et al., 2023).</td><td>Price non-English traffic separately.</td></tr>
+      <tr><td><b>Window vs output limit</b></td><td>Claude 5.5 models: 1M context, 128K output. OpenAI: reasoning tokens occupy the window; reserve ≥25,000 tokens for reasoning plus output, or you can pay for reasoning and get no answer.</td><td>The window is a ceiling, not a target (see Memory &amp; RAG notes on context rot).</td></tr>
+      <tr><td><b>Stateless</b></td><td>The API remembers nothing; you resend the conversation every call.</td><td>Input cost grows roughly quadratically with turns: caching and compaction exist for this.</td></tr>
+    </tbody>
+  </table></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Statelessness, quantified:</b> with u new tokens per turn, turn t resends about u·t tokens, so T turns bill u·T(T+1)/2 input tokens. Twenty turns of 500 tokens is 105,000 billed input tokens for a final context of only 10,000. Caching cuts the price of the repeated part, not the count, so latency and window use still grow.</li><li><b>Count with the provider’s tokenizer.</b> tiktoken is exact only for OpenAI models; Claude and Gemini tokenise differently, so use their token-counting endpoints, and re-baseline cost per task when a new model version changes the tokenizer.</li><li><b>The window is shared and usable length is shorter.</b> Input, reasoning and output must all fit; and quality degrades well before the limit on harder tasks (RULER, Hsieh et al., 2024; Chroma’s 2025 “Context Rot” report), so budget context by task, not by the advertised maximum.</li><li><b>Truncation is billed.</b> Hitting <code>max_tokens</code> bills everything generated and can leave invalid JSON or an unfinished tool call; always check the stop reason before parsing.</li></ul><div class="iq"><b>Interview question:</b> “A 20-turn chat adds 500 tokens per turn with no caching. How many input tokens do you pay for?”<br><b>Answer:</b> 500 × (1 + 2 + … + 20) = 500 × 210 = 105,000 tokens, versus 10,000 in the final context. Cost grows quadratically with turns, which is why caching, summarising or compaction matter for long sessions.</div></div></details><!--/xp-->
+</section>
+
+<!-- 2 -->
+<section class="pg" id="sampling">
+  <h2><span class="num">2</span> Sampling, determinism and logprobs</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="../concepts/index.html#c=sampling" target="_blank" rel="noopener">Picking the next token</a></p><!--/anim-->
+
+
+  <div class="grid g3">
+    <div class="box y"><h3>Sampling knobs are disappearing</h3><ul><li><b>Anthropic</b> API 2026-10-21: <code>temperature</code>, <code>top_p</code>, <code>top_k</code> removed; 400 error on every model</li><li><b>Google</b> Gemini 4 and 3.6+: custom values ignored with deprecation warnings</li><li><b>OpenAI</b> reasoning models: non-default temperature rejected (community reports say some accept it only at effort “none”)</li></ul><p>Control behaviour with instructions, examples, effort and structured outputs instead.</p></div>
+    <div class="box"><h3>Temperature 0 isn’t deterministic</h3><p>Thinking Machines (Sep 2025): 1,000 identical temperature-0 requests to Qwen3-235B gave <b>80 different completions</b>. Cause: inference kernels aren’t batch-invariant, and server load changes batch sizes. Batch-invariant kernels fix it at a cost (one 2026 paper: 63% slower).</p><p class="muted">Source read via search excerpts and Simon Willison’s summary.</p></div>
+    <div class="box"><h3>Logprobs</h3><p>OpenAI’s Responses API exposes <code>logprobs</code>/<code>top_logprobs</code>; Anthropic’s Messages API has none. Plan confidence scoring and classification calibration around what your provider offers.</p></div>
+  </div>
+  <p class="sticky">Interview line: “I don’t rely on temperature for consistency. I constrain the output, pin the model version, eval for variance, and cache answers where repeatability matters.”</p>
+</section>
+
+<!-- 3 -->
+<section class="pg" id="reasoning">
+  <h2><span class="num">3</span> Reasoning models and effort</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Provider</th><th>Control</th><th>Levels and default</th><th>Billing</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic</td><td><code>output_config.effort</code> + adaptive thinking</td><td>low · medium · high · xhigh · max; default high, but <b>Opus 5.5 and Haiku 5.5 default to medium</b>; xhigh for agentic work over 30 minutes; lower effort also means fewer, terser tool calls; <code>budget_tokens</code> rejected on 4.7+</td><td>Thinking billed as output</td></tr>
+      <tr><td>OpenAI</td><td><code>reasoning.effort</code></td><td>none, minimal, low, medium, high, xhigh, max (model-dependent; GPT-6.1 Sol defaults to medium); “use xhigh only when your evals show a clear benefit”</td><td>Reasoning tokens billed as output</td></tr>
+      <tr><td>Google</td><td><code>thinking_level</code></td><td>low · medium · high · xhigh (Gemini 4 default high; Flash-Lite minimal); “pick the lowest level that meets your quality bar”</td><td>Billed even if output is truncated</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Diminishing returns (independent)</h3><p>Artificial Analysis on GPT-5 at launch: Intelligence Index minimal 44 → low 64 → medium 67 → high 68, with high using ~23× the tokens of minimal. Medium → high bought one point.</p></div>
+    <div class="box p"><h3>More thinking can hurt</h3><p>Anthropic’s “Inverse Scaling in Test-Time Compute” (2025, TMLR): longer reasoning lowered accuracy on counting with distractors, spurious regression features and constraint tracking.</p></div>
+    <div class="box"><h3>Rule of thumb</h3><p><b>Low:</b> chat, classification, high-volume routes, subagents. <b>High/xhigh:</b> coding and long-horizon agents. Set effort per route; judge by cost per completed task. Latency: reasoning happens before the first visible token (see Memory &amp; RAG flows for measured TTFT by effort).</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Latency maths:</b> hidden reasoning tokens arrive before the first visible one, so time to first useful token ≈ TTFT + reasoning tokens × TPOT. 5,000 thinking tokens at 100 tokens/s is 50 seconds of silence; stream progress or route latency-sensitive calls to low effort.</li><li><b>Compute-optimal test-time scaling depends on difficulty.</b> Snell et al. (2024, “Scaling LLM Test-Time Compute Optimally…”) found that adapting the strategy per prompt (revisions for easy questions, search for hard ones) beat best-of-N by more than 4× in compute efficiency. Parallel sampling with voting (self-consistency, Wang et al., 2022) and longer sequential thinking are different levers with different latency.</li><li><b>The chain of thought is not a faithful log.</b> Anthropic’s “Reasoning Models Don’t Always Say What They Think” (2025) found models used planted hints but mentioned them only about 25% (Claude 3.7 Sonnet) and 39% (DeepSeek R1) of the time. Use reasoning text for debugging, not as an audit trail of why the model decided.</li><li><b>Senior practice:</b> set effort per route from an eval sweep (quality and cost per completed task at each level), cap output tokens, and re-run the sweep at each model change, because the curve shifts between generations.</li></ul><div class="iq"><b>Interview question:</b> “Why might a reasoning model at high effort be the wrong choice for a support chatbot?”<br><b>Answer:</b> Thinking tokens add seconds of latency before any visible text and bill as output, and for routine questions the accuracy gain is usually small. Use low effort by default and escalate hard cases, judged by cost and latency per resolved ticket.</div></div></details><!--/xp-->
+</section>
+
+<!-- 4 -->
+<section class="pg" id="structured">
+  <h2><span class="num">4</span> Structured outputs and tool calling</h2>
+  <div class="grid g2">
+    <div class="box"><h3>What the providers guarantee</h3><ul><li><b>JSON mode:</b> valid JSON, no schema guarantee</li><li><b>Structured outputs / strict tools:</b> schema adherence by constrained decoding. OpenAI: 100% on its complex-schema eval vs &lt;40% for an older model (vendor, 2024). Anthropic: <code>output_config.format</code> and <code>strict: true</code> tools</li><li><b>Prefill</b> is gone on Claude 4.6+ (400); use structured outputs</li><li><b>Parallel tool calls:</b> on by default for Claude; return all results in one message, mark failures <code>is_error</code></li><li>Forced <code>tool_choice</code> returns 400 on Opus/Sonnet 5.5: use <code>auto</code> + strict</li></ul></div>
+    <div class="box p"><h3>Does constraining hurt reasoning?</h3><p>“Let Me Speak Freely?” (2024): significant reasoning decline under strict formats. Rebuttal (dottxt, a constrained-decoding vendor): no drop with better parsing. Independent replication (Castillo): rebuttal holds on Llama-3-8B, <b>not</b> on GPT-4o-mini. 2026 work proposes “think before constraining”.</p><p><b>Practice:</b> constrained decoding guarantees the shape, not correctness. Put a reasoning field first or let the model think before the constrained part; eval both ways.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>How the guarantee works:</b> the schema is compiled to a grammar (a finite-state machine for regex-like parts, a pushdown automaton for nesting), and at each step tokens that would leave the grammar are masked out. Providers support subsets of JSON Schema, so check which keywords (patterns, recursion, numeric bounds) are actually enforced.</li><li><b>“Guaranteed valid” still fails in production</b> when generation stops on <code>max_tokens</code>, the model refuses (check the stop reason), a stream is cut, or a keyword is silently unenforced. Keep a validator and a retry path.</li><li><b>Field order is reasoning order.</b> Generation is left to right, so an <code>answer</code> field before a <code>reasoning</code> field makes the reasoning a justification after the fact. Descriptions inside the schema act as instructions; enums beat free-text labels for anything you will branch on.</li><li><b>Tool results are untrusted input.</b> A web page or email returned by a tool can carry instructions (indirect prompt injection, Greshake et al., 2023). Strict schemas constrain the model’s output, not what it reads, so privilege separation and confirmation for side-effecting tools are still required.</li></ul><div class="iq"><b>Interview question:</b> “Strict mode guarantees schema-valid JSON, so why did your parser fail in production?”<br><b>Answer:</b> Typical causes: output truncated at max_tokens, a refusal or other stop reason with no structured payload, a broken stream, or a schema feature the provider does not enforce. Check stop reasons, validate, and retry.</div></div></details><!--/xp-->
+</section>
+
+<!-- 5 -->
+<section class="pg" id="prompting">
+  <h2><span class="num">5</span> Prompting: the durable techniques</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>The canon (Anthropic, OpenAI, Google guides)</h3><ol><li>Be clear and direct (“brilliant but new employee”)</li><li>Give context and the reason for each rule</li><li>3–5 relevant, varied examples in tags</li><li>Structure with XML or Markdown; OpenAI order: identity, instructions, examples, context last</li><li>System/developer messages for role and rules</li><li>Specify the output format, or use structured outputs</li><li>Let it think (or use effort)</li><li>Chain prompts for multi-stage work</li></ol></div>
+    <div class="box"><h3>What changed for reasoning models</h3><p>OpenAI: avoid “think step by step” prompts; try zero-shot first, then few-shot. Anthropic: prompts written for older models are often too prescriptive and reduce quality. Tips are model-specific: re-check on your evals after every model change.</p></div>
+    <div class="box b"><h3>Independent evidence</h3><p>Format alone moved accuracy by up to <b>76 points</b> (Sclar et al., 2023) and sensitivity correlated weakly across models. Random labels in few-shot examples “barely hurt” (Min et al., 2022): format and input distribution matter more than label correctness. Lesson: treat prompts as code with evals.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Example order and labels bias outputs.</b> Lu et al. (2022, “Fantastically Ordered Prompts”) found permuting the same few-shot examples could swing accuracy from near state of the art to near chance; Zhao et al. (2021, “Calibrate Before Use”) showed majority-label and recency biases and a simple calibration fix. Vary example order in your eval.</li><li><b>Many-shot in-context learning</b> (Agarwal et al., 2024) with hundreds or thousands of examples can approach fine-tuning on some tasks, and prompt caching makes the long prefix cheap, which shifts the fine-tune decision.</li><li><b>Placement in long prompts matters:</b> Anthropic’s long-context guidance puts long documents first and the question last, reporting up to 30% better responses in its tests; models use the start and end of context better than the middle.</li><li><b>Automatic prompt optimisation</b> (DSPy, Khattab et al., 2023) searches instructions and examples against a metric. It works, but it overfits a small dev set just like hand-tuning, so keep a held-out set.</li><li><b>Prompts are not a security boundary.</b> Instruction hierarchies (Wallace et al., 2024) make system rules harder to override, but no prompt reliably stops injection; enforce permissions outside the model.</li></ul><div class="iq"><b>Interview question:</b> “Your few-shot classifier’s accuracy varies by 10 points between runs with the same examples. What is going on?”<br><b>Answer:</b> Likely the example order or label balance changes between runs; ICL is sensitive to both. Fix the order, balance labels, test several permutations in the eval, or move to structured output with clear label definitions.</div></div></details><!--/xp-->
+</section>
+<!-- 6 -->
+<section class="pg" id="models">
+  <h2><span class="num">6</span> The model landscape and how teams choose</h2>
+  <p class="sub">Artificial Analysis (independent) Intelligence Index v5 and run costs, read 24–25 Nov 2026. The index is hard and re-based: don’t compare with older versions. All rows are reasoning models at max effort unless noted.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Weights</th><th>Index</th><th>Price in / out per 1M</th><th>Speed (t/s)</th><th>Cost to run the index</th></tr></thead>
+    <tbody>
+      <tr><td>Claude Fable 5.2</td><td>Closed</td><td><b>64.8</b></td><td>$8 / $40</td><td>112</td><td>$22,191 (275M output tokens)</td></tr>
+      <tr><td>GPT-6.2 Astra</td><td>Closed</td><td>62.2</td><td>$8 / $40</td><td>48</td><td>$4,530 (66M)</td></tr>
+      <tr><td>Gemini 4 Neon</td><td>Closed</td><td>61.5</td><td>$3 / $15</td><td>92</td><td>$7,788</td></tr>
+      <tr><td>Gemini 4 Carbon</td><td>Closed</td><td>60.1</td><td>$4 / $20 (from 1 Dec)</td><td>54</td><td>$8,240</td></tr>
+      <tr><td>Claude Opus 5.5 · medium effort</td><td>Closed</td><td>59.1 · 48.3</td><td>$4 / $20</td><td>117</td><td>$8,910 · $2,031</td></tr>
+      <tr><td>GPT-6.2 Sol</td><td>Closed</td><td>57.3</td><td>$2 / $10</td><td>67</td><td>$1,108</td></tr>
+      <tr><td>Claude Sonnet 5.5</td><td>Closed</td><td>54.7</td><td>$2 / $10</td><td>155</td><td>$7,981 (335M)</td></tr>
+      <tr><td>Gemini 4 Hydrogen</td><td>Closed</td><td>54.1</td><td>$1.50 / $7.50</td><td>162</td><td>$4,086</td></tr>
+      <tr><td>Kimi K3.1 Pro</td><td><b>Open</b></td><td>46.6</td><td>$2 / $10</td><td>35</td><td>$3,153</td></tr>
+      <tr><td>Claude Haiku 5.5</td><td>Closed</td><td>36.5</td><td>$0.10 / $0.50</td><td>259</td><td>$339</td></tr>
+      <tr><td>DeepSeek V4.1 Flash</td><td>Open</td><td>32.4</td><td>$0.30 / $1.20</td><td>170</td><td>$521</td></tr>
+      <tr><td>GPT-6 Luna · non-reasoning</td><td>Closed</td><td>27.9 · 9.4</td><td>$0.10 / $0.50</td><td>118</td><td>$136 · $53</td></tr>
+      <tr><td>gpt-oss-120b</td><td>Open</td><td>3.8</td><td>$0.15 / $0.60</td><td>187</td><td>$265</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box y"><h3>Price per token ≠ price per task</h3><p>Fable 5.2 and GPT-6.2 Astra have the same list price, but Fable cost <b>4.9×</b> more to run the index (4× the output tokens) for +2.6 points. Sonnet 5.5 at max effort costs about as much as Opus. Effort is a cost lever: Opus 5.5 medium is a quarter of the cost of max for 11 fewer points.</p></div>
+    <div class="box"><h3>Open vs closed</h3><p>Best open (Kimi K3.1 Pro) trails the best closed model by 18 index points; on Terminal-Bench 4.1, 59.7% vs 65.8%. Epoch: open models lag ~4 months (secondary). Menlo (an Anthropic investor): open models are 19% of enterprise tokens but 4% of spend; Chinese models are 89% of open spend.</p></div>
+    <div class="box"><h3>How teams choose</h3><ul><li>Multi-model is normal: 69% use 3+ models (Datadog); 81% use 3+ families (a16z CIO survey, secondary)</li><li>Enterprise API spend: Anthropic 55%, OpenAI 31%, Google 9% (Menlo, Nov 2026)</li><li>OpenRouter usage is led by cheap open models (DeepSeek V4.1 Flash ~28% of tokens): usage ≠ spend</li><li>Practice: tiered routing; the cheapest model and effort that pass your evals; escalate on eval failure (Anthropic’s own guidance)</li></ul></div>
+  </div>
+  <div class="box p"><h3>Vendor claims vs independent boards</h3><p>Terminal-Bench 4.1 (independent): Copilot Fusion 71.2% leads; Opus 5.5 and Fable 5.2 tie at 65.8%, but Fable’s run cost $16.5K vs $4.7K. Google claims Neon leads most benchmarks; independently it’s #3 on Artificial Analysis and #8 on Terminal-Bench. LMArena (preference votes) ranks Carbon first, capability indices don’t. SWE-bench’s official board has no current-generation entries, so current SWE-bench numbers are vendor-reported. METR’s time-horizon page stopped updating in Sep 2026.</p></div>
+</section>
+
+<!-- 7 -->
+<section class="pg" id="pricing">
+  <h2><span class="num">7</span> Pricing mechanics and the price trend</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="../concepts/index.html#c=prompt-caching" target="_blank" rel="noopener">Prompt caching</a></p><!--/anim-->
+
+
+  <div class="tbl"><table>
+    <thead><tr><th>Mechanic</th><th>Anthropic</th><th>OpenAI</th><th>Google</th></tr></thead>
+    <tbody>
+      <tr><td>Long-context step</td><td>Flat to 1M on 4.6+; Haiku 5.5 above 100K prompt tokens 5× ($0.50/$2.50)</td><td>“Long” tier above 272K input: 2× input, 1.5× output, whole request</td><td>Gemini 4 flat to 1M; 3.1 Pro steps above 200K</td></tr>
+      <tr><td>Batch</td><td>−50%</td><td>−50%; background −30% (2 h) or −40% (8 h)</td><td>−50%</td></tr>
+      <tr><td>Fast / priority</td><td>Fast mode 2× (up to 2.5× output speed)</td><td>“Fast” 2×; Ultrafast 3× (6× from Mar 2027)</td><td>Flex tier</td></tr>
+      <tr><td>Cache read</td><td>0.1×; 0.05× Opus/Sonnet 5.5; 0.025× Fable/Mythos; write 1.25× (5 min) or 2× (1 h)</td><td>0.05× on GPT-6.x; write 1.25× (30 min) or 2.5× (12 h)</td><td>Implicit caching, 0.05× on Gemini 4</td></tr>
+      <tr><td>Data residency</td><td>US-only inference 1.1×</td><td>Regional endpoints +10% (newer models)</td><td>Regional endpoints</td></tr>
+      <tr><td>Reasoning tokens</td><td colspan="3">Billed as output by all three</td></tr>
+      <tr><td>Web search</td><td>$10 per 1K + tokens</td><td>$10 per 1K + tokens; file search $2.50 per 1K</td><td>5K free/month, then $14 per 1K</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box b"><h3>Prices per capability are falling fast</h3><ul><li>GPT-3.5-level: $20 → $0.07 per 1M tokens, Nov 2022 → Oct 2024, &gt;280× (Stanford AI Index 2025)</li><li>a16z “LLMflation”: ~10× per year at constant capability</li><li>Epoch: 9–900× per year depending on threshold; later estimates ~5–10× per year and slowing (secondary)</li><li>Menlo 2026: closed blended price per token −24%; open −3.3×; buyers “trading up” to frontier models</li></ul></div>
+    <div class="box p"><h3>…but tokens per task are rising</h3><ul><li>Datadog 2026: tokens per request more than doubled at the median team, 4× at the 90th percentile</li><li>Reasoning and agents multiply output tokens (Fable vs Astra above)</li><li>Menlo: cache reads can be 95%+ of an agent’s tokens; an Opus 5.5 agent session blends to ~$0.70 per 1M</li></ul><p class="sticky">Total spend usually rises even as price per token falls. Model cost per task, not per token.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Cache break-even:</b> with a 1.25× write and 0.1× read, a prefix reused once costs 1.25 + 0.1 = 1.35 versus 2.0 uncached, so caching pays from the first reuse. With a 2× write (long TTL), you need 2 + 0.1k &lt; 1 + k, i.e. at least 2 reuses before expiry.</li><li><b>Blended price:</b> (input tokens × input price + output tokens × output price) ÷ total tokens. Artificial Analysis’s headline blend assumes 3:1 input to output; agent workloads with heavy cached input, or reasoning-heavy output, can look very different, so compute your own mix.</li><li><b>Tiers interact:</b> long-context surcharges can apply to the whole request once a threshold is crossed, and batch jobs are less likely to hit a short-lived cache. Model the combination your traffic actually triggers, not each discount alone.</li><li><b>Jevons in practice:</b> cheaper tokens lead teams to use more of them (more context, more retries, agents), so the budget line follows tokens per task × tasks, both of which are rising.</li></ul><div class="iq"><b>Interview question:</b> “Does a 1-hour cache at a 2× write price pay for a system prompt reused once an hour?”<br><b>Answer:</b> No. One write plus one read is 2 + 0.1 = 2.1 versus 2.0 for two uncached calls. It pays only with two or more reads per write; with sparse traffic, a shorter, cheaper TTL or no caching is better.</div></div></details><!--/xp-->
+</section>
+<!-- 7 -->
+<section class="pg" id="hosting">
+  <h2><span class="num">8</span> Where to run models: APIs, platforms, self-hosting</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>Examples</th><th>Pricing concept</th><th>Choose when</th></tr></thead>
+    <tbody>
+      <tr><td><b>Provider API</b></td><td>Anthropic, OpenAI, Google</td><td>Per token; batch −50%; caching; priority/fast tiers</td><td>Default: frontier quality, no ops</td></tr>
+      <tr><td><b>Cloud platform</b></td><td>Bedrock, Vertex, Azure AI Foundry</td><td>Per token, or <b>provisioned throughput</b>: Vertex GSU-hours ($2.74–7.14 by term), Azure PTUs billed whether used or not, Bedrock model units</td><td>Enterprise procurement, data residency, private networking, committed capacity</td></tr>
+      <tr><td><b>Open-model API</b></td><td>Together, Fireworks, DeepInfra, Baseten, Groq, Cerebras, SambaNova; OpenRouter as a router</td><td>Per token, often 10–50× cheaper than frontier models</td><td>Open models without ops; speed tiers (Cerebras ~1,370 output tokens/s on gpt-oss-120b)</td></tr>
+      <tr><td><b>Self-host</b></td><td>vLLM, SGLang, TensorRT-LLM on rented or owned GPUs</td><td>$/GPU-hour ÷ tokens served</td><td>Very high, steady volume; strict residency; custom models</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box p"><h3>Same model, different provider, different quality (independent)</h3><p>Artificial Analysis measured gpt-oss-120b across 15 endpoints: accuracy from <b>78%</b> (Vertex: fills optional tool arguments with placeholders) and 81% (Together: tool calls returned as text) to ~100% of reference; Groq rejects ~7% of tool calls on strict schemas; up to 10.5× spread in cost per task. OpenRouter (vendor) says tool-call parsers, not quantisation, are usually the cause. <b>Eval the exact endpoint you’ll ship on.</b></p></div>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="selfhost">
+  <h2><span class="num">9</span> Inference economics and self-hosting</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Engine</th><th>Status (Nov 2026)</th><th>Key techniques</th><th>PyPI last month</th></tr></thead>
+    <tbody>
+      <tr><td>vLLM</td><td>0.34.0 (16 Nov 2026), the default</td><td>PagedAttention, continuous batching, prefix caching, chunked prefill, disaggregated prefill/decode, speculative decoding (EAGLE, MTP)</td><td>2.8M</td></tr>
+      <tr><td>SGLang</td><td>0.5.23</td><td>RadixAttention KV reuse, fast structured output</td><td>0.64M</td></tr>
+      <tr><td>TensorRT-LLM</td><td>1.3.0 (NVIDIA)</td><td>Used in most NVIDIA MLPerf submissions</td><td>— (NVIDIA index)</td></tr>
+      <tr><td>TGI</td><td><b>Maintenance mode</b>; Hugging Face recommends vLLM, SGLang, llama.cpp</td><td>—</td><td>—</td></tr>
+      <tr><td>llama.cpp / Ollama</td><td>Local and edge; GGUF quants</td><td>k-quants, i-quants</td><td>Ollama client 12.8M</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Throughput (who measured it matters)</h3><ul><li>vLLM paper: 2–4× vs older engines (authors)</li><li>Red Hat (a vLLM backer): vLLM 793 vs Ollama 41 tokens/s on an A100 under load</li><li>SemiAnalysis InferenceX (independent, gpt-oss-120b): B200 ~37K vs H200 ~7K tokens/s per chip</li><li>MLPerf (audited): GB300 8,064 tokens/s per GPU on DeepSeek-R1, up from 2,907 a round earlier</li><li>No independent peer-reviewed head-to-head of all engines exists</li></ul></div>
+    <div class="box"><h3>GPU prices (per GPU-hour, Nov 2026)</h3><ul><li><b>H100 80 GB:</b> AWS capacity block $5.97 · GCP on-demand $11.06, spot $6.59 · neoclouds ~$2.70–6.20</li><li><b>H200 141 GB:</b> AWS $6.87 · GCP $10.60 · RunPod $3.99</li><li><b>B200 ~180 GB:</b> AWS $14.21 · Lambda $6.69</li><li><b>L4 24 GB:</b> GCP $0.85 · <b>MI300X 192 GB:</b> RunPod $2.49</li></ul><p class="muted">Neocloud prices via search excerpts; they change often.</p></div>
+    <div class="box y"><h3>Does it fit?</h3><p>Memory ≈ parameters × bytes per parameter + KV cache. Llama 70B: BF16 ≈ 140 GB, FP8 ≈ 70 GB, 4-bit ≈ 43 GB; KV cache ≈ 320 KB/token ≈ 40 GB for one 128K-token sequence. gpt-oss-120b (MoE, 5.1B active, MXFP4) fits one 80 GB GPU.</p></div>
+  </div>
+  <h3 class="lh">Break-even: self-host vs API (gpt-oss-120b, own arithmetic)</h3>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Setup</th><th>$/1M tokens at 100% busy</th><th>at 25% busy</th></tr></thead>
+      <tbody>
+        <tr><td>H200 @ $3.99/h</td><td>$0.16</td><td>$0.64</td></tr>
+        <tr><td>H200 @ $10.60/h (GCP)</td><td>$0.42</td><td>$1.69</td></tr>
+        <tr><td>B200 @ $6.69/h</td><td>$0.05</td><td>$0.20</td></tr>
+        <tr><td><b>API (Artificial Analysis)</b></td><td colspan="2">$0.07–0.26 blended on most providers; Cerebras $0.45 for 1,366 tokens/s</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box y"><h3>Reading it</h3><p>At realistic utilisation, renting GPUs rarely beats commodity API prices for open models; Blackwell at high utilisation is the exception. Cost scales with 1/utilisation (25% busy = 4× the cost). CMU (2025): on-prem breaks even in months for &lt;30B models, ~2 years for medium, ~5 years for large; worth it mainly at ≥50M tokens/month or with residency mandates. Engineering time isn’t in any of these numbers.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The formula:</b> $ per 1M tokens = hourly price ÷ (tokens/s × 3,600) × 10⁶ ÷ utilisation. The section’s H200 row implies ~6,900 tokens/s at full load, roughly the InferenceX figure, but that is maximum throughput; at a strict per-user speed SLO the same chip serves far fewer tokens.</li><li><b>Utilisation is set by the traffic shape.</b> Diurnal peaks of 2–3× the average, plus SLO headroom, mean fleets sized for peak often average 30–50% busy, before failover spares. Hybrid setups run the baseline on owned capacity and burst to an API.</li><li><b>Hidden costs:</b> on-call and upgrades, re-validating quality at each engine or model release, quantisation regressions, and evals on the exact stack. These are why break-even studies that count only GPU-hours flatter self-hosting.</li><li><b>When it wins:</b> sustained high volume on a model you control (often fine-tuned), strict residency, or latency needs an API will not meet; otherwise competitive open-model APIs usually undercut a rented fleet.</li></ul><div class="iq"><b>Interview question:</b> “An H100 at $3/hour serves 2,500 output tokens/s at your SLO, and traffic averages 40% of capacity. What is your cost per 1M tokens?”<br><b>Answer:</b> 3 ÷ (2,500 × 3,600) × 10⁶ ≈ $0.33 at full load; at 40% utilisation, ≈ $0.83, before engineering time. Compare that with API prices for the same model at the same speed.</div></div></details><!--/xp-->
+</section>
+
+<!-- 9 -->
+<section class="pg" id="adapt">
+  <h2><span class="num">10</span> Prompting, RAG, fine-tuning, distillation, quantisation</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Lever</th><th>Use it for</th><th>Evidence</th><th>Cost and status (Nov 2026)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Prompting</b></td><td>Behaviour, format, tone; always first</td><td>Format alone can swing accuracy tens of points; prompts are model-specific</td><td>Cheapest; iterate with evals</td></tr>
+      <tr><td><b>RAG</b></td><td>Adding knowledge, fresh or permissioned data</td><td>RAG consistently beat unsupervised fine-tuning for injecting knowledge (Microsoft, 2023)</td><td>See Memory &amp; RAG notes</td></tr>
+      <tr><td><b>Fine-tuning (SFT, LoRA)</b></td><td>Narrow, repetitive tasks; style; latency/cost via smaller models</td><td>LoRA learns less than full fine-tuning on code/math but forgets less (2024); QLoRA tuned a 65B model on one 48 GB GPU; LoRA Land: +34 points over base on narrow tasks (vendor)</td><td><b>OpenAI fine-tuning closed to new users; training ends 15 Dec 2026</b>. Vertex: $3–25 per 1M training tokens; Bedrock SFT/RFT; no current Claude fine-tuning found</td></tr>
+      <tr><td><b>Distillation</b></td><td>Copy a big model’s behaviour into a small one</td><td>DeepSeek-R1-Distill-Qwen-32B: AIME 72.6 vs o1-mini 63.6 (vendor)</td><td>Check model licences and terms</td></tr>
+      <tr><td><b>Quantisation</b></td><td>Fit bigger models, serve faster</td><td>“Give Me BF16 or Give Me Death” (ACL 2025): FP8 ~99.75% recovery; INT8 1–3% loss; INT4 W4A16 ~97–99% (authors sell quantised models). Microsoft (2024): similar accuracy can hide answer “flips”; check KL-divergence</td><td>FP8 ~½ memory; 4-bit ~¼</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Order of operations: prompt → RAG for knowledge → route to a cheaper model → fine-tune or distill only for a narrow, high-volume task with evals proving the gain. No independent production ROI study for fine-tuning was found.</p>
+</section>
+<!-- FinOps -->
+<section class="pg" id="finops">
+  <h2><span class="num">11</span> AI FinOps: managing spend in practice</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="../concepts/index.html#c=prompt-caching" target="_blank" rel="noopener">Prompt caching</a> · <a href="../concepts/index.html#c=kv-cache" target="_blank" rel="noopener">KV cache</a></p><!--/anim-->
+
+
+  <div class="grid g3">
+    <div class="box y"><h3>Industry state</h3><p>State of FinOps 2026 (FinOps Foundation, 1,192 respondents): <b>98%</b> now manage AI spend, up from 31% two years earlier; AI cost management is the #1 skill gap. Vendor surveys: no single function owns AI costs and &gt;40% still use spreadsheets (Harness); 78% fold AI into general cloud cost (CloudZero).</p></div>
+    <div class="box"><h3>FinOps for AI guidance</h3><ul><li>Track <b>unit costs</b>: per query, user, workflow, resolved task</li><li>Direct provider APIs give little allocation visibility, so tag through a gateway or proxy</li><li>Tag by cost centre, app, environment, model version</li><li>Cost per token misses fixed costs (eval runs, idle capacity, people)</li></ul></div>
+    <div class="box"><h3>Provider controls</h3><p>Anthropic monthly org caps by tier (e.g. Build $1,000, Scale $200,000); at the cap, usage pauses until the 1st; you can set org and <b>workspace</b> spend limits. Usage and cost analytics API for attribution. OpenAI: project budgets and usage tiers.</p></div>
+  </div>
+  <h3 class="lh">When the unit economics broke: three cases</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Cursor (Jun–Jul 2025)</td><td>Moved Pro from request limits to compute limits and added a $200 plan; users hit unexpected charges; CEO apologised and refunded. Press reported a negative gross margin in early 2025, later positive with its own model and routing (paywalled/secondary).</td><td>Flat pricing on top of per-token costs breaks when heavy users run agents.</td></tr>
+      <tr><td>Claude Code (Jul–Aug 2025)</td><td>Weekly limits added for users running it “continuously in the background, 24/7”; expected to affect &lt;5% of subscribers.</td><td>Agent usage has a long tail; cap the tail.</td></tr>
+      <tr><td>Replit (Jun–Sep 2025)</td><td>Switched to effort-based pricing; its own recap said the rollout “did not meet our standards” and gave refunds; cost complaints after Agent 3.</td><td>Price by the work done, and show users the meter.</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Napkin maths: Harbor Mutual support bot</h3>
+  <div class="grid g2">
+    <div class="box"><h3>Assumptions</h3><p>10,000 conversations/day · 20K input tokens each (resent history), of which 15K is a cached system prompt + knowledge · 1.5K output tokens.</p><p><b>Sonnet 5.5:</b> 5K × $2/M + 15K × $0.10/M + 1.5K × $10/M = <b>$0.0265 per conversation ≈ $265/day</b> (~$8K/month). Without caching: $0.055 ≈ $550/day. Opus 5.5 ≈ $530/day; Haiku 5.5 ≈ $27.50/day.</p></div>
+    <div class="box y"><h3>The number that matters</h3><p>At a 60% resolution rate: cost per <b>resolved</b> ticket = $0.0265 ÷ 0.6 ≈ <b>$0.044</b>. Compare that with a human-handled ticket and include escalations, evals and engineering time. Add: thinking tokens bill as output (higher effort multiplies that line); non-English traffic can cost 2–15× more tokens; a tokenizer change can add 30%.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Unit economics with a long tail:</b> gross margin per plan = (price − token cost per user) ÷ price, but the mean hides the tail. If the top 1% of users consume a large share of tokens, a flat plan can be profitable on average and loss-making on its heaviest users, which is the pattern behind the case studies above.</li><li><b>Allocation needs a choke point.</b> Route all calls through a gateway that tags team, feature, model and environment, and export billing in a common schema (the FinOps Foundation’s FOCUS specification) so AI spend joins the rest of cloud cost.</li><li><b>Controls in order of leverage:</b> model and effort routing, caching, batch for anything asynchronous, per-route <code>max_tokens</code>, then prompt trimming. Add hard caps on agent steps, wall-clock time and spend per task: runaway loops are the commonest sudden bill.</li><li><b>Anomaly detection beats monthly review:</b> alert on cost per task and tokens per request, not just total spend, so a prompt regression or loop shows up in hours rather than at month end.</li></ul><div class="iq"><b>Interview question:</b> “A $20/month plan has an average token cost of $8 per user. Is it healthy?”<br><b>Answer:</b> Not enough information: check the distribution. If the heaviest few percent cost more than $20 each, they erase the margin; add usage caps or a higher tier for heavy use, route cheaply, and track cost per active user by percentile.</div></div></details><!--/xp-->
+</section>
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Cost-estimation and model-choice problems. Try each one on paper first, then open it. The answers show the thinking trail: clarify the goal, find the key quantity, estimate, compare options, decide, name the risk. Prices are the Nov 2026 list prices quoted in these notes; scenarios and volumes are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Media · Warm-up] A news publisher summarises 1,200-word English articles and now wants the same for several other languages. Roughly how many input tokens is one English article, and what could the same article cost in tokens elsewhere?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use the rule of thumb: 1 token ≈ ¾ English word, so tokens ≈ words ÷ 0.75.</li><li>Recall the language tax: the same text can take up to 15× more tokens in some languages.</li><li>Decide what to do with the uncertainty: measure, do not assume.</li></ol>
+      <p><b>Answer:</b> 1,200 ÷ 0.75 = 1,600 tokens in English. A language with a 3× tax: 4,800 tokens; the worst case in the notes (15×): 24,000 tokens, for the same article. Price each language separately by running a sample through the provider’s token counter, and expect quality differences too (speakers of many languages pay more for worse results).</p>
+      <p><b>Common trap:</b> scaling the English budget by article count. Token counts, not word counts, drive the bill.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A university team wants to paste a 900K-token textbook into Opus 5.5 (1M context, 128K output, $4 per 1M input) and ask for a 200K-token study guide in one call. What goes wrong, and what does each call cost?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check both limits: input + output must fit the window, and output has its own cap.</li><li>Cost the input: 900,000 × $4 ÷ 1M.</li><li>Ask whether “fits” means “works well”.</li></ol>
+      <p><b>Answer:</b> Two limits break. 900K + 200K = 1.1M exceeds the 1M window, and 200K exceeds the 128K output limit, so the request fails or is cut short. Input alone costs 900,000 × $4 ÷ 1M = $3.60 per call (a cache read at 0.05× would be $0.18 if they reuse the book). Even if it fitted, quality falls with length. Better: generate the guide chapter by chapter, each with that chapter plus a short outline of the book.</p>
+      <p><b>Common trap:</b> treating the window as a target. It is a ceiling; useful length for reasoning is well below it.</p>
+    </details>
+
+    <details><summary>[Agriculture · Warm-up] A vendor pitches an agritech client: “our model leads most benchmarks, so it will be best for your crop-advice assistant.” What do you check before agreeing?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask who ran the benchmarks: the vendor (an upper bound) or an independent board?</li><li>Ask what settings: effort level and harness change scores a lot (Opus 5.5: 59.1 at max vs 48.3 at medium).</li><li>Ask whether any benchmark resembles the client’s task: agronomy questions, local languages, cost per answer.</li></ol>
+      <p><b>Answer:</b> Check independent boards (Artificial Analysis, Terminal-Bench) for rank and cost to run; the notes show Google claimed Neon led most benchmarks while it ranked #3 and #8 independently. Then build a small eval from real farmer questions with agronomists’ answers, and compare two or three models on accuracy, cost per answer and latency, on the exact endpoint you would use.</p>
+      <p><b>Common trap:</b> comparing scores across index versions or efforts. A re-based index is not comparable with the old one.</p>
+    </details>
+
+    <details><summary>[Retail / e-commerce · Applied] Generate descriptions for 50,000 products: ~400 input tokens and ~250 output tokens each. Compare Haiku 5.5 ($0.10 / $0.50), Sonnet 5.5 ($2 / $10) and Opus 5.5 ($4 / $20), and the effect of the Batch API (−50%).</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Cost per item = 400 × input price + 250 × output price, ÷ 1M.</li><li>Multiply by 50,000; halve for Batch.</li><li>Note it is not user-facing, so Batch is free money.</li></ol>
+      <p><b>Answer:</b> Haiku: (400 × 0.10 + 250 × 0.50) ÷ 1M = $0.000165 per item → $8.25 total, $4.13 with Batch. Sonnet: (800 + 2,500) ÷ 1M = $0.0033 → $165, $82.50 with Batch. Opus: (1,600 + 5,000) ÷ 1M = $0.0066 → $330, $165 with Batch. All are small; the real decision is quality. Have merchandisers rate 100 descriptions from each tier, pick the cheapest that passes, and run it as a Batch job.</p>
+      <p><b>Common trap:</b> optimising a $165 job for a week. Spend the effort on the eval rubric instead.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A clinical-note summariser runs 20,000 times a day on Opus 5.5: an 8K-token fixed prefix (instructions + guidelines), a 3K-token note, 600 output tokens. Prices: $4 input, $0.20 cache read (0.05×), $20 output per 1M. Daily and monthly cost with and without caching?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split input: the 8K prefix is identical every call (cacheable); the note is new each time.</li><li>Cost per call both ways.</li><li>Check the cache-write premium: at 20,000 calls a day the 5-minute cache stays warm, so writes are rare.</li></ol>
+      <p><b>Answer:</b> Cached: 8,000 × $0.20 + 3,000 × $4 + 600 × $20, ÷ 1M = $0.0016 + $0.012 + $0.012 = $0.0256 per call → $512/day ≈ $15,360 per 30 days. Uncached: 11,000 × $4 ÷ 1M + $0.012 = $0.056 → $1,120/day ≈ $33,600. Caching saves ~54%. A cache write costs 8,000 × $4 × 1.25 ÷ 1M = $0.04, negligible. Next lever: test Sonnet 5.5 on the same shape ($0.0128 per call, ≈ $256/day) against clinicians’ ratings.</p>
+      <p><b>Common trap:</b> putting the patient ID or date at the start of the prompt, which breaks the cache. Volatile content goes last.</p>
+    </details>
+
+    <details><summary>[Banking / fintech · Applied] Two models for dispute triage, 3,000 input tokens per task. Model A ($2 / $10) writes 1,500 output tokens and resolves 70% of tasks. Model B ($4 / $20) writes 600 and resolves 90%. Which is cheaper per resolved task? What if each failure costs a $4 human review?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Cost per task = input × price + output × price.</li><li>Cost per resolved task = cost per task ÷ success rate.</li><li>Then add the cost of failures, which usually dominates.</li></ol>
+      <p><b>Answer:</b> A: 3,000 × $2 + 1,500 × $10, ÷ 1M = $0.006 + $0.015 = $0.021 per task; ÷ 0.7 = $0.030 per resolved task. B: 3,000 × $4 + 600 × $20, ÷ 1M = $0.012 + $0.012 = $0.024; ÷ 0.9 ≈ $0.027. B, the “twice as expensive” model, is cheaper per resolved task. With $4 per failure: A = $0.021 + 0.3 × $4 = $1.221 per task; B = $0.024 + 0.1 × $4 = $0.424. B is ~2.9× cheaper overall. The model bill is noise next to failure handling.</p>
+      <p><b>Common trap:</b> reading the price list. A’s per-token price is half of B’s, but it writes 2.5× the output and fails three times as often.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A warehouse voice assistant must finish a 120-token answer within 3 s. Illustrative measured figures: Sonnet 5.5 low effort 3.7 s to first token, ~133 tokens/s; GPT-6.2 Sol low 2.0 s, ~60 tokens/s; GPT-6 Luna non-reasoning ~1.3 s, ~118 tokens/s. Which can meet it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total time ≈ TTFT + output tokens ÷ speed.</li><li>Compute each; compare with 3 s.</li><li>If only a small model fits, check quality on evals before committing.</li></ol>
+      <p><b>Answer:</b> Sonnet: 3.7 + 120 ÷ 133 ≈ 3.7 + 0.90 = 4.60 s. Sol: 2.0 + 120 ÷ 60 = 4.00 s. Luna: 1.3 + 120 ÷ 118 ≈ 1.3 + 1.02 = 2.32 s. Only the non-reasoning model fits, with ~0.7 s left for speech and network. It is also cheap ($0.10 / $0.50). Verify on warehouse questions; if quality is short, shorten answers or route only hard questions to a slower model with a spoken “checking…” filler.</p>
+      <p><b>Common trap:</b> picking the fastest tokens-per-second model. For short answers, time to first token dominates.</p>
+    </details>
+
+    <details><summary>[Gaming · Applied] An NPC chat on Haiku 5.5 runs 30 turns; each turn adds 400 tokens of history (including the NPC’s 60-token reply). Input $0.10, cache read $0.01 (0.1×), cache write $0.125 (1.25×), output $0.50 per 1M. Cost per conversation with and without caching, and per 1M conversations?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Stateless API: turn n resends 400 × n tokens. Total input = 400 × (1 + … + 30) = 400 × 465 = 186,000 tokens; the last prompt is 12,000 (below Haiku’s 100K price step).</li><li>With caching, each turn reads the previous history from cache and writes only the new 400.</li><li>Output is the same either way: 30 × 60 = 1,800 tokens.</li></ol>
+      <p><b>Answer:</b> Uncached: 186,000 × $0.10 ÷ 1M = $0.0186, plus output 1,800 × $0.50 ÷ 1M = $0.0009 → $0.0195. Cached: cache reads 186,000 − 12,000 = 174,000 × $0.01 ÷ 1M = $0.00174; writes 12,000 × $0.125 ÷ 1M = $0.0015; output $0.0009 → ≈ $0.00414. About 4.7× cheaper (−79%). Per 1M conversations: ≈ $19,500 vs ≈ $4,140. (Assumes the cache stays warm between turns and ignores the 512-token cache minimum on the first turn.)</p>
+      <p><b>Common trap:</b> costing only the new tokens per turn (30 × 400 = 12,000). Resending history makes input grow with the square of the turn count.</p>
+    </details>
+
+    <details><summary>[SaaS · Interview] A SaaS client spends ~$60 a month on an open model through an API (300M tokens at ~$0.20 per 1M blended) and wants to self-host on an H200 at $3.99/h to “save money”. The model serves ~7,000 tokens/s per H200 at full load. Advise.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Fixed cost of one GPU: 24 × 30 × $3.99 ≈ $2,873 a month, busy or idle.</li><li>Capacity: 7,000 × 3,600 × 24 × 30 ≈ 18.1B tokens a month at 100% busy.</li><li>Break-even volume: $2,873 ÷ $0.20 per 1M ≈ 14.4B tokens a month, i.e. ≈ 79% sustained utilisation.</li><li>Add what is not in the numbers: engineers, on-call, upgrades, a second GPU for redundancy.</li></ol>
+      <p><b>Answer:</b> Stay on the API. Self-hosting costs ~48× today’s bill and only breaks even near 80% round-the-clock utilisation, about 48× their current volume. At 30% utilisation the GPU’s cost is 3.99 ÷ (7,000 × 3,600 × 0.3 ÷ 1M) ≈ $0.53 per 1M, more than the API. Revisit only for a residency or air-gap mandate, or sustained volume in the tens of billions of tokens a month, and eval the exact endpoint either way.</p>
+      <p><b>Common trap:</b> quoting the 100%-busy cost ($0.16 per 1M) as the self-hosted price. Cost scales with 1 ÷ utilisation.</p>
+    </details>
+
+    <details><summary>[Legal · Interview] A law firm wants “the best model” for contract review. Options from the notes: Fable 5.2 (index 64.8, $22,191 to run the index), Opus 5.5 at max (59.1, $8,910) and at medium (48.3, $2,031). On Terminal-Bench 4.1, Fable and Opus tie. What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the metric: missed risky clauses (recall of issues) and lawyer review time, not an index score.</li><li>Quantify the gaps: Fable vs Opus medium costs 22,191 ÷ 2,031 ≈ 10.9× for +16.5 points; Fable vs Opus max ≈ 2.5× for +5.7 points.</li><li>Note independent signals disagree with launch tables: a coding-agent tie at ~3.5× the cost.</li></ol>
+      <p><b>Answer:</b> Build a contract eval with the firm’s lawyers (clauses they care about, known bad contracts). Start with Opus 5.5 as the default and test medium vs max effort; route only the hardest or highest-value matters to Fable 5.2 if the eval shows it catches issues the others miss. Measure cost per reviewed contract and keep a human lawyer as the final check, since vendor quality numbers are upper bounds.</p>
+      <p><b>Common trap:</b> buying the top index score for every document. Most contracts are routine; tiered routing with escalation on eval failure is the notes’ recommended practice.</p>
+    </details>
+
+    <details><summary>[HR / recruiting · Interview] A recruiting platform’s CV-screening assistant costs ~$25,000 a month on Sonnet 5.5: 10B input tokens (none cached) and 0.5B output. About 70% of each prompt is the same job description and rubric; 40% of screening can wait overnight. Cut the bill in half.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check the baseline: 10,000M × $2 + 500M × $10 = $20,000 + $5,000 = $25,000.</li><li>Find the biggest line: uncached input (80%). Caching attacks it directly.</li><li>Then apply Batch to work that is not interactive.</li></ol>
+      <p><b>Answer:</b> Caching the stable 70%: 7,000M × $0.10 + 3,000M × $2 + $5,000 = $700 + $6,000 + $5,000 = $11,700 (−53%). Adding Batch (−50%) to the overnight 40% of uncached input and output: $700 + $6,000 × (0.6 + 0.4 × 0.5) + $5,000 × (0.6 + 0.4 × 0.5) = $700 + $4,800 + $4,000 = $9,500 (−62%). Order the prompt so the job description and rubric come first and each CV last. Next, test a lower effort or Haiku 5.5 for first-pass filtering with evals, and check for bias in screening outcomes before and after any change.</p>
+      <p><b>Common trap:</b> jumping to a cheaper model first. It risks quality on a sensitive decision, while caching and batching cut cost without changing outputs.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An airline wants its assistant to “know” fares and baggage rules and to sound on-brand. The team proposes fine-tuning on fare tables via OpenAI. What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate knowledge (fares, rules: change often) from behaviour (tone: stable).</li><li>Recall the evidence: RAG consistently beat unsupervised fine-tuning for injecting knowledge.</li><li>Check feasibility: OpenAI fine-tuning is closed to new users and training ends 15 Dec 2026.</li></ol>
+      <p><b>Answer:</b> Fares and live availability come from tools (the fares API or database); baggage rules from RAG over the current policy pages with citations. Tone comes from prompting: a clear brand guide and 3–5 varied example replies in the system prompt, cached. Build an eval of real customer questions with correct answers. Consider fine-tuning or distillation only later, for a narrow high-volume task (e.g. a smaller model for routing intent) where evals prove a gain.</p>
+      <p><b>Common trap:</b> baking prices into weights. A tuned model quotes last month’s fares confidently, and retraining every fare change is slow and expensive.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Third-party evidence, checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true under conditions) · <b>Disputed</b> · <b>Unverified</b>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+      <tr><td>“Our model leads most benchmarks” (Google on Gemini 4 Neon)</td><td class="red">Disputed</td><td>#3 on Artificial Analysis, #8 on Terminal-Bench 4.1</td><td>Use independent boards and your own evals.</td></tr>
+      <tr><td>Fable 5.2 launch table (14 evals)</td><td>Mixed</td><td>#1 on Artificial Analysis; ties Opus 5.5 on Terminal-Bench at ~3.5× the cost; most launch evals lack outside confirmation (secondary)</td><td>Pay for the top model only where evals show the gain.</td></tr>
+      <tr><td>GPT-6.2 Astra launch numbers</td><td>Mixed</td><td>#2 on Artificial Analysis; no coding-agent gain over the previous Astra reported independently (secondary)</td><td>Re-run your coding evals.</td></tr>
+      <tr><td>Higher effort = better answers</td><td>Mixed</td><td>Diminishing returns (GPT-5: medium→high +1 point); inverse scaling on some tasks (Anthropic’s own paper)</td><td>Set effort per route by eval.</td></tr>
+      <tr><td>Structured outputs: 100% schema adherence</td><td>Supported (shape) · Mixed (quality)</td><td>Constrained decoding guarantees the format; reasoning effects disputed between papers</td><td>Let the model reason first; eval both ways.</td></tr>
+      <tr><td>vLLM 2–4×, SGLang 6.4× throughput</td><td>Mixed</td><td>Authors’ papers; no independent head-to-head of all engines; MLPerf and SemiAnalysis measure hardware, not engines alone</td><td>Benchmark your model, lengths and concurrency.</td></tr>
+      <tr><td>Quantisation is nearly free (FP8 ~99.75%)</td><td>Mixed</td><td>Authors sell quantised models; Microsoft (2024): similar averages hide answer flips</td><td>Check KL-divergence and flips on your tasks.</td></tr>
+      <tr><td>“Same open model” across providers</td><td class="red">Disputed</td><td>Artificial Analysis: 78–104% of reference accuracy across 15 gpt-oss-120b endpoints</td><td>Eval the exact endpoint.</td></tr>
+      <tr><td>Fine-tuning ROI case studies</td><td>Unverified</td><td>No independent production ROI study found; LoRA learns less than full fine-tuning on hard domains</td><td>Prove it with evals before committing.</td></tr>
+      <tr><td>Prices falling 10× a year</td><td>Supported (per token) · Mixed (per task)</td><td>Stanford, Epoch, a16z agree on per-capability declines; Datadog shows tokens per request doubling to quadrupling</td><td>Budget per task, not per token.</td></tr>
+      <tr><td>Market-share figures (Menlo, a16z)</td><td>Mixed</td><td>Investor-run surveys (Menlo invests in Anthropic); OpenRouter usage tells a different story</td><td>Quote with the source and its bias.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Treat vendor quality numbers as upper bounds and vendor price-per-token as the start of the cost story, not the end.</p>
+</section>
+
+<section class="pg" id="trends">
+  <h2><span class="num">12</span> Trends and gaps</h2>
+  <div class="grid g2">
+    <div class="box b"><h3>Trends</h3><ul><li>Effort levels replace sampling knobs; providers remove temperature</li><li>Price per capability falls; spend rises with reasoning and agents</li><li>Caching becomes the dominant cost lever (agents: 95%+ cache reads)</li><li>Open models close to ~4 months behind; Chinese open models dominate open usage</li><li>Provider fine-tuning retreats (OpenAI closing to new users); distillation and RAG instead</li><li>Speed tiers (fast modes, Cerebras/Groq) and data-residency surcharges</li></ul></div>
+    <div class="box p"><h3>Gaps</h3><ul><li>Vendor launch benchmarks rarely independently replicated</li><li>Few neutral engine benchmarks; provider quality varies for the same model</li><li>Non-English token tax rarely priced in</li><li>Most teams under-use caching (Datadog: 28% of eligible spans)</li><li>AI cost ownership unclear in most organisations</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="interview">
+  <h2><span class="num">13</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>1. Estimate the monthly cost of a support bot.</summary><p>Conversations/day × (uncached input × price + cached input × cache price + output × price). Harbor Mutual: 10K/day on Sonnet 5.5 with a cached 15K prefix ≈ $265/day (~$8K/month); without caching ≈ $550/day. Then divide by resolution rate for cost per resolved ticket (~$0.044).</p></details>
+    <details><summary>2. Why did our cost double when we switched to a model at the same price?</summary><p>Tokens per task: a new tokenizer (+30% on Claude 4.7+), more reasoning tokens, longer answers, or more agent turns. Compare cost per task and output tokens, not list prices.</p></details>
+    <details><summary>3. How do you make outputs consistent if temperature is gone?</summary><p>Clear instructions and examples, structured outputs, pinned model versions, low effort for simple routes, caching identical requests, and evals for variance. Even temperature 0 isn’t deterministic because of batch effects.</p></details>
+    <details><summary>4. When do you raise reasoning effort?</summary><p>When evals show a gain worth the cost and latency: coding and long-horizon agents. Low for chat, classification and subagents. Returns diminish and can invert.</p></details>
+    <details><summary>5. Structured outputs: any downside?</summary><p>Shape is guaranteed, correctness isn’t; strict formats may hurt reasoning on some models. Put a reasoning field first or think before the constrained part; eval both.</p></details>
+    <details><summary>6. Which model would you pick for a new customer?</summary><p>Start with a strong default, build evals, then step down tiers and effort until quality drops; route easy traffic to cheap models. Check data residency, provider availability on their cloud, and the cost per task.</p></details>
+    <details><summary>7. Open weights or API?</summary><p>API by default. Open weights for residency/air-gap, customisation, or very high steady volume; check the quality gap (~18 index points at the top) and the endpoint-quality variance across providers.</p></details>
+    <details><summary>8. Self-host break-even?</summary><p>$/GPU-hour ÷ tokens served, divided by utilisation. gpt-oss-120b on an H200 at $3.99/h ≈ $0.16/1M at 100% busy, $0.64 at 25%, vs $0.07–0.26 via APIs. Add engineers and on-call. Usually worth it only at high, steady volume or with mandates.</p></details>
+    <details><summary>9. Will a 70B model fit on one H100?</summary><p>BF16 140 GB: no. FP8 70 GB: barely, little room for KV cache (~320 KB/token, ~40 GB per 128K sequence). INT4 ~43 GB: yes with headroom; check quality.</p></details>
+    <details><summary>10. Fine-tune, RAG or prompt?</summary><p>Prompt first; RAG for knowledge; fine-tune for narrow, high-volume behaviour or to shrink cost/latency, proven by evals. Note OpenAI has closed fine-tuning to new users.</p></details>
+    <details><summary>11. How would you cut a customer’s LLM bill by half?</summary><p>Measure per route; stable prefixes for caching; batch offline work; lower effort where evals allow; route easy traffic to a smaller model; trim context and tool definitions; cap agent loops; check tokenizer and language effects.</p></details>
+    <details><summary>12. What is a vendor benchmark worth?</summary><p>An upper bound. Check independent boards (Artificial Analysis, Terminal-Bench, METR), note harness and effort, and run your own evals.</p></details>
+    <details><summary>13. Why does the same open model behave differently on two providers?</summary><p>Different quantisation, tool-call parsers, context limits and templates; Artificial Analysis measured 78–104% of reference accuracy across providers.</p></details>
+    <details><summary>14. How do you attribute AI spend?</summary><p>Route through a gateway; tag by team, feature, tenant and model version; use provider usage APIs and workspaces; report cost per unit of value.</p></details>
+    <details><summary>15. Long context or chunking for cost?</summary><p>Watch price steps (OpenAI above 272K, Gemini 3.1 Pro above 200K, Haiku 5.5 above 100K) and quality drops with length; retrieval often wins on both.</p></details>
+    <details><summary>16. Is quantisation safe?</summary><p>FP8 usually; INT4 usually with small losses; always check task metrics and answer flips, not just averages.</p></details>
+    <details><summary>17. Prices fall 10× a year; why is our spend rising?</summary><p>Tokens per task rise faster (reasoning, agents, bigger context); usage grows; buyers move up to frontier models.</p></details>
+    <details><summary>18. What happened at Cursor, Claude Code and Replit?</summary><p>Flat or per-request pricing on top of per-token costs broke under heavy agent use; each moved to compute- or effort-based limits. Lesson: price by work done and cap the long tail.</p></details>
+  </div>
+</section>
+
+<section class="pg" id="gloss">
+  <h2><span class="num">14</span> Glossary</h2>
+  <div class="box gloss">
+    <p><b>Token / BPE</b> · unit of text; byte-pair encoding tokenizer</p><p><b>Context window</b> · max input + output tokens</p><p><b>Stateless</b> · history resent every call</p><p><b>Effort / thinking</b> · reasoning budget control</p><p><b>Reasoning tokens</b> · hidden tokens billed as output</p><p><b>Batch-invariance</b> · why temperature 0 isn’t deterministic</p><p><b>Structured outputs</b> · schema-constrained decoding</p><p><b>Prompt caching</b> · discounted reuse of an identical prefix</p><p><b>Batch API</b> · −50% for asynchronous work</p><p><b>Provisioned throughput</b> · reserved capacity (GSU, PTU, model units)</p><p><b>Intelligence Index</b> · Artificial Analysis composite score</p><p><b>Open weights</b> · downloadable model weights</p><p><b>PagedAttention / continuous batching</b> · vLLM serving techniques</p><p><b>Prefix caching / speculative decoding</b> · serving speed-ups</p><p><b>KV cache</b> · per-token memory during generation</p><p><b>FP8 / INT4 / GGUF</b> · quantisation formats</p><p><b>LoRA / QLoRA</b> · parameter-efficient fine-tuning</p><p><b>Distillation</b> · train a small model on a big one’s outputs</p><p><b>Utilisation</b> · share of paid GPU time doing work</p><p><b>Cost per resolved task</b> · the unit to manage</p><p><b>FinOps for AI</b> · allocating and optimising AI spend</p>
+  </div>
+</section>
+
+<section class="pg" id="cheat">
+  <h2><span class="num">15</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Numbers</h3><ul><li>1 token ≈ ¾ English word; up to 15× in some languages</li><li>Claude 4.7+ ≈ +30% tokens</li><li>Cache read 0.1× (0.05× Opus/Sonnet 5.5); batch −50%</li><li>Haiku/Sonnet/Opus 5.5: $0.10/$2/$4 in · $0.50/$10/$20 out</li><li>GPT-6.2 Sol $2/$10 · Astra $8/$40</li><li>H100 ~$3–11/h · H200 ~$4–11/h · B200 ~$7–14/h</li></ul></div>
+    <div><h3>Rules</h3><ul><li>Cost per resolved task, not per token</li><li>Cheapest model and effort that pass evals</li><li>Stable prefix → cache</li><li>Eval the exact endpoint</li><li>Prompt → RAG → route → fine-tune</li><li>Self-host only at high steady utilisation or by mandate</li></ul></div>
+    <div><h3>Watch for</h3><ul><li>Long-context price steps</li><li>Reasoning tokens truncating answers</li><li>Vendor benchmarks as upper bounds</li><li>Flat pricing over per-token costs</li></ul>
+      <h3 style="margin-top:12px" class="pen">Say it</h3><ul><li>“Price per token falls; tokens per task rise.”</li><li>“I’d measure cost per resolved task.”</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="readnext">
+  <div class="box y"><h3>Read next</h3><ol>
+    <li>Artificial Analysis model and provider pages: the independent price, speed and quality view</li>
+    <li>Anthropic and OpenAI pricing and effort docs: the mechanics behind every estimate</li>
+    <li>Thinking Machines, “Defeating Nondeterminism in LLM Inference” (2025)</li>
+    <li>“Give Me BF16 or Give Me Death” (ACL 2025) and Microsoft’s “Accuracy is Not All You Need” (2024) together</li>
+    <li>CMU’s on-prem vs API break-even paper (2025)</li>
+    <li>FinOps Foundation “FinOps for AI” working-group pages</li></ol>
+    <p>Related: <a href="memrag-concepts.html">Memory &amp; RAG</a> · <a href="memrag-flows.html">Memory &amp; RAG flows</a> (cost &amp; latency flow) · <a href="agents-deep.html">Building Agents</a> · <a href="observability-deep.html">Observability</a> · <a href="reliability-deep.html">Reliability</a></p></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read on primary pages (24–25 Nov 2026):</b> Anthropic pricing, models, effort, structured outputs, prompting best practices, rate limits, versioning docs · OpenAI pricing, reasoning, structured outputs, prompt-engineering, supervised fine-tuning docs · Google Gemini pricing, thinking, tokens, text-generation docs; Vertex AI pricing · Artificial Analysis model, provider and effort-level data · tbench.ai, metr.org, swebench.com · AWS capacity-block and Bedrock pricing, GCP accelerator pricing, Azure provisioned-throughput docs · vLLM docs, TGI README, llama.cpp README, PyPI/pypistats · arXiv: tokenizer fairness (Petrov; Ahia), inverse scaling in test-time compute, Let Me Speak Freely, prompt-format sensitivity (Sclar), few-shot labels (Min), vLLM, SGLang, DistServe, Sarathi-Serve, quantisation (2411.02355; 2407.09141), RAG vs fine-tuning (2312.05934), LoRA (2405.09673), QLoRA, LoRA Land, CMU break-even (2509.18101), RouteLLM, FrugalGPT · Datadog State of AI Engineering 2026 · Menlo Ventures 2026 enterprise report · FinOps Foundation · Cursor, Replit pricing posts</li>
+    <li><b>Secondary (primary page unreachable or paywalled):</b> Epoch AI price-trend and open/closed gap figures · a16z LLMflation and CIO survey · Stanford AI Index price figure · LMArena · OpenRouter rankings · Thinking Machines nondeterminism post (via Simon Willison) · dottxt and Castillo replications · neocloud GPU prices (Lambda, RunPod, CoreWeave) · MLPerf and SemiAnalysis InferenceX figures · The Information on Cursor margins · Claude Code limits coverage</li>
+  </ul>
+  <p style="margin-top:10px">Prices and rankings change monthly. Re-check before quoting to a customer.</p>
+</footer>
+</div>

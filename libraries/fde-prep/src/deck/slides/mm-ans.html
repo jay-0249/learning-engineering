@@ -1,0 +1,21 @@
+<section id="mm-ans">
+<div class="head">
+<p class="eyebrow">CHAPTER 3 · ANSWERS &amp; HOW TO THINK</p>
+<h2>Store it, budget it, then inspect what was retrieved</h2>
+</div>
+<div class="g3" style="gap:24px;align-items:start">
+<div class="card pop" style="--i:1;gap:8px"><p class="tag def">EDUCATION · WARM-UP</p>
+<p class="sm"><b class="ink">Think:</b> 1 · the model is stateless. 2 · what must survive between sessions? 3 · where does it live, and when is it loaded?</p>
+<p class="sm ink"><b>Answer:</b> each lesson starts a new context, so yesterday is gone. Save a small profile (name, year, weak topics) in a database after each lesson and load it into the prompt at the start of the next. Let pupils or parents see and delete it.</p>
+<p class="sm"><b class="ink">Trap:</b> “fine-tune it on the pupil” or replaying every past lesson.</p></div>
+<div class="card y pop" style="--i:2;gap:8px"><p class="tag def">LEGAL · APPLIED</p>
+<p class="sm"><b class="ink">Think:</b> 1 · pages → words → tokens. 2 · add prompt and answer room. 3 · cost both options.</p>
+<p class="sm ink"><b>Answer:</b> 300 × 500 = 150,000 words ÷ 0.75 ≈ 200,000 tokens. With 2,000 more it overflows a 200k window. Even if it fit: 202k × $3/1M ≈ $0.61 per question. RAG: 8 × 800 + 2,000 = 8,400 tokens ≈ $0.025, about 24× cheaper.</p>
+<p class="sm"><b class="ink">Trap:</b> “it fits, so send it all”: cost, latency and context rot.</p></div>
+<div class="card o pop" style="--i:3;gap:8px"><p class="tag def">SAAS SUPPORT · INTERVIEW</p>
+<p class="sm"><b class="ink">Think:</b> 1 · read the retrieved chunks first. 2 · stale data is an index problem. 3 · leaks are an access problem.</p>
+<p class="sm ink"><b>Answer:</b> first, filter retrieval by tenant ID in the search query, enforced in code. Then remove or tag retired docs with a version and date, prefer current ones, use hybrid search for terms like “SSO”, and measure retrieval separately from answers.</p>
+<p class="sm"><b class="ink">Trap:</b> a bigger model, or “don’t reveal other customers’ data” in the prompt.</p></div>
+</div>
+<aside>For the legal problem, RAG is cheaper per question, but long context can still win for one-off deep reviews where missing a clause is costly; the point is to make the trade-off with numbers. Window size and price are illustrative. For the SaaS problem, the leak comes first because it is a security and contract issue, not a quality issue: OWASP lists vector and embedding weaknesses as a top-10 risk. Stale answers are usually a content-management problem that no prompt can fix.</aside>
+</section>

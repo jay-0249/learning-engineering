@@ -1,0 +1,7 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  83%|████████▎ | 226/272 [00:00<00:00, 2256.75it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2229.14it/s]
+/tmp/claude-0/-home-user/c5fd174b-3e6a-5583-9dcc-0a90392ae758/scratchpad/labs/ft/.venv/lib/python3.13/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.52s/it]Writing model shards: 100%|██████████| 1/1 [00:01<00:00,  1.52s/it]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3567.71it/s]
+{"adapter_mb": 19.6, "merged_mb": 541.6, "threads": 2, "n": 30, "single_p50_s": 3.26, "single_p95_s": 3.6, "batched_per_msg_s": 1.06, "msgs_per_hour_batched": 3403, "json_valid_single": "29/30"}

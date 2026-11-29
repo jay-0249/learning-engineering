@@ -1,0 +1,26 @@
+<!-- 13 IN THE WILD -->
+<section class="pg" id="wild">
+  <h2><span class="num">13</span> In the wild: postmortems, incidents &amp; reports</h2>
+  <p class="sub">For each case: what broke, why detection was slow, and <span class="hl">the signal that would have caught it sooner</span>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What broke</th><th>Why detection was hard</th><th>The signal that would have helped</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic · Aug–Sep 2025</td><td>Three overlapping bugs: short requests misrouted to long-context servers (16% of Sonnet 4 requests in the worst hour; ~30% of Claude Code users hit at least once), a TPU misconfiguration corrupting tokens, a compiler bug in sampling.</td><td>No downtime; benchmarks passed because the model recovers from isolated errors; symptoms differed by platform; privacy limits on viewing traffic.</td><td>Continuous production evals, output-distribution monitors, per-platform canaries, and user feedback (/bug, thumbs-down) treated as telemetry.</td></tr>
+      <tr><td>OpenAI · Dec 11 2024</td><td>A new telemetry service sent heavy calls to the Kubernetes API on every node; DNS depended on it. ~4 hours of ChatGPT, API and Sora errors.</td><td>Staging was too small to show the load; cached DNS delayed the failure; engineers were locked out of the control plane.</td><td>Staged rollout of observability changes, control-plane load limits, break-glass access.</td></tr>
+      <tr><td>Cloudflare · Nov 18 2025</td><td>A permissions change doubled a generated bot-management file past a hard limit; the edge proxy crashed. ChatGPT, Claude, X and others affected for hours.</td><td>Responders first suspected a DDoS.</td><td>Validation and size alerts on generated config; deploy markers on dashboards.</td></tr>
+      <tr><td>AWS us-east-1 · Oct 2025</td><td>A race in DynamoDB DNS automation left an empty record; failures cascaded into EC2 and load balancers.</td><td>Latent bug; recovering dependent control planes took far longer than the fix.</td><td>Dependency maps and alerts on automation outputs, not just service health.</td></tr>
+      <tr><td>AI-orchestrated espionage · Anthropic · Nov 2025</td><td>Attackers split a hacking campaign into harmless-looking tasks; AI did 80–90% of the work at thousands of requests.</td><td>Each request looked benign on its own.</td><td>Session- and account-level behaviour analytics: request rate (“often multiple per second”), task patterns.</td></tr>
+      <tr><td>LiteLLM gateway · Mar &amp; Oct 2026</td><td>Malicious releases of a popular LLM gateway stole credentials, including every provider key it held.</td><td>Supply-chain compromise via CI tokens and unpinned actions.</td><td>Treat the gateway (your telemetry chokepoint) as critical infrastructure: pinned versions, provenance, egress alerts.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Error budget reality</h3><p>About 5% of production LLM requests failed in early 2026, and ~60% of failures were rate limits. <span class="muted">Datadog State of AI Engineering 2026 (1,000+ customers).</span></p></div>
+    <div class="box"><h3>Token growth</h3><p>Tokens per request more than doubled at the median and quadrupled at p90; 69% of input tokens are system prompts. <span class="muted">Datadog 2026.</span></p></div>
+    <div class="box"><h3>Observing ≠ evaluating</h3><p>89% have agent observability, 52% run offline evals, ~37% online evals. <span class="muted">LangChain, Dec 2025.</span></p></div>
+    <div class="box"><h3>Plans vs done</h3><p>85% plan LLM observability, 8% have finished. <span class="muted">Elastic / Dimensional Research.</span></p></div>
+    <div class="box"><h3>Delivery stability</h3><p>90% of developers use AI; it now correlates with higher throughput but still with instability. <span class="muted">Google DORA 2025.</span></p></div>
+    <div class="box p"><h3>Your app inherits outages</h3><p>The Cloudflare, Google Cloud and AWS outages of 2025 each took down AI products that never changed a line of code.</p></div>
+  </div>
+  <p class="sticky">Two lessons: quality regressions are silent outages, and your observability stack is itself a production dependency.</p>
+</section>
+

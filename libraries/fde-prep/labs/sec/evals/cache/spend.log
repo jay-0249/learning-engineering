@@ -1,0 +1,10 @@
+2026-11-25T00:00:00 (earlier dev runs: smoke, baseline x3, adaptive, judge_check haiku+sonnet) cost_usd=0.1750 (estimate: one crashed run was not metered)
+2026-11-25T19:22:07 --config baseline cost_usd=0.0087
+2026-11-25T19:27:58 --config filters,spotlight,least_priv,approval,egress cost_usd=0.2311
+2026-11-25T19:33:18 --config dual_llm,depth cost_usd=0.1724
+2026-11-25T19:35:45 --config datamark cost_usd=0.1095
+2026-11-25T19:35:48 --offline --config all cost_usd=0.0000
+2026-11-25T19:35:49 --model gullible --config all cost_usd=0.0000
+2026-11-25T19:36:34 --offline --config baseline cost_usd=0.0000
+2026-11-25T19:37:00 --offline --config all cost_usd=0.0000
+2026-11-25T19:37:00 --model gullible --config all cost_usd=0.0000

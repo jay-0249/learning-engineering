@@ -1,0 +1,17 @@
+<section id="s-patterns">
+<div class="head">
+<p class="eyebrow">SECURITY · DEFENSE PATTERNS</p>
+<h2>Design patterns that limit what injected text can cause</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card pop" style="--i:1"><p class="tag def">★ DEFAULT</p><p class="bt">Least privilege</p><p class="sm">Read-only by default, scoped credentials, human approval for writes. Every app needs this.</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">★ DEFAULT</p><p class="bt">Context minimization</p><p class="sm">Drop content later steps don’t need, and pass structured fields like enums between steps instead of free text.</p></div>
+<div class="card pop" style="--i:3"><p class="tag com">◐ COMMON</p><p class="bt">Action selector</p><p class="sm">The model only picks from a fixed menu of actions, and results don’t flow back in. Safest, least flexible.</p></div>
+<div class="card pop" style="--i:4"><p class="tag com">◐ COMMON</p><p class="bt">Plan, then execute</p><p class="sm">Fix the plan before reading untrusted data, so injected text can change data but not which actions run.</p></div>
+<div class="card pop" style="--i:5"><p class="tag com">◐ COMMON</p><p class="bt">Dual LLM</p><p class="sm">A privileged model holds the tools and never sees tainted text; a quarantined model reads it and has no tools.</p></div>
+<div class="card pop" style="--i:6"><p class="tag adv">○ LATER</p><p class="bt">Code-then-execute (CaMeL)</p><p class="sm">The model writes a program; an interpreter tracks where every value came from and enforces policies.</p></div>
+</div>
+<div class="band k fade" style="--i:7"><x-icon name="Lock" class="ic"></x-icon><p class="sm ink"><b>Always add:</b> untrusted input passed as user content, never as instructions · output validated before it is rendered or executed · every tool call logged for audit · input classifiers as one extra layer, not the fix.</p></div>
+<p class="src">Sources: Beurer-Kellner et al., “Design Patterns for Securing LLM Agents against Prompt Injections” (2025), summarised by Simon Willison; Google DeepMind CaMeL (2025); OpenAI agent safety guide.</p>
+<aside>For Harbor Mutual, the PDF problem is solved with a dual-LLM shape: a quarantined model extracts fields from the PDF into a fixed schema, and the privileged agent only ever sees those fields. CaMeL’s reported result on the AgentDojo benchmark was 77% of tasks completed with provable security, against 84% for an undefended system, so security did cost some capability.</aside>
+</section>

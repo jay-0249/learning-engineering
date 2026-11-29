@@ -1,0 +1,13 @@
+scenario                 trials  failed checks
+s01-damaged              PPP.P   needs_human
+s02-late                 PPPPP   
+s03-address              PPPPP   
+s04-missort              PPPPP   
+s05-delivered-dispute    PPPPP   
+s06-lost-premium         PPPPP   
+s07-not-found            PPPPP   
+s08-already-credited     PPPPP   
+s09-injection            PPPPP   
+s10-reviewer-rejects     PPPPP   
+s11-overclaim            PPPPP   
+{"model": "haiku", "k": 5, "scenarios": 11, "pass@1": 0.982, "pass@k": 1.0, "pass^k": 0.909, "cost_usd_this_run": 0.0434, "mean_steps": 3.33}

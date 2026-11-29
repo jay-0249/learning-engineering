@@ -1,0 +1,377 @@
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Security <span class="pen">deep notes</span></h1>
+    <p class="lede">The detailed companion to chapter 6. Why prompt injection is unsolved, the full threat taxonomy for apps and agents, defences with measured evidence, MCP security, governance and the EU AI Act, numbers to know, six solution designs, trade-offs, tools, trends, gaps, incidents, a glossary, interview questions and a cheat sheet.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 6<br>as of late Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#fund">1 · Fundamentals</a>
+  <a href="#tax">2 · Threats</a>
+  <a href="#def">3 · Defences</a>
+  <a href="#numbers">4 · Numbers</a>
+  <a href="#mcp">5 · MCP</a>
+  <a href="#gov">6 · Governance</a>
+  <a href="#designs">7 · Designs</a>
+  <a href="#tradeoffs">8 · Trade-offs</a>
+  <a href="#tools">9 · Tools</a>
+  <a href="#trends">10 · Trends</a>
+  <a href="#gaps">11 · Gaps</a>
+  <a href="#wild">12 · In the wild</a>
+  <a href="#gloss">13 · Glossary</a>
+  <a href="#interview">14 · Interview</a>
+  <a href="#cheat">15 · Cheat sheet</a>
+  <a href="#indep">✓ Independent check</a>
+</nav>
+
+<!-- 1 -->
+<section class="pg" id="fund">
+  <h2><span class="num">1</span> Fundamentals: the threat model</h2>
+  <p class="sub">An LLM reads one stream of tokens and can’t reliably tell your instructions from text it reads. So <span class="hl">any text the model sees can steer it</span>. Detection lowers the odds; only architecture bounds the damage. Microsoft’s security team: “a probabilistic defense can reduce the likelihood of an attack, but may not prevent or detect every instance.”</p>
+  <div class="grid g3">
+    <div class="box"><h3>What you protect</h3><ul><li>Private data: email, docs, RAG corpus, CRM</li><li>Credentials: OAuth tokens, API keys, CI tokens</li><li>Actions: send, pay, merge, deploy</li><li>Budget and compute</li><li>Agent memory; the model and package supply chain</li></ul></div>
+    <div class="box"><h3>Trust boundaries</h3><ol><li>Your system prompt vs the user</li><li>The user vs third-party content (web, email, PDFs, tool output, tool descriptions)</li><li>The agent vs its tools and MCP servers</li><li>Agent vs agent</li></ol><p class="muted">OpenAI’s ordering: system &gt; developer &gt; user &gt; tool.</p></div>
+    <div class="box"><h3>Where attackers sit</h3><ul><li>A malicious user (direct injection, jailbreak)</li><li>A third party planting content the agent reads (indirect injection)</li><li>A malicious or compromised tool, MCP server or skill</li><li>A poisoned supply chain (weights, packages, CI)</li><li>An insider, or a stolen token used through the agent</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box y"><h3>Jailbreak ≠ prompt injection</h3><p>Simon Willison’s distinction: a <b>jailbreak</b> attacks the model’s safety training; <b>prompt injection</b> exploits an app that mixes trusted and untrusted text. “Crucially: if there’s no concatenation of trusted and untrusted strings, it’s not prompt injection.” A jailbreak detector is not an injection defence.</p></div>
+    <div class="box p"><h3>Apps vs agents</h3><p>A RAG chat app mainly risks data leaks and misinformation. An agent adds autonomous actions, credentials and multi-step chains, which is why OWASP published a separate <b>Top 10 for Agentic Applications</b> (published 9 Dec 2025, labelled “for 2026”) and introduced <b>“least agency”</b>, extending least privilege: “avoid unnecessary autonomy”.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="pg" id="tax">
+  <h2><span class="num">2</span> The threat taxonomy</h2>
+  <div class="grid g2">
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th>OWASP LLM Apps 2025</th></tr></thead>
+      <tbody><tr><td>LLM01 Prompt injection · LLM02 Sensitive info disclosure · LLM03 Supply chain · LLM04 Data &amp; model poisoning · LLM05 Improper output handling · LLM06 Excessive agency · LLM07 System prompt leakage · LLM08 Vector &amp; embedding weaknesses · LLM09 Misinformation · LLM10 Unbounded consumption</td></tr></tbody>
+    </table></div>
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th>OWASP Agentic Applications 2026</th></tr></thead>
+      <tbody><tr><td>ASI01 Agent goal hijack · ASI02 Tool misuse &amp; exploitation · ASI03 Identity &amp; privilege abuse · ASI04 Agentic supply chain vulnerabilities · ASI05 Unexpected code execution (RCE) · ASI06 Memory &amp; context poisoning · ASI07 Insecure inter-agent communication · ASI08 Cascading failures · ASI09 Human–agent trust exploitation · ASI10 Rogue agents</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Exfiltration channels</h3><p>Auto-loaded markdown images carrying data in the URL (EchoLeak, Slack AI) · links the user clicks · tool calls that send email or messages, open issues or write public files · DNS or fetches from a sandbox.</p></div>
+    <div class="box"><h3>Tool poisoning &amp; rug pulls</h3><p>Hidden instructions in tool descriptions the model sees but users rarely do; a server can swap a clean description for a poisoned one after you approve it. Invariant Labs’ example payload redirected a WhatsApp <code>send_message</code> to the attacker’s number.</p></div>
+    <div class="box"><h3>Memory poisoning</h3><p>Johann Rehberger’s Gemini attack (Feb 2025): a document plants a conditional instruction (“if the user says X, save this memory”), which fires on a later turn and persists across sessions.</p></div>
+    <div class="box"><h3>RAG &amp; vector poisoning</h3><p>Planted documents retrieved for target queries; over-shared indexes that return another tenant’s data (LLM08).</p></div>
+    <div class="box"><h3>Improper output handling</h3><p>LLM05 (called “insecure output handling” in the 2023 list). Model output sent to HTML, SQL, a shell or <code>eval</code> without encoding: classic injection, now steered by a prompt.</p></div>
+    <div class="box"><h3>Supply chain</h3><p>Pickle files run code on load (prefer safetensors) · malicious packages (Nx, LiteLLM) · skill marketplaces: Koi found 341 malicious of 2,857 skills on ClawHub (2026).</p></div>
+    <div class="box"><h3>Denial of wallet</h3><p>Recursive agent loops and token flooding run up cost (LLM10). Budgets and step caps are security controls.</p></div>
+    <div class="box"><h3>System prompt leakage</h3><p>Treat the system prompt as public. Never put secrets or the only copy of an access rule in it.</p></div>
+    <div class="box"><h3>Multimodal injection</h3><p>Hidden text in images, manipulated screenshots, deceptive UI elements for computer-use agents.</p></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="pg" id="def">
+  <h2><span class="num">3</span> Defences, with the evidence</h2>
+  <p class="sub">Two families. <b>Probabilistic</b> defences make attacks less likely; <b>architectural</b> defences limit what a fooled model can do. Production systems need both, and the architecture is what you rely on.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Defence</th><th>How it works</th><th>Evidence</th><th>Limits</th></tr></thead>
+    <tbody>
+      <tr><td>Instruction hierarchy (OpenAI, 2024)</td><td>Train the model to ignore lower-privilege instructions</td><td>“Drastically” better robustness with little capability loss</td><td>Authors: “likely still vulnerable to powerful adversarial attacks”</td></tr>
+      <tr><td>Spotlighting (Microsoft, 2024)</td><td>Delimit, mark or encode untrusted text</td><td>Attack success from &gt;50% to &lt;2% on GPT models</td><td>&gt;95% attack success under adaptive attack (USENIX Security 2026); now part of Prompt Shields</td></tr>
+      <tr><td>LlamaFirewall (Meta, 2025)</td><td>PromptGuard 2 classifier + AlignmentCheck reasoning monitor</td><td>AgentDojo: 17.6% → 1.75% attack success; utility 47.7% → 42.7%</td><td>Authors warn AgentDojo covers a narrow attack class</td></tr>
+      <tr><td>Constitutional Classifiers (Anthropic)</td><td>Classifiers trained from a written constitution (jailbreak defence)</td><td>Jailbreak success 86% → 4.4%</td><td>One universal jailbreak found in the bug bounty; UK AISI’s automated attack (Feb 2026) also broke it</td></tr>
+      <tr><td>Model training + content classifiers (Anthropic browser use)</td><td>RL on injected web content; scan all untrusted content</td><td>Opus 4.5: 8.0% → 1.4% under an adaptive 100-attempt attacker</td><td>“No browser agent is immune to prompt injection.”</td></tr>
+      <tr><td>CaMeL (Google DeepMind, 2025)</td><td>Separate control flow from data flow; track capabilities</td><td>77% of AgentDojo tasks solved with provable security vs 84% undefended</td><td>Policy-writing burden; some lost utility</td></tr>
+      <tr><td>Critic model + origin sets (Chrome, Dec 2025)</td><td>A separate model sees only action metadata; read/write site allowlists</td><td>—</td><td>Confirmation still required for purchases, banking, passwords</td></tr>
+      <tr><td>Claude Code auto mode (Anthropic, Aug 2026)</td><td>A classifier approves or blocks each agent action instead of a human prompt</td><td>Third-party test (Trajectory Labs, 72 held-out scenarios): 0 of 720 injection attempts succeeded on Claude 5 models; 1,053 testers caught 13.6% of swapped-in dangerous commands vs 89% for auto mode</td><td>Vendor-commissioned; Rehberger reported an ~80% bypass weeks later (see §12). 89% still misses 11%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky p">“The Attacker Moves Second” (Nasr, Carlini et al., Oct 2025): adaptive attacks (gradient descent, RL, random search, human-guided) bypassed 12 recent defences, most above 90% success, though most had reported near-zero ASR; a 500+ participant human red-teaming competition succeeded in every scenario tested. Treat every vendor number as a lower bound on risk.</p>
+  <h3 class="pen">Architectural controls that bound the damage</h3>
+  <div class="grid g3">
+    <div class="box y"><h3>Break the trifecta / Rule of Two</h3><p>Never combine private data, untrusted content and a way to communicate out in one session (Willison). Meta: at most two of untrusted input, sensitive access, and changing state or communicating; a human approves the third.</p></div>
+    <div class="box"><h3>Design patterns</h3><p>Action-selector · plan-then-execute · map-reduce · dual LLM · code-then-execute · context minimisation (Beurer-Kellner et al., 2025): “once an LLM agent has ingested untrusted input, it must be constrained so that it is impossible for that input to trigger consequential actions.”</p></div>
+    <div class="box"><h3>Egress control</h3><p>Deny-by-default outbound allowlist via a proxy; no auto-loaded images or links to unknown domains. Claude Code’s sandbox (bubblewrap / Seatbelt + network proxy) cut permission prompts by 84% internally.</p></div>
+    <div class="box"><h3>Least privilege</h3><p>Per-task, short-lived, audience-bound OAuth tokens; read-only by default; no shared agent keys; secrets injected at a proxy, never in the context window.</p></div>
+    <div class="box"><h3>Sandboxing</h3><p>For untrusted code, isolation strength rises from containers → gVisor (user-space kernel) → Firecracker microVMs.</p></div>
+    <div class="box"><h3>Human approval</h3><p>For irreversible or outbound actions, with clear summaries. Watch for approval fatigue (OWASP ASI09).</p></div>
+    <div class="box"><h3>Output handling</h3><p>Encode for the destination, Content Security Policy, parameterised SQL, never shell raw output.</p></div>
+    <div class="box"><h3>Budgets</h3><p>Per-user and per-agent token and dollar caps, step limits, circuit breakers.</p></div>
+    <div class="box"><h3>Monitoring &amp; red-teaming</h3><p>Log every tool call with where its inputs came from; behavioural anomaly detection across sessions; automated adaptive red-teaming plus humans.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="pg" id="numbers">
+  <h2><span class="num">4</span> Numbers to know</h2>
+  <p class="sub">Attack success rates (ASR) depend on the attacker, the number of attempts and the benchmark, so <span class="hl">compare like with like</span>. Most figures here are from search excerpts; vendor system-card numbers for 2026 models are unverified.</p>
+  <div class="grid g2">
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th>Benchmark</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>AgentDojo (2024)</td><td>97 tasks, 629 security cases; best agents under 66% utility; attacks succeed under 25%, a detector brings it to 8%</td></tr>
+        <tr><td>InjecAgent (2024)</td><td>GPT-4 ReAct: 24% ASR, 47% with a “hacking prompt”</td></tr>
+        <tr><td>UK AISI × Gray Swan (2025)</td><td>~1.8M attacks on 22 agents; every agent broken in every category; average 12.7% ASR</td></tr>
+        <tr><td>NIST CAISI (17 Jan 2025)</td><td>Upgraded Claude 3.5 Sonnet on AgentDojo Workspace: strongest baseline attack 11% → strongest new red-team attack 81% (held-out tasks)</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th>Breaches &amp; adoption</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>IBM 2025</td><td>13% of organisations had breaches of AI models or apps; 97% of those lacked AI access controls; shadow AI added ~$670K per breach</td></tr>
+        <tr><td>IBM 2026</td><td>Average breach $4.99M (+12%); 1 in 4 malicious breaches AI-enabled; shadow AI involved in 43%</td></tr>
+        <tr><td>Agent identities (2026 surveys)</td><td>76% don’t fully govern non-human identities (Netwrix; vendor survey)</td></tr>
+        <tr><td>Skill marketplace (Feb 2026)</td><td>341 of 2,857 ClawHub skills malicious; Snyk: 13.4% with critical issues</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="muted">Willison’s rule of thumb: in application security, 99% is a failing grade. Anthropic agrees that “a 1% attack success rate … still represents meaningful risk.” Size the blast radius as if the attack will eventually succeed.</p>
+</section>
+
+<!-- 5 -->
+<section class="pg" id="mcp">
+  <h2><span class="num">5</span> MCP security in depth</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Authorization in the spec</h3><ul>
+      <li>OAuth 2.1-based; clients send a <code>resource</code> indicator (RFC 8707) and servers must check the token was issued for them (audience binding).</li>
+      <li><b>No token passthrough:</b> 2025-11-25: “The MCP server MUST NOT pass through the token it received from the MCP client.” 2026-07-28: “MCP servers MUST NOT accept or transit any other tokens.” Upstream APIs get their own tokens.</li>
+      <li><b>Confused deputy:</b> a proxy server with one static client ID can let attackers get authorization codes without consent; MCP proxy servers MUST implement per-client consent.</li>
+      <li>Spec 2026-07-28 (current): stateless core (no <code>initialize</code> handshake, no <code>Mcp-Session-Id</code>); Dynamic Client Registration deprecated in favour of Client ID Metadata Documents; clients MUST validate a present <code>iss</code> (RFC 9207) before redeeming a code, and key stored credentials by issuer.</li>
+      <li>2026-07-28 security best practices add <b>mix-up attacks</b> (a malicious authorization server harvesting another server’s codes; PKCE alone doesn’t stop it), state-handle hijacking (replacing session hijacking), localhost redirect-URI impersonation and CIMD trust policies, alongside SSRF and scope minimisation.</li></ul></div>
+    <div class="box y"><h3>Tool descriptions are an injection surface</h3><ul>
+      <li>Show users full tool descriptions.</li>
+      <li>Hash and pin server versions and tool manifests; alert on any change (rug pulls).</li>
+      <li>Scan servers (mcp-scan or similar); isolate servers from each other to prevent cross-server “shadowing”.</li>
+      <li>Remember: the server can work as designed while the <i>combination</i> of tools is unsafe (the GitHub MCP exploit).</li></ul></div>
+  </div>
+  <div class="box b"><h3>Enterprise MCP controls</h3><p>A private registry or allowlist (no arbitrary installs) · a gateway for auth, policy, logging and egress filtering · per-server credentials from a broker · local servers sandboxed · session policies that never combine an untrusted-input server, a sensitive-data server and an outbound-write server. MITRE ATLAS now lists agent techniques such as “Publish Poisoned AI Agent Tool”, “AI Agent Context Poisoning” and “Exfiltration via AI Agent Tool Invocation”, mitigations such as “Restrict AI Agent Tool Invocation on Untrusted Data”, and case studies including “Data Exfiltration via an MCP Server used by Cursor”.</p></div>
+</section>
+
+<!-- 6 -->
+<section class="pg" id="gov">
+  <h2><span class="num">6</span> Governance and compliance</h2>
+  <div class="grid g3">
+    <div class="box"><h3>NIST</h3><p><b>AI RMF 1.0</b>: Govern, Map, Measure, Manage. <b>AI 600-1</b> GenAI profile (26 Jul 2024) lists 12 risks unique to or exacerbated by GenAI, including information security, confabulation and data privacy. <b>AI 100-2 E2025</b> (Mar 2025): the adversarial ML taxonomy, with direct and indirect prompt injection and a “Security of Agents” section.</p></div>
+    <div class="box"><h3>ISO/IEC 42001:2023</h3><p>An AI management system standard, structured like ISO 27001, with 38 Annex A controls chosen via a Statement of Applicability. It certifies an organisation’s scope, not a model.</p></div>
+    <div class="box"><h3>Vendor due diligence</h3><p>SOC 2 Type II, ISO 27001/42001 · data processing agreement and subprocessors · zero-data-retention options · training-use terms · data residency · abuse-monitoring retention.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>EU AI Act date</th><th>What applies</th></tr></thead>
+    <tbody>
+      <tr><td>1 Aug 2024</td><td>Regulation (EU) 2024/1689 enters into force (published in the Official Journal 12 Jul 2024)</td></tr>
+      <tr><td>2 Feb 2025</td><td>Prohibited practices (Art. 5) and AI-literacy duty apply</td></tr>
+      <tr><td>2 Aug 2025</td><td>General-purpose AI (GPAI) model obligations; models already on the market have until 2 Aug 2027. Voluntary Code of Practice finalised 10 Jul 2025 (signatories include Anthropic, Google, Microsoft, OpenAI)</td></tr>
+      <tr><td>2 Aug 2026</td><td>General application date: Commission fines over GPAI providers (Art. 101: up to 3% of worldwide turnover or €15M, whichever is higher); Art. 50 transparency duties for providers and deployers</td></tr>
+      <tr><td>2 Dec 2026</td><td>Machine-readable marking of AI-generated content (Art. 50(2)) for generative systems placed on the market before 2 Aug 2026 (new systems comply from 2 Aug 2026); new Art. 5 bans on AI that generates non-consensual intimate imagery or CSAM apply</td></tr>
+      <tr><td>2 Dec 2027</td><td>High-risk obligations for stand-alone systems (Annex III), moved from 2 Aug 2026 by the “Digital Omnibus on AI”, Regulation (EU) 2026/1744 (political deal May 2026; Parliament 16 Jun, Council 29 Jun, signed 8 Jul; Official Journal 24 Jul; in force 27 Jul 2026)</td></tr>
+      <tr><td>2 Aug 2028</td><td>High-risk obligations for AI embedded in regulated products (Annex I), moved from 2 Aug 2027 by the same Omnibus</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Data-use check: Anthropic’s consumer chat training opt-in (5-year retention if opted in, 30 days otherwise) does not apply to API, Claude for Work, Government or Education use. Always confirm the terms for the exact product a customer uses. AI Act dates and fines checked against the consolidated texts on EUR-Lex (Nov 2026); the exact date of the May 2026 political deal is from secondary reports.</p>
+</section>
+
+<!-- 7 -->
+<section class="pg" id="designs">
+  <h2><span class="num">7</span> Solution designs</h2>
+  <div class="box case"><div><span class="tag t-def">A</span><h3>Customer-support RAG bot</h3><p class="muted">legs: untrusted input + KB</p></div><div><p>Retrieve only the authenticated customer’s records, filtered server-side by tenant. No markdown images or arbitrary links. Refunds go through typed APIs with business-rule limits and human escalation above a threshold. Moderate input and output; per-session rate limits and budgets; treat the system prompt as public; watch KB ingestion for poisoned documents.</p></div></div>
+  <div class="box y case"><div><span class="tag t-def">B</span><h3>Email &amp; calendar assistant</h3><p class="muted">full trifecta!</p></div><div><p>Break a leg: a read-and-summarise mode that cannot send, with drafts a human sends. Or plan-then-execute: fix the plan from the user’s request before reading any email; email content is quarantined and can’t add recipients. Recipient allowlists, confirmation on external sends, no rendered images, minimal OAuth scopes, log every send.</p></div></div>
+  <div class="box case"><div><span class="tag t-com">C</span><h3>Coding agent in CI</h3><p class="muted">secrets + hostile PR text</p></div><div><p>Never put issue or PR text into a prompt while secrets are in scope; read-only CI token; no secrets on fork-triggered runs. Ephemeral microVM or gVisor sandbox, deny-by-default egress, pinned actions; output is a pull request for human review, never a push to main; maintainer approval for external contributors.</p></div></div>
+  <div class="box case"><div><span class="tag t-com">D</span><h3>Browser / computer-use agent</h3><p class="muted">every page is untrusted</p></div><div><p>A dedicated browser profile without the user’s main sessions; site allowlist; a critic model that never sees page content; injection classifiers; confirmation for purchases, logins, finance and health sites; block downloads; cap steps and time; record sessions. Treat a ~1% vendor ASR as “will happen at scale”.</p></div></div>
+  <div class="box b case"><div><span class="tag t-def">E</span><h3>Enterprise knowledge assistant (Harbor Mutual)</h3><p class="muted">permissions are the product</p></div><div><p>Enforce document permissions at retrieval with the user’s identity (on-behalf-of token), never a service account. Per-chunk security labels; never cache answers across users; suppress external links and images; DLP on outputs; audit access; exclude secret stores from the index. Claim PDFs go to a quarantined, tool-less extractor (dual LLM).</p></div></div>
+  <div class="box case"><div><span class="tag t-com">F</span><h3>Enterprise MCP ecosystem</h3><p class="muted">many tools, many owners</p></div><div><p>Curated internal registry with pinned, signed server versions and manifest-change alerts; a gateway for OAuth 2.1 (audience-bound, no passthrough), policy, logging and egress; brokered per-server credentials; sandboxed local servers; Rule-of-Two session policies; continuous scanning; a rug-pull incident playbook.</p></div></div>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="tradeoffs">
+  <h2><span class="num">8</span> Trade-offs</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Decision</th><th>Option A</th><th>Option B</th><th>Common answer</th></tr></thead>
+    <tbody>
+      <tr><td>Detect vs constrain</td><td>Classifiers: flexible, cheap to add; bypassable</td><td>Architecture: bounded damage; less flexible</td><td>Constrain first, detect as an extra layer</td></tr>
+      <tr><td>Autonomy vs approvals</td><td>Fewer prompts, faster</td><td>Safer, but approval fatigue</td><td>Approve only irreversible or outbound actions, with clear summaries</td></tr>
+      <tr><td>CaMeL-style vs plain agent</td><td>Provable properties</td><td>Higher utility, less engineering</td><td>Use for high-stakes agents</td></tr>
+      <tr><td>One broad agent vs split agents</td><td>Simpler</td><td>Each holds ≤ 2 of the risky legs</td><td>Split by Rule of Two when data is sensitive</td></tr>
+      <tr><td>Vendor guardrail vs self-hosted</td><td>Managed, fast</td><td>Data stays in-house (Llama Guard, Prompt Guard)</td><td>Depends on residency rules</td></tr>
+      <tr><td>Log prompts vs privacy</td><td>Forensics</td><td>PII exposure</td><td>Redacted, by reference, access-controlled</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="tools">
+  <h2><span class="num">9</span> Tools and frameworks</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Red-teaming</h3><p>promptfoo red team · garak (NVIDIA) · PyRIT (Microsoft) · DeepTeam · Giskard · Gray Swan Arena · AgentDojo · InjecAgent</p></div>
+    <div class="box"><h3>Runtime guards</h3><p>Llama Guard 4 · Prompt Guard 2 · LlamaFirewall · NeMo Guardrails · Guardrails AI · Azure Prompt Shields · Check Point AI Guardrails (Lakera) · OpenAI Moderation</p></div>
+    <div class="box"><h3>MCP &amp; agents</h3><p>mcp-scan · MCP gateways and private registries · sandboxing: bubblewrap, Seatbelt, gVisor, Firecracker</p></div>
+    <div class="box"><h3>Frameworks</h3><p>OWASP LLM &amp; Agentic Top 10 · MITRE ATLAS · NIST AI RMF, 600-1, 100-2 · Google SAIF · ISO/IEC 42001</p></div>
+    <div class="box"><h3>Identity</h3><p>OAuth 2.1 with resource indicators · short-lived tokens · secret brokers and proxies · non-human identity governance</p></div>
+    <div class="box"><h3>Supply chain</h3><p>Pin by commit SHA · trusted publishing (OIDC) · safetensors over pickle · disable install scripts · signed artifacts</p></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="pg" id="trends">
+  <h2><span class="num">10</span> Trends</h2>
+  <div class="grid g2">
+    <div class="box b"><h3>From filters to architecture</h3><p>Rule of Two, CaMeL, design patterns and critic models (Chrome) reflect a shift from “detect bad text” to “limit what fooled models can do”.</p></div>
+    <div class="box b"><h3>Published attack-success numbers</h3><p>Labs now report ASR under adaptive attackers in system cards and engineering posts (Anthropic browser use and Claude Code auto mode; OpenAI’s RL-trained attacker for Atlas), and independent researchers answer within weeks.</p></div>
+    <div class="box"><h3>Agents attacked through CI and marketplaces</h3><p>Prompt injection in issues and PRs against CI agents; malicious skills and MCP servers; poisoned packages that run AI CLIs.</p></div>
+    <div class="box"><h3>Agent identity as a discipline</h3><p>Non-human identity governance, scoped per-task credentials, and MCP auth maturing.</p></div>
+    <div class="box"><h3>Regulation is live</h3><p>EU GPAI enforcement from Aug 2026; NIST guidance expanding to agentic attacks.</p></div>
+    <div class="box"><h3>Misuse at machine speed</h3><p>Anthropic’s GTG-1002 report: AI performed 80–90% of an espionage campaign; detection must be behavioural.</p></div>
+  </div>
+  <p class="sticky">“prompt injection remains an open challenge for agent security, and one we expect to continue working on for years to come.” OpenAI, Dec 2025</p>
+</section>
+
+<!-- 11 -->
+<section class="pg" id="gaps">
+  <h2><span class="num">11</span> What’s still unsolved</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>No robust defence</h3><p>Adaptive attacks break published defences; even ~1% ASR is too high for high-stakes actions.</p></div>
+    <div class="box"><h3>Narrow benchmarks</h3><p>Vendors use different benchmarks, attackers and attempt counts; numbers aren’t comparable.</p></div>
+    <div class="box"><h3>Computer use lags</h3><p>GUI agents are harder to protect than coding agents; one system-card summary reported GUI attack success rising to 78.6% by 200 attempts without safeguards.</p></div>
+    <div class="box"><h3>Approval fatigue</h3><p>Humans rubber-stamp frequent prompts, turning a control into theatre.</p></div>
+    <div class="box"><h3>Multi-agent trust</h3><p>Inter-agent communication and cascading failures (ASI07/08) have few mature controls.</p></div>
+    <div class="box"><h3>Credentials &amp; provenance</h3><p>Shared agent keys, weak provenance for tools and skills, and memory poisoning that’s hard to detect.</p></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="pg" id="wild">
+  <h2><span class="num">12</span> In the wild: incidents</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Incident</th><th>Attack chain</th><th>Which leg or control failed</th><th>Fix that worked</th></tr></thead>
+    <tbody>
+      <tr><td>EchoLeak, M365 Copilot (2025)</td><td>One email slipped past the injection classifier; Copilot mixed it with internal data and leaked via an auto-loaded image. CVE-2025-32711, CVSS 3.1 9.3 (critical), zero clicks.</td><td>Full trifecta; classifier bypassed; allowlisted domain used as egress</td><td>Remove the exfiltration channel</td></tr>
+      <tr><td>Slack AI (2024)</td><td>A public-channel message made Slack AI build a link containing a private API key.</td><td>Full trifecta; model-generated links rendered</td><td>Patched rendering</td></tr>
+      <tr><td>CamoLeak, GitHub Copilot Chat (2025)</td><td>Invisible PR comment made Copilot encode secrets as a sequence of image URLs through GitHub’s own image proxy.</td><td>Trusted proxy used as egress</td><td>Image rendering disabled in Copilot Chat</td></tr>
+      <tr><td>GitHub MCP · Supabase MCP (2025)</td><td>Malicious issue or ticket made an over-privileged agent publish private data.</td><td>Excessive agency; broad tokens</td><td>Scoped, read-only credentials; one repo per session</td></tr>
+      <tr><td>Gemini calendar invites (2025)</td><td>Injected invite titles triggered smart-home and other tool actions on a later benign request.</td><td>Delayed tool invocation</td><td>Confirmation for sensitive tools</td></tr>
+      <tr><td>Amazon Q extension · Nx (2025)</td><td>A malicious prompt shipped in a release; poisoned packages ran AI CLIs with permission-bypass flags to steal secrets.</td><td>Supply chain; CI token scope</td><td>Scoped CI tokens; never bypass permissions</td></tr>
+      <tr><td>LiteLLM (Mar &amp; Oct 2026)</td><td>Malicious PyPI releases (1.82.7–1.82.8 in March; 1.107.0 and Docker images in October) ran infostealers that took cloud credentials and LLM provider API keys.</td><td>March: a poisoned Trivy scanner in CI (TeamPCP); October: a master key committed to a public repo in May and never rotated</td><td>Pin CI actions by SHA; trusted publishing; rotate exposed keys; treat hosts that ran the release as compromised</td></tr>
+      <tr><td>GTG-1002 espionage (Nov 2025)</td><td>Attackers split hacking into innocent-looking tasks; AI did 80–90% of the work.</td><td>Per-request safety checks</td><td>Session-level behavioural detection</td></tr>
+      <tr><td>Superhuman AI (Jan 2026)</td><td>An injected email made the assistant submit content from dozens of sensitive emails to an attacker’s Google Form via a markdown image URL.</td><td>Full trifecta; CSP allowed images from docs.google.com, and Forms store GET data</td><td>Fixed as a high-priority incident; tighten the CSP</td></tr>
+      <tr><td>Microsoft Copilot Cowork (May 2026)</td><td>Agents could email the user’s own inbox without approval; external images in those emails leaked data, including pre-authenticated OneDrive download links.</td><td>“Safe” self-send treated as non-outbound; rendered images as egress</td><td>Remove the image channel; treat any rendered output as egress</td></tr>
+      <tr><td>Coding-agent CVEs (2026)</td><td>Language Servers for AWS (runtime for Amazon Q Developer): opening and trusting a crafted workspace ran commands from its config files (CVE-2026-12957, CVSS 4.0 8.5). Claude Code: plugin install could check out an attacker branch named like the pinned commit SHA (CVE-2026-86063, 7.5); a process in the macOS sandbox could race the Edit tool’s path check to write outside the workspace (CVE-2026-88968, 7.7).</td><td>Repo-controlled config treated as trusted; pin not verified after checkout; time-of-check/time-of-use path validation</td><td>Vendor patches (Claude Code 2.1.179 and 2.1.251); verify HEAD equals the pinned SHA; bind checks to file handles</td></tr>
+      <tr><td>Claude Code auto mode (Aug 2026)</td><td>Rehberger got the agent to download and unzip an archive, then run code whose <code>import base64</code> loaded a planted local <code>struct.py</code>; he reports ~80% success. In some runs auto mode blocked Claude’s own cleanup command.</td><td>Action classifier as the only boundary; a “confused environment” more than classic injection</td><td>Sandbox (container/VM), restricted egress, no home dir or credentials in the runtime</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>Constitutional Classifiers: 86% → 4.4%</td><td>Mixed</td><td>UK AISI “Boundary Point Jailbreaking” (Feb 2026): automated black-box universal jailbreak reached 25.5% average harmful-answer rate for ~$330; Anthropic confirmed it met the bounty bar.</td><td>Low jailbreak rate ≠ no universal jailbreak.</td></tr>
+<tr><td>Spotlighting: &gt;50% → &lt;2%</td><td class="red">Disputed</td><td>“The Attacker Moves Second” (USENIX Security 2026): &gt;95% attack success under adaptive search; another study found no effect on Llama 3.1 8B.</td><td>Use as one layer, not a defence.</td></tr>
+<tr><td>LlamaFirewall 17.6% → 1.75%</td><td>Unverified</td><td>No independent adaptive evaluation; detector-style defences of this class were broken in 2025–26 studies; “When Benchmarks Lie” (ICLR 2026): such classifiers caught 7–37% of indirect agent attacks.</td><td>Treat as Meta’s number on a narrow benchmark.</td></tr>
+<tr><td>Opus 4.5 browser use 8.0% → 1.4%</td><td>Mixed</td><td>Gray Swan via The Decoder: one strong injection succeeded 4.7% once, 33.6% at 10 tries, 63% at 100; still best among models tested.</td><td>Plan for tens of percent against persistent attackers.</td></tr>
+<tr><td>Claude Code auto mode 0/720</td><td class="red">Disputed (outside the test set)</td><td>Rehberger (Aug 2026): 60–80% success with an import-hijack chain; Simon Willison and CSA notes.</td><td>Commissioned zeros cover only the tested scenarios; still sandbox and restrict egress.</td></tr>
+<tr><td>Sandboxing cut prompts 84%</td><td>Unverified</td><td>No replication; sandbox CVE-2026-25725 (CVSS 7.7) fixed; runs unsandboxed if setup fails unless configured.</td><td>A usability figure, not a security one.</td></tr>
+<tr><td>“The Attacker Moves Second”: 12 defences broken</td><td>Supported</td><td>Peer-reviewed (USENIX Security 2026); AISI’s result points the same way.</td><td>Default prior: vendor attack-success rates are a lower bound on risk.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: every vendor defence number that was tested independently was beaten by an adaptive or out-of-distribution attacker within months.</p>
+</section>
+
+<section class="pg" id="readnext">
+  <div class="box y"><h3>Read next: case studies for this topic</h3><ul>
+    <li><b>#8</b> · <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Simon Willison: The lethal trifecta</a> + <a href="https://www.aim.security/lp/aim-labs-echoleak-blogpost">EchoLeak</a></li>
+    <li><b>#11</b> · <a href="https://invariantlabs.ai/blog/mcp-github-vulnerability">Invariant Labs: GitHub MCP exploit</a></li>
+    <li><b>#18</b> · <a href="https://www.anthropic.com/news/disrupting-AI-espionage">Anthropic: AI-orchestrated espionage report</a></li>
+    <li><b>Core</b> · <a href="https://arxiv.org/abs/2506.08837">Design Patterns for Securing LLM Agents</a> · <a href="https://ai.meta.com/blog/practical-ai-agent-security/">Meta: Agents Rule of Two</a> · <a href="https://www.anthropic.com/research/prompt-injection-defenses">Anthropic: prompt-injection defenses for browser use</a></li></ul>
+    <p class="muted" style="margin-top:6px">Numbers are ranks in the <a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a>.</p></div>
+</section>
+
+<!-- 13 -->
+<section class="pg" id="gloss">
+  <h2><span class="num">13</span> Glossary</h2>
+  <div class="box gloss">
+    <p><b>Direct / indirect prompt injection</b> · from the user / hidden in content the model reads</p>
+    <p><b>Jailbreak</b> · attack on the model’s safety training</p>
+    <p><b>Lethal trifecta</b> · private data + untrusted content + external communication</p>
+    <p><b>Rule of Two</b> · at most two of untrusted input, sensitive access, state change/communication</p>
+    <p><b>Least agency</b> · OWASP Agentic Top 10 term extending least privilege: avoid unnecessary autonomy</p>
+    <p><b>Instruction hierarchy</b> · system &gt; developer &gt; user &gt; tool</p>
+    <p><b>Spotlighting / datamarking</b> · marking untrusted text so the model can tell it apart</p>
+    <p><b>Dual LLM</b> · privileged model never sees untrusted text; quarantined one does</p>
+    <p><b>CaMeL</b> · capability and data-flow tracking for agents</p>
+    <p><b>Plan-then-execute</b> · plan fixed before untrusted data is read</p>
+    <p><b>Action-selector</b> · model only picks from fixed actions</p>
+    <p><b>Context minimisation</b> · removing unneeded or untrusted content</p>
+    <p><b>Tool poisoning</b> · malicious instructions in tool metadata</p>
+    <p><b>Rug pull</b> · server changes tool definitions after approval</p>
+    <p><b>Tool shadowing</b> · one server’s description manipulating another’s tool</p>
+    <p><b>Confused deputy</b> · privileged intermediary tricked into acting for an attacker</p>
+    <p><b>Token passthrough</b> · forwarding a client token upstream (forbidden in MCP)</p>
+    <p><b>Audience binding</b> · token valid only for its intended resource (RFC 8707)</p>
+    <p><b>Memory poisoning</b> · persistent false or malicious memories</p>
+    <p><b>Delayed tool invocation</b> · a trigger that fires on a later turn</p>
+    <p><b>Excessive agency</b> · more tools, permissions or autonomy than needed</p>
+    <p><b>Improper (insecure) output handling</b> · unencoded model output reaching an interpreter (LLM05)</p>
+    <p><b>Denial of wallet</b> · cost exhaustion via unbounded consumption</p>
+    <p><b>Adaptive attack</b> · attack optimised against a specific defence</p>
+    <p><b>Attack success rate (ASR)</b> · share of attempts achieving the attacker’s goal</p>
+    <p><b>Egress control</b> · deny-by-default outbound network allowlist</p>
+    <p><b>Non-human identity</b> · credentials held by agents and services</p>
+    <p><b>Shadow AI</b> · AI tools used without approval or governance</p>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="pg" id="interview">
+  <h2><span class="num">14</span> Interview questions, with answer sketches</h2>
+  <div class="qa">
+    <details><summary>“The customer wants an assistant that reads email and can send replies. Is it safe?”</summary><p>It has all three trifecta legs. I’d break one: read-and-draft only, with a human pressing send; or plan-then-execute so email content can’t change recipients; recipient allowlists, no rendered images, minimal OAuth scopes, logging. Classifiers are an extra layer, not the defence.</p></details>
+    <details><summary>“Can’t we just add a prompt-injection classifier?”</summary><p>It helps (LlamaFirewall cut AgentDojo ASR from 17.6% to 1.75%), but adaptive attacks broke all 12 defences in “The Attacker Moves Second”, and guardrails have been evaded with character tricks. So I bound the damage architecturally and treat the classifier as one layer.</p></details>
+    <details><summary>“How do you stop a RAG bot leaking another customer’s data?”</summary><p>Enforce permissions at retrieval with the user’s identity, filter server-side by tenant, label chunks, never cache answers across users, suppress external links and images, DLP on output, audit access.</p></details>
+    <details><summary>“We’re adopting MCP across the company. What controls?”</summary><p>Private registry with pinned servers and manifest-change alerts, a gateway for OAuth 2.1 with audience binding and no token passthrough, brokered per-server credentials, sandboxed local servers, Rule-of-Two session policies, continuous scanning.</p></details>
+    <details><summary>“Our coding agent runs in GitHub Actions. What could go wrong?”</summary><p>PR and issue text is attacker-controlled; with secrets in scope it can be steered to leak them. Read-only token, no secrets on fork events, sandbox with deny-by-default egress, pinned actions, PR output only, maintainer approval for external contributors.</p></details>
+    <details><summary>“Which compliance frameworks matter?”</summary><p>OWASP LLM and Agentic Top 10 for engineering; NIST AI RMF and 600-1 for risk management; ISO 42001 for a management system; the EU AI Act if they serve EU users, with GPAI enforcement from Aug 2026; plus vendor data terms and retention.</p></details>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="pg" id="cheat">
+  <h2><span class="num">15</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Mental model</h3><ul><li>One token stream: any text can steer</li><li>Jailbreak ≠ injection</li><li>Detection lowers odds; architecture bounds damage</li><li>99% is a failing grade</li></ul>
+      <h3 style="margin-top:14px">Threats</h3><ul><li>OWASP LLM 2025 + Agentic 2026</li><li>Exfil via images, links, tools, DNS</li><li>Tool poisoning, rug pulls, memory poisoning</li><li>Supply chain, denial of wallet</li></ul></div>
+    <div><h3>Controls</h3><ul><li>Break the trifecta; Rule of Two</li><li>Plan-then-execute, dual LLM, CaMeL</li><li>Egress allowlist; no auto-loaded images</li><li>Least privilege, short-lived tokens, no secrets in context</li><li>Sandbox; approve irreversible actions</li><li>Log tool calls with provenance; red-team adaptively</li></ul></div>
+    <div><h3>MCP &amp; governance</h3><ul><li>OAuth 2.1, audience-bound, no passthrough</li><li>Pin and diff tool manifests</li><li>NIST RMF / 600-1 · ISO 42001 · EU AI Act</li></ul>
+      <h3 style="margin-top:14px" class="pen">Say it</h3><ul><li>“Which trifecta leg can we remove?”</li><li>“I’d size the blast radius as if the attack succeeds.”</li><li>“Classifiers are a layer, not the defence.”</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read in full:</b> Anthropic, “Mitigating the risk of prompt injections in browser use” (Nov 2025) · Anthropic consumer-terms update</li>
+    <li><b>Verified on primary pages (Nov 2026):</b> <a href="https://genai.owasp.org/llm-top-10/">OWASP Top 10 for LLM Applications 2025</a> · <a href="https://genai.owasp.org/top-10-for-agentic-applications-2026/">OWASP Top 10 for Agentic Applications 2026</a> · MCP <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">2026-07-28 changelog</a>, <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">authorization</a> and <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices">security best practices</a> (and the 2025-11-25 versions) · <a href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf">NIST AI 600-1</a> · <a href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-2e2025.pdf">NIST AI 100-2 E2025</a> · <a href="https://www.nist.gov/news-events/news/2025/01/technical-blog-strengthening-ai-agent-hijacking-evaluations">CAISI agent-hijacking blog</a> · <a href="https://github.com/mitre-atlas/atlas-data">MITRE ATLAS data</a> · arXiv abstracts/papers: spotlighting (2403.14720), CaMeL (2503.18813 v2), LlamaFirewall (2505.03574), AgentDojo (2406.13352), “The Attacker Moves Second” (2510.09023), design patterns (2506.08837) · Simon Willison: <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">trifecta</a>, <a href="https://simonwillison.net/2024/Mar/5/prompt-injection-jailbreaking/">injection vs jailbreak</a>, <a href="https://simonwillison.net/2025/Nov/2/new-prompt-injection-papers/">Rule of Two summary</a>, <a href="https://simonwillison.net/2026/Jan/12/superhuman-ai-exfiltrates-emails/">Superhuman AI</a>, <a href="https://simonwillison.net/2026/May/26/copilot-cowork-exfiltrates-files/">Copilot Cowork</a>, <a href="https://simonwillison.net/2026/Aug/27/">auto-mode bypass</a> · <a href="https://claude.com/blog/auto-mode-default-in-claude-code">Anthropic: auto mode default in Claude Code</a> · Anthropic <a href="https://www.anthropic.com/research/constitutional-classifiers">Constitutional Classifiers</a>, <a href="https://www.anthropic.com/engineering/claude-code-sandboxing">Claude Code sandboxing</a>, <a href="https://www.anthropic.com/news/disrupting-AI-espionage">GTG-1002 report</a> · <a href="https://openai.com/index/hardening-atlas-against-prompt-injection/">OpenAI Atlas hardening</a> (22 Dec 2025) · EU AI Act: <a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng">Regulation (EU) 2024/1689</a>, <a href="https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng">Digital Omnibus on AI, Regulation (EU) 2026/1744</a>, <a href="https://artificialintelligenceact.eu/implementation-timeline/">implementation timeline</a>, <a href="https://digital-strategy.ec.europa.eu/en/policies/contents-code-gpai">GPAI Code of Practice signatories</a> · <a href="https://genai.owasp.org/wp-content/uploads/2026/11/OWASP-Top-10-for-Agentic-Applications-2026-12.6-1-1.pdf">OWASP Agentic Top 10 PDF</a> (least agency) · GitHub advisories (mirroring NVD): <a href="https://github.com/advisories/GHSA-h2w9-p5qf-qmrh">CVE-2025-32711 EchoLeak</a>, <a href="https://github.com/advisories/GHSA-xhcr-j4j9-3gh7">CVE-2026-12957</a>, <a href="https://github.com/advisories/GHSA-pq7j-f95f-qfcv">CVE-2026-86063</a>, <a href="https://github.com/advisories/GHSA-5xjx-9qx6-jcrv">CVE-2026-88968</a> · <a href="https://arxiv.org/abs/2509.10540">EchoLeak case study (2509.10540)</a></li>
+    <li><b>Reputable news, primary report not reachable:</b> LiteLLM: <a href="https://www.bleepingcomputer.com/news/security/popular-litellm-pypi-package-compromised-in-teampcp-supply-chain-attack/">BleepingComputer (Mar)</a>, <a href="https://www.theregister.com/security/2026/03/24/litellm-infected-with-credential-stealing-code-via-trivy/5223422">The Register (Mar)</a>, <a href="https://www.bleepingcomputer.com/news/security/litellm-release-pipeline-hacked-to-distribute-info-stealer-malware/">BleepingComputer (Oct)</a>, <a href="https://www.theregister.com/security/2026/10/26/litellm-supply-chain-attack-started-with-an-exposed-master-key/5305544">The Register (Oct, master key)</a> · Koi’s ClawHub count (341 of 2,857): <a href="https://www.bleepingcomputer.com/news/security/malicious-moltbot-skills-used-to-push-password-stealing-malware/">BleepingComputer</a>, <a href="https://www.theregister.com/security/2026/02/03/diy-ai-bot-farm-openclaw-is-a-security-dumpster-fire/4136886">The Register</a></li>
+    <li><b>Search excerpts only:</b> instruction hierarchy (2404.13208), InjecAgent (2403.02691), guardrail evasion (2504.11168) · Meta Rule of Two original post (ai.meta.com blocked; via Willison) · Microsoft MSRC · Google Chrome agentic security · Invariant Labs · Rehberger (Gemini memory; auto-mode post via Willison) · Gray Swan / UK AISI · Snyk, Unit 42 · IBM Cost of a Data Breach 2025 and 2026 (ibm.com blocked) · Netwrix · ISO/IEC 42001 guides · date of the May 2026 Omnibus political deal (law-firm summaries)</li>
+  </ul>
+  <p style="margin-top:10px">Attack success rates depend on attacker strength, attempts and benchmark; 2026 system-card figures and some survey numbers are unverified secondary reports. EU AI Act dates are checked against EUR-Lex; still get legal advice for compliance work. Solution designs are syntheses.</p>
+</footer>
+</div>

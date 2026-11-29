@@ -1,0 +1,2322 @@
+<div class="wrap">
+<header class="top">
+  <div><h1>Observability lab <span class="pen">guided build</span></h1><p class="lede">Instrument a real LLM agent the way production teams do: a shipment-status assistant with retrieval, tools and two LLM calls, traced with the current OpenTelemetry GenAI conventions, costed per span, exported to a live local backend, then operated with SLOs, burn-rate alerts, sampling, PII redaction, online judging and a dashboard. Every step starts in plain English, then gives exact commands, then shows how to check; expert notes go deeper.</p></div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Hands-on lab · LLM observability with OpenTelemetry<br>verified 25 Nov 2026<br>~6–8 hours</p>
+</header>
+<nav class="toc" aria-label="Labs"><a href="#bird">0 · Overview</a><a href="#primer">◎ Start here</a><a href="#l0">0 Set up</a><a href="#l1">1 Logs vs metrics vs tra</a><a href="#l2">2 Manual spans for an ag</a><a href="#l3">3 Cost and token account</a><a href="#l4">4 Exporting</a><a href="#l5">5 Metrics</a><a href="#l6">6 SLOs and multi-window </a><a href="#l7">7 Sampling</a><a href="#l8">8 PII redaction in telem</a><a href="#l9">9 Quality signals in pro</a><a href="#l10">10 Dashboards</a><a href="#l11">11 Platforms compared, ho</a><a href="#ledger">✓ Ledger</a><a href="#exercises">✎ Exercises</a></nav>
+<section class="pg" id="bird"><h2><span class="num">0</span> What you’ll build and learn</h2>
+<div class="grid g2">
+  <div class="box y" style="min-width:0"><h3>The project: shipwatch</h3>
+  <p>Kestrel Freight (a fictional ocean-freight forwarder) runs a customer assistant that answers
+  “where is my container?”. Each question goes through <b>retrieval</b> (find the right help-centre
+  article), a <b>planning LLM call</b> (which tools to use), up to four <b>tool calls</b>
+  (<code>track_shipment</code>, <code>port_status</code>, <code>open_ticket</code>) and an <b>answering LLM call</b>.
+  You will make every step visible: structured logs, a trace per question with the current
+  OpenTelemetry GenAI attributes, token and money accounting, metrics, SLOs with burn-rate alerts,
+  sampling, PII redaction, online quality checks and a dashboard, then export it all to a real
+  local backend (Arize Phoenix) and read it back.</p>
+  <p><b>Reference solution:</b> the zip shared with this notebook (41 offline tests passing; every
+  number on this page came from running it). Build it yourself first; compare after each lab.</p></div>
+  <div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Capability</th><th>Its job in shipwatch</th><th>Lab</th></tr></thead><tbody><tr><td>Pinned OTel SDK, adapter, fakes</td><td>Reproducible setup; tests never call an LLM</td><td>0</td></tr><tr><td>JSON logs + trace ids + traceparent</td><td>Jump from a log line to the trace; join the caller’s trace</td><td>1</td></tr><tr><td>Manual spans, gen_ai.* attributes</td><td>Trace tree request → retrieve → llm → tool</td><td>2</td></tr><tr><td>Token and cost accounting</td><td>Dollars per span, matching the provider bill</td><td>3</td></tr><tr><td>Exporters: file, console, OTLP → Phoenix</td><td>Get telemetry out of the process and see it</td><td>4</td></tr><tr><td>Metrics + span maths</td><td>p50/p95/p99, error rate, tokens, cost</td><td>5</td></tr><tr><td>SLOs, error budget, burn-rate alerts</td><td>Page on what users feel, not on noise</td><td>6</td></tr><tr><td>Head vs tail sampling</td><td>Keep every failure at 10% of the storage</td><td>7</td></tr><tr><td>PII redaction</td><td>No phone numbers or e-mails leave the process</td><td>8</td></tr><tr><td>LLM judge sampling + feedback</td><td>Quality signals tied to traces</td><td>9</td></tr><tr><td>Dashboard</td><td>What on-call looks at first</td><td>10</td></tr><tr><td>Platform comparison</td><td>Choosing Langfuse/Phoenix/LangSmith/Datadog/Honeycomb/Grafana</td><td>11</td></tr></tbody></table></div>
+</div>
+<div class="flow" aria-label="Lab path">
+  <div class="st"><b>Set up</b>Lab 0</div><span class="ar">→</span>
+  <div class="st"><b>See one request</b>logs, traces, cost (1–3)</div><span class="ar">→</span>
+  <div class="st"><b>Ship it out</b>OTLP, metrics (4–5)</div><span class="ar">→</span>
+  <div class="st"><b>Operate</b>SLOs, sampling, PII (6–8)</div><span class="ar">→</span>
+  <div class="st k"><b>Judge and choose</b>quality, dashboards, platforms (9–11)</div>
+</div>
+<p class="sticky">Budget: total real LLM spend building and verifying this lab was <b>$0.0125</b>
+(Claude Haiku 5.5 via the logged-in Claude CLI: 20 assistant calls, 8 judge calls, 1 probe).
+Answers are cached on disk, so reruns are free. Time: about 6–8 hours.</p></section>
+<section class="pg" id="primer"><h2><span class="num">◎</span> Start here: the pieces in plain English</h2>
+<p class="sub">Read once, then refer back. Every term below is used in the labs.</p>
+<div class="grid g2">
+ <div class="box y" style="min-width:0"><h3>Observability, in one sentence</h3><p>Being able to answer a
+ <i>new</i> question about your running system (“why was Tuesday 14:10 slow for Felixstowe
+ customers?”) from the data it already emits, without shipping new code. Like a ship’s black
+ box plus its instrument panel.</p></div>
+ <div class="box" style="min-width:0"><h3>Logs, metrics, traces: the three signals</h3><p>A <b>log</b> is one
+ line of text about one moment (“tool failed”). A <b>metric</b> is a number aggregated over time
+ (“1.2% of requests failed this hour”): cheap, but it can’t tell you <i>which</i> request. A
+ <b>trace</b> is the story of one request: a tree of timed steps. Analogy: the log is a diary
+ entry, the metric is the monthly bank statement, the trace is the itemised receipt.</p></div>
+ <div class="box" style="min-width:0"><h3>Span, trace id, parent</h3><p>A <b>span</b> is one timed step
+ (start, end, name, attributes, status). Spans share a 32-hex-digit <b>trace id</b>; each has a
+ <b>parent</b> except the root. Our question makes 5–7 spans, for example a 9.5 s root with a 4.0 s and
+ a 5.5 s LLM call inside it.</p></div>
+ <div class="box" style="min-width:0"><h3>OpenTelemetry (OTel)</h3><p>The vendor-neutral standard and SDKs
+ for producing telemetry. You write against the OTel <b>API</b>; the <b>SDK</b> batches it; an
+ <b>exporter</b> sends it via <b>OTLP</b> (the OTel wire protocol) to any backend. Change backend =
+ change one URL.</p></div>
+ <div class="box" style="min-width:0"><h3>Semantic conventions (semconv)</h3><p>Agreed attribute names, so
+ every tool understands your data: <code>gen_ai.operation.name = &quot;chat&quot;</code> means the same in Datadog
+ and Phoenix. The GenAI ones moved in 2026 to their own repo and are all still
+ <b>Development</b> status: names can change, so we keep them in one file.</p></div>
+ <div class="box" style="min-width:0"><h3>Tokens and cost</h3><p>LLMs bill per <b>token</b> (≈ ¾ of a word).
+ Haiku 5.5 costs $0.10 per million input and $0.50 per million output tokens; writing to the
+ 1-hour prompt cache costs 2× input, reading from it 0.1×. One of our questions: ~3,500 input and
+ ~300 output tokens ≈ $0.00085.</p></div>
+ <div class="box" style="min-width:0"><h3>Percentiles</h3><p><b>p95 = 5.8 s</b> means 95% of requests took
+ 5.8 s or less. Averages hide the slow tail that angry customers live in; p99 is the 1-in-100
+ experience.</p></div>
+ <div class="box" style="min-width:0"><h3>SLO, error budget, burn rate</h3><p>An <b>SLO</b> (service level
+ objective) is a promise like “99.5% of requests succeed over 30 days”. The 0.5% you may fail is
+ the <b>error budget</b>. <b>Burn rate</b> is how fast you spend it: burn 1 uses exactly the whole
+ budget in 30 days, burn 10 uses it in 3 days.</p></div>
+ <div class="box" style="min-width:0"><h3>Sampling</h3><p>Keeping only some traces to save money.
+ <b>Head</b> sampling decides at the start (a coin flip), <b>tail</b> sampling decides at the end
+ (after seeing whether the request failed). Like a teacher marking 10 random essays versus
+ marking every essay that scored under 40%.</p></div>
+ <div class="box y" style="min-width:0"><h3>Bugs we hit while building this</h3><p>The official
+ Python semconv package still ships pre-move GenAI names; Anthropic’s <code>input_tokens</code> excludes cache
+ tokens (semconv says add them); logs written after a span ended lost their span id;
+ un-configured logging spewed 600 warnings to stderr; equal simulated timestamps broke span
+ ordering; summing tokens over all spans double-counted; a 72-hour alert window “fired” after
+ 25 minutes of data; burn-rate alerts flapped on low traffic; Phoenix answered 200 with empty data
+ to an annotation write that had succeeded; Docker had no daemon and GitHub release downloads were
+ blocked, so Jaeger and the Collector binary could not run. Each is a lesson in its lab.</p></div>
+</div></section>
+<section class="pg" id="l0" style="overflow-wrap:anywhere">
+  <h2><span class="num">0</span> Set up: pinned SDK, adapter, fakes</h2>
+  <p class="sub">Goal: a reproducible project where the whole test suite runs offline in about a second. ~40 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> Observability libraries change fast (the GenAI conventions had breaking renames this year), so we <b>pin</b> exact versions: the same code gives the same telemetry next month. <b>uv</b> is a fast Python package manager; <code>uv.lock</code> records every transitive version. The LLM is reached only through the shared adapter <code>get_llm()</code>, copied into the package; we added one field, <code>usage.last</code>, so spans can record the model’s token counts. Tests use a <b>fake LLM</b> (a stand-in that returns canned, deterministic answers) and a <b>simulated clock</b>, so they are free, fast and exact.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">mkdir obs &amp;&amp; cd obs &amp;&amp; git init
+uv init --lib --name shipwatch --python 3.13
+uv add &quot;opentelemetry-api==1.45.2&quot; &quot;opentelemetry-sdk==1.45.2&quot; \
+       &quot;opentelemetry-exporter-otlp-proto-http==1.45.2&quot; \
+       &quot;opentelemetry-semantic-conventions==0.66b2&quot; &quot;requests==2.34.2&quot;
+uv add --dev &quot;pytest==9.2.0&quot;
+cp ../shared/llm_adapter.py src/shipwatch/llm_adapter.py
+uv run pytest -q</pre><p class="muted" style="margin:6px 0 0"><code>pyproject.toml</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">[project]
+name = &quot;shipwatch&quot;
+version = &quot;0.1.0&quot;
+description = &quot;Kestrel Freight shipment-status assistant, instrumented with OpenTelemetry GenAI conventions&quot;
+readme = &quot;README.md&quot;
+requires-python = &quot;&gt;=3.13&quot;
+dependencies = [
+    &quot;opentelemetry-api==1.45.2&quot;,
+    &quot;opentelemetry-exporter-otlp-proto-http==1.45.2&quot;,
+    &quot;opentelemetry-sdk==1.45.2&quot;,
+    &quot;opentelemetry-semantic-conventions==0.66b2&quot;,
+    &quot;requests==2.34.2&quot;,
+]
+
+[build-system]
+requires = [&quot;uv_build&gt;=0.11.32,&lt;0.12.0&quot;]
+build-backend = &quot;uv_build&quot;
+
+[dependency-groups]
+dev = [
+    &quot;pytest==9.2.0&quot;,
+]</pre><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/clock.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Clocks. Real code uses WallClock; the load generator uses SimClock so a simulated
+day of traffic runs in seconds while spans still carry realistic start/end times.&quot;&quot;&quot;
+import time
+
+
+class WallClock:
+    def now_ns(self) -&gt; int:
+        return time.time_ns()
+
+    def advance(self, seconds: float) -&gt; None:
+        &quot;&quot;&quot;Real work takes real time, so there is nothing to add.&quot;&quot;&quot;
+
+
+class SimClock:
+    def __init__(self, start_ns: int):
+        self.t = start_ns
+
+    def now_ns(self) -&gt; int:
+        return self.t
+
+    def advance(self, seconds: float) -&gt; None:
+        self.t += int(seconds * 1e9)
+
+    def set(self, t_ns: int) -&gt; None:
+        self.t = t_ns</pre><p><b>Check it worked.</b> <code>uv run pytest -q</code> prints <code>41 passed in 1.29s</code> (our run). <code>uv pip list</code> shows opentelemetry-api/sdk 1.45.2 and semantic-conventions 0.66b2.</p><details><summary>Expert notes</summary><ul><li>Pin the SDK <i>and</i> the conventions you target. SDK 1.45 accepts structured (AnyValue) attributes such as a list of message dicts; older SDKs silently rejected non-primitive values, which is why many blog posts JSON-encode messages. The current GenAI spec <i>requires</i> structured values and removed the JSON-string fallback.</li><li>Keep heavy backends (Phoenix pulls in hundreds of packages) in their own venv: your app image should only carry the API, SDK and an exporter.</li><li><b>Interview Q:</b> why not just use the vendor’s SDK? <b>A:</b> OTel instrumentation is portable: you can send the same spans to two backends during a migration, or to a Collector that fans out, without touching application code.</li></ul></details><p class="muted"><b>If you’re stuck:</b> if <code>uv add</code> fails on TLS behind a corporate proxy, point <code>SSL_CERT_FILE</code> at your proxy’s CA bundle; never disable verification.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Real output from the reference run:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">41 passed in 1.29s
+opentelemetry-api 1.45.2
+opentelemetry-sdk 1.45.2
+opentelemetry-exporter-otlp-proto-http 1.45.2
+opentelemetry-semantic-conventions 0.66b2</pre><p>One real probe call through the adapter cost <b>$0.000283</b> and reported 2 input, 4 output and 1,404 cache-write tokens: the numbers Lab 3 reconciles.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>Pins plus a lock file make the build deterministic. Fakes and an injectable clock remove the two sources of flakiness in telemetry tests: the network and wall-clock time. Because <code>setup_telemetry()</code> never touches the global provider, every test builds an isolated pipeline with its own in-memory exporter.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>pip-tools / Poetry</b>: also lock; uv is simply faster.</li><li><b>Auto-instrumentation</b> (<code>opentelemetry-instrument</code>, OpenLIT, OpenLLMetry, OpenInference instrumentors): zero code, but you get whatever spans the library authors chose. Manual spans (this lab) give you agent-level structure; most teams combine both.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>Python must be 3.10+ for OTel 1.45; we used 3.13.</li><li>If tests hit the network, a test constructed <code>CachedLLM()</code> instead of the <code>Rig</code> fixture’s FakeLLM.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add <code>ruff</code> and a pre-commit hook; make CI fail if <code>uv.lock</code> is stale (<code>uv lock --check</code>).</div>
+  </div>
+</section><section class="pg" id="l1" style="overflow-wrap:anywhere">
+  <h2><span class="num">1</span> Logs vs metrics vs traces, with correlation ids</h2>
+  <p class="sub">Goal: every log line is JSON and carries the trace id and span id of the step that wrote it, and a caller’s trace continues into ours. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> A <b>structured log</b> is a log line that is a JSON object rather than free text, so you can filter on fields (<code>level=&quot;warning&quot; AND tool=&quot;track_shipment&quot;</code>). A <b>correlation id</b> is an id shared by everything that belongs to one request; OTel’s trace id is the best one because the same id also finds the trace. We add it in a logging <b>formatter</b> (the piece that turns a log record into text) by reading the current span.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/logging_setup.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Structured JSON logs that carry the current trace_id/span_id (correlation ids).
+
+A log line with a trace_id is a pointer: from &quot;request failed&quot; in your log search you
+jump straight to the trace that shows which step failed and why.
+&quot;&quot;&quot;
+import json
+import logging
+import sys
+from datetime import datetime, timezone
+
+from opentelemetry import trace
+
+from .redaction import redact
+
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -&gt; str:
+        ctx = trace.get_current_span().get_span_context()
+        doc = {
+            &quot;ts&quot;: datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec=&quot;milliseconds&quot;),
+            &quot;level&quot;: record.levelname.lower(),
+            &quot;logger&quot;: record.name,
+            &quot;msg&quot;: record.getMessage(),
+        }
+        if ctx.is_valid:
+            doc[&quot;trace_id&quot;] = format(ctx.trace_id, &quot;032x&quot;)
+            doc[&quot;span_id&quot;] = format(ctx.span_id, &quot;016x&quot;)
+        doc.update(getattr(record, &quot;ctx&quot;, {}) or {})
+        if record.exc_info:
+            doc[&quot;exception&quot;] = self.formatException(record.exc_info)
+        return json.dumps(redact(doc), default=str)
+
+
+def configure_logging(level: int = logging.INFO, stream=None) -&gt; logging.Handler:
+    handler = logging.StreamHandler(stream or sys.stderr)
+    handler.setFormatter(JsonFormatter())
+    root = logging.getLogger(&quot;shipwatch&quot;)
+    root.handlers[:] = [handler]
+    root.setLevel(level)
+    root.propagate = False
+    return handler</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_logs.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Structured logs carry the same trace_id as the spans (correlation).&quot;&quot;&quot;
+import io
+import json
+
+from shipwatch.logging_setup import configure_logging
+
+
+def test_logs_are_json_and_correlated(rig):
+    buf = io.StringIO()
+    configure_logging(stream=buf)
+    ans = rig.agent.ask(&quot;Where is KF99999999?&quot;, conversation_id=&quot;conv_logs&quot;)
+    lines = [json.loads(line) for line in buf.getvalue().splitlines()]
+    msgs = [line[&quot;msg&quot;] for line in lines]
+    assert msgs == [&quot;request received&quot;, &quot;tool failed&quot;, &quot;request completed&quot;]
+    assert {line[&quot;trace_id&quot;] for line in lines} == {ans.trace_id}
+    tool_line = lines[1]
+    assert tool_line[&quot;level&quot;] == &quot;warning&quot; and tool_line[&quot;error.type&quot;] == &quot;tracking_id_not_found&quot;
+    tool_span = rig.by_name(&quot;execute_tool track_shipment&quot;)[0]
+    assert tool_line[&quot;span_id&quot;] == tool_span[&quot;span_id&quot;]        # points at the failing step
+    done = lines[2]
+    assert done[&quot;conversation_id&quot;] == &quot;conv_logs&quot; and done[&quot;input_tokens&quot;] == ans.input_tokens
+
+
+def test_logs_redact_pii():
+    import logging
+    buf = io.StringIO()
+    configure_logging(stream=buf)
+    logging.getLogger(&quot;shipwatch.test&quot;).info(
+        &quot;callback&quot;, extra={&quot;ctx&quot;: {&quot;note&quot;: &quot;call +44 7700 900123 or mail a@b.co.uk&quot;}})
+    line = json.loads(buf.getvalue())
+    assert line[&quot;note&quot;] == &quot;call [PHONE] or mail [EMAIL]&quot;
+    assert &quot;trace_id&quot; not in line          # no active span, so no correlation id</pre><p><b>Check it worked.</b> the test asserts the three log lines share the answer’s trace id and that the <code>tool failed</code> line’s span id is the failing tool span’s, not the root’s.</p><p><b>What and why.</b> Requests rarely start in your service: the web app started the trace. The W3C <b>traceparent</b> header (<code>00-&lt;trace id&gt;-&lt;parent span id&gt;-&lt;flags&gt;</code>) carries it. We <b>extract</b> it and make it the current context, so our root span becomes a child of the caller’s span.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/http_entry.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;HTTP entry point with W3C trace-context propagation.
+
+The web front end that calls us already started a trace; its `traceparent` header
+(version-traceid-spanid-flags) lets our spans join that trace instead of starting a
+new one, so one trace shows browser -&gt; API -&gt; agent -&gt; LLM.
+
+    uv run python -m shipwatch.http_entry      # POST {&quot;question&quot;: &quot;...&quot;} to :8088/ask
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from opentelemetry import context
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+PROP = TraceContextTextMapPropagator()
+
+
+def handle(agent, headers: dict, body: dict) -&gt; tuple[int, dict, dict]:
+    token = context.attach(PROP.extract(carrier=headers))
+    try:
+        ans = agent.ask(body[&quot;question&quot;], conversation_id=body.get(&quot;conversation_id&quot;))
+    finally:
+        context.detach(token)
+    status = 503 if ans.error else 200
+    # hand the trace id back so support staff can quote it (&quot;trace 4bf9...&quot;)
+    return status, {&quot;x-trace-id&quot;: ans.trace_id}, {&quot;answer&quot;: ans.text, &quot;trace_id&quot;: ans.trace_id}
+
+
+def serve(agent, port: int = 8088):
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers[&quot;Content-Length&quot;])))
+            status, hdrs, out = handle(agent, dict(self.headers), body)
+            self.send_response(status)
+            for k, v in {**hdrs, &quot;content-type&quot;: &quot;application/json&quot;}.items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(json.dumps(out).encode())
+
+    HTTPServer((&quot;127.0.0.1&quot;, port), H).serve_forever()
+
+
+if __name__ == &quot;__main__&quot;:
+    from opentelemetry.sdk.trace.export import ConsoleSpanExporter
+
+    from .agent import ShipmentAssistant
+    from .llms import CachedLLM
+    from .logging_setup import configure_logging
+    from .telemetry import setup_telemetry
+
+    configure_logging()
+    serve(ShipmentAssistant(CachedLLM(), setup_telemetry(span_exporters=[ConsoleSpanExporter()])))</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python -m shipwatch.http_entry &amp;
+curl -s -i -X POST localhost:8088/ask \
+  -H &#x27;traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01&#x27; \
+  -d &#x27;{&quot;question&quot;:&quot;Where is my shipment KF20418833?&quot;}&#x27;</pre><p><b>Check it worked.</b> the response carries <code>x-trace-id: 4bf92f3577b34da6a3ce929d0e0e4736</code>, the same id you sent, and the console exporter shows all 5 spans under it.</p><details><summary>Expert notes</summary><ul><li>Logs are emitted at the moment the code runs; if you log <i>after</i> the <code>with span</code> block, the formatter sees the parent. We hit exactly this: the first version logged “tool failed” in the <code>except</code> outside the tool span, so the log pointed at the root. Fix: log inside the span, then re-raise.</li><li>In production, ship logs through OTel too (<code>LoggingHandler</code> + OTLP log exporter): the SDK then attaches trace context natively and the backend links log ↔ trace in one click. The Python logs SDK is still under <code>opentelemetry.sdk._logs</code> (underscore = not yet stable).</li><li>Never trust inbound context blindly at a public edge: a client can force sampling (flags=01) on every request. Many teams start a new trace at the edge and attach the caller’s as a <b>span link</b>.</li><li><b>Interview Q:</b> metrics say errors are up 5×; how do you find the cause in under five minutes? <b>A:</b> filter error logs or error spans for the window, group by <code>error.type</code> and tool, open one exemplar trace, read the failing span.</li></ul></details><p class="muted"><b>If you’re stuck:</b> no <code>trace_id</code> in your log lines means no span was current when you logged: you are outside every <code>with</code> block (or using a thread that didn’t copy context).</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Real lines from <code>runs/demo-logs.jsonl</code> (live demo run):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{&quot;ts&quot;: &quot;2026-11-25T19:16:18.843+00:00&quot;, &quot;level&quot;: &quot;info&quot;, &quot;logger&quot;: &quot;shipwatch.agent&quot;,
+ &quot;msg&quot;: &quot;request received&quot;, &quot;trace_id&quot;: &quot;8044d286bb2ce3ba083e8dc118df6310&quot;,
+ &quot;span_id&quot;: &quot;c4c3a02d52dcfb74&quot;, &quot;conversation_id&quot;: &quot;conv_demo_00&quot;, &quot;question_chars&quot;: 32}
+{&quot;ts&quot;: &quot;2026-11-25T19:16:25.821+00:00&quot;, &quot;level&quot;: &quot;info&quot;, &quot;msg&quot;: &quot;request completed&quot;,
+ &quot;trace_id&quot;: &quot;8044d286bb2ce3ba083e8dc118df6310&quot;, &quot;duration_s&quot;: 6.977,
+ &quot;input_tokens&quot;: 3471, &quot;output_tokens&quot;: 250, &quot;cost_usd&quot;: 0.0008188}</pre><p>Bug we hit: the load generator printed ~600 bare “tool failed” lines to stderr. Un-configured Python logging falls back to a last-resort handler for warnings; the fix was to configure the JSON handler (to a file) before the run.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>The formatter reads <code>trace.get_current_span()</code> at format time, which is the span made current by <code>use_span</code>. Propagation works because the OTel context is a context-local variable: <code>context.attach(PROP.extract(headers))</code> makes the remote span the parent of whatever starts next.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>structlog / python-json-logger</b>: nicer APIs for the same idea.</li><li><b>OTel log bridge</b>: export logs over OTLP with trace context; preferred when your backend accepts OTLP logs (Grafana Loki, Datadog, Honeycomb, Elastic).</li><li><b>B3 headers</b> (Zipkin) instead of W3C: only for legacy meshes.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>JSON decode errors in tests: something else printed to the same stream; give the handler its own.</li><li>Malformed traceparent is ignored by design (test <code>test_malformed_header_is_ignored</code>).</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add <code>baggage</code> with <code>customer.tier</code> and show it in logs; then explain why baggage must never hold secrets (it is forwarded to every downstream service).</div>
+  </div>
+</section><section class="pg" id="l2" style="overflow-wrap:anywhere">
+  <h2><span class="num">2</span> Manual spans for an agent run (current GenAI conventions)</h2>
+  <p class="sub">Goal: one trace per question shaped request → retrieve → llm → tool → llm, with the attributes the GenAI semantic conventions define. ~1.5 hours.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> An <b>agent</b> here is code where an LLM decides which tools to call. We wrap each step in a span using names the spec gives: <code>invoke_agent {agent}</code> (kind INTERNAL), <code>retrieval</code> (INTERNAL), <code>chat {model}</code> (kind CLIENT: a call to another process) and <code>execute_tool {tool}</code> (INTERNAL). <b>Span kind</b> tells backends whether a span waits on a remote system. Required attributes: <code>gen_ai.operation.name</code> everywhere and <code>gen_ai.provider.name</code> on inference. All names live in one module because they are still Development status.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/semconv.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;GenAI attribute and metric names we emit, in one place.
+
+Source of truth: github.com/open-telemetry/semantic-conventions-genai (v0.1.0 + main,
+read 25 Nov 2026). Every gen_ai.* name below is status &quot;Development&quot; there, so it can
+still change: keeping them in one module makes a rename a one-line fix.
+
+Why not import them from opentelemetry-semantic-conventions? Its 0.66b2 release still
+ships the pre-move names (GEN_AI_USAGE_CACHE_CREATION_INPUT_TOKENS, the
+gen_ai.client.token.usage histogram) and has no gen_ai.retrieval.top_k at all.
+&quot;&quot;&quot;
+
+# --- shared ---
+OPERATION = &quot;gen_ai.operation.name&quot;          # Required on every GenAI span
+PROVIDER = &quot;gen_ai.provider.name&quot;            # Required on inference spans
+CONVERSATION_ID = &quot;gen_ai.conversation.id&quot;
+AGENT_NAME = &quot;gen_ai.agent.name&quot;
+AGENT_DESCRIPTION = &quot;gen_ai.agent.description&quot;
+ERROR_TYPE = &quot;error.type&quot;                    # stable (core semconv)
+
+# --- inference (span &quot;chat {model}&quot;, kind CLIENT) ---
+REQUEST_MODEL = &quot;gen_ai.request.model&quot;
+REQUEST_MAX_TOKENS = &quot;gen_ai.request.max_tokens&quot;
+RESPONSE_MODEL = &quot;gen_ai.response.model&quot;
+RESPONSE_ID = &quot;gen_ai.response.id&quot;
+FINISH_REASONS = &quot;gen_ai.response.finish_reasons&quot;
+OUTPUT_TYPE = &quot;gen_ai.output.type&quot;
+PROMPT_NAME = &quot;gen_ai.prompt.name&quot;
+PROMPT_VERSION = &quot;gen_ai.prompt.version&quot;
+INPUT_TOKENS = &quot;gen_ai.usage.input_tokens&quot;
+OUTPUT_TOKENS = &quot;gen_ai.usage.output_tokens&quot;
+CACHE_READ_TOKENS = &quot;gen_ai.usage.cache_read.input_tokens&quot;
+CACHE_WRITE_TOKENS = &quot;gen_ai.usage.cache_write.input_tokens&quot;   # was cache_creation
+# opt-in content (gated by OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT)
+INPUT_MESSAGES = &quot;gen_ai.input.messages&quot;
+OUTPUT_MESSAGES = &quot;gen_ai.output.messages&quot;
+SYSTEM_INSTRUCTIONS = &quot;gen_ai.system_instructions&quot;
+
+# --- tools (span &quot;execute_tool {name}&quot;, kind INTERNAL) ---
+TOOL_NAME = &quot;gen_ai.tool.name&quot;
+TOOL_TYPE = &quot;gen_ai.tool.type&quot;
+TOOL_DESCRIPTION = &quot;gen_ai.tool.description&quot;
+TOOL_CALL_ID = &quot;gen_ai.tool.call.id&quot;
+TOOL_CALL_ARGUMENTS = &quot;gen_ai.tool.call.arguments&quot;   # opt-in content
+TOOL_CALL_RESULT = &quot;gen_ai.tool.call.result&quot;         # opt-in content
+
+# --- retrieval (span &quot;retrieval&quot;, kind INTERNAL) ---
+RETRIEVAL_TOP_K = &quot;gen_ai.retrieval.top_k&quot;
+RETRIEVAL_DOCUMENTS = &quot;gen_ai.retrieval.documents&quot;   # opt-in content
+RETRIEVAL_QUERY = &quot;gen_ai.retrieval.query.text&quot;      # opt-in content
+
+# --- evaluation event ---
+EVAL_EVENT = &quot;gen_ai.evaluation.result&quot;
+EVAL_NAME = &quot;gen_ai.evaluation.name&quot;
+EVAL_SCORE = &quot;gen_ai.evaluation.score.value&quot;
+EVAL_LABEL = &quot;gen_ai.evaluation.score.label&quot;
+EVAL_EXPLANATION = &quot;gen_ai.evaluation.explanation&quot;
+
+TOKEN_MODALITY = &quot;gen_ai.token.modality&quot;
+
+# --- operation names ---
+OP_CHAT = &quot;chat&quot;
+OP_INVOKE_AGENT = &quot;invoke_agent&quot;
+OP_EXECUTE_TOOL = &quot;execute_tool&quot;
+OP_RETRIEVAL = &quot;retrieval&quot;
+INFERENCE_OPS = {&quot;chat&quot;, &quot;generate_content&quot;, &quot;text_completion&quot;, &quot;realtime_inference&quot;}
+
+# --- metrics (all Development) ---
+M_INFERENCE_DURATION = &quot;gen_ai.client.inference.duration&quot;            # histogram, s
+M_OP_INPUT_TOKENS = &quot;gen_ai.client.inference.operation.input_tokens&quot;  # histogram, {token}
+M_OP_OUTPUT_TOKENS = &quot;gen_ai.client.inference.operation.output_tokens&quot;
+M_USAGE_INPUT_TOKENS = &quot;gen_ai.client.inference.usage.input_tokens&quot;   # counter, {token}
+M_USAGE_OUTPUT_TOKENS = &quot;gen_ai.client.inference.usage.output_tokens&quot;
+M_TOOL_DURATION = &quot;gen_ai.execute_tool.duration&quot;
+M_AGENT_DURATION = &quot;gen_ai.invoke_agent.duration&quot;
+DURATION_BUCKETS = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60]
+TOKEN_BUCKETS = [1, 4, 16, 64, 256, 1024, 4096, 16384, 65536, 262144, 1048576,
+                 4194304, 16777216, 67108864]
+
+# --- our own (no semconv exists for money) ---
+COST_USD = &quot;shipwatch.cost.usd&quot;
+CACHE_HIT = &quot;shipwatch.llm_cache.hit&quot;</pre><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/telemetry.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;OpenTelemetry wiring: providers, exporters, instruments and a span helper.
+
+Nothing here touches the global providers, so tests can build a fresh, isolated
+Telemetry per test (with an in-memory exporter) and assert exact attributes.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import gzip
+import json
+import os
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Sequence
+
+from opentelemetry import trace
+from opentelemetry.sdk._logs import LoggerProvider
+from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
+from opentelemetry.sdk.trace.export import (BatchSpanProcessor, SimpleSpanProcessor,
+                                            SpanExporter, SpanExportResult)
+from opentelemetry.trace import SpanKind
+
+from . import semconv as sc
+from .clock import WallClock
+from .redaction import RedactingSpanExporter
+
+CONTENT_MODES = {&quot;NO_CONTENT&quot;, &quot;SPAN_ONLY&quot;, &quot;EVENT_ONLY&quot;, &quot;SPAN_AND_EVENT&quot;}
+
+
+def content_mode() -&gt; str:
+    &quot;&quot;&quot;OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT, parsed as the spec says:
+    case-insensitive, and anything unrecognised means NO_CONTENT.&quot;&quot;&quot;
+    v = os.environ.get(&quot;OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT&quot;, &quot;NO_CONTENT&quot;).upper()
+    return v if v in CONTENT_MODES else &quot;NO_CONTENT&quot;
+
+
+def span_to_dict(s: ReadableSpan) -&gt; dict:
+    &quot;&quot;&quot;One flat JSON-able record per span (our file format and the input to spanstats).&quot;&quot;&quot;
+    return {
+        &quot;trace_id&quot;: format(s.context.trace_id, &quot;032x&quot;),
+        &quot;span_id&quot;: format(s.context.span_id, &quot;016x&quot;),
+        &quot;parent_id&quot;: format(s.parent.span_id, &quot;016x&quot;) if s.parent else None,
+        &quot;name&quot;: s.name, &quot;kind&quot;: s.kind.name,
+        &quot;start_ns&quot;: s.start_time, &quot;end_ns&quot;: s.end_time,
+        &quot;status&quot;: s.status.status_code.name,
+        &quot;attributes&quot;: {k: (list(v) if isinstance(v, tuple) else v)
+                       for k, v in (s.attributes or {}).items()},
+        &quot;events&quot;: [{&quot;name&quot;: e.name, &quot;attributes&quot;: dict(e.attributes or {})} for e in s.events],
+        &quot;service&quot;: s.resource.attributes.get(&quot;service.name&quot;),
+    }
+
+
+class JsonlFileSpanExporter(SpanExporter):
+    &quot;&quot;&quot;Append one JSON object per span to a file: greppable, diffable, no backend needed.&quot;&quot;&quot;
+
+    def __init__(self, path: str):
+        os.makedirs(os.path.dirname(path) or &quot;.&quot;, exist_ok=True)
+        self.gz = path.endswith(&quot;.gz&quot;)
+        self.f = gzip.open(path, &quot;at&quot;, encoding=&quot;utf-8&quot;) if self.gz else open(path, &quot;a&quot;, encoding=&quot;utf-8&quot;)
+
+    def export(self, spans: Sequence[ReadableSpan]) -&gt; SpanExportResult:
+        for s in spans:
+            self.f.write(json.dumps(span_to_dict(s), default=str) + &quot;\n&quot;)
+        if not self.gz:              # flushing a gzip stream per span would wreck compression
+            self.f.flush()
+        return SpanExportResult.SUCCESS
+
+    def shutdown(self) -&gt; None:
+        self.f.close()
+
+
+@dataclass
+class Telemetry:
+    tracer_provider: TracerProvider
+    meter_provider: MeterProvider
+    logger_provider: LoggerProvider
+    clock: object
+
+    def __post_init__(self):
+        self.tracer = self.tracer_provider.get_tracer(&quot;shipwatch&quot;, &quot;0.1.0&quot;)
+        self.meter = self.meter_provider.get_meter(&quot;shipwatch&quot;, &quot;0.1.0&quot;)
+        self.events = self.logger_provider.get_logger(&quot;shipwatch&quot;, &quot;0.1.0&quot;)
+        m, D, T = self.meter, sc.DURATION_BUCKETS, sc.TOKEN_BUCKETS
+        self.h_inference = m.create_histogram(sc.M_INFERENCE_DURATION, unit=&quot;s&quot;,
+                                              explicit_bucket_boundaries_advisory=D)
+        self.h_tool = m.create_histogram(sc.M_TOOL_DURATION, unit=&quot;s&quot;,
+                                         explicit_bucket_boundaries_advisory=D)
+        self.h_agent = m.create_histogram(sc.M_AGENT_DURATION, unit=&quot;s&quot;,
+                                          explicit_bucket_boundaries_advisory=D)
+        self.h_in_tok = m.create_histogram(sc.M_OP_INPUT_TOKENS, unit=&quot;{token}&quot;,
+                                           explicit_bucket_boundaries_advisory=T)
+        self.h_out_tok = m.create_histogram(sc.M_OP_OUTPUT_TOKENS, unit=&quot;{token}&quot;,
+                                            explicit_bucket_boundaries_advisory=T)
+        self.c_in_tok = m.create_counter(sc.M_USAGE_INPUT_TOKENS, unit=&quot;{token}&quot;)
+        self.c_out_tok = m.create_counter(sc.M_USAGE_OUTPUT_TOKENS, unit=&quot;{token}&quot;)
+        self.c_cost = m.create_counter(&quot;shipwatch.cost&quot;, unit=&quot;USD&quot;)
+        self.c_feedback = m.create_counter(&quot;shipwatch.feedback&quot;, unit=&quot;{vote}&quot;)
+        self.capture_content = content_mode() in {&quot;SPAN_ONLY&quot;, &quot;SPAN_AND_EVENT&quot;}
+
+    @contextmanager
+    def span(self, name: str, kind: SpanKind = SpanKind.INTERNAL, attributes: dict | None = None):
+        &quot;&quot;&quot;Start a span on our clock, make it current, record errors the semconv way.&quot;&quot;&quot;
+        s = self.tracer.start_span(name, kind=kind, attributes=attributes,
+                                   start_time=self.clock.now_ns())
+        try:
+            with trace.use_span(s, end_on_exit=False, record_exception=True,
+                                set_status_on_exception=True):
+                yield s
+        except Exception as e:
+            s.set_attribute(sc.ERROR_TYPE, getattr(e, &quot;error_type&quot;, type(e).__name__))
+            raise
+        finally:
+            s.end(end_time=self.clock.now_ns())
+
+    def shutdown(self):
+        self.tracer_provider.shutdown()
+        self.meter_provider.shutdown()
+        self.logger_provider.shutdown()
+
+
+def setup_telemetry(*, service_name: str = &quot;shipwatch&quot;, environment: str = &quot;dev&quot;,
+                    span_exporters: Sequence[SpanExporter] = (), span_processors=(),
+                    metric_readers=(), log_exporters=(), sampler=None, batch: bool = False,
+                    redact: bool = True, clock=None) -&gt; Telemetry:
+    resource = Resource.create({&quot;service.name&quot;: service_name, &quot;service.version&quot;: &quot;0.1.0&quot;,
+                                &quot;deployment.environment.name&quot;: environment})
+    tp = TracerProvider(resource=resource, **({&quot;sampler&quot;: sampler} if sampler else {}))
+    for p in span_processors:
+        tp.add_span_processor(p)
+    for exp in span_exporters:
+        exp = RedactingSpanExporter(exp) if redact else exp
+        tp.add_span_processor(BatchSpanProcessor(exp) if batch else SimpleSpanProcessor(exp))
+    mp = MeterProvider(resource=resource, metric_readers=list(metric_readers))
+    lp = LoggerProvider(resource=resource)
+    for exp in log_exporters:
+        lp.add_log_record_processor(SimpleLogRecordProcessor(exp))
+    return Telemetry(tp, mp, lp, clock or WallClock())
+
+
+__all__ = [&quot;Telemetry&quot;, &quot;setup_telemetry&quot;, &quot;span_to_dict&quot;, &quot;JsonlFileSpanExporter&quot;,
+           &quot;content_mode&quot;, &quot;SpanKind&quot;]</pre><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/agent.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Kestrel Freight&#x27;s shipment-status assistant, instrumented by hand.
+
+Trace tree for one question:
+  invoke_agent shipment_assistant      (INTERNAL, root of the agent run)
+  ├── retrieval                        (INTERNAL)
+  ├── chat claude-haiku-5-5            (CLIENT, the planning call: which tools?)
+  ├── execute_tool track_shipment      (INTERNAL, one per tool call)
+  ├── execute_tool port_status
+  └── chat claude-haiku-5-5            (CLIENT, the answering call)
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import json
+import logging
+import math
+import random
+import re
+import uuid
+from dataclasses import dataclass, field
+
+from opentelemetry.trace import SpanKind, Status, StatusCode
+
+from . import semconv as sc
+from .clock import SimClock
+from .pricing import cost_usd
+from .redaction import safe_shipment
+from .retrieval import search
+from .telemetry import Telemetry
+from .tools import TOOL_LATENCY_S, TOOLS, ToolError
+
+log = logging.getLogger(&quot;shipwatch.agent&quot;)
+
+AGENT = &quot;shipment_assistant&quot;
+PROMPT_VERSION = &quot;2026-11-25.1&quot;
+PLANNER_SYSTEM = &quot;&quot;&quot;PLANNER for Kestrel Freight&#x27;s shipment assistant.
+Decide which tools to call to answer the customer&#x27;s question. Tools:
+- track_shipment(tracking_id): status, ETA and last scan for a KF tracking number
+- port_status(port_code): congestion at a UN/LOCODE port such as GBFXT
+- open_ticket(tracking_id, reason): only when the customer reports a problem or asks for help
+Reply with JSON only, no prose: {&quot;tool_calls&quot;: [{&quot;name&quot;: &quot;...&quot;, &quot;arguments&quot;: {...}}]}
+Use an empty list when no tool is needed.&quot;&quot;&quot;
+ANSWERER_SYSTEM = &quot;&quot;&quot;ANSWERER for Kestrel Freight&#x27;s shipment assistant.
+Answer the customer in at most 3 sentences, using only facts in &lt;tool_results&gt; and &lt;articles&gt;.
+Never include phone numbers, e-mail addresses or people&#x27;s names. If a tool failed, say so.&quot;&quot;&quot;
+
+
+@dataclass
+class Answer:
+    text: str
+    trace_id: str
+    tool_calls: list = field(default_factory=list)
+    tool_results: list = field(default_factory=list)
+    span_id: str = &quot;&quot;
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+    error: str | None = None
+
+
+def parse_plan(text: str) -&gt; list[dict] | None:
+    &quot;&quot;&quot;Tolerate code fences and prose around the JSON; None means unparseable.&quot;&quot;&quot;
+    m = re.search(r&quot;\{.*\}&quot;, text, re.S)
+    try:
+        calls = json.loads(m.group(0))[&quot;tool_calls&quot;] if m else None
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return None
+    return calls if isinstance(calls, list) else None
+
+
+class ShipmentAssistant:
+    def __init__(self, llm, telemetry: Telemetry, seed: int = 11):
+        self.llm, self.t = llm, telemetry
+        self.simulated = isinstance(telemetry.clock, SimClock)
+        self.rng = random.Random(seed)
+        self.provider = getattr(llm, &quot;provider&quot;, &quot;anthropic&quot;)
+
+    # ---------- public entry point ----------
+    def ask(self, question: str, conversation_id: str | None = None) -&gt; Answer:
+        conv = conversation_id or f&quot;conv_{uuid.uuid4().hex[:12]}&quot;
+        self._totals = {&quot;in&quot;: 0, &quot;out&quot;: 0, &quot;cost&quot;: 0.0}
+        start = self.t.clock.now_ns()
+        error = None
+        with self.t.span(f&quot;{sc.OP_INVOKE_AGENT} {AGENT}&quot;, attributes={
+                sc.OPERATION: sc.OP_INVOKE_AGENT, sc.AGENT_NAME: AGENT,
+                sc.AGENT_DESCRIPTION: &quot;Answers shipment-status questions for Kestrel Freight&quot;,
+                sc.CONVERSATION_ID: conv, sc.REQUEST_MODEL: self.llm.model}) as root:
+            trace_id = format(root.get_span_context().trace_id, &quot;032x&quot;)
+            span_id = format(root.get_span_context().span_id, &quot;016x&quot;)
+            log.info(&quot;request received&quot;, extra={&quot;ctx&quot;: {&quot;conversation_id&quot;: conv,
+                                                         &quot;question_chars&quot;: len(question)}})
+            try:
+                text, calls, results = self._run(question, conv)
+            except Exception as e:
+                # we answer politely, but the trace must still say this request failed
+                error = getattr(e, &quot;error_type&quot;, type(e).__name__)
+                root.record_exception(e)
+                root.set_status(Status(StatusCode.ERROR, error))
+                root.set_attribute(sc.ERROR_TYPE, error)
+                log.error(&quot;request failed&quot;, extra={&quot;ctx&quot;: {&quot;conversation_id&quot;: conv,
+                                                           &quot;error.type&quot;: error}})
+                text, calls, results = (&quot;Sorry, I can&#x27;t check that right now. &quot;
+                                        &quot;Please try again shortly.&quot;, [], [])
+            # agent spans may carry run totals (Recommended for invoke_agent)
+            root.set_attribute(sc.INPUT_TOKENS, self._totals[&quot;in&quot;])
+            root.set_attribute(sc.OUTPUT_TOKENS, self._totals[&quot;out&quot;])
+            root.set_attribute(sc.COST_USD, round(self._totals[&quot;cost&quot;], 8))
+            secs = (self.t.clock.now_ns() - start) / 1e9
+            log.info(&quot;request completed&quot;, extra={&quot;ctx&quot;: {
+                &quot;conversation_id&quot;: conv, &quot;duration_s&quot;: round(secs, 3), &quot;error.type&quot;: error,
+                &quot;input_tokens&quot;: self._totals[&quot;in&quot;], &quot;output_tokens&quot;: self._totals[&quot;out&quot;],
+                &quot;cost_usd&quot;: round(self._totals[&quot;cost&quot;], 8)}})
+        self.t.h_agent.record(secs, {sc.OPERATION: sc.OP_INVOKE_AGENT, sc.AGENT_NAME: AGENT,
+                                     **({sc.ERROR_TYPE: error} if error else {})})
+        return Answer(text, trace_id, calls, results, span_id, self._totals[&quot;in&quot;],
+                      self._totals[&quot;out&quot;], self._totals[&quot;cost&quot;], error)
+
+    # ---------- the agent run ----------
+    def _run(self, question: str, conv: str):
+        docs = self._retrieve(question)
+        articles = &quot;\n&quot;.join(f&quot;[{d[&#x27;id&#x27;]}] {d[&#x27;text&#x27;]}&quot; for d in docs)
+        plan = self._chat(&quot;plan&quot;, PLANNER_SYSTEM, f&quot;&lt;question&gt;{question}&lt;/question&gt;&quot;, conv, &quot;json&quot;)
+        calls = parse_plan(plan)
+        if calls is None:
+            log.warning(&quot;plan was not valid JSON; answering without tools&quot;)
+            calls = []
+        results = [self._tool(c, i, conv) for i, c in enumerate(calls[:4])]
+        prompt = (f&quot;&lt;question&gt;{question}&lt;/question&gt;\n&lt;articles&gt;{articles}&lt;/articles&gt;\n&quot;
+                  f&quot;&lt;tool_results&gt;{json.dumps(results)}&lt;/tool_results&gt;&quot;)
+        return self._chat(&quot;answer&quot;, ANSWERER_SYSTEM, prompt, conv, &quot;text&quot;), calls, results
+
+    def _sleep(self, median_s: float):
+        if self.simulated:
+            self.t.clock.advance(median_s * math.exp(self.rng.gauss(0, 0.35)))
+
+    def _retrieve(self, question: str) -&gt; list[dict]:
+        with self.t.span(sc.OP_RETRIEVAL, attributes={
+                sc.OPERATION: sc.OP_RETRIEVAL, sc.RETRIEVAL_TOP_K: 3}) as s:
+            self._sleep(0.015)
+            docs = search(question, top_k=3)
+            s.set_attribute(&quot;shipwatch.retrieval.returned&quot;, len(docs))
+            if self.t.capture_content:
+                s.set_attribute(sc.RETRIEVAL_QUERY, question)
+                s.set_attribute(sc.RETRIEVAL_DOCUMENTS,
+                                [{&quot;id&quot;: d[&quot;id&quot;], &quot;score&quot;: d[&quot;score&quot;]} for d in docs])
+            return docs
+
+    def _chat(self, step: str, system: str, prompt: str, conv: str, output_type: str) -&gt; str:
+        model = self.llm.model
+        base = {sc.OPERATION: sc.OP_CHAT, sc.PROVIDER: self.provider, sc.REQUEST_MODEL: model}
+        start = self.t.clock.now_ns()
+        with self.t.span(f&quot;{sc.OP_CHAT} {model}&quot;, kind=SpanKind.CLIENT, attributes={
+                **base, sc.CONVERSATION_ID: conv, sc.REQUEST_MAX_TOKENS: 1024,
+                sc.OUTPUT_TYPE: output_type, sc.PROMPT_NAME: f&quot;shipwatch-{step}&quot;,
+                sc.PROMPT_VERSION: PROMPT_VERSION}) as s:
+            try:
+                text = self.llm.complete(prompt, system=system)
+            except Exception as e:
+                err = {**base, sc.ERROR_TYPE: getattr(e, &quot;error_type&quot;, type(e).__name__)}
+                self.t.h_inference.record((self.t.clock.now_ns() - start) / 1e9, err)
+                self.t.h_in_tok.record(0, err)      # spec: record 0 when usage is missing
+                self.t.h_out_tok.record(0, err)
+                raise
+            u = self.llm.usage.last
+            reads, writes = u.get(&quot;cache_read_input_tokens&quot;, 0), u.get(&quot;cache_write_input_tokens&quot;, 0)
+            # Anthropic&#x27;s input_tokens excludes cache reads/writes; the semconv total includes them
+            total_in = u.get(&quot;input_tokens&quot;, 0) + reads + writes
+            out = u.get(&quot;output_tokens&quot;, 0)
+            cost = 0.0 if u.get(&quot;cache_hit&quot;) else cost_usd(model, u)
+            s.set_attributes({sc.RESPONSE_MODEL: u.get(&quot;response_model&quot;, model),
+                              sc.RESPONSE_ID: u.get(&quot;response_id&quot;) or &quot;&quot;,
+                              sc.FINISH_REASONS: [u.get(&quot;finish_reason&quot;, &quot;end_turn&quot;)],
+                              sc.INPUT_TOKENS: total_in, sc.OUTPUT_TOKENS: out,
+                              sc.COST_USD: round(cost, 8), sc.CACHE_HIT: bool(u.get(&quot;cache_hit&quot;))})
+            if reads:
+                s.set_attribute(sc.CACHE_READ_TOKENS, reads)
+            if writes:
+                s.set_attribute(sc.CACHE_WRITE_TOKENS, writes)
+            if self.t.capture_content:
+                s.set_attribute(sc.SYSTEM_INSTRUCTIONS, [{&quot;type&quot;: &quot;text&quot;, &quot;content&quot;: system}])
+                s.set_attribute(sc.INPUT_MESSAGES, [
+                    {&quot;role&quot;: &quot;user&quot;, &quot;parts&quot;: [{&quot;type&quot;: &quot;text&quot;, &quot;content&quot;: prompt}]}])
+                s.set_attribute(sc.OUTPUT_MESSAGES, [
+                    {&quot;role&quot;: &quot;assistant&quot;, &quot;parts&quot;: [{&quot;type&quot;: &quot;text&quot;, &quot;content&quot;: text}]}])
+        attrs = {**base, sc.RESPONSE_MODEL: u.get(&quot;response_model&quot;, model)}
+        self.t.h_inference.record((self.t.clock.now_ns() - start) / 1e9, attrs)
+        self.t.h_in_tok.record(total_in, attrs)
+        self.t.h_out_tok.record(out, attrs)
+        self.t.c_in_tok.add(total_in, {**attrs, sc.TOKEN_MODALITY: &quot;text&quot;})
+        self.t.c_out_tok.add(out, {**attrs, sc.TOKEN_MODALITY: &quot;text&quot;})
+        self.t.c_cost.add(cost, attrs)
+        self._totals[&quot;in&quot;] += total_in
+        self._totals[&quot;out&quot;] += out
+        self._totals[&quot;cost&quot;] += cost
+        return text
+
+    def _tool(self, call: dict, i: int, conv: str) -&gt; dict:
+        name, args = call.get(&quot;name&quot;, &quot;?&quot;), call.get(&quot;arguments&quot;) or {}
+        fn, desc = TOOLS.get(name, (None, &quot;&quot;))
+        start = self.t.clock.now_ns()
+        error = None
+        try:
+            with self.t.span(f&quot;{sc.OP_EXECUTE_TOOL} {name}&quot;, attributes={
+                    sc.OPERATION: sc.OP_EXECUTE_TOOL, sc.TOOL_NAME: name, sc.TOOL_TYPE: &quot;function&quot;,
+                    sc.TOOL_DESCRIPTION: desc, sc.TOOL_CALL_ID: f&quot;call_{i}&quot;,
+                    sc.AGENT_NAME: AGENT, sc.CONVERSATION_ID: conv}) as s:
+                if self.t.capture_content:
+                    s.set_attribute(sc.TOOL_CALL_ARGUMENTS, args)
+                self._sleep(TOOL_LATENCY_S.get(name, 0.05))
+                try:
+                    if fn is None:
+                        raise ToolError(&quot;unknown_tool&quot;, name)
+                    try:
+                        out = fn(**args)
+                    except TypeError as e:
+                        raise ToolError(&quot;invalid_arguments&quot;, str(e)) from e
+                except ToolError as e:
+                    # log while the tool span is still current, so span_id points here
+                    log.warning(&quot;tool failed&quot;, extra={&quot;ctx&quot;: {&quot;tool&quot;: name,
+                                                              &quot;error.type&quot;: e.error_type}})
+                    raise
+                if self.t.capture_content:
+                    # structure first: never record consignee name/phone/e-mail
+                    s.set_attribute(sc.TOOL_CALL_RESULT,
+                                    safe_shipment(out) if name == &quot;track_shipment&quot; else out)
+                if name == &quot;track_shipment&quot;:   # the model never sees personal data either
+                    out = {&quot;tracking_id&quot;: out[&quot;tracking_id&quot;], **safe_shipment(out)}
+                result = {&quot;name&quot;: name, &quot;output&quot;: out}
+        except ToolError as e:
+            error = e.error_type
+            result = {&quot;name&quot;: name, &quot;error&quot;: error}
+        self.t.h_tool.record((self.t.clock.now_ns() - start) / 1e9, {
+            sc.OPERATION: sc.OP_EXECUTE_TOOL, sc.TOOL_NAME: name,
+            **({sc.ERROR_TYPE: error} if error else {})})
+        return result</pre><p><b>Check it worked.</b> run the span tests and the live demo (below); the tree must match exactly.</p><p><b>What and why.</b> Tests assert attributes through an <b>in-memory exporter</b>: an exporter that keeps finished spans in a Python list instead of sending them anywhere.</p><p class="muted" style="margin:6px 0 0"><code>tests/conftest.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">import pytest
+from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
+from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+from shipwatch.agent import ShipmentAssistant
+from shipwatch.clock import SimClock
+from shipwatch.llms import FakeLLM
+from shipwatch.telemetry import setup_telemetry, span_to_dict
+
+T0 = 1_795_000_000 * 10**9   # a fixed simulated start time
+
+
+class Rig:
+    &quot;&quot;&quot;Telemetry wired to in-memory exporters + a simulated clock, per test.&quot;&quot;&quot;
+
+    def __init__(self, fault=None, **kw):
+        self.spans_exp = InMemorySpanExporter()
+        self.metrics = InMemoryMetricReader()
+        self.logs = InMemoryLogRecordExporter()
+        self.clock = SimClock(T0)
+        self.tel = setup_telemetry(span_exporters=[self.spans_exp], metric_readers=[self.metrics],
+                                   log_exporters=[self.logs], clock=self.clock, **kw)
+        self.llm = FakeLLM(clock=self.clock, fault=fault)
+        self.agent = ShipmentAssistant(self.llm, self.tel)
+
+    def spans(self) -&gt; list[dict]:
+        return [span_to_dict(s) for s in self.spans_exp.get_finished_spans()]
+
+    def by_name(self, name: str) -&gt; list[dict]:
+        return [s for s in self.spans() if s[&quot;name&quot;] == name]
+
+    def metric_points(self, name: str):
+        data = self.metrics.get_metrics_data()
+        for rm in data.resource_metrics:
+            for sm in rm.scope_metrics:
+                for m in sm.metrics:
+                    if m.name == name:
+                        return m, list(m.data.data_points)
+        return None, []
+
+
+@pytest.fixture
+def rig():
+    return Rig()
+
+
+@pytest.fixture
+def rig_factory():
+    return Rig</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_spans.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;The trace tree and its gen_ai.* attributes, asserted through an in-memory exporter.&quot;&quot;&quot;
+from shipwatch import semconv as sc
+from shipwatch.llms import LLMError
+
+Q = &quot;Where is KF20419077? Is Felixstowe GBFXT congested?&quot;
+
+
+def test_trace_tree_shape(rig):
+    rig.agent.ask(Q, conversation_id=&quot;conv_test1&quot;)
+    spans = rig.spans()
+    # the root and its first child can start in the same nanosecond: break ties by depth
+    names = [s[&quot;name&quot;] for s in sorted(spans, key=lambda s: (s[&quot;start_ns&quot;], s[&quot;parent_id&quot;] is not None))]
+    assert names == [&quot;invoke_agent shipment_assistant&quot;, &quot;retrieval&quot;, &quot;chat fake-haiku&quot;,
+                     &quot;execute_tool track_shipment&quot;, &quot;execute_tool port_status&quot;, &quot;chat fake-haiku&quot;]
+    root = rig.by_name(&quot;invoke_agent shipment_assistant&quot;)[0]
+    assert root[&quot;parent_id&quot;] is None
+    assert all(s[&quot;parent_id&quot;] == root[&quot;span_id&quot;] for s in spans if s[&quot;span_id&quot;] != root[&quot;span_id&quot;])
+    assert len({s[&quot;trace_id&quot;] for s in spans}) == 1
+
+
+def test_inference_span_attributes(rig):
+    rig.agent.ask(Q)
+    plan, answer = sorted(rig.by_name(&quot;chat fake-haiku&quot;), key=lambda s: s[&quot;start_ns&quot;])
+    a = plan[&quot;attributes&quot;]
+    assert plan[&quot;kind&quot;] == &quot;CLIENT&quot;
+    assert a[sc.OPERATION] == &quot;chat&quot;
+    assert a[sc.PROVIDER] == &quot;shipwatch.fake&quot;
+    assert a[sc.REQUEST_MODEL] == &quot;fake-haiku&quot; and a[sc.RESPONSE_MODEL] == &quot;fake-haiku&quot;
+    assert a[sc.OUTPUT_TYPE] == &quot;json&quot; and answer[&quot;attributes&quot;][sc.OUTPUT_TYPE] == &quot;text&quot;
+    assert a[sc.FINISH_REASONS] == [&quot;end_turn&quot;]
+    assert a[sc.INPUT_TOKENS] &gt; 0 and a[sc.OUTPUT_TOKENS] &gt; 0
+    assert a[sc.PROMPT_NAME] == &quot;shipwatch-plan&quot;
+    # content is opt-in: nothing captured by default
+    assert sc.INPUT_MESSAGES not in a and sc.SYSTEM_INSTRUCTIONS not in a
+
+
+def test_tool_and_retrieval_attributes(rig):
+    rig.agent.ask(Q, conversation_id=&quot;conv_x&quot;)
+    tool = rig.by_name(&quot;execute_tool track_shipment&quot;)[0][&quot;attributes&quot;]
+    assert tool[sc.OPERATION] == &quot;execute_tool&quot;
+    assert tool[sc.TOOL_NAME] == &quot;track_shipment&quot; and tool[sc.TOOL_TYPE] == &quot;function&quot;
+    assert tool[sc.TOOL_CALL_ID] == &quot;call_0&quot; and tool[sc.CONVERSATION_ID] == &quot;conv_x&quot;
+    ret = rig.by_name(&quot;retrieval&quot;)[0]
+    assert ret[&quot;kind&quot;] == &quot;INTERNAL&quot;
+    assert ret[&quot;attributes&quot;][sc.OPERATION] == &quot;retrieval&quot;
+    assert ret[&quot;attributes&quot;][sc.RETRIEVAL_TOP_K] == 3
+    assert sc.RETRIEVAL_QUERY not in ret[&quot;attributes&quot;]
+
+
+def test_tool_error_marks_tool_span_not_request(rig):
+    ans = rig.agent.ask(&quot;Where is KF99999999?&quot;)
+    tool = rig.by_name(&quot;execute_tool track_shipment&quot;)[0]
+    assert tool[&quot;status&quot;] == &quot;ERROR&quot;
+    assert tool[&quot;attributes&quot;][sc.ERROR_TYPE] == &quot;tracking_id_not_found&quot;
+    assert any(e[&quot;name&quot;] == &quot;exception&quot; for e in tool[&quot;events&quot;])
+    root = rig.by_name(&quot;invoke_agent shipment_assistant&quot;)[0]
+    assert root[&quot;status&quot;] == &quot;UNSET&quot; and ans.error is None
+
+
+def test_llm_failure_marks_request_failed(rig_factory):
+    r = rig_factory(fault=lambda t: (1.0, 1.0))          # every LLM call fails
+    ans = r.agent.ask(Q)
+    root = r.by_name(&quot;invoke_agent shipment_assistant&quot;)[0]
+    chat = r.by_name(&quot;chat fake-haiku&quot;)[0]
+    assert ans.error in {&quot;429&quot;, &quot;timeout&quot;, &quot;overloaded&quot;}
+    assert root[&quot;status&quot;] == &quot;ERROR&quot; and root[&quot;attributes&quot;][sc.ERROR_TYPE] == ans.error
+    assert chat[&quot;status&quot;] == &quot;ERROR&quot; and chat[&quot;attributes&quot;][sc.ERROR_TYPE] == ans.error
+    assert ans.text.startswith(&quot;Sorry&quot;)
+    assert isinstance(LLMError(&quot;429&quot;), Exception)
+
+
+def test_durations_come_from_the_clock(rig):
+    rig.agent.ask(Q)
+    root = rig.by_name(&quot;invoke_agent shipment_assistant&quot;)[0]
+    kids = [s for s in rig.spans() if s[&quot;parent_id&quot;] == root[&quot;span_id&quot;]]
+    # children sit inside the parent, and the simulated LLM calls take real-looking time
+    assert all(root[&quot;start_ns&quot;] &lt;= k[&quot;start_ns&quot;] &lt;= k[&quot;end_ns&quot;] &lt;= root[&quot;end_ns&quot;] for k in kids)
+    chat_s = sum((k[&quot;end_ns&quot;] - k[&quot;start_ns&quot;]) / 1e9 for k in kids if k[&quot;name&quot;].startswith(&quot;chat&quot;))
+    assert 0.5 &lt; chat_s &lt; 15
+
+
+def test_content_capture_opt_in(monkeypatch, rig_factory):
+    monkeypatch.setenv(&quot;OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT&quot;, &quot;span_only&quot;)  # case-insensitive
+    r = rig_factory()
+    r.agent.ask(Q)
+    plan = sorted(r.by_name(&quot;chat fake-haiku&quot;), key=lambda s: s[&quot;start_ns&quot;])[0][&quot;attributes&quot;]
+    assert plan[sc.INPUT_MESSAGES][0][&quot;role&quot;] == &quot;user&quot;
+    assert plan[sc.SYSTEM_INSTRUCTIONS][0][&quot;type&quot;] == &quot;text&quot;
+    ret = r.by_name(&quot;retrieval&quot;)[0][&quot;attributes&quot;]
+    assert ret[sc.RETRIEVAL_QUERY] == Q
+    assert {&quot;id&quot;, &quot;score&quot;} &lt;= set(ret[sc.RETRIEVAL_DOCUMENTS][0])
+
+
+def test_invalid_capture_value_means_no_content(monkeypatch, rig_factory):
+    monkeypatch.setenv(&quot;OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT&quot;, &quot;yes please&quot;)
+    r = rig_factory()
+    r.agent.ask(Q)
+    assert all(sc.INPUT_MESSAGES not in s[&quot;attributes&quot;] for s in r.spans())</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run pytest -q tests/test_spans.py
+uv run python scripts/demo.py   # real Haiku via get_llm()</pre><p><b>Check it worked.</b> 8 span tests pass; the demo prints a tree like the one in Verify.</p><details><summary>Expert notes</summary><ul><li><b>Spec changes in 2026 you must know</b> (from the semantic-conventions-genai v0.1.0 changelog): <code>gen_ai.system</code> → <code>gen_ai.provider.name</code>; <code>gen_ai.usage.cache_creation.input_tokens</code> → <code>cache_write</code>; the <code>gen_ai.client.token.usage</code> histogram was replaced by <code>gen_ai.client.inference.usage.*</code> counters and <code>…operation.input_tokens/output_tokens</code> histograms; inference moved off <code>gen_ai.client.operation.duration</code> onto <code>gen_ai.client.inference.duration</code>; retrieval spans use <code>gen_ai.retrieval.top_k</code>; <code>invoke_workflow</code> folded into the internal invoke_agent span.</li><li>The Python package <code>opentelemetry-semantic-conventions 0.66b2</code> still exports <code>GEN_AI_USAGE_CACHE_CREATION_INPUT_TOKENS</code> and <code>GEN_AI_CLIENT_TOKEN_USAGE</code> and has no retrieval top-k constant: importing constants would have silently emitted stale names.</li><li>Instrumentation libraries still gate the new names behind <code>OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental</code> (Datadog’s docs tell you to set it); manual code like ours just emits the current names.</li><li>Set sampling-relevant attributes (<code>gen_ai.operation.name</code>, <code>gen_ai.agent.name</code>) <i>at span start</i>: samplers only see start-time attributes.</li><li>A tool failure is recorded on the tool span (status ERROR, <code>error.type</code>=tracking_id_not_found) while the request succeeds: the agent told the customer. Decide deliberately which failures count against the SLO.</li><li><b>Interview Q:</b> CLIENT or INTERNAL for the LLM call? <b>A:</b> CLIENT when the model runs in another process (an API); INTERNAL is allowed for an in-process model.</li></ul></details><p class="muted"><b>If you’re stuck:</b> spans missing from the exporter usually means a span never ended (an early <code>return</code> before <code>end()</code>); the helper ends spans in <code>finally</code>.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Live run with Claude Haiku 5.5 (question “Why is KF20419077 stuck?”, and a bad tracking number):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">invoke_agent shipment_assistant        9519.4 ms  in=3548 out=419 $0.000919
+  retrieval                                 0.1 ms
+  chat haiku                             3979.4 ms  in=1709 out=141 $0.000412
+  execute_tool track_shipment               0.1 ms
+  chat haiku                             5539.3 ms  in=1839 out=278 $0.000507
+
+invoke_agent shipment_assistant        7567.4 ms  in=3338 out=195 $0.000765
+  retrieval                                 0.1 ms
+  chat haiku                             3365.2 ms  in=1696 out=46 $0.000362
+  execute_tool track_shipment               1.7 ms  ERROR tracking_id_not_found
+  chat haiku                             4199.8 ms  in=1642 out=149 $0.000403</pre><p>Note <code>chat haiku</code>: the request model is the alias we sent; the span’s <code>gen_ai.response.model</code> is <code>claude-haiku-5-5</code>. Two bugs we hit in the tests: the root and its first child started in the same simulated nanosecond, so sorting by start time put the child first (fix: break ties by depth); and an identity check failed because each <code>by_name()</code> call builds new dicts (compare span ids).</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>The span helper starts spans on our clock, makes them current with <code>use_span</code> (so children nest and logs correlate), records the exception and sets ERROR status on failure, adds a low-cardinality <code>error.type</code>, and always ends the span. Because nothing is global, each test sees only its own spans.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Decorators</b> (<code>@tracer.start_as_current_span</code>): tidy, but you can’t set attributes from the result easily.</li><li><b>OpenInference</b> conventions (Arize): <code>openinference.span.kind</code>, <code>llm.token_count.*</code>; Phoenix speaks both and maps gen_ai → OpenInference (Lab 4).</li><li><b>Framework instrumentation</b> (LangGraph, OpenAI Agents SDK, Google ADK) emits these spans for you; check which semconv version it targets.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>Wrong parent: you started a span with <code>start_span</code> but never made it current.</li><li>Attribute silently missing: value was None (the SDK drops invalid values with a warning).</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add the <code>plan</code> operation span (new in v0.1.0) around the planning call and the <code>gen_ai.invoke_agent.tool_calls</code> histogram.</div>
+  </div>
+</section><section class="pg" id="l3" style="overflow-wrap:anywhere">
+  <h2><span class="num">3</span> Cost and token accounting per span</h2>
+  <p class="sub">Goal: every inference span carries tokens and dollars, and the sum matches what the provider billed to the cent. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> Cost is tokens × price, but the price depends on the <b>kind</b> of token: normal input, output, written to the prompt cache, read from it. Anthropic reports these separately and its <code>input_tokens</code> <i>excludes</i> cached tokens, while the GenAI spec says <code>gen_ai.usage.input_tokens</code> = input + cache_read + cache_write. So we record the spec total on the span, but compute money from the breakdown. There is no semconv for money, so cost goes in our own namespace, <code>shipwatch.cost.usd</code>.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/pricing.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Token -&gt; money. Prices in USD per million tokens (Anthropic list prices, Nov 2026).
+
+Cache multipliers follow Anthropic&#x27;s scheme: 5-minute cache write = 1.25x input,
+1-hour cache write = 2x input, cache read = 0.1x input.
+&quot;&quot;&quot;
+
+PRICES = {
+    # model: (input, output)
+    &quot;claude-haiku-5-5&quot;: (0.10, 0.50),
+    &quot;claude-sonnet-5-5&quot;: (2.00, 10.00),
+    &quot;claude-opus-5-5&quot;: (4.00, 20.00),
+}
+ALIASES = {&quot;haiku&quot;: &quot;claude-haiku-5-5&quot;, &quot;sonnet&quot;: &quot;claude-sonnet-5-5&quot;, &quot;opus&quot;: &quot;claude-opus-5-5&quot;,
+           &quot;fake-haiku&quot;: &quot;claude-haiku-5-5&quot;}
+
+
+def cost_usd(model: str, usage: dict) -&gt; float:
+    &quot;&quot;&quot;usage keys: input_tokens, output_tokens, cache_read_input_tokens,
+    cache_write_input_tokens, cache_write_1h_input_tokens (subset of cache writes).&quot;&quot;&quot;
+    inp, out = PRICES[ALIASES.get(model, model)]
+    writes = usage.get(&quot;cache_write_input_tokens&quot;, 0)
+    writes_1h = usage.get(&quot;cache_write_1h_input_tokens&quot;, 0)
+    per_tok = 1e-6
+    return (usage.get(&quot;input_tokens&quot;, 0) * inp
+            + usage.get(&quot;output_tokens&quot;, 0) * out
+            + usage.get(&quot;cache_read_input_tokens&quot;, 0) * inp * 0.1
+            + (writes - writes_1h) * inp * 1.25
+            + writes_1h * inp * 2.0) * per_tok</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_cost.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Token and cost accounting per span.&quot;&quot;&quot;
+import pytest
+
+from shipwatch import semconv as sc
+from shipwatch.agent import ShipmentAssistant
+from shipwatch.pricing import cost_usd
+
+
+def test_price_table_reproduces_provider_bill():
+    # a real `claude -p` call on 25 Nov 2026: 2 input, 4 output, 1404 written to the 1h cache;
+    # the CLI reported total_cost_usd = 0.000283
+    usage = {&quot;input_tokens&quot;: 2, &quot;output_tokens&quot;: 4, &quot;cache_write_input_tokens&quot;: 1404,
+             &quot;cache_write_1h_input_tokens&quot;: 1404}
+    assert cost_usd(&quot;claude-haiku-5-5&quot;, usage) == pytest.approx(0.000283, abs=1e-9)
+    # the naive formula (every input token at the input price) under-counts by ~2x
+    naive = (2 + 1404) * 0.10e-6 + 4 * 0.50e-6
+    assert naive == pytest.approx(0.0001426, rel=1e-3)
+
+
+class StubLLM:
+    &quot;&quot;&quot;Looks like the real adapter after an Anthropic call with prompt caching.&quot;&quot;&quot;
+    model, provider = &quot;claude-haiku-5-5&quot;, &quot;anthropic&quot;
+
+    def __init__(self):
+        from shipwatch.llm_adapter import Usage
+        self.usage = Usage()
+
+    def complete(self, prompt, system=&quot;&quot;):
+        self.usage.last = {&quot;response_model&quot;: &quot;claude-haiku-5-5&quot;, &quot;response_id&quot;: &quot;msg_1&quot;,
+                           &quot;input_tokens&quot;: 20, &quot;output_tokens&quot;: 50, &quot;cache_read_input_tokens&quot;: 1000,
+                           &quot;cache_write_input_tokens&quot;: 0, &quot;finish_reason&quot;: &quot;end_turn&quot;}
+        return &#x27;{&quot;tool_calls&quot;: []}&#x27; if &quot;PLANNER&quot; in system else &quot;Please share your number.&quot;
+
+
+def test_anthropic_input_tokens_include_cache(rig):
+    agent = ShipmentAssistant(StubLLM(), rig.tel)
+    ans = agent.ask(&quot;hello&quot;)
+    chat = rig.by_name(&quot;chat claude-haiku-5-5&quot;)[0][&quot;attributes&quot;]
+    # semconv: gen_ai.usage.input_tokens = input + cache_read + cache_write for Anthropic
+    assert chat[sc.INPUT_TOKENS] == 1020
+    assert chat[sc.CACHE_READ_TOKENS] == 1000
+    assert sc.CACHE_WRITE_TOKENS not in chat            # only when non-zero
+    # cost uses the breakdown: 20*0.10 + 1000*0.01 + 50*0.50 per million
+    assert chat[sc.COST_USD] == pytest.approx(37e-6)
+    root = rig.by_name(&quot;invoke_agent shipment_assistant&quot;)[0][&quot;attributes&quot;]
+    assert root[sc.INPUT_TOKENS] == 2040 and root[sc.COST_USD] == pytest.approx(74e-6)
+    assert ans.cost_usd == pytest.approx(74e-6)
+
+
+def test_cost_sums_match_between_spans_and_answer(rig):
+    ans = rig.agent.ask(&quot;Where is KF20418833?&quot;)
+    chats = [s for s in rig.spans() if s[&quot;attributes&quot;].get(sc.OPERATION) == &quot;chat&quot;]
+    assert sum(c[&quot;attributes&quot;][sc.COST_USD] for c in chats) == pytest.approx(ans.cost_usd, abs=1e-8)
+    assert sum(c[&quot;attributes&quot;][sc.INPUT_TOKENS] for c in chats) == ans.input_tokens</pre><p><b>Check it worked.</b> the first test reproduces a real CLI bill ($0.000283) from its usage numbers.</p><details><summary>Expert notes</summary><ul><li>Our own token accounting exposed a real cost problem: in the live run <b>34,902 of 34,942 input tokens were 1-hour cache writes</b> and 0 were cache reads. The CLI backend writes the cache on every call and never reuses it, so each call pays 2× input price. Through the API with a stable prefix you would pay 0.1× on reads instead (exercise 2 works the numbers: $850 vs $187 per million questions).</li><li>Record cost at the span where it happens, then aggregate. The root span also carries run totals (the spec recommends usage on invoke_agent), which is why naive sums double-count (Lab 5).</li><li>Keep the price table versioned and dated; reprice history from stored token counts when prices change, rather than trusting a stored dollar value.</li><li>Cache hits from our own disk cache are tagged <code>shipwatch.llm_cache.hit</code> and cost $0; they also have ~0 ms latency, so exclude them from latency SLOs.</li><li><b>Interview Q:</b> finance says the LLM bill is 2× your dashboard. First three checks? <b>A:</b> cache-write pricing ignored; a second caller (judge, batch job) not instrumented; or retries billed but only the last attempt recorded.</li></ul></details><p class="muted"><b>If you’re stuck:</b> if your computed cost is about half the bill, you priced cache writes as normal input.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Reconciliation from the live demo (10 questions, 20 calls):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">sum of shipwatch.cost.usd on inference spans  = $0.008505
+sum of total_cost_usd reported by the CLI      = $0.008505
+tokens: 34,942 input (40 plain + 34,902 cache-write), 3,042 output
+naive price (all input at $0.10/M) for the probe = $0.0001426 vs real $0.000283</pre><p>The two-step answer path makes ~$0.00085 per question; the planning call alone is ~45% of it.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>Prices per token kind are linear, so per-span costs add up exactly to the bill when every billed call is a span and every token kind is priced. The test pins this with a real bill, which catches a wrong multiplier immediately.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Langfuse</b>: infers cost from model + usage with built-in price tables (and subtracts cache reads/writes from input when it ingests gen_ai.usage.*, read directly in its docs).</li><li><b>Helicone / LiteLLM proxy</b>: cost tracking at a gateway, no code change; loses agent structure.</li><li><b>Provider usage APIs</b>: the source of truth for invoices; reconcile daily.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>Different model id strings (alias vs dated id) missing from the price table: map aliases.</li><li>Float noise: round only for display, never before summing.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add a per-conversation budget: stop the agent and return a polite message when a conversation passes $0.01, with a span event recording why.</div>
+  </div>
+</section><section class="pg" id="l4" style="overflow-wrap:anywhere">
+  <h2><span class="num">4</span> Exporting: console, file, OTLP to a real local backend</h2>
+  <p class="sub">Goal: get spans out of the process three ways and read them back from a real backend. ~1 hour.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> An <b>exporter</b> is the plug at the end of the pipeline. A <b>span processor</b> decides when to call it: <code>SimpleSpanProcessor</code> exports each span immediately (tests), <code>BatchSpanProcessor</code> queues and sends in batches on a background thread (production; call <code>shutdown()</code> or you lose the last batch). We use a JSONL file exporter (one JSON object per line: greppable, diffable), the console exporter, and OTLP over HTTP.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px"># backend: Arize Phoenix in its own venv (Docker had no daemon here; GitHub
+# release downloads for Jaeger / otelcol were blocked by the network policy)
+uv venv ../phoenix-env/.venv
+uv pip install --python ../phoenix-env/.venv/bin/python arize-phoenix==22.0.1
+PHOENIX_WORKING_DIR=../phoenix-env/work ../phoenix-env/.venv/bin/phoenix serve &amp;
+
+OTLP=http://127.0.0.1:6006/v1/traces uv run python scripts/demo.py
+uv run python scripts/phoenix_check.py</pre><p class="muted" style="margin:6px 0 0"><code>scripts/demo.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Ten real customer questions through the instrumented assistant.
+
+    uv run python scripts/demo.py                 # spans -&gt; runs/demo-spans.jsonl
+    OTLP=http://127.0.0.1:6006/v1/traces uv run python scripts/demo.py   # also -&gt; Phoenix
+    uv run python scripts/demo.py --fake          # offline, FakeLLM
+
+LLM answers are cached in .cache/llm.json, so a rerun costs nothing.
+&quot;&quot;&quot;
+import json
+import os
+import sys
+
+from opentelemetry.sdk.trace.export import ConsoleSpanExporter
+
+from shipwatch.agent import ShipmentAssistant
+from shipwatch.llms import CachedLLM, FakeLLM
+from shipwatch.logging_setup import configure_logging
+from shipwatch.telemetry import JsonlFileSpanExporter, setup_telemetry
+from shipwatch.spanstats import load_jsonl, summarize
+
+QUESTIONS = [
+    &quot;Where is my shipment KF20418833?&quot;,
+    &quot;Why is KF20419077 stuck? What do I need to do?&quot;,
+    &quot;Has KF20420150 been delivered and who signed for it?&quot;,
+    &quot;KF20421502 is late, what&#x27;s going on?&quot;,
+    &quot;Is Felixstowe (GBFXT) congested right now?&quot;,
+    &quot;My container KF20423388 was damaged. Please open a ticket.&quot;,
+    &quot;Where is KF20499999?&quot;,
+    &quot;How long do customs holds usually take to clear?&quot;,
+    &quot;When will KF20422019 reach Rotterdam, and is NLRTM busy?&quot;,
+    &quot;Hi, I&#x27;m Tom, my number is +44 7700 900456 - any news on KF20419077?&quot;,
+]
+
+
+def tree(spans: list[dict], trace_id: str) -&gt; str:
+    mine = [s for s in spans if s[&quot;trace_id&quot;] == trace_id]
+    kids = {}
+    for s in mine:
+        kids.setdefault(s[&quot;parent_id&quot;], []).append(s)
+    out = []
+
+    def walk(pid, depth):
+        for s in sorted(kids.get(pid, []), key=lambda x: x[&quot;start_ns&quot;]):
+            a = s[&quot;attributes&quot;]
+            ms = (s[&quot;end_ns&quot;] - s[&quot;start_ns&quot;]) / 1e6
+            extra = &quot;&quot;
+            if &quot;gen_ai.usage.input_tokens&quot; in a:
+                extra = (f&quot;  in={a[&#x27;gen_ai.usage.input_tokens&#x27;]} out={a[&#x27;gen_ai.usage.output_tokens&#x27;]}&quot;
+                         f&quot; ${a.get(&#x27;shipwatch.cost.usd&#x27;, 0):.6f}&quot;)
+            if s[&quot;status&quot;] == &quot;ERROR&quot;:
+                extra += f&quot;  ERROR {a.get(&#x27;error.type&#x27;)}&quot;
+            out.append(f&quot;{&#x27;  &#x27; * depth}{s[&#x27;name&#x27;]:&lt;36} {ms:8.1f} ms{extra}&quot;)
+            walk(s[&quot;span_id&quot;], depth + 1)
+    walk(None, 0)
+    return &quot;\n&quot;.join(out)
+
+
+def main():
+    fake = &quot;--fake&quot; in sys.argv
+    os.makedirs(&quot;runs&quot;, exist_ok=True)
+    span_file = &quot;runs/demo-spans.jsonl&quot;
+    if os.path.exists(span_file):
+        os.remove(span_file)
+    exporters = [JsonlFileSpanExporter(span_file)]
+    if &quot;--console&quot; in sys.argv:
+        exporters.append(ConsoleSpanExporter())
+    if os.environ.get(&quot;OTLP&quot;):
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+        exporters.append(OTLPSpanExporter(endpoint=os.environ[&quot;OTLP&quot;]))
+    configure_logging(stream=open(&quot;runs/demo-logs.jsonl&quot;, &quot;w&quot;))
+    tel = setup_telemetry(service_name=&quot;shipwatch&quot;, environment=&quot;demo&quot;,
+                          span_exporters=exporters, batch=True)
+    llm = FakeLLM() if fake else CachedLLM()
+    agent = ShipmentAssistant(llm, tel)
+    answers = []
+    for i, q in enumerate(QUESTIONS):
+        a = agent.ask(q, conversation_id=f&quot;conv_demo_{i:02d}&quot;)
+        answers.append({&quot;question&quot;: q, **a.__dict__})
+        print(f&quot;[{i}] {q}\n    -&gt; {a.text[:150]}&quot;)
+    tel.shutdown()                         # flushes the batch processors
+    with open(&quot;runs/demo-answers.jsonl&quot;, &quot;w&quot;) as f:
+        for a in answers:
+            f.write(json.dumps(a) + &quot;\n&quot;)
+    spans = load_jsonl(span_file)
+    print(&quot;\nTrace of question 5:\n&quot; + tree(spans, answers[5][&quot;trace_id&quot;]))
+    print(&quot;\nSummary:&quot;, json.dumps(summarize(spans), indent=1))
+    print(f&quot;\nLLM calls made this run: {getattr(llm.usage, &#x27;calls&#x27;, 0)}, &quot;
+          f&quot;spend this run: ${getattr(llm.usage, &#x27;cost_usd&#x27;, 0.0):.4f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p class="muted" style="margin:6px 0 0"><code>scripts/phoenix_check.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Prove the OTLP export arrived: read our spans back out of a local Phoenix.
+
+    # terminal 1 (own venv, so Phoenix&#x27;s many deps stay out of the project)
+    uv venv ../phoenix-env/.venv &amp;&amp; uv pip install --python ../phoenix-env/.venv/bin/python arize-phoenix==22.0.1
+    ../phoenix-env/.venv/bin/phoenix serve
+    # terminal 2
+    OTLP=http://127.0.0.1:6006/v1/traces uv run python scripts/demo.py
+    uv run python scripts/phoenix_check.py
+&quot;&quot;&quot;
+import collections
+import json
+import sys
+
+import requests
+
+BASE = sys.argv[1] if len(sys.argv) &gt; 1 else &quot;http://127.0.0.1:6006&quot;
+
+
+def main():
+    print(&quot;phoenix version:&quot;, requests.get(f&quot;{BASE}/arize_phoenix_version&quot;, timeout=5).text)
+    spans = requests.get(f&quot;{BASE}/v1/projects/default/spans&quot;, params={&quot;limit&quot;: 1000},
+                         timeout=10).json()[&quot;data&quot;]
+    traces = {s[&quot;context&quot;][&quot;trace_id&quot;] for s in spans}
+    kinds = collections.Counter((s[&quot;name&quot;].split(&quot; &quot;)[0], s[&quot;span_kind&quot;]) for s in spans)
+    print(f&quot;spans: {len(spans)}  traces: {len(traces)}&quot;)
+    for (name, kind), n in sorted(kinds.items()):
+        print(f&quot;  {name:&lt;14} -&gt; span_kind {kind:&lt;10} x{n}&quot;)
+    llm = next(s for s in spans if s[&quot;span_kind&quot;] == &quot;LLM&quot;)
+    mapped = {k: v for k, v in llm[&quot;attributes&quot;].items() if k.startswith((&quot;llm.&quot;, &quot;session.&quot;))}
+    print(&quot;attributes Phoenix derived from gen_ai.* on one LLM span:&quot;)
+    print(json.dumps(mapped, indent=1)[:900])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p><b>Check it worked.</b> Phoenix logs <code>POST /v1/traces HTTP/1.1&quot; 200</code> and <code>phoenix_check.py</code> finds 50 spans in 10 traces.</p><details><summary>Expert notes</summary><ul><li><b>What actually ran here:</b> Phoenix 22.0.1 (pip). <b>What did not:</b> <code>docker run jaegertracing/jaeger</code> (no Docker daemon in this sandbox) and the Jaeger v2 / otelcol-contrib binaries (GitHub release downloads returned 403 from the egress proxy). On your laptop, Jaeger all-in-one on :16686 with OTLP on :4317/:4318 is a one-liner and works with the same exporter.</li><li>Phoenix converts gen_ai.* into its OpenInference model on ingest: span kinds became AGENT / LLM / TOOL / RETRIEVER and it derived <code>llm.token_count.prompt</code>, <code>llm.token_count.prompt_details.cache_write</code> and <code>session.id</code> (from <code>gen_ai.conversation.id</code>).</li><li>Structured content (AnyValue maps) survives OTLP, but Phoenix flattened it into dotted keys (<code>gen_ai.input.messages.0.parts.0.content</code>): queries must use the flattened names.</li><li>Production topology: app → <b>OTel Collector</b> (batching, retries, redaction, tail sampling, fan-out) → backends. The Collector decouples your release cycle from your vendor and absorbs backend outages; size its queue for your burst rate.</li><li><b>Interview Q:</b> the backend is down for 10 minutes; what happens to your app? <b>A:</b> BatchSpanProcessor drops spans when its queue (2,048 by default) fills; the app keeps working. Never export synchronously on the request path.</li></ul></details><p class="muted"><b>If you’re stuck:</b> connection refused on :6006 means Phoenix isn’t up yet (it takes ~5 s); <code>curl localhost:6006/healthz</code> must say OK first.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Real output of <code>phoenix_check.py</code>:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">phoenix version: 22.0.1
+spans: 50  traces: 10
+  chat           -&gt; span_kind LLM        x20
+  execute_tool   -&gt; span_kind TOOL       x10
+  invoke_agent   -&gt; span_kind AGENT      x10
+  retrieval      -&gt; span_kind RETRIEVER  x10
+attributes Phoenix derived from gen_ai.* on one LLM span:
+ &quot;llm.provider&quot;: &quot;anthropic&quot;, &quot;llm.model_name&quot;: &quot;haiku&quot;,
+ &quot;llm.token_count.prompt&quot;: 1763,
+ &quot;llm.token_count.prompt_details.cache_write&quot;: 1761,
+ &quot;llm.token_count.completion&quot;: 354, &quot;session.id&quot;: &quot;conv_demo_09&quot;</pre><p>With content capture on, the exported retrieval query read <code>Hi, I&#x27;m Tom, my number is [PHONE] - any news on KF20419077?</code>: the redaction from Lab 8 ran before export.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>OTLP is the same protobuf schema everywhere, so the exporter doesn’t know or care which backend receives it. Phoenix understands both conventions because it maps known gen_ai keys at ingest.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Jaeger v2</b>: free, OTLP-native trace UI; no LLM-specific views.</li><li><b>Grafana Tempo</b> + Grafana: cheap object-storage traces, TraceQL.</li><li><b>Langfuse / LangSmith / Datadog / Honeycomb</b>: hosted OTLP endpoints; see Lab 11.</li><li><b>OTel Collector</b> in front of any of them: the industry default topology.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>404 from Phoenix: you posted to <code>/v1/traces</code> on the wrong port (gRPC is 4317).</li><li>Spans in the file but not in the backend: you exited without <code>tel.shutdown()</code>.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Run a Collector (binary or container on your own machine) with a <code>transform</code> processor that hashes <code>gen_ai.conversation.id</code>, and point the app at it.</div>
+  </div>
+</section><section class="pg" id="l5" style="overflow-wrap:anywhere">
+  <h2><span class="num">5</span> Metrics: latency percentiles, error rate, tokens, cost</h2>
+  <p class="sub">Goal: emit the spec’s metrics, and compute the same numbers from spans in a test, then over a three-day load run. ~1 hour.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> A <b>histogram</b> metric counts values into <b>buckets</b> (≤0.5 s, ≤1 s, ≤2.5 s …) so a backend can estimate percentiles cheaply; a <b>counter</b> only goes up (tokens, dollars). Metrics are not sampled, so they stay accurate when traces are (Lab 7). We emit <code>gen_ai.client.inference.duration</code>, <code>gen_ai.execute_tool.duration</code>, <code>gen_ai.invoke_agent.duration</code> with the spec’s bucket boundaries, the two <code>gen_ai.client.inference.usage.*</code> counters, the per-call token histograms and a cost counter. Then <code>spanstats.py</code> recomputes percentiles, error rate, tokens and cost from spans.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/spanstats.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Metrics computed from spans: latency percentiles, error rate, tokens and cost.
+
+Works on span dicts (see telemetry.span_to_dict) from a JSONL(.gz) file or from an
+in-memory exporter, so the same code runs in tests and on a load run.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import gzip
+import json
+from collections import defaultdict
+
+from . import semconv as sc
+
+
+def load_jsonl(path: str) -&gt; list[dict]:
+    opener = gzip.open if path.endswith(&quot;.gz&quot;) else open
+    with opener(path, &quot;rt&quot;, encoding=&quot;utf-8&quot;) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def duration_s(span: dict) -&gt; float:
+    return (span[&quot;end_ns&quot;] - span[&quot;start_ns&quot;]) / 1e9
+
+
+def op(span: dict) -&gt; str | None:
+    return span[&quot;attributes&quot;].get(sc.OPERATION)
+
+
+def percentile(values: list[float], q: float) -&gt; float:
+    &quot;&quot;&quot;Linear interpolation between closest ranks (numpy&#x27;s default method).&quot;&quot;&quot;
+    if not values:
+        return float(&quot;nan&quot;)
+    xs = sorted(values)
+    pos = (len(xs) - 1) * q / 100
+    lo, hi = int(pos), min(int(pos) + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
+
+
+def histogram_quantile(bounds: list[float], counts: list[int], q: float) -&gt; float:
+    &quot;&quot;&quot;Estimate a quantile from bucket counts the way Prometheus does: find the bucket,
+    interpolate linearly inside it. counts has len(bounds)+1 entries (last = overflow).&quot;&quot;&quot;
+    total = sum(counts)
+    rank, seen = q / 100 * total, 0
+    for i, c in enumerate(counts):
+        if seen + c &gt;= rank and c:
+            lo = bounds[i - 1] if i &gt; 0 else 0.0
+            if i == len(bounds):            # overflow bucket: best we can say is &quot;&gt; last bound&quot;
+                return bounds[-1]
+            return lo + (bounds[i] - lo) * (rank - seen) / c
+        seen += c
+    return bounds[-1]
+
+
+def bucket_counts(values: list[float], bounds: list[float]) -&gt; list[int]:
+    counts = [0] * (len(bounds) + 1)
+    for v in values:
+        counts[next((i for i, b in enumerate(bounds) if v &lt;= b), len(bounds))] += 1
+    return counts
+
+
+def summarize(spans: list[dict]) -&gt; dict:
+    roots = [s for s in spans if op(s) == sc.OP_INVOKE_AGENT]
+    llm = [s for s in spans if op(s) in sc.INFERENCE_OPS]
+    lat = [duration_s(s) for s in roots]
+    errors = sum(1 for s in roots if s[&quot;status&quot;] == &quot;ERROR&quot;)
+    tokens_in = sum(s[&quot;attributes&quot;].get(sc.INPUT_TOKENS, 0) for s in llm)
+    tokens_out = sum(s[&quot;attributes&quot;].get(sc.OUTPUT_TOKENS, 0) for s in llm)
+    cost = sum(s[&quot;attributes&quot;].get(sc.COST_USD, 0.0) for s in llm)
+    naive_in = sum(s[&quot;attributes&quot;].get(sc.INPUT_TOKENS, 0) for s in spans)  # the classic bug
+    tools = defaultdict(list)
+    for s in spans:
+        if op(s) == sc.OP_EXECUTE_TOOL:
+            tools[s[&quot;attributes&quot;][sc.TOOL_NAME]].append(s)
+    err_types = defaultdict(int)
+    for s in roots:
+        if s[&quot;status&quot;] == &quot;ERROR&quot;:
+            err_types[s[&quot;attributes&quot;].get(sc.ERROR_TYPE, &quot;_OTHER&quot;)] += 1
+    n = len(roots) or 1
+    return {
+        &quot;requests&quot;: len(roots), &quot;errors&quot;: errors, &quot;error_rate&quot;: errors / n,
+        &quot;error_types&quot;: dict(err_types),
+        &quot;latency_s&quot;: {f&quot;p{q}&quot;: round(percentile(lat, q), 3) for q in (50, 95, 99)},
+        &quot;llm_calls&quot;: len(llm),
+        &quot;llm_latency_s&quot;: {f&quot;p{q}&quot;: round(percentile([duration_s(s) for s in llm], q), 3)
+                          for q in (50, 95, 99)},
+        &quot;tokens_in&quot;: tokens_in, &quot;tokens_out&quot;: tokens_out,
+        &quot;tokens_in_naive_sum_all_spans&quot;: naive_in,
+        &quot;cost_usd&quot;: round(cost, 6), &quot;cost_per_request_usd&quot;: round(cost / n, 8),
+        &quot;tools&quot;: {name: {&quot;calls&quot;: len(v),
+                         &quot;error_rate&quot;: round(sum(x[&quot;status&quot;] == &quot;ERROR&quot; for x in v) / len(v), 4),
+                         &quot;p95_s&quot;: round(percentile([duration_s(x) for x in v], 95), 3)}
+                  for name, v in sorted(tools.items())},
+    }</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_metrics.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Metrics: OTel instruments, and the same numbers recomputed from spans.&quot;&quot;&quot;
+import pytest
+
+from shipwatch import semconv as sc
+from shipwatch.spanstats import bucket_counts, histogram_quantile, percentile, summarize
+
+QS = [&quot;Where is KF20418833?&quot;, &quot;Is GBFXT congested?&quot;, &quot;Where is KF99999999?&quot;,
+      &quot;My KF20423388 arrived damaged, please open a ticket&quot;, &quot;hello&quot;]
+
+
+def run(rig, n=40):
+    for i in range(n):
+        rig.agent.ask(QS[i % len(QS)])
+
+
+def test_percentile_matches_numpy_linear():
+    xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    assert percentile(xs, 50) == 5.5
+    assert percentile(xs, 95) == pytest.approx(9.55)
+    assert percentile(xs, 99) == pytest.approx(9.91)
+
+
+def test_histogram_quantile_is_an_estimate():
+    bounds = sc.DURATION_BUCKETS
+    vals = [0.8, 1.2, 1.4, 1.9, 2.2, 2.4, 2.6, 3.1, 4.0, 9.0]
+    est = histogram_quantile(bounds, bucket_counts(vals, bounds), 50)
+    exact = percentile(vals, 50)
+    assert exact == pytest.approx(2.3)
+    assert est == pytest.approx(2.2)          # 1 + 1.5 * (5 - 1) / 5: interpolated in 1..2.5
+    # whatever the estimate, it is in the same bucket as the truth
+    assert 1 &lt;= est &lt;= 2.5 and 1 &lt;= exact &lt;= 2.5
+
+
+def test_instruments_have_semconv_names_units_and_buckets(rig):
+    run(rig, 10)
+    m, points = rig.metric_points(sc.M_INFERENCE_DURATION)
+    assert m.unit == &quot;s&quot;
+    assert list(points[0].explicit_bounds) == sc.DURATION_BUCKETS
+    assert sum(p.count for p in points) == 20                      # 2 LLM calls x 10 requests
+    assert {p.attributes[sc.OPERATION] for p in points} == {&quot;chat&quot;}
+    m, points = rig.metric_points(sc.M_OP_INPUT_TOKENS)
+    assert m.unit == &quot;{token}&quot; and list(points[0].explicit_bounds) == sc.TOKEN_BUCKETS
+    _, tool_points = rig.metric_points(sc.M_TOOL_DURATION)
+    errs = [p for p in tool_points if p.attributes.get(sc.ERROR_TYPE) == &quot;tracking_id_not_found&quot;]
+    assert errs and errs[0].count == 2
+
+
+def test_counters_equal_span_sums(rig):
+    run(rig)
+    s = summarize(rig.spans())
+    _, pts = rig.metric_points(sc.M_USAGE_INPUT_TOKENS)
+    assert sum(p.value for p in pts) == s[&quot;tokens_in&quot;]
+    _, pts = rig.metric_points(&quot;shipwatch.cost&quot;)
+    assert sum(p.value for p in pts) == pytest.approx(s[&quot;cost_usd&quot;], abs=1e-6)
+
+
+def test_summary_from_spans(rig_factory):
+    r = rig_factory(fault=lambda t: (0.1, 1.0))      # 10% of LLM calls fail
+    run(r, 200)
+    s = summarize(r.spans())
+    assert s[&quot;requests&quot;] == 200 and s[&quot;llm_calls&quot;] &gt; 300
+    assert 0.1 &lt; s[&quot;error_rate&quot;] &lt; 0.3              # two calls per request: ~1-(0.9^2)=19%
+    assert set(s[&quot;error_types&quot;]) &lt;= {&quot;429&quot;, &quot;timeout&quot;, &quot;overloaded&quot;}
+    assert s[&quot;latency_s&quot;][&quot;p50&quot;] &lt; s[&quot;latency_s&quot;][&quot;p95&quot;] &lt;= s[&quot;latency_s&quot;][&quot;p99&quot;]
+    assert s[&quot;tools&quot;][&quot;track_shipment&quot;][&quot;error_rate&quot;] &gt; 0
+    # the classic double count: agent spans repeat their children&#x27;s token totals
+    assert s[&quot;tokens_in_naive_sum_all_spans&quot;] == 2 * s[&quot;tokens_in&quot;]</pre><p class="muted" style="margin:6px 0 0"><code>scripts/loadgen.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Simulate three days of production traffic through the real, instrumented agent.
+
+    uv run python scripts/loadgen.py            # -&gt; runs/load-spans.jsonl.gz, runs/load-summary.json
+
+The agent code, spans and metrics are the real ones; only the LLM (FakeLLM), the clock
+(SimClock) and the latencies are simulated, so 72 hours run in under a minute and
+every number in the lab can be regenerated exactly (seeded).
+
+Incidents planted in the timeline (all times UTC, simulation starts Sun 22 Nov 2026):
+  A  Sun 18:00-21:00  provider slow: LLM latency x2.5, errors normal
+  B  Mon 06:00-12:00  slow burn: 2.5% of LLM calls fail
+  C  Tue 14:00-14:40  outage: 30% of LLM calls fail, latency x3
+&quot;&quot;&quot;
+import json
+import logging
+import os
+import random
+import time
+from datetime import datetime, timezone
+
+from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+
+from shipwatch import semconv as sc
+from shipwatch.agent import ShipmentAssistant
+from shipwatch.clock import SimClock
+from shipwatch.data import PORTS, SHIPMENTS
+from shipwatch.llms import FakeLLM
+from shipwatch.logging_setup import configure_logging
+from shipwatch.spanstats import histogram_quantile, load_jsonl, summarize
+from shipwatch.telemetry import JsonlFileSpanExporter, setup_telemetry
+
+START = int(datetime(2026, 11, 22, tzinfo=timezone.utc).timestamp() * 1e9)
+H = 3600 * 10**9
+HOURS = 72
+MEAN_GAP_S = 15.0
+INCIDENTS = [  # (name, start_h, end_h, llm_error_rate, latency_multiplier)
+    (&quot;A provider slow&quot;, 18, 21, 0.002, 2.5),
+    (&quot;B slow burn&quot;, 30, 36, 0.025, 1.0),
+    (&quot;C outage&quot;, 62, 62 + 40 / 60, 0.30, 3.0),
+]
+
+
+def fault(t_ns: int):
+    h = (t_ns - START) / H
+    for _, a, b, err, slow in INCIDENTS:
+        if a &lt;= h &lt; b:
+            return err, slow
+    return 0.002, 1.0
+
+
+def question(rng: random.Random) -&gt; str:
+    ids = list(SHIPMENTS)
+    tid = rng.choice(ids) if rng.random() &gt; 0.03 else f&quot;KF{rng.randint(30000000, 39999999)}&quot;
+    port = rng.choice(list(PORTS))
+    return rng.choices([
+        f&quot;Where is {tid}?&quot;,
+        f&quot;When will {tid} arrive?&quot;,
+        f&quot;Is {port} congested at the moment?&quot;,
+        f&quot;My shipment {tid} arrived damaged, please open a ticket&quot;,
+        f&quot;Any news on {tid}, and is {port} busy?&quot;,
+        &quot;How long does a customs hold take?&quot;,
+    ], weights=[35, 20, 10, 5, 20, 10])[0]
+
+
+def main():
+    os.makedirs(&quot;runs&quot;, exist_ok=True)
+    path = &quot;runs/load-spans.jsonl.gz&quot;
+    if os.path.exists(path):
+        os.remove(path)
+    # without this, Python&#x27;s last-resort handler prints every warning to stderr
+    configure_logging(level=logging.WARNING, stream=open(&quot;runs/load-logs.jsonl&quot;, &quot;w&quot;))
+    clock = SimClock(START)
+    reader = InMemoryMetricReader()
+    tel = setup_telemetry(environment=&quot;loadtest&quot;, span_exporters=[JsonlFileSpanExporter(path)],
+                          metric_readers=[reader], clock=clock)
+    agent = ShipmentAssistant(FakeLLM(clock=clock, seed=42, fault=fault), tel, seed=43)
+    rng = random.Random(44)
+    t, n, wall = START, 0, time.time()
+    while t &lt; START + HOURS * H:
+        clock.set(t)
+        agent.ask(question(rng), conversation_id=f&quot;conv_{n:06d}&quot;)
+        n += 1
+        t += int(rng.expovariate(1 / MEAN_GAP_S) * 1e9)
+    # the agent-duration histogram as a metrics backend would see it
+    hist = None
+    for rm in reader.get_metrics_data().resource_metrics:
+        for m in rm.scope_metrics[0].metrics:
+            if m.name == sc.M_AGENT_DURATION:
+                pts = m.data.data_points
+                bounds = list(pts[0].explicit_bounds)
+                counts = [sum(p.bucket_counts[i] for p in pts) for i in range(len(bounds) + 1)]
+                hist = {&quot;bounds&quot;: bounds, &quot;counts&quot;: counts,
+                        &quot;p50&quot;: histogram_quantile(bounds, counts, 50),
+                        &quot;p95&quot;: histogram_quantile(bounds, counts, 95),
+                        &quot;p99&quot;: histogram_quantile(bounds, counts, 99)}
+    tel.shutdown()
+    spans = load_jsonl(path)
+    summary = summarize(spans)
+    summary.update({&quot;spans&quot;: len(spans), &quot;hours&quot;: HOURS, &quot;wall_seconds&quot;: round(time.time() - wall, 1),
+                    &quot;agent_duration_histogram&quot;: hist, &quot;file_bytes&quot;: os.path.getsize(path)})
+    json.dump(summary, open(&quot;runs/load-summary.json&quot;, &quot;w&quot;), indent=1)
+    print(json.dumps(summary, indent=1))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run pytest -q tests/test_metrics.py
+uv run python scripts/loadgen.py</pre><p><b>Check it worked.</b> the counters equal the span sums in the test; the load run prints the summary below.</p><details><summary>Expert notes</summary><ul><li>Histogram percentiles are estimates. On the load run the exact p95 from spans was <b>5.807 s</b> but the bucketed estimate was <b>6.95 s</b>, because the 5–10 s bucket is wide and linear interpolation assumes values are spread evenly inside it. Choose bucket edges at your SLO thresholds, or use exponential (native) histograms.</li><li>Never put unbounded values (conversation id, question text) on metric attributes: one time series per value. 17,174 conversations × ~15 series per histogram = 257,610 series.</li><li>The spec warns against summing <code>gen_ai.usage.*</code> over all spans; agent spans repeat their children’s totals. Our test proves it: the naive sum is exactly 2×.</li><li>The spec says to record the token histograms on failed calls too, with value 0 and <code>error.type</code>, so failure rates are visible per model.</li><li><b>Interview Q:</b> why compute p99 from spans in a test if the backend does it? <b>A:</b> to pin the definitions (which spans count as a request, how errors are classified) so a dashboard change can’t silently redefine the KPI.</li></ul></details><p class="muted"><b>If you’re stuck:</b> if <code>get_metrics_data()</code> returns None, nothing was recorded yet, or you built a MeterProvider without the reader.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Load run: 72 simulated hours through the real agent with FakeLLM and SimClock (16.4 s wall time, seeded):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">requests 17174  spans 88138  errors 212 (1.23%)  error types {&#x27;timeout&#x27;: 69, &#x27;overloaded&#x27;: 64, &#x27;429&#x27;: 79}
+request latency  p50 2.769 s  p95 5.807 s  p99 10.0 s
+LLM call latency p50 1.237 s  p95 3.323 s  p99 5.584 s
+tokens in 5,421,830  out 764,091  naive all-span input sum 10,843,660 (2x)
+simulated cost $0.92 = $0.000054/request
+tools: track_shipment {&#x27;calls&#x27;: 13651, &#x27;error_rate&#x27;: 0.0311, &#x27;p95_s&#x27;: 0.081}
+histogram estimate from the OTel metric: p50 3.04 s  p95 6.95 s  p99 10.05 s</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>Every number is derived from the same spans, so the test can check metric counters against span sums exactly. The simulated clock makes durations realistic and reproducible while 72 hours run in 16 seconds.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Prometheus + Grafana</b>: the default metrics stack; OTLP ingest is built in.</li><li><b>Span-derived metrics</b> (Tempo metrics-generator, Datadog, Honeycomb): metrics computed from spans at ingest; careful, they are wrong after sampling unless computed before it.</li><li><b>Exponential histograms</b>: better percentile accuracy without hand-picked buckets.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>Percentiles over percentiles: never average hourly p95s; recompute from buckets.</li><li>Cache hits at 0 ms pull p50 down; filter them out.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add <code>gen_ai.invoke_agent.tool_calls</code> and alert when the average tool calls per request doubles (a looping agent).</div>
+  </div>
+</section><section class="pg" id="l6" style="overflow-wrap:anywhere">
+  <h2><span class="num">6</span> SLOs and multi-window burn-rate alerts</h2>
+  <p class="sub">Goal: define SLOs users would recognise, then alerts that page fast on real outages and stay quiet otherwise, with worked numbers from the load run. ~1.5 hours.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> An <b>SLI</b> (indicator) is the measurement: “share of requests that didn’t fail”. The <b>SLO</b> is the target: 99.5% over 30 days. Alerting on “error rate > 1%” pages on every blip; alerting on <b>burn rate</b> pages only when the budget is being spent fast. The SRE Workbook (read directly) recommends two long/short window pairs to page (1 h/5 min at burn 14.4, 6 h/30 min at 6) and two to ticket (24 h/2 h at 3, 3 d/6 h at 1). The long window proves it matters; the short window proves it is still happening, so the alert stops soon after the fix. Our load run plants three incidents: A provider slow (day 1 18:00–21:00, latency ×2.5), B slow burn (day 2 06:00–12:00, 2.5% of LLM calls fail), C outage (day 3 14:00–14:40, 30% fail, latency ×3).</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/slo.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;SLOs and multi-window, multi-burn-rate alerts (Google SRE Workbook, ch. 5).
+
+burn rate = (bad fraction in a window) / (1 - objective)
+A burn rate of 1 spends exactly the whole error budget over the SLO period (30 days).
+An alert fires only when BOTH a long and a short window exceed the threshold: the long
+window proves it is significant, the short one proves it is still happening.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import bisect
+from dataclasses import dataclass
+
+H = 3600 * 10**9      # one hour in ns
+M = 60 * 10**9
+
+
+@dataclass(frozen=True)
+class SLO:
+    name: str
+    objective: float          # e.g. 0.995 = 99.5% of requests good
+    period_days: int = 30
+
+    @property
+    def budget(self) -&gt; float:
+        return 1 - self.objective
+
+
+@dataclass(frozen=True)
+class Rule:
+    severity: str
+    long_ns: int
+    short_ns: int
+    burn: float
+
+    @property
+    def budget_spent(self) -&gt; float:
+        &quot;&quot;&quot;Fraction of a 30-day budget burned if this fires right at the threshold.&quot;&quot;&quot;
+        return self.burn * self.long_ns / (30 * 24 * H)
+
+
+RULES = [Rule(&quot;page&quot;, 1 * H, 5 * M, 14.4),     # 2% of budget in 1 hour
+         Rule(&quot;page&quot;, 6 * H, 30 * M, 6.0),     # 5% of budget in 6 hours
+         Rule(&quot;ticket&quot;, 24 * H, 2 * H, 3.0),   # 10% of budget in 1 day
+         Rule(&quot;ticket&quot;, 72 * H, 6 * H, 1.0)]   # 10% of budget in 3 days
+
+
+class Series:
+    &quot;&quot;&quot;Request outcomes sorted by time, with prefix sums for O(log n) window queries.&quot;&quot;&quot;
+
+    def __init__(self, events: list[tuple[int, bool]]):   # (end_ns, is_bad)
+        events = sorted(events)
+        self.t = [e[0] for e in events]
+        self.bad = [0]
+        for _, b in events:
+            self.bad.append(self.bad[-1] + int(b))
+
+    def window(self, end_ns: int, length_ns: int) -&gt; tuple[int, int]:
+        i = bisect.bisect_right(self.t, end_ns - length_ns)
+        j = bisect.bisect_right(self.t, end_ns)
+        return j - i, self.bad[j] - self.bad[i]
+
+    def burn_rate(self, slo: SLO, end_ns: int, length_ns: int, min_events: int = 1) -&gt; float:
+        n, b = self.window(end_ns, length_ns)
+        return (b / n) / slo.budget if n &gt;= min_events else 0.0
+
+
+def evaluate(series: Series, slo: SLO, start_ns: int, end_ns: int, step_ns: int = 5 * M,
+             rules=RULES, keep_firing_ns: int = 15 * M) -&gt; list[dict]:
+    &quot;&quot;&quot;Walk the timeline like an alert evaluator; return fire/resolve episodes per rule.
+
+    - A rule is only evaluated once the data covers its long window (no warm-up alerts
+      from a 72 h window that holds 20 minutes of traffic).
+    - keep_firing_ns: once firing, an alert resolves only after the condition has been
+      false for this long (Prometheus `keep_firing_for`), so it doesn&#x27;t flap.
+    &quot;&quot;&quot;
+    episodes, active, quiet_since = [], {}, {}
+    t = start_ns + step_ns
+    while t &lt;= end_ns:
+        for r in rules:
+            if t - start_ns &lt; r.long_ns:
+                continue
+            lb = series.burn_rate(slo, t, r.long_ns)
+            sb = series.burn_rate(slo, t, r.short_ns)
+            firing = lb &gt; r.burn and sb &gt; r.burn
+            key = (r.severity, r.long_ns)
+            if firing:
+                quiet_since.pop(key, None)
+                if key not in active:
+                    active[key] = {&quot;rule&quot;: f&quot;{r.severity} {r.long_ns // H}h/{_fmt(r.short_ns)} &gt;{r.burn}&quot;,
+                                   &quot;fired_ns&quot;: t, &quot;long_burn&quot;: round(lb, 1), &quot;short_burn&quot;: round(sb, 1)}
+                else:
+                    active[key][&quot;peak_short_burn&quot;] = max(active[key].get(&quot;peak_short_burn&quot;, 0),
+                                                         round(sb, 1))
+            elif key in active:
+                quiet_since.setdefault(key, t)
+                if t - quiet_since[key] &gt;= keep_firing_ns:
+                    ep = active.pop(key)
+                    ep[&quot;resolved_ns&quot;] = t
+                    episodes.append(ep)
+                    quiet_since.pop(key)
+        t += step_ns
+    episodes.extend({**ep, &quot;resolved_ns&quot;: None} for ep in active.values())
+    return sorted(episodes, key=lambda e: e[&quot;fired_ns&quot;])
+
+
+def _fmt(ns: int) -&gt; str:
+    return f&quot;{ns // H}h&quot; if ns &gt;= H else f&quot;{ns // M}m&quot;
+
+
+def budget_remaining(series: Series, slo: SLO, end_ns: int, total_requests_30d: int) -&gt; float:
+    &quot;&quot;&quot;Share of the 30-day budget left, if the period&#x27;s traffic were total_requests_30d.&quot;&quot;&quot;
+    n, bad = series.window(end_ns, 30 * 24 * H)
+    allowed = slo.budget * total_requests_30d
+    return 1 - bad / allowed</pre><p class="muted" style="margin:6px 0 0"><code>scripts/slo_report.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;SLOs and burn-rate alerts over the simulated load run.
+
+    uv run python scripts/slo_report.py        # needs runs/load-spans.jsonl.gz (loadgen.py)
+&quot;&quot;&quot;
+import json
+from datetime import datetime, timezone
+
+from shipwatch import semconv as sc
+from shipwatch.slo import H, M, RULES, SLO, Series, evaluate
+from shipwatch.spanstats import duration_s, load_jsonl
+
+START = int(datetime(2026, 11, 22, tzinfo=timezone.utc).timestamp() * 1e9)
+AVAIL = SLO(&quot;availability: request did not fail&quot;, 0.995)
+LATENCY = SLO(&quot;latency: request finished within 6 s&quot;, 0.95)
+LATENCY_THRESHOLD_S = 6.0
+
+
+def hhmm(t_ns):
+    if t_ns is None:
+        return &quot;still firing&quot;
+    h = (t_ns - START) / H
+    return f&quot;day {int(h // 24) + 1} {int(h % 24):02d}:{int(round(h * 60)) % 60:02d}&quot;
+
+
+def main():
+    roots = [s for s in load_jsonl(&quot;runs/load-spans.jsonl.gz&quot;)
+             if s[&quot;attributes&quot;].get(sc.OPERATION) == sc.OP_INVOKE_AGENT]
+    end = max(s[&quot;end_ns&quot;] for s in roots)
+    avail = Series([(s[&quot;end_ns&quot;], s[&quot;status&quot;] == &quot;ERROR&quot;) for s in roots])
+    lat = Series([(s[&quot;end_ns&quot;], duration_s(s) &gt; LATENCY_THRESHOLD_S) for s in roots])
+    n = len(roots)
+    per_30d = n * (30 * 24) / 72          # traffic scaled to a 30-day SLO period
+    out = {&quot;requests&quot;: n, &quot;requests_per_30d_est&quot;: round(per_30d)}
+    for slo, series in ((AVAIL, avail), (LATENCY, lat)):
+        bad = series.bad[-1]
+        allowed = slo.budget * per_30d
+        out[slo.name] = {
+            &quot;objective&quot;: slo.objective, &quot;bad&quot;: bad, &quot;bad_fraction&quot;: round(bad / n, 5),
+            &quot;budget_allowed_30d&quot;: round(allowed, 1),
+            &quot;budget_used_in_72h&quot;: f&quot;{bad / allowed:.1%}&quot;,
+            &quot;episodes&quot;: [{**e, &quot;fired&quot;: hhmm(e[&quot;fired_ns&quot;]), &quot;resolved&quot;: hhmm(e[&quot;resolved_ns&quot;])}
+                         for e in evaluate(series, slo, START, end)],
+        }
+        for e in out[slo.name][&quot;episodes&quot;]:
+            e.pop(&quot;fired_ns&quot;), e.pop(&quot;resolved_ns&quot;)
+    # worked numbers at three moments in the availability series
+    probes = {&quot;day 2 08:00 (slow burn B)&quot;: START + 32 * H,
+              &quot;day 3 14:10 (outage C, 10 min in)&quot;: START + 62 * H + 10 * M,
+              &quot;day 3 14:40 (outage C ends)&quot;: START + 62 * H + 40 * M}
+    out[&quot;probes&quot;] = {}
+    for label, t in probes.items():
+        row = {}
+        for r in RULES:
+            for w in (r.long_ns, r.short_ns):
+                cnt, bad = avail.window(t, w)
+                key = f&quot;{w // H}h&quot; if w &gt;= H else f&quot;{w // M}m&quot;
+                row[key] = f&quot;{bad}/{cnt} bad -&gt; burn {avail.burn_rate(AVAIL, t, w):.1f}&quot;
+        out[&quot;probes&quot;][label] = row
+    print(json.dumps(out, indent=1))
+    json.dump(out, open(&quot;runs/slo-report.json&quot;, &quot;w&quot;), indent=1)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/slo_report.py</pre><p><b>Check it worked.</b> outage C pages at 14:10 (ten minutes in); the slow burn B pages via the 6 h rule.</p><details><summary>Expert notes</summary><ul><li><b>Detection time maths:</b> a sustained burn b crosses threshold T on a window W after ≈ T/b × W. Slow burn B ran at ≈ 10× (2.5% per call, two calls, ≈ 5% of requests): the 6 h rule needs 6/10 × 6 h = 3.6 h; it fired at 09:00, 3 h in (pre-incident traffic was not zero-burn). The 1 h rule at 14.4 should never fire at 10×, yet it did twice, from noise.</li><li><b>Low traffic makes short windows noisy:</b> at ~20 requests per 5 minutes, one failure is a 5% error rate, burn 10. Mitigations: require a minimum count, lengthen the short window, add synthetic probes, or alert on bad-event counts.</li><li>Two bugs in our first evaluator: the 3-day ticket rule fired 25 minutes into the data (a 72 h window holding 25 minutes of traffic is noise), fixed by only evaluating a rule once data covers its long window; and alerts flapped on/off every few minutes, fixed with a 15-minute keep-firing period (Prometheus <code>keep_firing_for</code>).</li><li>A latency SLO threshold must be a histogram bucket edge to be computable from metrics: 6 s is not one (5 and 10 are), see Lab 10.</li><li><b>Interview Q:</b> why 14.4? <b>A:</b> it is the burn that spends 2% of a 30-day budget in one hour: 0.02 × 720 h / 1 h = 14.4.</li></ul></details><p class="muted"><b>If you’re stuck:</b> if nothing ever fires, check you divide by the budget (1 − 0.995 = 0.005), not by the objective.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Availability SLO 99.5%: 212 failed of 17174 → 24.7% of a 30-day budget (scaled to 171,740 requests /30 days, budget 858.7 failures) used in 3 days.</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Rule</th><th>Fired</th><th>Resolved</th><th>Burn long / short at fire</th></tr></thead><tbody><tr><td>page 1h/5m >14.4</td><td>day 2 08:20</td><td>day 2 08:40</td><td>16.0 / 44.4</td></tr><tr><td>page 6h/30m >6.0</td><td>day 2 09:00</td><td>day 2 12:25</td><td>6.4 / 12.5</td></tr><tr><td>page 1h/5m >14.4</td><td>day 2 09:10</td><td>day 2 09:30</td><td>14.5 / 25.0</td></tr><tr><td>ticket 24h/2h >3.0</td><td>day 2 11:40</td><td>day 2 13:50</td><td>3.1 / 9.8</td></tr><tr><td>page 1h/5m >14.4</td><td>day 3 14:10</td><td>day 3 15:00</td><td>20.3 / 100.0</td></tr><tr><td>page 6h/30m >6.0</td><td>day 3 14:20</td><td>day 3 15:25</td><td>6.2 / 63.1</td></tr><tr><td>ticket 24h/2h >3.0</td><td>day 3 14:35</td><td>day 3 16:55</td><td>3.2 / 27.7</td></tr></tbody></table></div><p>Worked numbers at 10 minutes into outage C: <code>1h: 25/246 bad -&gt; burn 20.3</code>, <code>5m: 14/28 bad -&gt; burn 100.0</code>. Both above 14.4 → page. Latency SLO (95% under 6 s): 795 slow requests, 9.3% of budget; incident A paged once via page 6h/30m >6.0 at day 1 20:50, almost 3 h in, because a ×2.5 slowdown only pushes about a third of requests over 6 s.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>Burn rate normalises error rate by the budget, so one rule set works for any SLO target. Requiring both windows trades a little detection speed for far fewer false and stale pages.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Prometheus + Sloth / Pyrra</b>: generate these exact multi-window rules from an SLO YAML.</li><li><b>Datadog / Honeycomb / Grafana SLOs</b>: built-in burn-rate alerts; Honeycomb’s are computed from events, so sampling rates matter.</li><li><b>Nobl9</b>: SLO platform over many data sources.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>Counting tool errors as request failures would page for customers typing a wrong number: decide what “bad” means first.</li><li>A 30-day budget estimated from 3 days of traffic is a projection; say so.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add a quality SLO: 97% of judged answers grounded (Lab 9), with a 24 h/2 h ticket rule. Why must it never page?</div>
+  </div>
+</section><section class="pg" id="l7" style="overflow-wrap:anywhere">
+  <h2><span class="num">7</span> Sampling: head vs tail</h2>
+  <p class="sub">Goal: cut trace storage to ~10% while keeping every failure, and know what that breaks. ~1 hour.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> <b>Head sampling</b> decides when the first span starts, usually by hashing the trace id (<code>TraceIdRatioBased</code>): cheap and consistent across services, but blind. <b>Tail sampling</b> waits until the trace is complete and keeps it if it failed, was slow, or fell into a small random baseline. It must buffer every span until the end, so in production it runs in a Collector. Our in-process <code>TailSamplingProcessor</code> works because one process owns the whole trace.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/sampling.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Head vs tail sampling.
+
+Head sampling decides when the trace STARTS (cheap, but blind: it cannot know the trace
+will fail). Tail sampling decides when the trace ENDS (sees errors and latency, but must
+buffer every span until then). In production tail sampling usually lives in an
+OpenTelemetry Collector (tail_sampling processor); this in-process version shows the
+idea and works because one process owns the whole trace.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import threading
+from collections import OrderedDict
+from dataclasses import dataclass
+
+from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor
+from opentelemetry.sdk.trace.export import SpanExporter
+from opentelemetry.sdk.trace.sampling import Decision, TraceIdRatioBased
+
+from . import semconv as sc
+from .telemetry import span_to_dict
+
+
+def head_keep(trace_id_hex: str, rate: float) -&gt; bool:
+    &quot;&quot;&quot;Exactly the SDK&#x27;s TraceIdRatioBased decision (lower 64 bits of the trace id).&quot;&quot;&quot;
+    d = TraceIdRatioBased(rate).should_sample(None, int(trace_id_hex, 16), &quot;x&quot;).decision
+    return d == Decision.RECORD_AND_SAMPLE
+
+
+@dataclass
+class TailPolicy:
+    slow_s: float = 8.0          # keep anything slower than this
+    baseline_rate: float = 0.05  # plus a random 5% of healthy traffic, for comparison
+
+    def decide(self, spans: list[dict]) -&gt; str:
+        &quot;&quot;&quot;Returns the reason a trace is kept, or &#x27;drop&#x27;.&quot;&quot;&quot;
+        if any(s[&quot;status&quot;] == &quot;ERROR&quot; and s[&quot;attributes&quot;].get(sc.OPERATION) == sc.OP_INVOKE_AGENT
+               for s in spans):
+            return &quot;error&quot;
+        if any(s[&quot;status&quot;] == &quot;ERROR&quot; for s in spans):
+            return &quot;tool_error&quot;
+        root = next((s for s in spans if s[&quot;parent_id&quot;] is None), None)
+        if root and (root[&quot;end_ns&quot;] - root[&quot;start_ns&quot;]) / 1e9 &gt;= self.slow_s:
+            return &quot;slow&quot;
+        if head_keep(spans[0][&quot;trace_id&quot;], self.baseline_rate):
+            return &quot;baseline&quot;
+        return &quot;drop&quot;
+
+
+class TailSamplingProcessor(SpanProcessor):
+    &quot;&quot;&quot;Buffer spans per trace; when the local root ends, apply the policy and export
+    the whole trace or none of it. max_traces bounds memory if roots never end.&quot;&quot;&quot;
+
+    def __init__(self, exporter: SpanExporter, policy: TailPolicy | None = None,
+                 max_traces: int = 10_000):
+        self.exporter, self.policy, self.max = exporter, policy or TailPolicy(), max_traces
+        self.buf: OrderedDict[int, list[ReadableSpan]] = OrderedDict()
+        self.lock = threading.Lock()
+        self.kept: dict[str, int] = {}
+
+    def on_start(self, span, parent_context=None) -&gt; None:
+        pass
+
+    def on_end(self, span: ReadableSpan) -&gt; None:
+        tid = span.context.trace_id
+        with self.lock:
+            self.buf.setdefault(tid, []).append(span)
+            if len(self.buf) &gt; self.max:
+                self.buf.popitem(last=False)            # evict the oldest incomplete trace
+                self.kept[&quot;evicted&quot;] = self.kept.get(&quot;evicted&quot;, 0) + 1
+            if span.parent is not None and not span.parent.is_remote:
+                return                                   # not the local root yet
+            spans = self.buf.pop(tid)
+        reason = self.policy.decide([span_to_dict(s) for s in spans])
+        self.kept[reason] = self.kept.get(reason, 0) + 1
+        if reason != &quot;drop&quot;:
+            self.exporter.export(spans)
+
+    def shutdown(self) -&gt; None:
+        self.exporter.shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -&gt; bool:
+        return True</pre><p class="muted" style="margin:6px 0 0"><code>scripts/sampling_report.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Head vs tail sampling, replayed over the load run&#x27;s traces.
+
+    uv run python scripts/sampling_report.py
+&quot;&quot;&quot;
+import json
+from collections import defaultdict
+
+from shipwatch import semconv as sc
+from shipwatch.sampling import TailPolicy, head_keep
+from shipwatch.spanstats import duration_s, load_jsonl
+
+
+def main():
+    spans = load_jsonl(&quot;runs/load-spans.jsonl.gz&quot;)
+    traces = defaultdict(list)
+    for s in spans:
+        traces[s[&quot;trace_id&quot;]].append(s)
+    root = {t: next(s for s in v if s[&quot;parent_id&quot;] is None) for t, v in traces.items()}
+    failed = {t for t, r in root.items() if r[&quot;status&quot;] == &quot;ERROR&quot;}
+    tool_err = {t for t, v in traces.items() if t not in failed and any(s[&quot;status&quot;] == &quot;ERROR&quot; for s in v)}
+    slow = {t for t, r in root.items() if duration_s(r) &gt;= 8.0}
+    true_rate = len(failed) / len(traces)
+    policy = TailPolicy(slow_s=8.0, baseline_rate=0.05)
+    strategies = {
+        &quot;keep everything&quot;: lambda t: True,
+        &quot;head 10%&quot;: lambda t: head_keep(t, 0.10),
+        &quot;head 1%&quot;: lambda t: head_keep(t, 0.01),
+        &quot;tail: errors + slow&gt;=8s + 5% baseline&quot;: lambda t: policy.decide(traces[t]) != &quot;drop&quot;,
+    }
+    rows = {}
+    for name, keep in strategies.items():
+        kept = {t for t in traces if keep(t)}
+        n_spans = sum(len(traces[t]) for t in kept)
+        est = len(kept &amp; failed) / len(kept) if kept else 0
+        rows[name] = {
+            &quot;traces_kept&quot;: len(kept), &quot;spans_kept&quot;: n_spans,
+            &quot;storage_vs_all&quot;: f&quot;{n_spans / len(spans):.1%}&quot;,
+            &quot;failed_requests_kept&quot;: f&quot;{len(kept &amp; failed)}/{len(failed)}&quot;,
+            &quot;tool_error_traces_kept&quot;: f&quot;{len(kept &amp; tool_err)}/{len(tool_err)}&quot;,
+            &quot;slow_traces_kept&quot;: f&quot;{len(kept &amp; slow)}/{len(slow)}&quot;,
+            &quot;error_rate_if_computed_from_kept&quot;: f&quot;{est:.2%} (true {true_rate:.2%})&quot;,
+        }
+    print(json.dumps(rows, indent=1))
+    json.dump(rows, open(&quot;runs/sampling-report.json&quot;, &quot;w&quot;), indent=1)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_slo_sampling_quality.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;SLO burn rates, sampling decisions and quality events.&quot;&quot;&quot;
+import pytest
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+from shipwatch import semconv as sc
+from shipwatch.quality import emit_evaluation, judge, record_feedback, should_judge
+from shipwatch.sampling import TailPolicy, TailSamplingProcessor, head_keep
+from shipwatch.slo import RULES, SLO, H, M, Series, evaluate
+
+SLO_AVAIL = SLO(&quot;availability&quot;, 0.995)
+
+
+def test_rule_budget_maths():
+    assert [round(r.budget_spent, 3) for r in RULES] == [0.02, 0.05, 0.1, 0.1]
+
+
+def test_burn_rate_and_multiwindow():
+    # one request per minute for 3 hours; 30% bad between 120 and 150 minutes
+    ev = [(i * M, 120 &lt;= i &lt; 150 and i % 10 &lt; 3) for i in range(180)]
+    s = Series(ev)
+    # windows are half-open (t - length, t]: at t=149 min the 30 min window is minutes 120..149
+    assert s.burn_rate(SLO_AVAIL, 149 * M, 30 * M) == pytest.approx(0.3 / 0.005)  # 60x
+    eps = evaluate(s, SLO_AVAIL, 0, 180 * M)
+    fast = [e for e in eps if e[&quot;rule&quot;].startswith(&quot;page 1h&quot;)]
+    assert fast and 120 * M &lt; fast[0][&quot;fired_ns&quot;] &lt;= 135 * M          # detected within 15 min
+    assert fast[0][&quot;resolved_ns&quot;] is not None                          # short window clears it
+
+
+def test_head_sampling_is_ratio_and_deterministic():
+    ids = [format(i * 0x9E3779B97F4A7C15 % (1 &lt;&lt; 128), &quot;032x&quot;) for i in range(1, 20001)]
+    kept = sum(head_keep(t, 0.1) for t in ids)
+    assert 1800 &lt; kept &lt; 2200
+    assert head_keep(ids[0], 0.1) == head_keep(ids[0], 0.1)
+
+
+def test_tail_sampler_keeps_all_errors(rig_factory):
+    mem = InMemorySpanExporter()
+    proc = TailSamplingProcessor(mem, TailPolicy(slow_s=60, baseline_rate=0.0))
+    r = rig_factory(span_processors=[proc], fault=lambda t: (0.15, 1.0))
+    answers = [r.agent.ask(&quot;Where is KF20418833?&quot;) for _ in range(100)]
+    failed = {a.trace_id for a in answers if a.error}
+    kept = {format(s.context.trace_id, &quot;032x&quot;) for s in mem.get_finished_spans()}
+    assert failed and kept == failed                   # every failed trace, nothing else
+    assert proc.kept[&quot;error&quot;] == len(failed) and proc.kept[&quot;drop&quot;] == 100 - len(failed)
+    # whole traces: each kept trace has its root span
+    roots = [s for s in mem.get_finished_spans() if s.parent is None]
+    assert len(roots) == len(failed)
+
+
+def test_judge_sampling_is_deterministic():
+    ids = [format(i, &quot;032x&quot;) for i in range(1000)]
+    picked = [t for t in ids if should_judge(t, 0.2)]
+    assert 150 &lt; len(picked) &lt; 250 and picked == [t for t in ids if should_judge(t, 0.2)]
+
+
+def test_evaluation_and_feedback_events_point_at_the_trace(rig):
+    ans = rig.agent.ask(&quot;Where is KF20418833?&quot;)
+    res = judge(rig.llm, &quot;q&quot;, ans.tool_results, &quot;&quot;, ans.text)       # fake judge
+    assert res[&quot;label&quot;] == &quot;grounded&quot;
+    emit_evaluation(rig.tel, ans.trace_id, ans.span_id, &quot;groundedness&quot;, res)
+    record_feedback(rig.tel, ans.trace_id, ans.span_id, &quot;down&quot;, &quot;wrong, ring me on 07700 900123&quot;)
+    logs = rig.logs.get_finished_logs()
+    ev = next(l for l in logs if l.log_record.event_name == sc.EVAL_EVENT).log_record
+    assert format(ev.trace_id, &quot;032x&quot;) == ans.trace_id and format(ev.span_id, &quot;016x&quot;) == ans.span_id
+    assert ev.attributes[sc.EVAL_NAME] == &quot;groundedness&quot; and ev.attributes[sc.EVAL_SCORE] == 1.0
+    fb = next(l for l in logs if l.log_record.event_name == &quot;shipwatch.user_feedback&quot;).log_record
+    assert fb.attributes[&quot;shipwatch.feedback.comment&quot;] == &quot;wrong, ring me on [PHONE]&quot;
+    _, pts = rig.metric_points(&quot;shipwatch.feedback&quot;)
+    assert pts[0].attributes == {&quot;shipwatch.feedback.vote&quot;: &quot;down&quot;} and pts[0].value == 1
+
+
+def test_judge_handles_garbage():
+    class Bad:
+        def complete(self, p, system=&quot;&quot;):
+            return &quot;I think it is fine&quot;
+    assert judge(Bad(), &quot;q&quot;, [], &quot;&quot;, &quot;a&quot;)[&quot;label&quot;] == &quot;judge_error&quot;</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/sampling_report.py</pre><p><b>Check it worked.</b> the tail row keeps 212/212 failed requests at the same storage as head 10%.</p><details><summary>Expert notes</summary><ul><li>Error rate computed from sampled traces is wrong in both directions: head 10% kept only 14 of 212 failures (bad luck is normal at these counts) and read 0.83% instead of 1.23%; the tail-sampled set reads 12.48% because we deliberately kept failures. Compute SLIs from unsampled metrics, or reweight by recorded sampling probability.</li><li>Distributed tail sampling needs every span of a trace on the same Collector instance: a load-balancing exporter routes by trace id to a second tier. Memory ≈ traffic × decision wait × spans × span size (exercise 3).</li><li>Head sampling must be <b>parent-based</b> so a service never keeps half a trace: <code>ParentBased(TraceIdRatioBased(0.1))</code> is the usual default.</li><li><b>Interview Q:</b> keep all LLM traces but sample health checks to 0.1%. How? <b>A:</b> a sampler rule on start-time attributes (<code>gen_ai.operation.name</code>, http.route); this is why the spec flags sampling-relevant attributes.</li></ul></details><p class="muted"><b>If you’re stuck:</b> if the tail processor exports nothing, the local root never ended (or it had a remote parent and your check only looked for <code>parent is None</code>).</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Strategy</th><th>Storage</th><th>Failed kept</th><th>Slow (≥8 s) kept</th><th>Error rate from kept data</th></tr></thead><tbody><tr><td>keep everything</td><td>100.0%</td><td>212/212</td><td>333/333</td><td>1.23% (true 1.23%)</td></tr><tr><td>head 10%</td><td>9.8%</td><td>14/212</td><td>35/333</td><td>0.83% (true 1.23%)</td></tr><tr><td>head 1%</td><td>1.0%</td><td>1/212</td><td>3/333</td><td>0.59% (true 1.23%)</td></tr><tr><td>tail: errors + slow>=8s + 5% baseline</td><td>9.8%</td><td>212/212</td><td>333/333</td><td>12.48% (true 1.23%)</td></tr></tbody></table></div></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>The tail policy sees the outcome before deciding; head sampling cannot. Both give the same storage here because failures plus slow traces are only ~3% of traffic.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Collector tail_sampling processor</b>: policies for status, latency, attributes, rate limits.</li><li><b>Honeycomb Refinery</b>: dynamic tail sampling that keeps rare keys more often.</li><li><b>Probability (ratio) in the SDK</b>: fine below ~100 rps per service.</li><li><b>Keep 100% for LLM traffic</b>: often affordable; LLM requests are low-volume and costly.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>Spans from a slow child arrive after the root decision: they’re dropped. Production samplers wait a fixed decision period instead of keying on the root.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add a rule that keeps every trace whose judge label was ungrounded. Why can’t a tail sampler do that by itself? (The judge runs after the trace is exported.)</div>
+  </div>
+</section><section class="pg" id="l8" style="overflow-wrap:anywhere">
+  <h2><span class="num">8</span> PII redaction in telemetry (with tests)</h2>
+  <p class="sub">Goal: prove no phone number or e-mail address leaves the process, even with prompt capture on, and know what regex can’t catch. ~1 hour.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> <b>PII</b> is personally identifiable information: names, phones, e-mails, addresses. The spec says instrumentation must <b>not</b> capture prompts or outputs by default; it defines <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT</code> (<code>NO_CONTENT</code> default, <code>SPAN_ONLY</code>, <code>EVENT_ONLY</code>, <code>SPAN_AND_EVENT</code>; case-insensitive; anything else means no content). When content is on we defend twice: an <b>allow-list</b> (only known-safe shipment fields are recorded, so consignee name, phone and e-mail never enter a span) and a <b>regex scrubber</b> in a wrapping exporter, so nothing leaves unscrubbed.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/redaction.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Keep personal data out of telemetry.
+
+Two layers, because each misses things the other catches:
+  1. Structure (allow-list): only known-safe fields of a tool result are ever captured.
+  2. Patterns (regex): scrub e-mails, phone numbers and card numbers from free text,
+     applied in the exporter so nothing leaves the process unscrubbed.
+Regex alone cannot find a person&#x27;s name; the allow-list is what protects names.
+&quot;&quot;&quot;
+import re
+from typing import Any, Sequence
+
+from opentelemetry.sdk.trace import Event, ReadableSpan
+from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
+
+EMAIL = re.compile(r&quot;[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}&quot;)
+PHONE = re.compile(r&quot;(?&lt;![\w+])\+\d{1,3}(?:[ -]?\d){6,12}\b|\b0\d{2,4}[ -]?\d{3}[ -]?\d{3,4}\b&quot;)
+CARD = re.compile(r&quot;\b(?:\d[ -]?){12,18}\d\b&quot;)
+
+# fields of a shipment that are safe to record (no consignee, phone, e-mail, signer)
+SAFE_SHIPMENT_FIELDS = {&quot;status&quot;, &quot;origin&quot;, &quot;destination&quot;, &quot;vessel&quot;, &quot;eta&quot;, &quot;last_scan&quot;,
+                        &quot;hold_reason&quot;, &quot;delay_reason&quot;, &quot;exception&quot;, &quot;delivered_at&quot;}
+
+
+def _luhn_ok(digits: str) -&gt; bool:
+    total, alt = 0, False
+    for ch in reversed(digits):
+        d = int(ch)
+        if alt:
+            d = d * 2 - 9 if d &gt; 4 else d * 2
+        total += d
+        alt = not alt
+    return total % 10 == 0
+
+
+def _card(m: re.Match) -&gt; str:
+    digits = re.sub(r&quot;\D&quot;, &quot;&quot;, m.group(0))
+    return &quot;[CARD]&quot; if _luhn_ok(digits) else m.group(0)
+
+
+def redact_text(s: str) -&gt; str:
+    s = EMAIL.sub(&quot;[EMAIL]&quot;, s)
+    s = CARD.sub(_card, s)
+    return PHONE.sub(&quot;[PHONE]&quot;, s)
+
+
+def redact(value: Any) -&gt; Any:
+    &quot;&quot;&quot;Recursively scrub strings inside str / dict / list / tuple values.&quot;&quot;&quot;
+    if isinstance(value, str):
+        return redact_text(value)
+    if isinstance(value, dict):
+        return {k: redact(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(redact(v) for v in value)
+    return value
+
+
+def safe_shipment(record: dict) -&gt; dict:
+    return {k: v for k, v in record.items() if k in SAFE_SHIPMENT_FIELDS}
+
+
+class RedactingSpanExporter(SpanExporter):
+    &quot;&quot;&quot;Wrap any exporter; every attribute and event attribute is scrubbed on the way out.&quot;&quot;&quot;
+
+    def __init__(self, inner: SpanExporter):
+        self.inner = inner
+
+    def export(self, spans: Sequence[ReadableSpan]) -&gt; SpanExportResult:
+        clean = []
+        for s in spans:
+            events = [Event(e.name, redact(dict(e.attributes or {})), e.timestamp) for e in s.events]
+            clean.append(ReadableSpan(
+                name=s.name, context=s.context, parent=s.parent, resource=s.resource,
+                attributes=redact(dict(s.attributes or {})), events=events, links=s.links,
+                kind=s.kind, status=s.status, start_time=s.start_time, end_time=s.end_time,
+                instrumentation_scope=s.instrumentation_scope))
+        return self.inner.export(clean)
+
+    def shutdown(self) -&gt; None:
+        self.inner.shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -&gt; bool:
+        return self.inner.force_flush(timeout_millis)</pre><p class="muted" style="margin:6px 0 0"><code>tests/test_redaction.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;PII never reaches the exporter, even with content capture switched on.&quot;&quot;&quot;
+import json
+
+import pytest
+
+from shipwatch import semconv as sc
+from shipwatch.redaction import redact, redact_text
+
+PII = [&quot;Priya Raman&quot;, &quot;+44 7700 900123&quot;, &quot;priya.raman@example.co.uk&quot;]
+
+
+@pytest.mark.parametrize(&quot;text,expected&quot;, [
+    (&quot;mail priya.raman@example.co.uk now&quot;, &quot;mail [EMAIL] now&quot;),
+    (&quot;ring +44 7700 900123&quot;, &quot;ring [PHONE]&quot;),
+    (&quot;ring 07700 900123 today&quot;, &quot;ring [PHONE] today&quot;),
+    (&quot;card 4242 4242 4242 4242 ok&quot;, &quot;card [CARD] ok&quot;),
+    (&quot;order 1234 5678 9012 3456&quot;, &quot;order 1234 5678 9012 3456&quot;),   # fails Luhn: not a card
+    (&quot;Where is KF20418833?&quot;, &quot;Where is KF20418833?&quot;),             # tracking ids survive
+    (&quot;ETA 2026-11-29, wait 31 h&quot;, &quot;ETA 2026-11-29, wait 31 h&quot;),   # dates survive
+])
+def test_redact_text(text, expected):
+    assert redact_text(text) == expected
+
+
+def test_redact_is_recursive_and_keeps_types():
+    v = redact({&quot;a&quot;: [&quot;x@y.io&quot;, (&quot;+31 6 12345678&quot;,)], &quot;n&quot;: 3})
+    assert v == {&quot;a&quot;: [&quot;[EMAIL]&quot;, (&quot;[PHONE]&quot;,)], &quot;n&quot;: 3}
+
+
+def test_regex_alone_misses_names():
+    # the lesson behind the allow-list: a name is just two capitalised words
+    assert &quot;Priya Raman&quot; in redact_text(&quot;consignee Priya Raman&quot;)
+
+
+def test_exported_spans_hold_no_pii_with_capture_on(monkeypatch, rig_factory):
+    monkeypatch.setenv(&quot;OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT&quot;, &quot;SPAN_ONLY&quot;)
+    r = rig_factory()
+    q = &quot;I&#x27;m Priya Raman, call me on +44 7700 900123 or priya.raman@example.co.uk about KF20418833&quot;
+    r.agent.ask(q)
+    dump = json.dumps(r.spans())
+    assert &quot;KF20418833&quot; in dump                       # still useful for debugging
+    assert &quot;+44 7700 900123&quot; not in dump and &quot;priya.raman@example.co.uk&quot; not in dump
+    tool = r.by_name(&quot;execute_tool track_shipment&quot;)[0][&quot;attributes&quot;]
+    assert &quot;consignee&quot; not in tool[sc.TOOL_CALL_RESULT]   # allow-list dropped the name field
+    assert &quot;phone&quot; not in json.dumps(tool[sc.TOOL_CALL_RESULT])
+
+
+def test_name_typed_by_user_leaks_into_captured_prompt(monkeypatch, rig_factory):
+    &quot;&quot;&quot;Honest limit: a name the customer types is free text; regex can&#x27;t know it.&quot;&quot;&quot;
+    monkeypatch.setenv(&quot;OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT&quot;, &quot;SPAN_ONLY&quot;)
+    r = rig_factory()
+    r.agent.ask(&quot;I&#x27;m Priya Raman, where is KF20418833?&quot;)
+    assert &quot;Priya Raman&quot; in json.dumps(r.spans())
+
+
+def test_redaction_can_be_disabled_and_then_leaks(monkeypatch, rig_factory):
+    monkeypatch.setenv(&quot;OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT&quot;, &quot;SPAN_ONLY&quot;)
+    r = rig_factory(redact=False)
+    r.agent.ask(&quot;call me on +44 7700 900123 about KF20418833&quot;)
+    assert &quot;+44 7700 900123&quot; in json.dumps(r.spans())
+
+
+def test_default_no_content_means_no_question_text(rig):
+    rig.agent.ask(&quot;call me on +44 7700 900123 about KF20418833&quot;)
+    assert &quot;7700&quot; not in json.dumps(rig.spans())</pre><p><b>Check it worked.</b> 13 redaction tests pass, including two that pin the limits.</p><details><summary>Expert notes</summary><ul><li>Regex can’t find names. A customer who types “I’m Priya Raman” puts a name in the captured prompt; a test pins this leak so nobody claims otherwise. Options: don’t capture prompts in production, an NER model (Presidio) in the Collector, or store content in a separate access-controlled store and put only a reference on the span (the spec’s <code>gen_ai.input.messages_ref</code>).</li><li>Minimise at the source: the allow-list also keeps names out of the <i>model’s</i> prompt, which is why the live answer said “the tracking data doesn’t include the name of the person who signed”.</li><li>Log records and events are not spans: our span exporter can’t scrub them, so feedback comments are redacted where they are created and the JSON log formatter redacts too.</li><li>Card numbers: validate with the Luhn checksum so order numbers aren’t destroyed.</li><li><b>Interview Q:</b> redact in the app or in the Collector? <b>A:</b> both: the app knows the structure (allow-lists), the Collector is the central control point that also covers third-party instrumentation.</li></ul></details><p class="muted"><b>If you’re stuck:</b> if a phone survives, check the format (international vs national) against both patterns.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Real results:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">tests/test_redaction.py  13 passed
+Phoenix, exported retrieval query:  &quot;Hi, I&#x27;m Tom, my number is [PHONE] - any news on KF20419077?&quot;
+user feedback event comment:        &quot;I asked who signed! email me at [EMAIL]&quot;
+default (NO_CONTENT): question text never appears in any span (test)</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>The exporter wrapper rebuilds each span with scrubbed attributes and events before the real exporter sees it, so every destination gets the same clean data. The allow-list works on structure, which no regex can.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Collector</b> <code>redaction</code> / <code>transform</code> processors: central rules.</li><li><b>Microsoft Presidio</b>: NER-based PII detection, catches names; slower.</li><li><b>Vendor features</b>: Datadog Sensitive Data Scanner, Langfuse masking functions.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>UK numbers written with odd spacing; add cases to the parametrised test as you find them.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Hash <code>gen_ai.conversation.id</code> with a keyed HMAC so analysts can group sessions without being able to look them up.</div>
+  </div>
+</section><section class="pg" id="l9" style="overflow-wrap:anywhere">
+  <h2><span class="num">9</span> Quality signals in production: sampled LLM judge and user feedback</h2>
+  <p class="sub">Goal: measure answer quality online, tied to traces, with a control that proves the judge works. ~1 hour.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> Latency and errors don’t tell you an answer was <i>wrong</i>. An <b>LLM judge</b> is a second model call that grades an answer against a rubric; here, groundedness (every fact must appear in the tool results or articles). Judging every answer doubles cost, so we judge a <b>deterministic sample</b> by trace id. Results are recorded as the spec’s <code>gen_ai.evaluation.result</code> event, parented to the answer’s span; thumbs up/down feedback becomes an event too. A <b>control</b> (a planted answer with a wrong ETA) must be flagged, or the judge is broken.</p><p class="muted" style="margin:6px 0 0"><code>src/shipwatch/quality.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Quality signals in production: a sampled online LLM judge and user feedback.
+
+Both are recorded as OpenTelemetry events (log records) that carry the trace and span
+id of the answer they describe, so a dashboard can join &quot;thumbs down&quot; or &quot;ungrounded&quot;
+back to the exact trace.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+
+from opentelemetry import trace
+from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
+
+from . import semconv as sc
+from .redaction import redact_text
+
+JUDGE_SYSTEM = &quot;&quot;&quot;JUDGE for a shipment-status assistant. Decide if the ANSWER is grounded:
+every factual claim (status, dates, places, ticket numbers, waiting times) must appear in
+TOOL_RESULTS or ARTICLES. Missing details are fine; invented or contradicted ones are not.
+Reply with JSON only: {&quot;score&quot;: &lt;0.0-1.0&gt;, &quot;label&quot;: &quot;grounded&quot; | &quot;ungrounded&quot;, &quot;reason&quot;: &quot;&lt;12 words max&gt;&quot;}&quot;&quot;&quot;
+
+
+def should_judge(trace_id_hex: str, rate: float) -&gt; bool:
+    &quot;&quot;&quot;Deterministic per trace: reruns judge the same traces, and every service that
+    sees this trace id makes the same choice.&quot;&quot;&quot;
+    h = int(hashlib.sha256(trace_id_hex.encode()).hexdigest()[:8], 16)
+    return h / 0xFFFFFFFF &lt; rate
+
+
+def judge(llm, question: str, tool_results: list, articles: str, answer: str) -&gt; dict:
+    prompt = (f&quot;&lt;QUESTION&gt;{question}&lt;/QUESTION&gt;\n&lt;TOOL_RESULTS&gt;{json.dumps(tool_results)}&quot;
+              f&quot;&lt;/TOOL_RESULTS&gt;\n&lt;ARTICLES&gt;{articles}&lt;/ARTICLES&gt;\n&lt;ANSWER&gt;{answer}&lt;/ANSWER&gt;&quot;)
+    raw = llm.complete(prompt, system=JUDGE_SYSTEM)
+    m = re.search(r&quot;\{.*\}&quot;, raw, re.S)
+    try:
+        d = json.loads(m.group(0))
+        return {&quot;score&quot;: float(d[&quot;score&quot;]), &quot;label&quot;: str(d[&quot;label&quot;]), &quot;reason&quot;: str(d.get(&quot;reason&quot;, &quot;&quot;))}
+    except (AttributeError, ValueError, KeyError, TypeError):
+        return {&quot;score&quot;: float(&quot;nan&quot;), &quot;label&quot;: &quot;judge_error&quot;, &quot;reason&quot;: raw[:80]}
+
+
+def _ctx(trace_id_hex: str, span_id_hex: str):
+    sc_ = SpanContext(int(trace_id_hex, 16), int(span_id_hex, 16), is_remote=True,
+                      trace_flags=TraceFlags(TraceFlags.SAMPLED))
+    return trace.set_span_in_context(NonRecordingSpan(sc_))
+
+
+def emit_evaluation(telemetry, trace_id_hex: str, span_id_hex: str, name: str, result: dict,
+                    response_id: str | None = None) -&gt; None:
+    attrs = {sc.EVAL_NAME: name, sc.EVAL_SCORE: result[&quot;score&quot;], sc.EVAL_LABEL: result[&quot;label&quot;],
+             sc.EVAL_EXPLANATION: result.get(&quot;reason&quot;, &quot;&quot;)}
+    if response_id:
+        attrs[sc.RESPONSE_ID] = response_id
+    if result[&quot;label&quot;] == &quot;judge_error&quot;:
+        attrs[sc.ERROR_TYPE] = &quot;judge_error&quot;
+    telemetry.events.emit(event_name=sc.EVAL_EVENT, attributes=attrs,
+                          context=_ctx(trace_id_hex, span_id_hex))
+
+
+def record_feedback(telemetry, trace_id_hex: str, span_id_hex: str, vote: str,
+                    comment: str = &quot;&quot;) -&gt; None:
+    &quot;&quot;&quot;vote is &#x27;up&#x27; or &#x27;down&#x27;. Users type anything into comments, so scrub them here
+    (the span exporter&#x27;s redaction does not see log records). Never put the comment on
+    a metric: unbounded text = unbounded cardinality.&quot;&quot;&quot;
+    assert vote in {&quot;up&quot;, &quot;down&quot;}
+    telemetry.events.emit(event_name=&quot;shipwatch.user_feedback&quot;,
+                          attributes={&quot;shipwatch.feedback.vote&quot;: vote,
+                                      &quot;shipwatch.feedback.comment&quot;: redact_text(comment[:500])},
+                          context=_ctx(trace_id_hex, span_id_hex))
+    telemetry.c_feedback.add(1, {&quot;shipwatch.feedback.vote&quot;: vote})</pre><p class="muted" style="margin:6px 0 0"><code>scripts/judge_online.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Online quality signals: judge a deterministic sample of production answers with an LLM,
+plus record user feedback. Both become events tied to the answer&#x27;s trace.
+
+    uv run python scripts/judge_online.py [--rate 0.5] [--phoenix http://127.0.0.1:6006]
+
+Reads runs/demo-answers.jsonl (written by demo.py). Adds one planted bad answer
+(a wrong ETA) as a control: if the judge passes it, the judge is broken.
+&quot;&quot;&quot;
+import argparse
+import json
+
+import requests
+from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
+
+from shipwatch.llms import CachedLLM
+from shipwatch.quality import emit_evaluation, judge, record_feedback, should_judge
+from shipwatch.retrieval import search
+from shipwatch.telemetry import setup_telemetry
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--rate&quot;, type=float, default=0.5)
+    ap.add_argument(&quot;--phoenix&quot;)
+    args = ap.parse_args()
+    answers = [json.loads(line) for line in open(&quot;runs/demo-answers.jsonl&quot;)]
+    control = dict(answers[0], text=answers[0][&quot;text&quot;].replace(&quot;2026-11-29&quot;, &quot;2026-12-15&quot;)
+                   .replace(&quot;29 November&quot;, &quot;15 December&quot;).replace(&quot;November 29&quot;, &quot;December 15&quot;),
+                   control=True)
+    assert control[&quot;text&quot;] != answers[0][&quot;text&quot;], &quot;control answer was not altered&quot;
+    mem = InMemoryLogRecordExporter()
+    tel = setup_telemetry(log_exporters=[mem])
+    llm = CachedLLM()
+    rows, annotations = [], []
+    for a in answers + [control]:
+        if not a.get(&quot;control&quot;) and not should_judge(a[&quot;trace_id&quot;], args.rate):
+            continue
+        articles = &quot;\n&quot;.join(d[&quot;text&quot;] for d in search(a[&quot;question&quot;]))
+        res = judge(llm, a[&quot;question&quot;], a[&quot;tool_results&quot;], articles, a[&quot;text&quot;])
+        emit_evaluation(tel, a[&quot;trace_id&quot;], a[&quot;span_id&quot;], &quot;groundedness&quot;, res)
+        rows.append((a.get(&quot;control&quot;, False), a[&quot;question&quot;][:48], res))
+        annotations.append({&quot;span_id&quot;: a[&quot;span_id&quot;], &quot;name&quot;: &quot;groundedness&quot;,
+                            &quot;annotator_kind&quot;: &quot;LLM&quot;, &quot;identifier&quot;: &quot;control&quot; if a.get(&quot;control&quot;) else &quot;&quot;,
+                            &quot;result&quot;: {&quot;label&quot;: res[&quot;label&quot;], &quot;score&quot;: res[&quot;score&quot;],
+                                       &quot;explanation&quot;: res[&quot;reason&quot;]}})
+    # two pieces of user feedback, as the UI would send them
+    record_feedback(tel, answers[2][&quot;trace_id&quot;], answers[2][&quot;span_id&quot;], &quot;down&quot;,
+                    &quot;I asked who signed! email me at jas@patel-imports.example&quot;)
+    record_feedback(tel, answers[1][&quot;trace_id&quot;], answers[1][&quot;span_id&quot;], &quot;up&quot;)
+    tel.shutdown()
+    for control_row, q, res in rows:
+        tag = &quot;CONTROL &quot; if control_row else &quot;&quot;
+        print(f&quot;{tag}{res[&#x27;label&#x27;]:&lt;11} {res[&#x27;score&#x27;]:.2f}  {q:&lt;50} {res[&#x27;reason&#x27;]}&quot;)
+    with open(&quot;runs/quality-events.jsonl&quot;, &quot;w&quot;) as f:
+        for rec in mem.get_finished_logs():
+            lr = rec.log_record
+            f.write(json.dumps({&quot;event&quot;: lr.event_name, &quot;trace_id&quot;: format(lr.trace_id, &quot;032x&quot;),
+                                &quot;span_id&quot;: format(lr.span_id, &quot;016x&quot;),
+                                &quot;attributes&quot;: dict(lr.attributes)}) + &quot;\n&quot;)
+    print(f&quot;events written: {len(mem.get_finished_logs())}; judge calls made: {llm.usage.calls},&quot;
+          f&quot; spend: ${llm.usage.cost_usd:.4f}&quot;)
+    if args.phoenix:
+        r = requests.post(f&quot;{args.phoenix}/v1/span_annotations&quot;, json={&quot;data&quot;: annotations},
+                          timeout=10)
+        print(&quot;phoenix annotations:&quot;, r.status_code, r.text[:120])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/judge_online.py --phoenix http://127.0.0.1:6006</pre><p><b>Check it worked.</b> the CONTROL row says ungrounded; Phoenix shows the annotations on the spans.</p><details><summary>Expert notes</summary><ul><li>Sample size, not rate, sets precision: ±3 points at 95% confidence on a ~90% pass rate needs ≈ 384 judged answers per period (exercise 6). At our traffic that is a 6.7% rate and about $0.19/day at the measured $0.00048 per judge call.</li><li>Judge the judge: keep a labelled set of known-good and known-bad answers and track judge agreement; a judge that passes the control is worse than no judge.</li><li>The evaluation happens after the trace was exported, so it is an event referencing the span, not an attribute on it; tail samplers cannot use it.</li><li>Feedback is sparse and biased (angry users click more); use it to find examples, not as a KPI by itself.</li><li><b>Interview Q:</b> the judge pass rate drops from 96% to 88% after a prompt change; what do you do? <b>A:</b> pull the failed traces, read 20, check whether it’s the model, the retrieval or the judge itself (rerun the control set), then roll back if real.</li></ul></details><p class="muted"><b>If you’re stuck:</b> Phoenix returned <code>200 {&quot;data&quot;:[]}</code> to our annotation POST, which looked like a failure; a GET on <code>/v1/projects/default/span_annotations</code> showed all 6 stored.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Real judge run (Claude Haiku 5.5, rate 0.5; 6 of 10 sampled plus the control):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">grounded    0.95  Why is KF20419077 stuck? What do I need to do?
+grounded    0.95  KF20421502 is late, what&#x27;s going on?
+grounded    1.00  Is Felixstowe (GBFXT) congested right now?
+grounded    0.95  My container KF20423388 was damaged. Please open a ticket.
+grounded    1.00  Where is KF20499999?   &quot;accurately reports the tool&#x27;s tracking_id_not_found error&quot;
+grounded    1.00  When will KF20422019 reach Rotterdam, and is NLRTM busy?
+CONTROL ungrounded  0.10  Where is my shipment KF20418833?
+        &quot;ETA given as 15 December 2026; tool result says 2026-11-29.&quot;
+events written: 9 (7 evaluation + 2 feedback); judge spend $0.0037 over two sampled runs</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>Hashing the trace id makes the sample reproducible and identical across services. Events carry the evaluated span’s trace and span id, so any backend can join scores to traces.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Langfuse / LangSmith / Phoenix</b>: managed online evaluators and annotation queues.</li><li><b>Datadog / Honeycomb</b>: evaluations as span events or tags; less built-in judging.</li><li><b>Heuristic checks</b> (regex for tracking ids, JSON validity): free, run on 100%.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>A judge that returns prose breaks parsing; we label it <code>judge_error</code> and count it.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Feed ungrounded traces into an offline eval set automatically: production quality → regression tests.</div>
+  </div>
+</section><section class="pg" id="l10" style="overflow-wrap:anywhere">
+  <h2><span class="num">10</span> Dashboards: what to put on them</h2>
+  <p class="sub">Goal: one on-call dashboard that answers “are we OK, and if not, where?” in ten seconds. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> A dashboard is for a decision, not decoration. Top row: the SLOs (burn rate, budget left). Then the four <b>golden signals</b> (traffic, errors, latency, saturation), LLM-specific rows (cost per request, tokens per call, model latency by model), agent behaviour (tool error rate and latency), quality (judge pass rate, thumbs-down share) and a drill-down table of the slowest and failed traces. The JSON spec lists each panel’s query; the script computes the same panels from the load run so you can see what they would show.</p><p class="muted" style="margin:6px 0 0"><code>dashboards/shipwatch.json</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">{
+  &quot;title&quot;: &quot;shipwatch: shipment assistant (on-call)&quot;,
+  &quot;note&quot;: &quot;Queries assume OTLP metrics land in Prometheus with the standard name translation (dots to underscores, unit and _total suffixes). Not run against a real Prometheus in this lab: confirm exact names with a label search in your backend.&quot;,
+  &quot;panels&quot;: [
+    {&quot;row&quot;: &quot;1 Are we meeting the SLO?&quot;, &quot;title&quot;: &quot;Availability burn rate, 1h and 6h&quot;, &quot;viz&quot;: &quot;timeseries + thresholds 14.4 / 6&quot;,
+     &quot;query&quot;: &quot;(sum(rate(gen_ai_invoke_agent_duration_seconds_count{error_type!=\&quot;\&quot;}[1h])) / sum(rate(gen_ai_invoke_agent_duration_seconds_count[1h]))) / 0.005&quot;},
+    {&quot;row&quot;: &quot;1 Are we meeting the SLO?&quot;, &quot;title&quot;: &quot;Error budget left this 30 days&quot;, &quot;viz&quot;: &quot;stat&quot;,
+     &quot;query&quot;: &quot;1 - (sum(increase(gen_ai_invoke_agent_duration_seconds_count{error_type!=\&quot;\&quot;}[30d])) / (0.005 * sum(increase(gen_ai_invoke_agent_duration_seconds_count[30d]))))&quot;},
+    {&quot;row&quot;: &quot;1 Are we meeting the SLO?&quot;, &quot;title&quot;: &quot;Share of requests under 6 s&quot;, &quot;viz&quot;: &quot;stat&quot;,
+     &quot;query&quot;: &quot;sum(rate(gen_ai_invoke_agent_duration_seconds_bucket{le=\&quot;10\&quot;}[1h])) / sum(rate(gen_ai_invoke_agent_duration_seconds_count[1h]))&quot;,
+     &quot;caveat&quot;: &quot;6 s is not a bucket boundary; the nearest are 5 and 10. Pick SLO thresholds that ARE bucket edges, or add a custom bucket via a View.&quot;},
+    {&quot;row&quot;: &quot;2 Golden signals&quot;, &quot;title&quot;: &quot;Requests per minute&quot;, &quot;viz&quot;: &quot;timeseries&quot;,
+     &quot;query&quot;: &quot;sum(rate(gen_ai_invoke_agent_duration_seconds_count[5m])) * 60&quot;},
+    {&quot;row&quot;: &quot;2 Golden signals&quot;, &quot;title&quot;: &quot;Failed requests by error.type&quot;, &quot;viz&quot;: &quot;stacked bars&quot;,
+     &quot;query&quot;: &quot;sum by (error_type) (rate(gen_ai_invoke_agent_duration_seconds_count{error_type!=\&quot;\&quot;}[5m]))&quot;},
+    {&quot;row&quot;: &quot;2 Golden signals&quot;, &quot;title&quot;: &quot;Request latency p50 / p95 / p99&quot;, &quot;viz&quot;: &quot;timeseries&quot;,
+     &quot;query&quot;: &quot;histogram_quantile(0.95, sum by (le) (rate(gen_ai_invoke_agent_duration_seconds_bucket[5m])))&quot;},
+    {&quot;row&quot;: &quot;2 Golden signals&quot;, &quot;title&quot;: &quot;LLM call latency p95 by model&quot;, &quot;viz&quot;: &quot;timeseries&quot;,
+     &quot;query&quot;: &quot;histogram_quantile(0.95, sum by (le, gen_ai_response_model) (rate(gen_ai_client_inference_duration_seconds_bucket[5m])))&quot;},
+    {&quot;row&quot;: &quot;3 Cost and tokens&quot;, &quot;title&quot;: &quot;Spend per hour (USD)&quot;, &quot;viz&quot;: &quot;bars&quot;,
+     &quot;query&quot;: &quot;sum(increase(shipwatch_cost_USD_total[1h]))&quot;},
+    {&quot;row&quot;: &quot;3 Cost and tokens&quot;, &quot;title&quot;: &quot;Cost per request (USD)&quot;, &quot;viz&quot;: &quot;timeseries&quot;,
+     &quot;query&quot;: &quot;sum(rate(shipwatch_cost_USD_total[1h])) / sum(rate(gen_ai_invoke_agent_duration_seconds_count[1h]))&quot;},
+    {&quot;row&quot;: &quot;3 Cost and tokens&quot;, &quot;title&quot;: &quot;Input tokens per LLM call, p95&quot;, &quot;viz&quot;: &quot;timeseries&quot;,
+     &quot;query&quot;: &quot;histogram_quantile(0.95, sum by (le) (rate(gen_ai_client_inference_operation_input_tokens_bucket[1h])))&quot;},
+    {&quot;row&quot;: &quot;3 Cost and tokens&quot;, &quot;title&quot;: &quot;Tokens per minute by model&quot;, &quot;viz&quot;: &quot;timeseries&quot;,
+     &quot;query&quot;: &quot;sum by (gen_ai_response_model) (rate(gen_ai_client_inference_usage_input_tokens_total[5m]) + rate(gen_ai_client_inference_usage_output_tokens_total[5m])) * 60&quot;},
+    {&quot;row&quot;: &quot;4 Agent behaviour&quot;, &quot;title&quot;: &quot;Tool error rate by tool&quot;, &quot;viz&quot;: &quot;table&quot;,
+     &quot;query&quot;: &quot;sum by (gen_ai_tool_name) (rate(gen_ai_execute_tool_duration_seconds_count{error_type!=\&quot;\&quot;}[1h])) / sum by (gen_ai_tool_name) (rate(gen_ai_execute_tool_duration_seconds_count[1h]))&quot;},
+    {&quot;row&quot;: &quot;4 Agent behaviour&quot;, &quot;title&quot;: &quot;Tool latency p95 by tool&quot;, &quot;viz&quot;: &quot;table&quot;,
+     &quot;query&quot;: &quot;histogram_quantile(0.95, sum by (le, gen_ai_tool_name) (rate(gen_ai_execute_tool_duration_seconds_bucket[1h])))&quot;},
+    {&quot;row&quot;: &quot;5 Quality&quot;, &quot;title&quot;: &quot;Groundedness pass rate (sampled judge)&quot;, &quot;viz&quot;: &quot;stat + n&quot;,
+     &quot;query&quot;: &quot;events: count(gen_ai.evaluation.result where gen_ai.evaluation.score.label=&#x27;grounded&#x27;) / count(gen_ai.evaluation.result) over 24h&quot;},
+    {&quot;row&quot;: &quot;5 Quality&quot;, &quot;title&quot;: &quot;Thumbs-down share&quot;, &quot;viz&quot;: &quot;timeseries&quot;,
+     &quot;query&quot;: &quot;sum(rate(shipwatch_feedback_total{shipwatch_feedback_vote=\&quot;down\&quot;}[1d])) / sum(rate(shipwatch_feedback_total[1d]))&quot;},
+    {&quot;row&quot;: &quot;6 Drill down&quot;, &quot;title&quot;: &quot;Slowest and failed traces (links)&quot;, &quot;viz&quot;: &quot;trace table&quot;,
+     &quot;query&quot;: &quot;TraceQL: { name = \&quot;invoke_agent shipment_assistant\&quot; &amp;&amp; (status = error || duration &gt; 8s) }&quot;}
+  ]
+}</pre><p class="muted" style="margin:6px 0 0"><code>scripts/dashboard.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;A terminal version of the on-call dashboard, built from the load run.
+
+    uv run python scripts/dashboard.py           # prints tiles + a 3-hourly table
+
+The panels mirror dashboards/shipwatch.json (the queries a Grafana/Prometheus setup
+would run); here they are computed straight from the spans so you can check them.
+&quot;&quot;&quot;
+import json
+from collections import defaultdict
+from datetime import datetime, timezone
+
+from shipwatch import semconv as sc
+from shipwatch.spanstats import duration_s, load_jsonl, percentile
+
+START = int(datetime(2026, 11, 22, tzinfo=timezone.utc).timestamp() * 1e9)
+BUCKET_H = 3
+BARS = &quot; ▁▂▃▄▅▆▇█&quot;
+
+
+def spark(xs):
+    hi = max(xs) or 1
+    return &quot;&quot;.join(BARS[min(8, int(x / hi * 8))] for x in xs)
+
+
+def main():
+    spans = load_jsonl(&quot;runs/load-spans.jsonl.gz&quot;)
+    rows = defaultdict(lambda: {&quot;req&quot;: 0, &quot;err&quot;: 0, &quot;lat&quot;: [], &quot;tok&quot;: 0, &quot;cost&quot;: 0.0,
+                                &quot;tool&quot;: 0, &quot;tool_err&quot;: 0})
+    for s in spans:
+        b = int((s[&quot;start_ns&quot;] - START) / 3.6e12 // BUCKET_H)
+        a, r = s[&quot;attributes&quot;], rows[b]
+        o = a.get(sc.OPERATION)
+        if o == sc.OP_INVOKE_AGENT:
+            r[&quot;req&quot;] += 1
+            r[&quot;err&quot;] += s[&quot;status&quot;] == &quot;ERROR&quot;
+            r[&quot;lat&quot;].append(duration_s(s))
+        elif o in sc.INFERENCE_OPS:
+            r[&quot;tok&quot;] += a.get(sc.INPUT_TOKENS, 0) + a.get(sc.OUTPUT_TOKENS, 0)
+            r[&quot;cost&quot;] += a.get(sc.COST_USD, 0.0)
+        elif o == sc.OP_EXECUTE_TOOL:
+            r[&quot;tool&quot;] += 1
+            r[&quot;tool_err&quot;] += s[&quot;status&quot;] == &quot;ERROR&quot;
+    keys = sorted(rows)
+    err = [rows[k][&quot;err&quot;] / rows[k][&quot;req&quot;] * 100 for k in keys]
+    p95 = [percentile(rows[k][&quot;lat&quot;], 95) for k in keys]
+    cost = [rows[k][&quot;cost&quot;] for k in keys]
+    total_req = sum(rows[k][&quot;req&quot;] for k in keys)
+    print(&quot;TILES  requests %d | error rate %.2f%% | p95 %.2fs | cost/request $%.6f | cost 72h $%.2f&quot;
+          % (total_req, sum(rows[k][&quot;err&quot;] for k in keys) / total_req * 100,
+             percentile([x for k in keys for x in rows[k][&quot;lat&quot;]], 95),
+             sum(cost) / total_req, sum(cost)))
+    print(&quot;error %  &quot;, spark(err))
+    print(&quot;p95 s    &quot;, spark(p95))
+    print(&quot;cost $   &quot;, spark(cost))
+    print(f&quot;\n{&#x27;window (UTC)&#x27;:&lt;16}{&#x27;req&#x27;:&gt;6}{&#x27;err%&#x27;:&gt;7}{&#x27;p50 s&#x27;:&gt;7}{&#x27;p95 s&#x27;:&gt;7}{&#x27;p99 s&#x27;:&gt;7}&quot;
+          f&quot;{&#x27;tokens&#x27;:&gt;9}{&#x27;cost $&#x27;:&gt;8}{&#x27;tool err%&#x27;:&gt;10}&quot;)
+    for k, e in zip(keys, err):
+        r = rows[k]
+        h = k * BUCKET_H
+        print(f&quot;day {h // 24 + 1} {h % 24:02d}-{h % 24 + BUCKET_H:02d}h  {r[&#x27;req&#x27;]:&gt;6}{e:&gt;7.2f}&quot;
+              f&quot;{percentile(r[&#x27;lat&#x27;], 50):&gt;7.2f}{percentile(r[&#x27;lat&#x27;], 95):&gt;7.2f}&quot;
+              f&quot;{percentile(r[&#x27;lat&#x27;], 99):&gt;7.2f}{r[&#x27;tok&#x27;]:&gt;9}{r[&#x27;cost&#x27;]:&gt;8.4f}&quot;
+              f&quot;{r[&#x27;tool_err&#x27;] / max(1, r[&#x27;tool&#x27;]) * 100:&gt;10.2f}&quot;)
+    json.dump({&quot;panels&quot;: len(json.load(open(&quot;dashboards/shipwatch.json&quot;))[&quot;panels&quot;])},
+              open(&quot;runs/dashboard-check.json&quot;, &quot;w&quot;))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/dashboard.py</pre><p><b>Check it worked.</b> the three incidents are visible in the 3-hourly rows below.</p><details><summary>Expert notes</summary><ul><li>Put SLO burn at the top: a 1.2% error rate means nothing without the target; burn 20 means “act now”.</li><li>Show cost per request, not only total cost: traffic growth hides per-request regressions (a prompt that grew by 1,000 tokens).</li><li>The PromQL names in the JSON assume the standard OTLP → Prometheus translation; we did not run Prometheus here, so check the exact names in your backend.</li><li>Our 6 s latency SLO can’t be read from the histogram (buckets at 5 and 10 s): the panel says so. 92.4% of requests were ≤ 5 s and 99.0% ≤ 10 s; neither is the 6 s number.</li><li><b>Interview Q:</b> what do you remove from a noisy dashboard? <b>A:</b> anything nobody would act on, per-pod charts on the main page, and averages where percentiles matter.</li></ul></details><p class="muted"><b>If you’re stuck:</b> an empty sparkline cell is a value below 1/8 of the maximum, not missing data.</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Real output (abridged):</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">TILES  requests 17174 | error rate 1.23% | p95 5.81s | cost/request $0.000054 | cost 72h $0.92
+error %             ▄▃        █
+p95 s     ▃▂▂▃▂▂▇▂▂▂▃▃▂▂▂▂▂▂▃▂█▂▂▂
+window (UTC)       req   err%  p50 s  p95 s  p99 s   tokens  cost $ tool err%
+day 1 18-21h     743   0.27   6.65  11.40  15.24   270676  0.0404      1.90   &lt;- A slow
+day 2 06-09h     689   6.10   2.71   5.16  30.02   237751  0.0356      2.36   &lt;- B burn
+day 3 12-15h     762  11.02   2.95  12.87  31.33   251610  0.0376      1.84   &lt;- C outage</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>Each panel maps to one question on-call asks, in the order they ask it. Computing panels from the same spans as the tests keeps the dashboard honest.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Grafana</b>: dashboards as JSON in git; the usual open choice.</li><li><b>Langfuse / LangSmith / Phoenix</b>: built-in LLM dashboards (cost, tokens, latency by model) with little set-up, weaker for SLOs.</li><li><b>Datadog</b>: out-of-the-box LLM Observability dashboards joined to APM.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>p99 of 30 s in B and C comes from simulated 30 s timeouts: retries and timeouts shape tails.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Add exemplars: link the p99 point on the latency panel to an actual trace id.</div>
+  </div>
+</section><section class="pg" id="l11" style="overflow-wrap:anywhere">
+  <h2><span class="num">11</span> Platforms compared, honestly</h2>
+  <p class="sub">Goal: pick a backend for your situation, knowing that OTel keeps the choice reversible. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> Every platform below accepts OTLP; they differ in what they do with GenAI data, in evaluation features, in SLO tooling and in hosting. Facts marked (docs) were read directly on 25 Nov 2026; Phoenix was run here; the rest were not run.</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Platform</th><th>Strength</th><th>Weak spot</th><th>OTel GenAI ingest</th><th>Choose when</th></tr></thead><tbody><tr><td>Langfuse</td><td>Open source, self-hostable; prompts, datasets, evals, cost inference</td><td>Not an APM; SLOs and infra metrics live elsewhere</td><td>OTLP at /api/public/otel; by default keeps gen_ai.* and known LLM spans (docs)</td><td>You want an LLM-specific tool you can self-host</td></tr><tr><td>Arize Phoenix</td><td>pip install, local UI, OpenInference + gen_ai mapping, evals, annotations</td><td>Single-node by default; scale via Arize AX</td><td>Ran here: mapped spans to AGENT/LLM/TOOL/RETRIEVER, flattened AnyValue</td><td>Local dev and evaluation; open source</td></tr><tr><td>LangSmith</td><td>Tight LangChain/LangGraph integration, eval and annotation workflow</td><td>Commercial; best inside the LangChain ecosystem</td><td>OTLP at …/otel with x-api-key (docs)</td><td>You build on LangGraph</td></tr><tr><td>Datadog</td><td>APM + logs + infra + LLM in one; SLOs, monitors</td><td>Price at volume; vendor lock-in for dashboards</td><td>Agent Observability ingests GenAI semconv 1.37+ with dd_llmobs_enabled=true (docs)</td><td>Company already runs on Datadog</td></tr><tr><td>Honeycomb</td><td>High-cardinality event queries, BubbleUp, SLOs from events, Refinery sampling</td><td>Fewer built-in LLM evaluation features</td><td>OTLP; LLM guide is OTel-first (docs)</td><td>Debugging unknown-unknowns in complex systems</td></tr><tr><td>Grafana (Tempo, Loki, Mimir)</td><td>Open stack, cheap storage, TraceQL, OpenLIT AI dashboards</td><td>You run and wire more pieces</td><td>OTel-native; Grafana Cloud AI Observability built on OpenLIT (docs)</td><td>Cost-sensitive or self-hosted infra teams</td></tr></tbody></table></div><p><b>Check it worked.</b> you can say, for your own employer, which two you would trial and why.</p><details><summary>Expert notes</summary><ul><li>The common production answer is <b>two</b> backends: an APM (Datadog, Grafana, Honeycomb) for SLOs and incidents, plus an LLM tool (Langfuse, Phoenix, LangSmith) for prompts, datasets and evals, fed from one Collector.</li><li>Check data residency and retention for captured prompts before choosing a SaaS; content capture turns your trace store into a store of customer data.</li><li>Vendors adopt semconv versions at different speeds; Datadog documents 1.37+, while our names follow the newer v0.1.0 repo. Test each backend with your real spans before committing.</li><li><b>Interview Q:</b> how do you avoid lock-in? <b>A:</b> instrument with OTel, route through a Collector, keep dashboards and alerts as code, and own the raw spans (object storage).</li></ul></details><p class="muted"><b>If you’re stuck:</b> if a backend shows your spans but no LLM view, it probably needs a flag or conventions it recognises (Datadog’s resource attribute, Langfuse’s span filter).</p></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>What ran: Phoenix 22.0.1 received 50 spans over OTLP/HTTP and 6 annotations over REST. What didn’t: every other platform in the table (they need accounts); Jaeger and the Collector (Docker daemon absent, GitHub releases blocked).</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3>Because the app only speaks OTLP, switching backends is configuration. The differences that matter are what each does after ingest.</div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><ul><li><b>Helicone, Portkey, LiteLLM</b>: gateway-based tracing and cost, no code change.</li><li><b>Weights &amp; Biases Weave, Braintrust, MLflow</b>: evaluation-first tools with tracing.</li><li><b>New Relic, Elastic, Dynatrace</b>: APMs with LLM features similar to Datadog’s.</li></ul></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><ul><li>Free tiers change often; recheck limits before a pilot.</li></ul></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3>Run the same demo against a free tier of one hosted tool and compare what it shows with Phoenix.</div>
+  </div>
+</section>
+<section class="pg" id="ledger"><h2><span class="num">✓</span> Verification ledger</h2><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Check</th><th>How</th><th>Result</th></tr></thead><tbody><tr><td>Offline test suite</td><td><code>uv run pytest -q</code></td><td>41 passed in 1.29 s (spans, logs, cost, metrics, SLO, sampling, quality, redaction, propagation)</td></tr><tr><td>Span attributes via in-memory exporter</td><td>tests/test_spans.py</td><td>tree shape, kinds, gen_ai.* required/recommended attrs, error.type, opt-in content</td></tr><tr><td>Live demo, real LLM</td><td><code>scripts/demo.py</code> (Claude Haiku 5.5 via CLI)</td><td>10 questions, 20 calls, p50 8.8 s / p95 9.4 s, 0 request errors, 1 tool error (bad tracking id)</td></tr><tr><td>Cost reconciliation</td><td>span sum vs CLI <code>total_cost_usd</code></td><td>$0.008505 = $0.008505; probe $0.000283 reproduced exactly</td></tr><tr><td>Cache-token finding</td><td>usage breakdown in .cache/llm.json</td><td>34,902 of 34,942 input tokens were 1 h cache writes, 0 reads</td></tr><tr><td>OTLP export to Phoenix</td><td>Phoenix 22.0.1 + phoenix_check.py</td><td>50 spans / 10 traces; AGENT, LLM, TOOL, RETRIEVER; token counts mapped</td></tr><tr><td>Content capture + redaction over OTLP</td><td>SPAN_ONLY demo --fake to Phoenix</td><td>[PHONE] in exported query; AnyValue flattened to dotted keys</td></tr><tr><td>W3C traceparent</td><td>live curl to http_entry + 3 tests</td><td>x-trace-id echoed; 5 spans under caller’s trace id</td></tr><tr><td>Load run</td><td><code>scripts/loadgen.py</code></td><td>17174 requests, 88138 spans, 72 h simulated in 16.4 s</td></tr><tr><td>Histogram vs exact percentiles</td><td>OTel metric buckets vs spans</td><td>p95 6.95 s (buckets) vs 5.807 s (exact)</td></tr><tr><td>SLO burn-rate alerts</td><td><code>scripts/slo_report.py</code></td><td>outage paged in 10 min; slow burn paged via 6 h rule; 24.7% budget used</td></tr><tr><td>Sampling</td><td><code>scripts/sampling_report.py</code></td><td>tail keeps 212/212 failures at 9.8% storage; head 10% keeps 14/212</td></tr><tr><td>Online judge</td><td><code>scripts/judge_online.py</code></td><td>6/6 sampled grounded; planted control flagged ungrounded (0.10)</td></tr><tr><td>Phoenix annotations</td><td>REST POST + GET</td><td>6 stored (POST answered 200 with empty data)</td></tr><tr><td>Dashboard</td><td><code>scripts/dashboard.py</code></td><td>incidents A, B, C visible in 3-hourly rows</td></tr><tr><td>Exercise numbers</td><td>python3</td><td>all numeric answers recomputed</td></tr><tr><td>Total LLM spend</td><td>adapter usage.cost_usd</td><td>$0.0125</td></tr></tbody></table></div><p class="muted">Not run: Jaeger and the OpenTelemetry Collector (no Docker daemon in this sandbox; GitHub release downloads blocked by the egress proxy), Prometheus/Grafana (dashboard queries are unverified against a real Prometheus), and Langfuse, LangSmith, Datadog, Honeycomb and Grafana Cloud (accounts needed; their rows rely on their docs). The load run uses a fake LLM and simulated latencies; only the demo, the judge and the probe used a real model.</p></section>
+<section class="pg" id="exercises"><h2><span class="num">✎</span> Exercises: think it through</h2>
+<p class="sub">Try first; answers show the reasoning.</p><div class="qa"><details><summary>[trade-off] A provider degrades so 5% of requests fail, steadily. SLO 99.5%. Which rule fires first and when?</summary><p><b>How to think:</b></p><ol><li>Burn = 0.05 / 0.005 = 10.</li><li>1 h/5 min needs 14.4: never fires.</li><li>6 h/30 min needs 6: after ≈ 6/10 × 6 h.</li></ol><p><b>Answer:</b> The 6 h page fires after about <b>3.6 hours</b>, having spent 10 × 3.6 / 720 = <b>5%</b> of the budget. That is the design: slow burns get a slower page, fast burns a fast one.</p><p><b>Common trap:</b> Expecting the 1 h rule to catch it; it only catches burns above 14.4.</p></details><details><summary>[cost] One million questions a month. What do they cost on our measured CLI pattern, on the API without caching, and with cache reads?</summary><p><b>How to think:</b></p><ol><li>Measured: $0.008505 / 10 = $0.00085 per question.</li><li>Average 3,494 input + 304 output tokens.</li><li>No cache: 3,494 × $0.10/M + 304 × $0.50/M.</li><li>Cache reads: 3,494 × $0.01/M + 304 × $0.50/M.</li></ol><p><b>Answer:</b> <b>$850</b> (every call writes the 1 h cache at 2×), <b>$502</b> without caching, <b>$187</b> if the prefix is read from cache. Token accounting per span is what revealed it.</p><p><b>Common trap:</b> Pricing cache writes as plain input, which hides the $350 difference.</p></details><details><summary>[design] How much memory does a tail sampler need at 20 requests/s, traces up to 30 s, a 30 s decision wait, 5 spans of 2 KB?</summary><p><b>How to think:</b></p><ol><li>Traces in flight = rate × (duration + wait) = 20 × 60 = 1,200.</li><li>Spans = 1,200 × 5 = 6,000.</li><li>× 2 KB.</li></ol><p><b>Answer:</b> About <b>12 MB</b> (11.7 MB) per Collector, before overhead; it scales linearly with traffic and wait.</p><p><b>Common trap:</b> Forgetting the decision wait, or that every service’s spans must reach the same instance.</p></details><details><summary>[statistics] With head sampling at 1%, what is the chance you keep none of the load run’s 212 failed traces?</summary><p><b>How to think:</b></p><ol><li>Each is kept independently with p = 0.01.</li><li>P(none) = 0.99^212.</li></ol><p><b>Answer:</b> <b>11.9%</b>: roughly one incident in eight would leave you with no failed trace to read. At 10% it is 2 × 10⁻¹⁰.</p><p><b>Common trap:</b> Assuming 1% of 212 ≈ 2 means you will always have two.</p></details><details><summary>[debug] Your token dashboard shows exactly twice the provider’s invoice. Cause and fix?</summary><p><b>How to think:</b></p><ol><li>Which spans carry gen_ai.usage.*?</li><li>The invoke_agent root carries run totals (recommended by the spec).</li><li>Our test: naive sum 10,843,660 vs 5,421,830.</li></ol><p><b>Answer:</b> You summed over all spans. Filter to inference operations (<code>chat</code>, <code>generate_content</code> …) or use the <code>gen_ai.client.inference.usage.*</code> counters, which also aren’t affected by sampling.</p><p><b>Common trap:</b> Deleting usage from the agent span; it is useful per-run, just don’t add it to its children.</p></details><details><summary>[design] How many answers must the judge grade per day to know the groundedness rate within ±3 points (95%), and what does it cost?</summary><p><b>How to think:</b></p><ol><li>n = 1.96² × p(1−p) / 0.03² with p ≈ 0.9.</li><li>Traffic ≈ 17,174 / 3 ≈ 5,725 a day.</li><li>Measured judge cost: $0.0029 / 6 calls.</li></ol><p><b>Answer:</b> <b>≈ 384 a day</b>, a <b>6.7%</b> sample, about <b>$0.19/day</b>. Size samples by count, not by percentage.</p><p><b>Common trap:</b> Using a fixed 1% rate: at 57 judgements a day the interval is ±8 points.</p></details><details><summary>[metrics] The latency SLO is “95% under 6 s” but the histogram buckets are 5 and 10 s. What can the metric tell you?</summary><p><b>How to think:</b></p><ol><li>Cumulative counts: ≤5 s = 15,876, ≤10 s = 17,002 of 17,174.</li></ol><p><b>Answer:</b> Only bounds: 92.4% ≤ 5 s and 99.0% ≤ 10 s. Fix: add a 6 s boundary with a View, change the SLO to 5 s, or use exponential histograms.</p><p><b>Common trap:</b> Interpolating inside the bucket and calling it the SLI.</p></details><details><summary>[cardinality] Someone adds gen_ai.conversation.id to the agent duration histogram. What happens?</summary><p><b>How to think:</b></p><ol><li>One series per attribute combination.</li><li>17,174 conversations in 3 days.</li><li>≈ 15 series per histogram (13 buckets + count + sum).</li></ol><p><b>Answer:</b> ≈ <b>257,610</b> new series in three days, growing forever: memory and bill explode. Conversation ids belong on spans and logs, never on metrics.</p><p><b>Common trap:</b> Thinking “it’s only one attribute”.</p></details></div></section>
+<footer><h3 style="font-size:26px;color:var(--ink)">Sources</h3><ul><li><b>Read directly (25 Nov 2026):</b> open-telemetry/semantic-conventions-genai (cloned at 43c136b): docs/gen-ai client-inference, execute-tool, gen-ai-agent-spans, retrieval, gen-ai-spans (content capture), gen-ai-metrics, gen-ai-token-metrics, gen-ai-events, anthropic; CHANGELOG v0.1.0 and changelog.d; opentelemetry.io notice that the GenAI pages moved; opentelemetry.io sampling concepts and Python instrumentation pages.</li><li><b>Read directly:</b> Google SRE Workbook, “Alerting on SLOs” (tables 5-6 and 5-8, multi-window rules).</li><li><b>Read directly (platform docs):</b> Langfuse OpenTelemetry integration and token/cost tracking; LangSmith trace-with-opentelemetry; Datadog Agent Observability OpenTelemetry instrumentation; Grafana Cloud OpenLIT AI observability; Honeycomb “Monitor LLM-powered applications”. Phoenix REST API via its live /openapi.json.</li><li><b>Executed locally:</b> Python 3.13, uv 0.11, opentelemetry-api/sdk/exporter-otlp-proto-http 1.45.2, opentelemetry-semantic-conventions 0.66b2, pytest 9.2.0, Arize Phoenix 22.0.1, Claude Haiku 5.5 via the Claude CLI.</li><li><b>Secondary:</b> Anthropic pricing (Haiku 5.5 $0.10/$0.50 per MTok; cache multipliers) from the Claude API skill, confirmed by reproducing a real CLI bill.</li></ul></footer>
+</div>

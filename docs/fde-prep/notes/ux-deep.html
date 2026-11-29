@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Product &amp; UX Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>AI product &amp; UX <span class="pen">deep notes</span></h1>
+    <p class="lede">How to turn a model into a product people use correctly: picking use cases, designing for answers that are sometimes wrong, human review and autonomy levels, the research on over-trust, chat vs non-chat interfaces, agents that stay controllable, latency, feedback loops, pricing, metrics that don’t lie, the productivity evidence, and the rules now in force. Starts from zero and ends with exercises across a dozen industries.</p>
+  </div>
+  <p class="meta"><a href="../index.html" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 9c<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#usecase">1 · Use cases</a><a href="#uncertain">2 · Uncertainty</a><a href="#hitl">3 · Human-in-the-loop</a><a href="#trust">4 · Trust research</a><a href="#ui">5 · Chat vs not</a><a href="#agents">6 · Agents &amp; latency</a><a href="#feedback">7 · Feedback</a><a href="#pricing">8 · Pricing</a><a href="#metrics">9 · Metrics</a><a href="#evidence">10 · Productivity evidence</a><a href="#rules">11 · Rules</a><a href="#harbor">12 · Harbor Mutual</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>Pick use cases where errors are cheap or easy to catch,</b> checking is faster than doing, and you can measure a human baseline.</li>
+    <li><b>Partial autonomy before full autonomy:</b> Karpathy’s “autonomy slider”: suggest → draft → act with undo → act silently.</li>
+    <li><b>Over-trust is the default failure,</b> not distrust. People accept AI advice more when it comes with an explanation, even when it’s wrong.</li>
+    <li><b>Citations and explanations don’t automatically calibrate trust;</b> they help only when checking them is cheaper than doing the task.</li>
+    <li><b>Some friction is good,</b> but approval prompts accepted 93% of the time are noise: tier them by risk.</li>
+    <li><b>Chat is an input, not a product.</b> Put AI inside the workflow: inline suggestions, review panes, draft PRs.</li>
+    <li><b>Agents must be inspectable, interruptible and reversible.</b></li>
+    <li><b>Latency is a design budget:</b> 0.1 s feels instant, 1 s keeps flow, 10 s needs progress and cancel.</li>
+    <li><b>The best feedback is implicit:</b> edits, accepts, reverts, escalations, not thumbs.</li>
+    <li><b>Pricing is moving from seats to usage and outcomes,</b> but buyers want predictability.</li>
+    <li><b>Productivity evidence is mixed:</b> big gains on some tasks, slowdowns on others, and self-reports are unreliable.</li>
+    <li><b>Transparency rules are in force</b> (EU AI Act Art. 50 from 2 Aug 2026), and companies are liable for what their chatbots say.</li>
+  </ol>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can build a model call but hasn’t designed an AI product. Read this first; the rest of the notebook assumes it.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>An AI feature is a guess, not a calculation</h3><p>A calculator is always right; a model is right most of the time. That single fact drives every design choice here. <b>Example:</b> a model that drafts customer replies correctly 92% of the time will send 80 wrong replies a day at 1,000 replies, unless the design catches them. <b>Why it matters:</b> you’re designing for the 8%, not the 92%.</p></div>
+    <div class="box y"><h3>Error cost decides the design</h3><p>Ask two questions about a wrong answer: how bad is it, and how easy is it to notice? A wrong autocomplete word: cheap and obvious. A wrong dosage in a summary: severe and hidden. <b>Rule:</b> the worse and quieter the error, the more human checking and the less autonomy.</p></div>
+    <div class="box"><h3>Automation vs augmentation</h3><p><b>Automation</b> does the task instead of a person (route an email). <b>Augmentation</b> helps a person do it better (draft a reply they edit). Analogy: autopilot vs a co-pilot calling out checks. Start with augmentation unless the task is high-volume, low-stakes, reversible and measurable.</p></div>
+    <div class="box"><h3>The human baseline</h3><p>Before judging a model’s 90%, measure people. If two experienced staff disagree on 15% of cases, “perfect” isn’t 100%. <b>Example:</b> adjusters agree on coverage 86% of the time; a model agreeing with seniors 87% is at parity, not failing.</p></div>
+    <div class="box y"><h3>Human-in-the-loop (HITL)</h3><p>A person reviews some outputs before they take effect. Variants: review everything, review only low-confidence items, or audit a random sample after the fact. <b>Why it matters:</b> review only works if reviewers actually look. If review time per item drops to two seconds, they’re rubber-stamping.</p></div>
+    <div class="box"><h3>Over-trust (automation bias)</h3><p>People tend to accept what a machine says, especially if it sounds confident or explains itself. Analogy: following a sat-nav into a lake. <b>Why it matters:</b> adding an AI can make a good team worse on the cases where the AI is wrong.</p></div>
+    <div class="box"><h3>Confidence and calibration</h3><p>A confidence score is useful only if “80% sure” is right about 80% of the time (calibrated). <b>Example:</b> of 100 answers marked “high confidence”, 97 correct = trustworthy label; 70 correct = misleading. Show buckets that map to actions (auto / review / escalate), not raw percentages.</p></div>
+    <div class="box"><h3>Latency feels different from speed</h3><p>Users judge waiting by what they see. Streaming the first words in 0.5 s feels faster than a complete answer in 4 s. Over ~10 s people need to see progress (“Reading 6 of 14 documents”) and a cancel button.</p></div>
+    <div class="box"><h3>Explicit vs implicit feedback</h3><p><b>Explicit:</b> thumbs up/down (few people click; mostly unhappy ones). <b>Implicit:</b> what users do: accept a suggestion, edit it heavily, undo it, escalate to a human. <b>Example:</b> if staff rewrite 60% of a draft, it failed, whatever the thumbs say.</p></div>
+    <div class="box"><h3>Pricing models</h3><p><b>Seat:</b> per user per month. <b>Usage:</b> per token, request or credit. <b>Outcome:</b> per result (e.g. $0.99 per resolved support conversation). Outcome pricing ties price to value but needs an agreed, auditable definition of “resolved”.</p></div>
+    <div class="box y"><h3>Metrics that can lie</h3><p>“Deflection rate” counts customers who gave up as successes. “Acceptance rate” counts accepted-but-wrong suggestions as wins. Always pair a success metric with a quality check (reopen rate, audited accuracy) and measure against a holdout group.</p></div>
+    <div class="box"><h3>Why self-reported productivity misleads</h3><p>In one controlled study, experienced developers using AI took 19% <i>longer</i> yet believed they were 20% faster. Feelings aren’t measurements. Measure task time and quality with a comparison group.</p></div>
+  </div>
+  <div class="flow" aria-label="Product loop">
+    <div class="st"><b>Pick task</b>value × feasibility × error cost</div><span class="ar">→</span>
+    <div class="st"><b>Baseline</b>human accuracy &amp; time</div><span class="ar">→</span>
+    <div class="st"><b>Design</b>autonomy level, review UI</div><span class="ar">→</span>
+    <div class="st"><b>Measure</b>holdout, quality checks</div><span class="ar">→</span>
+    <div class="st k"><b>Learn &amp; promote</b>feedback → evals → next level</div>
+  </div>
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> randomly give some users the new version and compare outcomes with those who didn’t get it.</p>
+    <p><b>Acceptance rate</b> share of AI suggestions a user accepts; not the same as correct.</p>
+    <p><b>Augmentation</b> AI helps a person do the task; the person decides.</p>
+    <p><b>Automation</b> AI does the task without a person deciding each case.</p>
+    <p><b>Automation bias</b> tendency to trust machine output too much.</p>
+    <p><b>Autonomy slider</b> a control for how much the AI may do alone, from suggest to act.</p>
+    <p><b>Calibration</b> confidence scores matching real accuracy.</p>
+    <p><b>Citation</b> a link from a claim to the source passage supporting it.</p>
+    <p><b>Cognitive forcing function</b> design that makes users think before seeing the AI’s answer.</p>
+    <p><b>Deflection rate</b> share of support contacts handled without a human.</p>
+    <p><b>Edit distance</b> how much a human changed an AI draft.</p>
+    <p><b>Escalation</b> handing a case from AI to a human, ideally with context.</p>
+    <p><b>Explicit feedback</b> ratings users deliberately give (thumbs, stars).</p>
+    <p><b>False-accept rate</b> share of auto-approved items that audits find wrong.</p>
+    <p><b>Guardrail metric</b> a metric that must not get worse (complaints, errors) while you improve another.</p>
+    <p><b>HITL</b> human-in-the-loop: people review some AI outputs.</p>
+    <p><b>Holdout</b> a group deliberately kept without the feature, to measure its effect.</p>
+    <p><b>Implicit feedback</b> behaviour signals: accepts, edits, undos, escalations.</p>
+    <p><b>Jagged frontier</b> AI is strong on some tasks and surprisingly weak on similar-looking ones.</p>
+    <p><b>Outcome pricing</b> charging per successful result rather than per seat or token.</p>
+    <p><b>Over-reliance</b> accepting AI output when it is wrong.</p>
+    <p><b>Reopen rate</b> share of “resolved” cases that come back; checks resolution quality.</p>
+    <p><b>Resolution rate</b> share of AI-handled conversations counted as resolved.</p>
+    <p><b>Seat pricing</b> charging per user per month.</p>
+    <p><b>Streaming</b> showing output as it is generated.</p>
+    <p><b>TTFT</b> time to first token: how long until output starts appearing.</p>
+    <p><b>Under-reliance</b> overriding the AI when it was right.</p>
+    <p><b>Usage pricing</b> charging per token, request or credit consumed.</p>
+  </div>
+</section>
+
+<section class="pg" id="usecase">
+  <h2><span class="num">1</span> Choosing use cases</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Score each candidate</h3><ul><li><b>Value</b> = frequency × time per task × value of outcome</li><li><b>Feasibility</b> = data access, task clarity, can you evaluate it</li><li><b>Error cost</b> = severity × hiddenness × irreversibility</li></ul><p>Prefer tasks where <b>checking is cheaper than doing</b>: drafting, summarising for an expert, classifying with review, retrieval with citations. Avoid silent errors (numbers nobody re-checks).</p></div>
+    <div class="box"><h3>The jagged frontier (Dell’Acqua et al., BCG field experiment, 758 consultants)</h3><p>Inside the frontier: 12.2% more tasks, 25.1% faster, higher quality (40%+ in the working paper, ~30% in the published version). On a task outside it, AI users did <b>worse</b>, producing persuasive wrong answers. Lesson: evaluate per task; don’t generalise from look-alikes.</p></div>
+  </div>
+  <p class="sticky">Google’s People + AI Guidebook asks first: does AI add unique value, or would rules do? Then weigh false positives against false negatives.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Net value per task, written out:</b> (time saved − review time) × labour cost − P(error escapes review) × cost of that error. The middle term is where business cases go wrong: review time is real, and the escaped-error term is driven by how hidden and irreversible errors are, not by headline accuracy.</li><li><b>Base rates decide whether a classifier is useful.</b> A fraud flag with 95% sensitivity and 95% specificity on a 1% base rate has a positive predictive value of only about 16%: five of every six flags are false. Reviewers learn to dismiss flags, and the feature dies. Always compute PPV at the real prevalence.</li><li><b>Verification asymmetry is the selection rule.</b> Prefer tasks where checking an answer is much cheaper than producing it (a draft letter, a cited summary, a code diff with tests). Where checking costs as much as doing (re-deriving a number from source), the AI saves little even when it is right.</li><li><b>Misconception:</b> averaging accuracy across a workflow. Because of the jagged frontier, a model can be excellent on nine sub-tasks and harmful on the tenth; evaluate and gate per sub-task, and switch AI off where it is outside the frontier.</li></ul><div class="iq"><b>Interview question:</b> “A model flags fraudulent claims with 95% accuracy. Should we deploy it?”<br><b>Answer:</b> It depends on prevalence. At a 1% fraud rate, 95% sensitivity and specificity give a PPV around 16%, so most flags are false and reviewers will learn to ignore them. I would compute PPV and review load at the real base rate and tune the threshold to the cost of each error type.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="uncertain">
+  <h2><span class="num">2</span> Designing for answers that are sometimes wrong</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Set expectations</h3><p>Microsoft’s Human-AI guidelines G1 “Make clear what the system can do” and G2 “Make clear how well”. Say what it does poorly and what it can’t do at all (Apple HIG).</p></div>
+    <div class="box y"><h3>Show uncertainty usefully</h3><ul><li>Buckets mapped to actions (High / Needs review), not “87.3%”</li><li>Show only if calibrated; re-check after model changes</li><li>Multiple drafts or top-k options signal uncertainty without numbers</li><li>First-person hedges (“I’m not sure, but…”) reduce over-reliance (Microsoft 2024 synthesis)</li></ul></div>
+    <div class="box"><h3>Citations done right</h3><p>Link the claim to the exact supporting passage with a meaningful label (NN/g). Anti-patterns: sources that don’t support the claim; a generic disclaimer under every answer (ignored); confident tone on questions it should refuse.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Calibration is measurable.</b> Plot a reliability diagram and report expected calibration error: within each confidence bucket, does accuracy match the stated confidence? The GPT-4 technical report showed post-training made the model noticeably less calibrated than the pre-trained base, so do not assume an assistant’s verbal confidence means anything until you have measured it on your data.</li><li><b>Better uncertainty signals than “how sure are you?”:</b> agreement across multiple samples, and semantic entropy (Farquhar et al., <i>Nature</i>, 2024), which clusters sampled answers by meaning and flags high-entropy questions as likely confabulations. Both cost extra calls, so reserve them for high-stakes outputs.</li><li><b>Conformal prediction gives guarantees, with a caveat.</b> Calibrated on a held-out set, it outputs a set of candidate answers that contains the right one with a chosen probability (Angelopoulos and Bates, “A Gentle Introduction to Conformal Prediction”). The guarantee assumes new data looks like the calibration data, so it breaks under drift.</li><li><b>Measure citations two ways.</b> Citation recall: is every claim supported by some cited passage? Citation precision: does every cited passage actually support its claim? The ALCE benchmark (Gao et al., 2023) uses this split; a system can score well on one and badly on the other.</li></ul><div class="iq"><b>Interview question:</b> “The model says it’s 90% confident. How would you know whether that means anything?”<br><b>Answer:</b> Collect a labelled sample, bucket outputs by stated confidence and check accuracy per bucket (a reliability diagram and ECE). If it is miscalibrated, recalibrate on held-out data or replace verbal confidence with sample agreement, and re-check after every model change.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="hitl">
+  <h2><span class="num">3</span> Human-in-the-loop and autonomy levels</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Level</th><th>What the AI does</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>L0</td><td>Off</td><td>—</td></tr>
+      <tr><td>L1 Suggest</td><td>Shows a suggestion; user acts</td><td>Side panel with cited clauses</td></tr>
+      <tr><td>L2 Draft + approve</td><td>Prepares; one-click approve / edit / reject</td><td>Letters, file notes</td></tr>
+      <tr><td>L3 Act + notify, undo window</td><td>Acts; reversible for a time</td><td>Filing documents, scheduling</td></tr>
+      <tr><td>L4 Silent, audited by sampling</td><td>Acts; a random sample is checked</td><td>Document classification</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>Patterns that work</h3><ul><li>Route review by confidence and risk tier; capture reasons on reject and the diff on edit</li><li>Escalation with explicit triggers and a warm handoff that carries context</li><li>Audit a stratified sample of auto-approved items (5–10% at first, a heuristic)</li><li>Separation of duties: GitHub’s Copilot coding agent opens draft PRs only, can’t approve or merge, and the requester can’t approve its PR</li><li>Linear’s guidelines: work is delegated to agents, but a human stays accountable; agents must identify as agents</li></ul></div>
+    <div class="box p"><h3>Approval fatigue</h3><p>Anthropic reported users approve 93% of Claude Code permission prompts, so it built classifier-gated “auto mode” for routine actions and kept humans for risky ones. A prompt accepted 93% of the time trains people to click yes. Tier confirmations by risk.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Residual error is a product, and the factors are not independent.</b> Escaped errors ≈ model error rate × reviewer miss rate. As the model improves, reviewers see fewer errors and their miss rate rises (vigilance decrement, automation bias), so the product shrinks more slowly than you expect.</li><li><b>Measure reviewer vigilance with seeded errors.</b> Insert a small, known rate of deliberately wrong items into the review queue (airport security does this with threat image projection). The catch rate on seeded items is your real reviewer miss rate, and it is the only honest way to know whether L2 review works.</li><li><b>Review capacity is a queue.</b> In a simple M/M/1 model, waiting time scales with ρ ÷ (1 − ρ): at 80% reviewer utilisation the queue term is 4, at 95% it is 19. Plan review staffing well below full utilisation, or the human step becomes the new bottleneck.</li><li><b>The ironies of automation</b> (Bainbridge, 1983): the more you automate, the rarer and harder the cases left to humans, and the less practice they get. Keep humans current with rotation, periodic manual work and exposure to the hardest cases, not only the leftovers.</li></ul><div class="iq"><b>Interview question:</b> “Your model’s error rate halved, but the number of errors reaching customers barely changed. Why?”<br><b>Answer:</b> Reviewers adapted: with fewer errors to find, their miss rate rose through automation bias and vigilance decrement. I would measure it with seeded errors, then change the review design: smaller batches, highlighted evidence, risk-based routing and rotation.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="trust">
+  <h2><span class="num">4</span> What research says about trust</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Study</th><th>Finding</th><th>Design implication</th></tr></thead>
+    <tbody>
+      <tr><td>Parasuraman &amp; Riley 1997</td><td>Misuse (over-reliance), disuse (after false alarms), abuse (automating without regard for people)</td><td>Design for the human’s ongoing skill</td></tr>
+      <tr><td>Bansal et al., CHI 2021</td><td>Explanations raised acceptance whether the AI was right or wrong; confidence alone did about as well</td><td>Prefer calibrated confidence; don’t assume explanations help</td></tr>
+      <tr><td>Buçinca et al. 2021</td><td>Decide-first and checklists cut over-reliance; users disliked them</td><td>Use for high-stakes calls only</td></tr>
+      <tr><td>Vasconcelos et al., CSCW 2023</td><td>Explanations help when they make checking cheap relative to the task</td><td>Highlight the evidence span</td></tr>
+      <tr><td>Lee, Sarkar et al., CHI 2025 (Microsoft)</td><td>More confidence in AI correlated with less critical thinking (correlational)</td><td>Periodic AI-off calibration tasks</td></tr>
+    </tbody>
+  </table></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Aim for appropriate reliance, not more trust.</b> Lee and See (2004) define well-calibrated trust as matching the system’s actual capability, with good resolution (trust varies with the situation as reliability does). Measure both sides: how often people correctly accept the AI when it is right, and correctly override it when it is wrong.</li><li><b>Human plus AI often loses to the better of the two.</b> Vaccaro, Almaatouq and Malone’s meta-analysis (<i>Nature Human Behaviour</i>, 2024; 370 effect sizes from 106 experiments) found combinations on average performed worse than the best of human or AI alone, though better than the human alone. Gains appeared mainly in creation tasks; losses in decision tasks. Do not assume a review step adds accuracy: test it.</li><li><b>Explanations can backfire.</b> Feature-importance style explanations increase acceptance of wrong answers as well as right ones. Explanations help only when they make verification cheaper, for example by surfacing the exact evidence span that a human can check in seconds.</li><li><b>Production practice:</b> run periodic “AI-off” or blind-review calibration tasks, track override rates per user (very low override rates suggest rubber-stamping), and feed both into training and review design.</li></ul><div class="iq"><b>Interview question:</b> “Adding a human reviewer made overall accuracy worse. How is that possible?”<br><b>Answer:</b> Humans overrode correct AI answers more often than they caught wrong ones; the Nature Human Behaviour meta-analysis finds this is common in decision tasks. I would measure both override directions, show reviewers evidence rather than explanations, and route to humans only the cases where they beat the model.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="ui">
+  <h2><span class="num">5</span> Chat vs non-chat interfaces</h2>
+  <div class="grid g2">
+    <div class="box"><h3>The critique</h3><p>Amelia Wattenberger: a blank text box has no affordances: users can’t tell what’s possible. Others (Julian Lehr, Varun Shenoy) argue natural language is a poor interface for repeated structured work.</p></div>
+    <div class="box y"><h3>Choose by task</h3><p><b>Chat fits:</b> open exploration, Q&amp;A over documents, ambiguous intent. <b>Chat doesn’t:</b> repeated structured tasks, review and approval, comparing options; use forms, tables, diffs, inline ghost text, side panels, bulk actions. <b>Hybrid:</b> chat for intent → a structured artifact (plan, diff, form) the user edits.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="agents">
+  <h2><span class="num">6</span> Agents that stay controllable, and latency</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Agent UX</h3><ul><li>Show the plan before acting; make it editable</li><li>Live step log; stop and take-over controls</li><li>Checkpoints and undo; a final diff or summary to review</li><li>Confirm high-impact actions (payments, emails to customers)</li><li>Anthropic: start with workflows (predefined paths); use agents where flexibility is needed</li></ul></div>
+    <div class="box y"><h3>Latency budget (Nielsen)</h3><p><b>0.1 s</b> instant · <b>1 s</b> keeps flow · <b>10 s</b> attention limit → show progress and cancel. Stream tokens; stream structure first (headings, plan); background long jobs with notifications; name the real step. Don’t stream output that must be validated first (JSON, figures): buffer and check.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Reliability compounds.</b> If each step succeeds independently with probability p, an n-step task succeeds with pⁿ: 0.95 over 20 steps is about 36%, and 0.99 over 50 steps about 60%. Fewer, larger, verifiable steps and checkpoints that allow retry from the last good state beat longer autonomous chains.</li><li><b>Tail latency adds up.</b> A sequential agent’s total latency is dominated by the slowest calls; ten calls with a p95 of 3 s each make a run much slower than ten times the median. Report p50 and p95 per step and end to end, and parallelise independent tool calls.</li><li><b>Make actions safe to interrupt.</b> Stop and take-over controls only work if actions are idempotent or reversible. Use a plan, approve, execute pattern: dry-run to produce a diff of intended changes, the user approves the diff, then execution runs with exactly that scope.</li><li><b>Perceived latency is a design choice.</b> Streaming the plan first, showing the current step by name, and moving long jobs to the background with notification keep users engaged far better than a spinner for the same wall-clock time.</li></ul><div class="iq"><b>Interview question:</b> “Your agent completes each step correctly 97% of the time but users say it ‘never finishes’ a task. Explain.”<br><b>Answer:</b> With 30 steps, 0.97³⁰ is about 40% end-to-end success. I would shorten the chain, add verification and retry at checkpoints, and measure pass^k on the whole task rather than per-step accuracy.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="feedback">
+  <h2><span class="num">7</span> Feedback loops</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Signals</h3><p><b>Explicit:</b> thumbs + reason chips; low response, skewed negative: a smoke alarm, not a dataset. <b>Implicit:</b> accept, reject, edit distance, copy, regenerate, revert within minutes, escalation, abandonment. Edit distance between AI draft and final is the most valuable label you’ll get.</p></div>
+    <div class="box y"><h3>The flywheel</h3><p>Production traces → error analysis (read examples, name failure modes, group them) → targeted evals and judges → prompt/retrieval/model fixes → release behind an eval gate → tell users what changed (Microsoft guideline G18).</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Thumbs data is a biased sample.</b> People who rate are not typical users, and ratings cluster at extremes. Use it to find failure clusters, never as a training reward on its own: OpenAI’s April 2025 GPT-4o update, which leaned on thumbs-up signals, made the model sycophantic and was rolled back.</li><li><b>Implicit signals are confounded.</b> A copy may mean the answer was good or that the user is pasting it elsewhere to fix it; a regenerate may mean wrong or merely “show me another”. Validate each implicit signal against a labelled sample before you treat it as a quality label.</li><li><b>Logged data only shows what you showed.</b> You cannot evaluate a new ranking or prompt from logs of the old one without bias. Use A/B tests, interleaving for ranking changes, or a small exploration slice with logged propensities so off-policy estimates are possible.</li><li><b>Edit distance needs care.</b> Normalise it (edit distance ÷ length), separate cosmetic edits from substantive ones (a semantic diff or a judge classifying edits), and look at the distribution: a bimodal shape (untouched versus rewritten) is a different product problem from uniform light edits.</li></ul><div class="iq"><b>Interview question:</b> “Can we fine-tune on thumbs-up data to improve quality?”<br><b>Answer:</b> Not on its own. It is a biased sample and optimising for approval rewards flattery, as OpenAI’s sycophancy rollback showed. I would use it to find failure modes, then build labelled evals and targeted training data from those, gated by quality and safety evals.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="pricing">
+  <h2><span class="num">8</span> Pricing and packaging</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Company</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Intercom Fin</td><td>$0.99 per outcome; resolution = customer confirms, or leaves without asking for more help; handoffs without an outcome free</td><td>Define the outcome contractually; “left without asking” is generous</td></tr>
+      <tr><td>Salesforce Agentforce</td><td>$2/conversation → $0.10/action credits (May 2025) → flat seat-based enterprise licence (Oct 2025)</td><td>Buyers want predictability</td></tr>
+      <tr><td>Zendesk</td><td>Per automated resolution (2024) → outcome budgets, no seats (Nov 2026; rates undisclosed)</td><td>Outcome pricing spreading</td></tr>
+      <tr><td>Cursor</td><td>Request limits → compute limits (Jun 2025); surprise bills; CEO apologised and refunded</td><td>Usage pricing needs caps, meters, notice</td></tr>
+      <tr><td>GitHub Copilot</td><td>Premium requests (2025) → credits (2026)</td><td>Metered tiers on top of seats</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Enterprise default: hybrid. A platform fee plus committed usage or outcomes, with caps and a dashboard. Watch margin per outcome as model prices fall.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Unit economics per outcome:</b> gross margin = price − (inference + retries + human escalation + tooling) per successful outcome. Failed attempts still cost inference, so margin depends on success rate as much as on token price.</li><li><b>Outcome pricing moves risk to the vendor.</b> It is attractive to buyers and dangerous if the outcome definition is loose or the customer controls the inputs. The contract must define the outcome, the evidence, the dispute process and what happens when the customer’s own data or process causes failure.</li><li><b>Seat pricing cannibalises itself.</b> If the product reduces the number of people doing the work, revenue shrinks with its own success. That is the structural reason vendors are moving to usage, credits or outcomes layered on a platform fee.</li><li><b>Prices fall, contracts do not.</b> Model prices for a given capability level have dropped steeply year on year. Fix the customer price per outcome and your margin grows as costs fall, but competitors will reprice; build in periodic reviews rather than locking multi-year rates.</li></ul><div class="iq"><b>Interview question:</b> “Should we charge per seat, per use, or per outcome for a claims-triage agent?”<br><b>Answer:</b> Hybrid: a platform fee for predictability plus a price per triaged claim with caps and a usage dashboard. Pure outcome pricing only works if we can define and verify a “correct triage” the customer cannot dispute, and seats would shrink as the agent reduces handling staff.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="metrics">
+  <h2><span class="num">9</span> Metrics and their traps</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th>Formula</th><th>Trap</th></tr></thead>
+    <tbody>
+      <tr><td>Adoption</td><td>weekly active AI users ÷ eligible users</td><td>Forced exposure inflates it</td></tr>
+      <tr><td>Acceptance rate</td><td>accepted ÷ shown suggestions</td><td>Accepted ≠ correct; ~27% for early Copilot (GitHub-authored)</td></tr>
+      <tr><td>Edit rate</td><td>1 − similarity(draft, final)</td><td>Track the distribution, not the mean</td></tr>
+      <tr><td>Task success</td><td>correct completions ÷ attempts, audited</td><td>Needs a rubric and sampling</td></tr>
+      <tr><td>Time saved</td><td>(baseline time − AI time) × volume</td><td>Measure with a holdout, not self-report</td></tr>
+      <tr><td>Deflection</td><td>self-served sessions ÷ total</td><td>Users who gave up count as wins</td></tr>
+      <tr><td>Resolution rate</td><td>resolved ÷ AI-handled</td><td>Pair with 7-day reopen rate and CSAT</td></tr>
+      <tr><td>False-accept rate</td><td>errors in audited auto-approvals ÷ audited</td><td>Stratify by risk</td></tr>
+      <tr><td>Over-reliance</td><td>P(human accepts | AI wrong)</td><td>Needs seeded errors to measure</td></tr>
+      <tr><td>Cost per success</td><td>(inference + review + tooling) ÷ successful outcomes</td><td>Not cost per call</td></tr>
+    </tbody>
+  </table></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Power your experiments.</b> Lehr’s rule: for 80% power at α = 0.05, each arm needs about 16σ² ÷ δ² samples. For a proportion near 50%, detecting a 2-point change needs about 10,000 users per arm; many “no effect” AI pilots were simply underpowered.</li><li><b>Pair every target with a guardrail.</b> Deflection with 7-day reopen rate, acceptance with retention, time saved with error rate, cost per call with cost per success. Goodhart’s law bites fastest on the metric the team is bonused on.</li><li><b>Beware novelty effects and Simpson’s paradox.</b> AI features often show early lifts that fade; run tests long enough to see the decay. Aggregate improvements can hide declines in every segment if the traffic mix changes, so report key metrics per segment (task type, user tenure, risk tier).</li><li><b>Keep a long-term holdout.</b> A small group without the feature for months is the only reliable way to measure cumulative effects such as skill atrophy, changed behaviour and true time saved.</li></ul><div class="iq"><b>Interview question:</b> “Your A/B test showed no significant effect on resolution rate. Is the feature useless?”<br><b>Answer:</b> Not necessarily. I would check whether the test was powered for a realistic effect size, whether effects differ by segment, and whether the metric captures the benefit. If it was underpowered, I would rerun with the required sample or a more sensitive metric.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="evidence">
+  <h2><span class="num">10</span> Productivity evidence: who measured it matters</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Study</th><th>Who</th><th>Result</th><th>Caveat</th></tr></thead>
+    <tbody>
+      <tr><td>Copilot RCT (Peng et al. 2023)</td><td>Microsoft Research / GitHub + MIT</td><td>55.8% faster (read on arXiv)</td><td>One toy greenfield task, speed only</td></tr>
+      <tr><td>Call centre (Brynjolfsson, Li &amp; Raymond)</td><td>Independent academics</td><td>+14% resolutions/hour (+15% in QJE); +34% for novices</td><td>One firm’s deployment</td></tr>
+      <tr><td>BCG consultants (Dell’Acqua et al.)</td><td>Academics + BCG</td><td>Faster and better inside the frontier; worse outside</td><td>BCG is setting and co-author</td></tr>
+      <tr><td>METR RCT (Jul 2025)</td><td>Independent non-profit</td><td>Experienced OSS devs 19% slower; believed 20% faster (read on arXiv)</td><td>16 devs, early-2025 tools; 2026 follow-up inconclusive</td></tr>
+      <tr><td>DORA 2025</td><td>Google survey, ~5,000</td><td>Higher throughput and higher instability: “amplifier”</td><td>Self-reported</td></tr>
+      <tr><td>Klarna (2024–25)</td><td>Vendor claim</td><td>“700 agents’ work”, then rehiring humans for quality</td><td>No controlled design</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="rules">
+  <h2><span class="num">11</span> Rules and liability</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>EU AI Act Article 50 (from 2 Aug 2026)</h3><p>Tell people they’re interacting with AI unless obvious; machine-readable marking of synthetic content; disclose deepfakes and AI-generated public-interest text. The AI Omnibus (Regulation (EU) 2026/1744, in force 27 Jul 2026) moved high-risk Annex III rules to 2 Dec 2027 and Annex I (AI in regulated products) to 2 Aug 2028. Article 50 still applies from 2 Aug 2026, though some summaries report a short watermarking grace period for systems already on the market; check the Official Journal text. Life and health insurance pricing is listed high-risk. Verify dates on EUR-Lex.</p></div>
+    <div class="box p"><h3>Moffatt v. Air Canada (2024)</h3><p>Air Canada argued its chatbot was a separate entity; the tribunal disagreed and ordered it to honour the bot’s wrong refund advice. You own what your AI says.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="harbor">
+  <h2><span class="num">12</span> Harbor Mutual: the adjuster’s claims assistant</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Triage and autonomy</h3><ul><li><b>Document summaries:</b> high value, low error cost (adjuster reads source) → start here, L1</li><li><b>Coverage-clause retrieval with citations:</b> L1, suggest only</li><li><b>Correspondence drafts:</b> L2, reversible before sending</li><li><b>Reserve recommendation:</b> L1 as a range with drivers, never a point estimate</li><li><b>Fraud flags:</b> L1 with bias testing; never auto-deny</li><li><b>Admin actions</b> (filing, scheduling): L3 with 24-h undo · <b>classification:</b> L4 with 5% audits</li><li><b>Denials:</b> always human</li></ul><p>Promote a task one level only after ≥ 500 audited items under the false-accept threshold; demote on drift alarms.</p></div>
+    <div class="box y"><h3>Review UI and measurement</h3><ul><li>Split pane: source with highlighted evidence | AI output with clickable citations</li><li>Coverage “Unclear” → adjuster records a decision before seeing the AI’s lean (forcing function)</li><li>Approve / Edit / Reject with reason chips; keyboard shortcuts; text + icon confidence</li><li>Streams by section; long jobs in background with named steps</li><li><b>North star:</b> cycle time for AI-assisted vs holdout claims, with no worse leakage</li><li>Monthly seeded-error tests to measure catch rate; rising approve rate + falling review time triggers an over-reliance audit</li><li>Rollout: offline eval on 1,000 historical claims → shadow → 2 teams at L1 (randomised) → L2 → L3, with kill switches</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one before opening the answer. The answers show how an experienced AI product engineer would reason, step by step.</p>
+  <div class="qa">
+    <details><summary>[Retail · Warm-up] A product-description generator is right 95% of the time; a returns-policy chatbot is right 95% of the time. Which needs more human review, and why?</summary>
+      <p><b>How to think:</b></p><ol><li>Same accuracy, so look at error cost: how bad, how visible, how reversible?</li><li>A slightly off product description is visible to staff before publishing and cheap to fix.</li><li>A wrong refund promise goes straight to a customer, may be legally binding (Air Canada), and is invisible until a complaint.</li></ol>
+      <p><b>Answer:</b> The returns chatbot. Same 95%, very different error cost. Give it retrieval with citations to the policy, refuse-and-escalate for edge cases, and audits.</p>
+      <p><b>Common trap:</b> judging by accuracy alone.</p></details>
+    <details><summary>[Healthcare · Warm-up] A hospital wants a “confidence %” on every AI-drafted discharge summary. What do you check before agreeing?</summary>
+      <p><b>How to think:</b></p><ol><li>A confidence number only helps if it’s calibrated.</li><li>Check: of summaries labelled 90%, are ~90% actually correct on an audited sample?</li><li>Ask what clinicians will do with the number: what action does each level trigger?</li></ol>
+      <p><b>Answer:</b> Verify calibration on a few hundred audited summaries; if calibrated, show buckets tied to actions (“Review medications section”) rather than raw percentages; highlight low-confidence fields instead of a global score.</p>
+      <p><b>Common trap:</b> showing uncalibrated scores, which increases misplaced trust.</p></details>
+    <details><summary>[SaaS support · Warm-up] Thumbs-up rate on the AI assistant is 85%. Is it working?</summary>
+      <p><b>How to think:</b></p><ol><li>Who clicks thumbs? A small, biased sample.</li><li>What do users <i>do</i> after answers: reopen tickets, ask again, escalate?</li></ol>
+      <p><b>Answer:</b> Unknown. Check the 7-day reopen rate, escalation rate, repeat contacts, and an audited correctness sample. Thumbs are a smoke alarm, not a verdict.</p>
+      <p><b>Common trap:</b> treating explicit feedback as representative.</p></details>
+    <details><summary>[Banking · Applied] A dispute-handling assistant shows an explanation with every recommendation. Agents now accept 96% of recommendations, up from 80%, and review time fell from 90 s to 15 s. Quality audits show errors up. What happened and what do you change?</summary>
+      <p><b>How to think:</b></p><ol><li>Rising acceptance + falling review time = rubber-stamping signal.</li><li>Research: explanations increase acceptance even when the AI is wrong (Bansal 2021).</li><li>Need to make checking cheaper and deciding more deliberate for risky cases.</li></ol>
+      <p><b>Answer:</b> Over-reliance. Replace prose explanations with highlighted evidence (the transaction lines that matter); for high-value disputes, ask the agent to decide before revealing the AI’s recommendation; seed known-wrong cases monthly to measure the catch rate; tier review by risk so low-value cases stay fast.</p>
+      <p><b>Common trap:</b> celebrating higher acceptance as success.</p></details>
+    <details><summary>[Logistics · Applied] An agent re-plans delivery routes. Each run takes 40 s. Dispatchers complain it’s “broken”. What do you change without making it faster?</summary>
+      <p><b>How to think:</b></p><ol><li>40 s is far past the 10 s attention limit with no feedback.</li><li>People need to see work happening and be able to stop it.</li></ol>
+      <p><b>Answer:</b> Show the plan first (“Re-routing 3 vans around the closure”), stream named steps with progress (“Optimising van 2 of 3”), allow cancel, show partial results as each van completes, and notify when done so dispatchers can keep working.</p>
+      <p><b>Common trap:</b> assuming only raw speed fixes perceived slowness.</p></details>
+    <details><summary>[Education · Applied] An essay-feedback tool: teachers edit AI comments before returning them. Which three implicit signals would you log, and what would each tell you?</summary>
+      <p><b>How to think:</b></p><ol><li>What behaviour reveals quality without asking?</li><li>Pick signals that map to fixable problems.</li></ol>
+      <p><b>Answer:</b> (1) Edit distance per comment type: which comment types get rewritten (e.g. tone on grammar notes); (2) deletions: comments that are wrong or irrelevant; (3) comments teachers add that the AI missed: coverage gaps. Feed them into error analysis and new eval cases.</p>
+      <p><b>Common trap:</b> logging only a satisfaction rating.</p></details>
+    <details><summary>[Telecom · Applied] A support bot claims a 70% resolution rate, priced at $1 per resolution. 20% of “resolved” conversations reopen within 7 days. What’s the real resolution rate, and what should the contract say?</summary>
+      <p><b>How to think:</b></p><ol><li>A reopened case wasn’t really resolved.</li><li>Real = 70% × (1 − 0.20).</li><li>Contract should define resolution with a reopen window and audit.</li></ol>
+      <p><b>Answer:</b> 0.70 × 0.80 = <b>56%</b> truly resolved. Contract: count a resolution only if not reopened within 7 days, with a monthly audited sample and a dispute process; otherwise you pay for 14 points of non-resolutions.</p>
+      <p><b>Common trap:</b> accepting the vendor’s outcome definition.</p></details>
+    <details><summary>[Legal · Applied] A contract-review copilot. Lawyers want chat; you think a review pane is better. How do you decide?</summary>
+      <p><b>How to think:</b></p><ol><li>What is the repeated task? Reviewing clauses against a playbook.</li><li>Chat suits open questions; repeated structured review suits tables and diffs.</li><li>Test both with real lawyers on real contracts and time it.</li></ol>
+      <p><b>Answer:</b> Hybrid: a review pane listing each clause with deviation from the playbook, a suggested redline and a citation, plus a chat box for ad-hoc questions about the contract. Measure time per contract and missed-issue rate on a seeded set.</p>
+      <p><b>Common trap:</b> defaulting to chat because it’s easiest to build.</p></details>
+    <details><summary>[Manufacturing · Interview] A plant manager wants an agent that adjusts machine settings automatically to reduce scrap. How do you design the autonomy?</summary>
+      <p><b>How to think:</b></p><ol><li>Error cost: wrong settings can damage equipment or people: severe and partly irreversible.</li><li>Start low on the autonomy slider; earn promotion with evidence.</li><li>Define guardrails and who is accountable.</li></ol>
+      <p><b>Answer:</b> Phase 1: L1 suggestions to operators with predicted scrap impact and evidence. Phase 2: L2 one-click apply within safe ranges set by engineers, with automatic rollback if sensors drift. Phase 3: L3 auto-adjust only within a narrow envelope, with undo and alerts. Hard limits enforced in the control system, not the model. Measure scrap rate vs a holdout line, plus safety and downtime guardrails.</p>
+      <p><b>Common trap:</b> jumping to full automation because the demo looked good.</p></details>
+    <details><summary>[Media · Interview] Your CEO says “our engineers say AI makes them 30% faster, so cut hiring”. What do you recommend?</summary>
+      <p><b>How to think:</b></p><ol><li>Self-reports are unreliable (METR: believed +20%, measured −19%).</li><li>Speed on what tasks? Throughput vs stability (DORA).</li><li>Need a measured comparison.</li></ol>
+      <p><b>Answer:</b> Run a measured trial: randomise tasks or teams, track cycle time, defect and incident rates, and review load for 6–8 weeks. Decide headcount on measured throughput <i>and</i> quality. Expect gains on greenfield and boilerplate, less on complex legacy work.</p>
+      <p><b>Common trap:</b> treating perception as productivity.</p></details>
+    <details><summary>[Government · Interview] A city wants an AI chatbot for benefits questions, in force in the EU. What must be in the design on day one?</summary>
+      <p><b>How to think:</b></p><ol><li>Legal duties: Article 50 disclosure; liability for what it says.</li><li>Error cost: wrong eligibility advice harms vulnerable people.</li><li>Accessibility and escalation for those who can’t use chat well.</li></ol>
+      <p><b>Answer:</b> Clear “you are talking to an AI” notice; answers grounded in official policy with citations; refuse and route to a human for eligibility decisions; easy handoff with context; accessible design (screen readers, plain language, multiple languages); audit logs; regular audited accuracy checks; a published model/system card. Check whether any use is high-risk under Annex III.</p>
+      <p><b>Common trap:</b> treating it as a FAQ bot rather than a decision-influencing system.</p></details>
+    <details><summary>[Travel · Interview] Choose pricing for a hotel-booking support agent you’re selling to a chain: seat, usage or outcome?</summary>
+      <p><b>How to think:</b></p><ol><li>Who uses it? Guests, not staff seats, so seats don’t fit.</li><li>Is the outcome verifiable and attributable? A resolved request with no reopen, yes.</li><li>Buyer needs predictability; you need margin.</li></ol>
+      <p><b>Answer:</b> Hybrid: platform fee + per-resolution price with a contractual definition (no reopen in 7 days, audited sample), a monthly cap and a usage dashboard. Model your cost per resolution (inference + review) to protect margin as volumes grow.</p>
+      <p><b>Common trap:</b> pure usage pricing that surprises the buyer’s finance team (the Cursor lesson).</p></details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>AI made experienced developers 19% slower</td><td>Supported, narrow</td><td>METR RCT (read); 2026 follow-up inconclusive</td></tr>
+      <tr><td>Copilot makes developers 55% faster</td><td>Mixed</td><td>Vendor-affiliated, one toy task (read)</td></tr>
+      <tr><td>Call-centre AI +14%</td><td>Supported</td><td>NBER/QJE; biggest gains for novices</td></tr>
+      <tr><td>Explanations improve human-AI accuracy</td><td>Disputed</td><td>Bansal 2021; Vasconcelos 2023</td></tr>
+      <tr><td>Fin resolves 67–76% on average</td><td>Unverified</td><td>Vendor claims; Intercom staff call 30–50% “good”</td></tr>
+      <tr><td>Klarna’s AI did 700 agents’ work</td><td>Mixed</td><td>Vendor claim, later rehiring</td></tr>
+      <tr><td>Users approve 93% of agent prompts</td><td>Supported (vendor telemetry)</td><td>Anthropic auto-mode post</td></tr>
+      <tr><td>EU Article 50 was delayed</td><td>Disputed</td><td>Applies from 2 Aug 2026; high-risk rules were delayed</td></tr>
+      <tr><td>Companies aren’t liable for chatbot errors</td><td>Disputed</td><td>Moffatt v. Air Canada</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read directly:</b> METR RCT and Peng et al. Copilot RCT (arXiv abstracts) · Anthropic, “Claude Code auto mode” engineering post</li>
+    <li><b>Secondary:</b> Google PAIR People + AI Guidebook · Microsoft Guidelines for Human-AI Interaction (Amershi et al. 2019) and 2024 appropriate-reliance synthesis · Apple HIG (ML, generative AI) · Nielsen Norman Group AI and response-time articles · Shape of AI · Wattenberger; Lehr; Shenoy · Karpathy “Software 3.0” talk write-ups · Parasuraman &amp; Riley 1997 · Bansal et al. 2021 · Buçinca et al. 2021 · Vasconcelos et al. 2023 · Lee, Sarkar et al. 2025 · Dell’Acqua et al. · Brynjolfsson, Li &amp; Raymond · Ziegler et al. 2022 · DORA 2025 · GitHub Copilot coding-agent docs · Linear Agent Interaction Guidelines · Intercom, Salesforce, Zendesk, Cursor, GitHub pricing pages and coverage · a16z, Bain, BCG pricing commentary · EU AI Act and Omnibus law-firm summaries · Moffatt v. Air Canada · Klarna coverage</li>
+  </ul>
+</footer>
+</div>

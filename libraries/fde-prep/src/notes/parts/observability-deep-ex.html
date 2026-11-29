@@ -1,0 +1,91 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Twelve problems, from concept checks to client-style interview questions, each in a different industry. Try each one on paper first, then open it. The answer shows the thinking trail an experienced engineer would follow, not just the result. All numbers and prices are illustrative.</p>
+  <div class="qa">
+
+    <details><summary>[Retail/e-commerce · Warm-up] For a shopping assistant, which signal (log, metric or trace) answers each question best? (a) “How many checkout-help errors per minute right now?” (b) “Which step made order 991’s answer take 14 s?” (c) “What exact error message did the payment tool return for order 991?”</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Is the question about a total over time, or about one request?</li><li>If it’s one request, do you need timing and structure (where) or one event’s details (what)?</li><li>Remember that metrics are never sampled, traces usually are.</li></ol>
+      <p><b>Answer:</b> (a) A metric: a counter of errors per minute, cheap and complete, ideal for dashboards and alerts. (b) A trace: open the waterfall of spans for order 991 and see whether the model call, retrieval or the payment tool took the time. (c) A log (or the tool span’s attributes): the structured event with the error text, linked by the same trace ID. In a “wide event” design, (b) and (c) live in one record you can slice.</p>
+      <p><b>Common trap:</b> trying to answer (a) by counting traces. If traces are sampled at 10%, your count is off by 10×.</p>
+    </details>
+
+    <details><summary>[Healthcare · Warm-up] A clinic’s appointment-booking assistant shows 99.98% uptime and p95 latency of 2.1 s. Every dashboard is green, yet reception staff say it often books the wrong clinic. What is missing from the monitoring?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask what “healthy” means to the dashboards: the request returned 200 OK, quickly.</li><li>Ask what “healthy” means to the clinic: the right appointment was booked.</li><li>Find a way to measure the second one continuously.</li></ol>
+      <p><b>Answer:</b> There is no quality signal. 200 OK ≠ correct. Add (1) an outcome check: compare the booked clinic with the clinic the patient named, using code on the booking record where possible; (2) an online judge on a sample of conversations for the cases code can’t check; (3) a quality SLI, e.g. “share of sampled bookings correct”, with an SLO and burn-rate alert; (4) staff corrections as a feedback signal attached to the trace. Low-scored traces go to an annotation queue and become eval cases.</p>
+      <p><b>Common trap:</b> adding more uptime checks. The system isn’t down; it is wrong, which is a silent outage.</p>
+    </details>
+
+    <details><summary>[Gaming · Warm-up] A game’s in-chat helper serves 1,000,000 sessions a day. A rare bug hits 0.2% of sessions. With 1% random head sampling, how many buggy traces do you keep per day? What would tail sampling keep?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Count buggy sessions per day.</li><li>Head sampling decides before the outcome is known, so it keeps the same share of everything.</li><li>Tail sampling can keep every trace marked as an error.</li></ol>
+      <p><b>Answer:</b> Buggy sessions = 1,000,000 × 0.002 = 2,000 a day. Head sampling at 1% keeps about 2,000 × 0.01 = 20 of them, scattered among 10,000 healthy traces. A tail-sampling policy “keep all errors” keeps all 2,000 (if the bug sets an error status), plus whatever share of healthy traffic you choose.</p>
+      <p><b>Common trap:</b> forgetting that tail sampling only keeps what it can recognise. If the bug returns 200 OK with a bad answer, tag it first (a low eval score or a validation failure) so a policy can match it.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A banking FAQ assistant handles 200,000 requests a day. Each request: 3,000 input tokens (2,500 of them read from the prompt cache) and 400 output tokens. Illustrative prices: $3 per million input, cache reads at 0.1× that, $15 per million output. What is the daily cost, and what would it be with no cache hits? A dashboard built by summing token counts on stored traces (10% sampled) shows $165 a day. What went wrong?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split input into uncached and cached tokens; price each.</li><li>Multiply per-request cost by volume.</li><li>Ask where the dashboard’s numbers come from.</li></ol>
+      <p><b>Answer:</b> Uncached input: 500 × $3 ÷ 1M = $0.0015. Cached input: 2,500 × $0.30 ÷ 1M = $0.00075. Output: 400 × $15 ÷ 1M = $0.006. Total = $0.00825 per request × 200,000 = $1,650 a day. With no cache hits: 3,000 × $3 ÷ 1M + $0.006 = $0.015 → $3,000 a day, so caching saves 45%. The $165 dashboard summed sampled spans: 10% of traces gives 10% of the cost. Compute cost and tokens from unsampled metrics, and price them with a versioned price table.</p>
+      <p><b>Common trap:</b> watching only total tokens. Output is the expensive part here (73% of the bill), and a falling cache-hit ratio can nearly double cost with no change in traffic.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A dispatcher assistant’s answers take too long. Traces show TTFT 1.2 s and 600 output tokens streamed at 80 tokens/s. Estimate end-to-end latency and TPOT. What happens if you cap answers at 250 tokens?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use latency ≈ TTFT + output tokens ÷ tokens per second.</li><li>TPOT = (end-to-end − TTFT) ÷ (output tokens − 1).</li><li>Find the biggest lever: here, the output length.</li></ol>
+      <p><b>Answer:</b> 600 ÷ 80 = 7.5 s of streaming, so end-to-end ≈ 1.2 + 7.5 = 8.7 s. TPOT = 7.5 ÷ 599 ≈ 0.0125 s, about 12.5 ms per token. Capping at 250 tokens: 1.2 + 250 ÷ 80 = 1.2 + 3.125 ≈ 4.3 s, about half. The notebook calls shorter output “usually the biggest single lever”. Check with an eval that shorter answers still contain the required facts (driver ID, ETA, route), and track p95, not the mean.</p>
+      <p><b>Common trap:</b> reaching for a faster or bigger model first. Speed improvements help, but halving the output halves the streaming time for free.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A telecom’s support bot has an availability SLO of 99.5% over 30 days. What error rate triggers the notebook’s fast page (14.4× burn over 1 h)? The last hour’s error rate is 3%. What is the burn rate, does it page, and if it continued, how long until the monthly budget is gone?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Error budget = 1 − SLO.</li><li>Burn rate = observed error rate ÷ budget rate.</li><li>At burn rate B, the budget lasts 30 days ÷ B.</li></ol>
+      <p><b>Answer:</b> Budget = 0.5% of requests (equivalent to 0.005 × 43,200 minutes = 216 minutes of total outage). Fast-page threshold = 14.4 × 0.5% = 7.2% errors. At 3%: burn = 3 ÷ 0.5 = 6×. It does not trigger the 1-hour page. If it holds for 6 hours (confirmed over 30 minutes), it meets the second tier, 6× over 6 h, which spends 6 × 6 ÷ 720 = 5% of the budget and pages. Sustained, the budget is gone in 30 ÷ 6 = 5 days. Meanwhile, check the diagnosis dashboard: is it your 429 rate-limit share, provider 529s, or a tool?</p>
+      <p><b>Common trap:</b> paging on any error spike above the SLO. That causes alert fatigue; burn-rate windows page only on spending that actually threatens the budget.</p>
+    </details>
+
+    <details><summary>[Education · Applied] A coding-tutor agent run takes 14.0 s. Its child spans: <span class="mono">chat</span> 1.1 s, <span class="mono">execute_tool search_curriculum</span> 0.4 s, <span class="mono">chat</span> 1.3 s, <span class="mono">execute_tool grade_code</span> 8.2 s, <span class="mono">chat</span> 2.6 s, run one after another. Where is the time going, and what do the numbers not explain?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Sum the child spans and compare with the root.</li><li>Find the biggest span.</li><li>Investigate any time no span accounts for.</li></ol>
+      <p><b>Answer:</b> Children sum to 1.1 + 0.4 + 1.3 + 8.2 + 2.6 = 13.6 s, so 0.4 s is untraced: framework overhead, queueing, or a step nobody instrumented; add a manual span. <span class="mono">grade_code</span> is 8.2 s, about 59% of the run (8.2 ÷ 14.0); model calls total 5.0 s. Open that tool span: is it a cold sandbox start, a slow test suite, or a retry? Options: a pre-warmed sandbox, running only the relevant tests, or streaming “checking your code…” progress. Then confirm on the next day’s p95.</p>
+      <p><b>Common trap:</b> blaming the model because “LLMs are slow”. The trace says the tool is the bottleneck; changing models would barely help.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Applied] A CV-screening assistant processes candidates’ CVs, which include names, addresses, and sometimes health or age details. The team wants to log full prompts “for debugging”. Design what you record, where, and for how long.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate what you need for monitoring (metadata) from what you need for deep debugging (content).</li><li>Treat content as sensitive personal data; ask about legal and retention rules.</li><li>Use layers of defence, not one.</li></ol>
+      <p><b>Answer:</b> Default: no content on spans. Record metadata: trace and session IDs, a hashed candidate ID, job ID, model and prompt version, tokens, latency, cost, tool calls, finish reason, eval scores. If content is needed: opt-in capture stored by reference in a separate, access-controlled, in-region bucket with short retention, with PII redaction in the upload hook or Collector (allow-list attributes; mask emails, phone numbers, dates of birth). Sample content rather than keeping all of it, audit who reads it, and give the client’s APM a metadata-only copy. Also keep the model’s decision reasons and scores, because hiring decisions may need to be explained later.</p>
+      <p><b>Common trap:</b> treating the redaction processor as the compliance answer. Its own README calls it “one line of defence”; PII buried inside message bodies needs extra handling.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service’s episode-recap generator handles 50,000 requests a day. Over a month, <span class="mono">finish_reason = length</span> rose from 0.5% to 6%, and average input length grew 40%. Uptime and latency are fine. What is happening and what do you do?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Translate the rate into daily counts.</li><li>Ask what “length” means: the output hit the max-token limit and was cut off.</li><li>Link it to the input drift and check quality, not just counts.</li></ol>
+      <p><b>Answer:</b> Truncated recaps went from 50,000 × 0.005 = 250 to 50,000 × 0.06 = 3,000 a day. Longer inputs (perhaps longer episodes or more context passed in) lead to longer outputs that hit the cap mid-sentence. If the output is JSON, it may be broken. Steps: filter traces by finish reason and prompt version to confirm; re-run evals on recent traffic; then either raise the token cap (watch cost), or tell the prompt the length limit and trim the input. Add an alert on the truncation share and an assertion in the eval suite that recaps end cleanly.</p>
+      <p><b>Common trap:</b> dismissing drift because nothing is “down”. Drift means re-check; here it is a real, user-visible defect.</p>
+    </details>
+
+    <details><summary>[Agriculture · Interview] A farm-advisory chatbot (40,000 conversations a day) gives crop-disease advice. Farmers rarely complain; they just stop using it. The client asks: “How would we even know if answers got worse?” Design the quality monitoring, with rough cost and sensitivity.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Define quality from real failure modes, with an agronomist.</li><li>Choose a sample size that detects a meaningful drop each day.</li><li>Connect scores to traces, alerts and the eval dataset.</li></ol>
+      <p><b>Answer:</b> Read 40 conversations with an agronomist; name the failure modes (wrong disease, unsafe pesticide dose, ignoring the region’s season). Build a binary online judge per mode, calibrated on about 50 expert labels. Score 5% of conversations: 2,000 a day. At an illustrative $0.002 per judgement, that is about $4 a day. At a 90% pass rate, SE ≈ √(0.9 × 0.1 ÷ 2,000) ≈ 0.0067, so a daily drop of about 1.3 points (2 SE) stands out. Attach scores to traces as evaluation events, define a quality SLI and SLO, and alert on its burn. Send low-score traces to the expert’s annotation queue and into the offline eval set. Add a business signal (return visits, “did it help?” replies), linked by session ID.</p>
+      <p><b>Common trap:</b> using thumbs-down as the main signal. Silent users never press it, so a falling usage rate is the only “complaint” you’d get, weeks late.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A tax authority’s assistant must keep all data in-country and its tracing bill has exploded. Traffic: 2% of traces are errors, 3% slow, 1% low-scored (assume no overlap). You propose tail sampling that keeps all of those plus 5% of the rest. What share of traces do you keep? Sketch the full design.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute the kept share: the “interesting” traces plus a sample of the remainder.</li><li>Ask what you lose and how totals stay correct.</li><li>Fit residency and audit needs into the pipeline.</li></ol>
+      <p><b>Answer:</b> Interesting = 2% + 3% + 1% = 6%. Rest = 94%, of which 5% = 4.7%. Kept ≈ 10.7%, about an 89% cut in trace volume. Design: in-country OTel Collector tier with a load-balancing exporter so each trace reaches one tail sampler; raise <span class="mono">decision_wait</span> for long agent runs; redaction processor; content stored only by reference in an in-country bucket with its own retention; self-hosted backend (e.g. Langfuse or Phoenix) with vendor telemetry turned off; metadata-only copy to the agency’s APM; rate and byte limits. All cost, token and SLI totals come from unsampled metrics. Keep an audit trail of every model and version used.</p>
+      <p><b>Common trap:</b> putting tail sampling on several Collectors without load balancing. Spans of one trace land on different instances and each sees only part of the trace.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] A trip-planning system has a planner agent that calls a flights agent (another service) and a hotels tool over MCP. In the tracing tool every run shows up as three or four unrelated traces, and last week one run looped 60 times and cost $40. How do you fix the tracing and catch runaways?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Find where trace context is being lost: between services and inside MCP messages.</li><li>Decide what “runaway” looks like in numbers.</li><li>Make sure the sampler doesn’t cut long runs.</li></ol>
+      <p><b>Answer:</b> Propagate W3C <span class="mono">traceparent</span> on calls to the flights service, and inject trace context into MCP <span class="mono">params._meta</span>, because HTTP headers cover the connection, not each JSON-RPC message. Use OTel GenAI agent spans (<span class="mono">invoke_agent</span> root, <span class="mono">chat</span> and <span class="mono">execute_tool</span> children) and one conversation ID for the trip. Runaways: alert on p99 of inference and tool calls per run, repeated identical tool + arguments, span count and cost per run; pair these with hard step and budget caps in the agent. Raise the tail-sampling wait (default 30 s) so long runs arrive whole. Record tool inputs and outputs so you can replay the looping step against a fixed prompt.</p>
+      <p><b>Common trap:</b> trying to reproduce the loop by running the same request again. Nondeterminism means it probably won’t loop twice; replay from the recorded trace instead.</p>
+    </details>
+
+  </div>
+</section>

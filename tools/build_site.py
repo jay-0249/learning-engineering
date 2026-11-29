@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Build the GitHub Pages site (docs/) from the library sources.
+
+    python3 tools/build_site.py
+
+- libraries/fde-prep/src/notes/*.html   -> docs/fde-prep/notes/   (hub.html -> docs/fde-prep/index.html)
+- libraries/fde-prep/src/concepts/      -> docs/fde-prep/concepts/
+- libraries/fde-prep/src/deck/          -> docs/fde-prep/deck/index.html (static slide viewer)
+Links to the published claude.ai artifacts are rewritten to relative site paths, so the site
+works on its own. Anything not in the map is left untouched.
+"""
+import json, os, re, shutil
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIB = os.path.join(ROOT, "libraries", "fde-prep")
+SRC = os.path.join(LIB, "src")
+OUT = os.path.join(ROOT, "docs")
+SITE = os.path.join(OUT, "fde-prep")
+
+# claude.ai artifact id -> path inside docs/fde-prep/
+MAP = {
+    "T32Y4NdsVLy3E9WVeX4vfs": "index.html",
+    "HXQUWBeJZvk8TszcfeirmC": "deck/index.html",
+    "WpJKhPEjP1Z9jKAvDf6bJt": "concepts/index.html",
+    "7sv68C3KWak4bSxo2QsmLD": "notes/portfolio-deep.html",
+    # labs
+    "UgaHaP6WrL1Bv2mUMP9CAJ": "notes/cc-lab.html",
+    "E4uZMGATrL5bE1UdcZTugh": "notes/agent-lab.html",
+    "7g28Fka2asPHs4bnX6GSTF": "notes/obs-lab.html",
+    "BtCf5d7cGMHNuSuRkRLoGk": "notes/sec-lab.html",
+    "DuGF4qieiQPpVdJMkwncBC": "notes/evals-lab.html",
+    "Sb1x2Mt7GYieNmQrScs1WV": "notes/rag-lab.html",
+    "MUGt8khegakcFx22KiUvZt": "notes/inf-lab.html",
+    "SNnpETmCJp2sTG7dXUV7BT": "notes/ft-lab.html",
+    # notebooks
+    "RcXdq24q8gcq5zFfy1aSsB": "notes/fde-deep.html",
+    "1LpY4bgJTm6xokF93w5PXx": "notes/softskills-deep.html",
+    "8LB1ab31D6LRUv2U56NswZ": "notes/ml-deep.html",
+    "Ghh5VQVFdTbfKffmQJPU3t": "notes/tf-deep.html",
+    "L8SSZTjkTCQk5YixZYy5FH": "notes/inf-deep.html",
+    "NumLYKQ2ytnF1Uc4EXALZh": "notes/ft-deep.html",
+    "FtR5bJKLDAbH9sLybUFd2j": "notes/st-deep.html",
+    "KuhPibXEmVRaP9kF1Ntzz1": "notes/de-deep.html",
+    "6Wg3FpjBKNwsFGsufY2mh3": "notes/ux-deep.html",
+    "N48bfodwWEZC4GoY9d8mza": "notes/cr-deep.html",
+    "XbdD18ch9pfH81wfxxaab2": "notes/cc-deep.html",
+    "YNymCgcEuvktntEMUSgBbp": "notes/foundations-deep.html",
+    "NfVPu38VeXnrRnYJ9uU2vC": "notes/agents-deep.html",
+    "DfoaTbn2N6Q2D8pSCSt7ex": "notes/orchestration-deep.html",
+    "TBViyjqt8iqA6L3nWZHKAh": "notes/langgraph-deep.html",
+    "C4zPWPFNZCHtUTj13vTWxY": "notes/langchain-deep.html",
+    "VwsyVXf79KL3wqNRD5w5CE": "notes/adk-deep.html",
+    "YDWFWk4p5fETAWGhN7SLSs": "notes/memrag-concepts.html",
+    "KYbeA8rKTRqwbC4DeBckP9": "notes/memrag-flows.html",
+    "R5oQ9x1PAxbLHmjwAE25wb": "notes/evals-notebook.html",
+    "KRTG5SroE9Dvr3WdXFvGft": "notes/observability-deep.html",
+    "RD1snww8LCawQDGBLJFMXp": "notes/reliability-deep.html",
+    "7928hMpD6fK26e1yCgXkZV": "notes/security-deep.html",
+    "QaY6CKnoxykHY9JGaVEk1Z": "notes/field-guide.html",
+    "TLpd6KHarrccYBLx3ht9Nr": "notes/case-curriculum.html",
+}
+LINK = re.compile(r'https://claude\.ai/artifact/([A-Za-z0-9]{20,24})((?:#[^"\'\s<>)]*)?)')
+
+
+def rewrite(text, page_dir):
+    """page_dir: directory of the page, relative to docs/fde-prep (e.g. 'notes' or 'concepts/c')."""
+    def sub(m):
+        target = MAP.get(m.group(1))
+        if not target:
+            return m.group(0)
+        rel = os.path.relpath(target, page_dir or ".")
+        return rel + (m.group(2) or "")
+    return LINK.sub(sub, text)
+
+
+HEAD = '<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+
+
+def write(path, text):
+    if path.endswith(".html") and not text.lstrip()[:15].lower().startswith("<!doctype"):
+        text = HEAD + text
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write(text)
+
+
+def build_notes():
+    src = os.path.join(SRC, "notes")
+    n = 0
+    for f in sorted(os.listdir(src)):
+        if not f.endswith(".html"):
+            continue
+        text = open(os.path.join(src, f)).read()
+        if f == "hub.html":
+            write(os.path.join(SITE, "index.html"), rewrite(text, ""))
+        else:
+            write(os.path.join(SITE, "notes", f), rewrite(text, "notes"))
+        n += 1
+    return n
+
+
+def build_concepts():
+    src = os.path.join(SRC, "concepts")
+    dst = os.path.join(SITE, "concepts")
+    n = 0
+    for root, _, files in os.walk(src):
+        for f in files:
+            if f.endswith((".py", ".md")):
+                continue
+            s = os.path.join(root, f)
+            rel_dir = os.path.relpath(root, src)
+            page_dir = "concepts" if rel_dir == "." else os.path.join("concepts", rel_dir)
+            d = os.path.join(dst, os.path.relpath(s, src))
+            if f.endswith((".html", ".js")):
+                write(d, rewrite(open(s).read(), page_dir))
+            else:
+                os.makedirs(os.path.dirname(d), exist_ok=True)
+                shutil.copy2(s, d)
+            n += 1
+    return n
+
+
+VIEWER = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FDE prep deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+* {{ margin:0 }} body {{ background:#d9d2c3; font:32px/1.2 Inter,Arial,sans-serif }}
+p, li, h1, h2, h3, td, th {{ overflow-wrap:break-word }}
+h1 {{ font-size:96px;font-weight:600 }} h2 {{ font-size:64px;font-weight:600 }} h3 {{ font-size:44px;font-weight:600 }}
+table {{ width:100%;border-collapse:separate;border-spacing:0;border:solid #0003;border-width:2px 0 0 2px }}
+th, td {{ padding:.35em .6em;text-align:left;border:solid #0003;border-width:0 2px 2px 0 }}
+aside {{ display:none }}
+.bar {{ position:sticky;top:0;z-index:5;background:#1D2740;color:#fff;font:600 15px Inter,Arial,sans-serif;padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap }}
+.bar a {{ color:#F4D35E }} .bar label {{ margin-left:auto;font-weight:500 }}
+.slot {{ width:min(100vw - 32px, 1200px);margin:16px auto;aspect-ratio:16/9;position:relative;overflow:hidden;box-shadow:0 2px 10px #0003 }}
+.slot > section {{ width:1920px !important;height:1080px !important;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden }}
+body.notes aside {{ display:block;position:static }}
+.note {{ width:min(100vw - 32px,1200px);margin:-8px auto 18px;font:15px/1.5 Inter,Arial,sans-serif;color:#1D2740;background:#fffaf0;padding:10px 14px;border-radius:8px }}
+</style>
+<style>{css}</style></head><body>
+<div class="bar"><a href="../index.html">← FDE prep hub</a><span>{n} slides</span><label><input type="checkbox" id="sn"> speaker notes</label></div>
+{slides}
+<script>
+function fit(){{document.querySelectorAll('.slot').forEach(s=>{{const k=s.clientWidth/1920;s.firstElementChild.style.transform='scale('+k+')';}});}}
+addEventListener('resize',fit);fit();
+document.getElementById('sn').addEventListener('change',e=>document.querySelectorAll('.note').forEach(n=>n.hidden=!e.target.checked));
+</script></body></html>"""
+
+
+def build_deck():
+    src = os.path.join(SRC, "deck")
+    deck = json.load(open(os.path.join(src, "deck.json")))
+    css = open(os.path.join(src, "deck.css")).read()
+    parts = []
+    for sid in deck["order"]:
+        p = os.path.join(src, "slides", sid + ".html")
+        if not os.path.exists(p):
+            continue
+        html = rewrite(open(p).read(), "deck")
+        note = re.search(r"<aside>(.*?)</aside>", html, re.S)
+        parts.append('<div class="slot">' + html + "</div>")
+        if note:
+            parts.append('<div class="note" hidden>' + note.group(1) + "</div>")
+    write(os.path.join(SITE, "deck", "index.html"),
+          VIEWER.format(css=css, slides="\n".join(parts), n=len(deck["order"])))
+    return len(deck["order"])
+
+
+LANDING = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Learning Engineering</title>
+<style>
+:root {{ --bg:#faf9f5;--ink:#141413;--muted:#5e5d59;--line:#e8e6dc;--clay:#d97757;--card:#fff }}
+@media (prefers-color-scheme:dark) {{ :root {{ --bg:#141413;--ink:#f0eee6;--muted:#b0aea5;--line:#3a3935;--card:#1f1e1c }} }}
+body {{ margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif }}
+main {{ max-width:860px;margin:0 auto;padding:48px 16px }}
+h1 {{ font-size:clamp(30px,6vw,44px);margin:0 0 8px }} .lede {{ color:var(--muted);margin:0 0 28px }}
+.card {{ display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:12px 0;color:inherit;text-decoration:none }}
+.card:hover {{ border-color:var(--clay) }} .card b {{ font-size:19px }} .card span {{ display:block;color:var(--muted);margin-top:4px }}
+footer {{ color:var(--muted);font-size:14px;margin-top:36px }} a {{ color:var(--clay) }}
+</style></head><body><main>
+<h1>Learning Engineering</h1>
+<p class="lede">A system for learning any topic deeply, and the libraries it produces. Built for my own learning first; shared in case it helps others.</p>
+<a class="card" href="fde-prep/index.html"><b>AI engineering &amp; FDE prep library →</b><span>26 notebooks, 8 guided labs, 23 concept animations with flash revision, a 105-slide deck, and portfolio projects with a growth path.</span></a>
+<a class="card" href="fde-prep/concepts/index.html"><b>Concepts in Motion →</b><span>Step-through animations of core AI-engineering concepts, plus flash-card drills.</span></a>
+<a class="card" href="fde-prep/deck/index.html"><b>The deck →</b><span>The one-week FDE prep deck as a scrolling slide viewer.</span></a>
+<a class="card" href="{repo}/tree/main/engine"><b>The Learning Engine (in progress) →</b><span>Pattern library, rubric and playbook learned from the best explainers.</span></a>
+<footer>Source: <a href="{repo}">{repo}</a></footer>
+</main></body></html>"""
+
+
+def main():
+    if os.path.exists(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(OUT)
+    open(os.path.join(OUT, ".nojekyll"), "w").close()
+    repo = os.environ.get("REPO_URL", "https://github.com/jay-0249/learning-engineering")
+    write(os.path.join(OUT, "index.html"), LANDING.format(repo=repo))
+    print("notes", build_notes(), "| concepts files", build_concepts(), "| slides", build_deck())
+
+
+if __name__ == "__main__":
+    main()

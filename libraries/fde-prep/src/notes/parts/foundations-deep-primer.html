@@ -1,0 +1,105 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never priced or chosen a model. Read the boxes in order; each builds on the one before. Every price here is one quoted in the notes below (Nov 2026); they change monthly, so the method matters more than the figures.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Tokens: the unit of everything</h3><p>Models do not read letters or words; they read <b>tokens</b>, chunks of text produced by a <b>tokenizer</b> (for example <b>BPE</b>, byte-pair encoding, which merges frequent letter pairs into one token). Price, limits and speed are all counted in tokens.</p><p>Rule of thumb for English: 1 token ≈ 4 characters ≈ ¾ of a word. So a 750-word email ≈ 750 ÷ 0.75 = 1,000 tokens, and 4,000 characters ≈ 4,000 ÷ 4 = 1,000 tokens. <b>Why it matters:</b> the same text can take up to 15× more tokens in some languages, and a new tokenizer can add ~30% (Claude 4.7+ vs 4.6). Same price per token, different price per message.</p></div>
+
+    <div class="box y"><h3>2 · Pricing per million tokens</h3><p>Providers quote dollars per million tokens (“per 1M” or “per MTok”), separately for input and output. Cost = tokens × price ÷ 1,000,000.</p><p>Worked example on Sonnet 5.5 ($2 in, $10 out per 1M). A request sends 2,000 tokens and gets 500 back. Input: 2,000 × 2 ÷ 1,000,000 = $0.004. Output: 500 × 10 ÷ 1,000,000 = $0.005. Total $0.009. At 100,000 requests a day: 100,000 × $0.009 = $900 a day. Analogy: a taxi meter with two rates, one for distance you bring and a higher one for distance it drives. <b>Why it matters:</b> tiny per-call numbers become large bills at volume; always multiply out.</p></div>
+
+    <div class="box y"><h3>3 · Input, output and cached tokens</h3><p><b>Output</b> tokens cost more than input (here 5×). <b>Cached</b> input is a repeat of an identical prefix the provider has already processed; a <b>cache read</b> costs a fraction (0.05× on Opus/Sonnet 5.5, so $0.10 instead of $2), and a <b>cache write</b> costs a premium (1.25× for 5 minutes). <b>Reasoning tokens</b> (hidden thinking) bill as output. <b>Batch</b> jobs (results within hours) cost −50%.</p><p>Same request as box 2, with 1,500 of the 2,000 input tokens cached: 1,500 × $0.10 + 500 × $2 + 500 × $10, all ÷ 1M = $0.00015 + $0.001 + $0.005 = $0.00615, about 32% cheaper. <b>Why it matters:</b> caching is the most reliable cost lever and the most often missed (only ~28% of eligible calls use it).</p></div>
+
+    <div class="box"><h3>4 · Context window and statelessness</h3><p>The <b>context window</b> is the maximum tokens one call can hold (input plus output). Claude 5.5 models: 1M in, 128K out. The API is <b>stateless</b>: it remembers nothing, so you resend the whole conversation every turn.</p><p>Example: a chat adds 500 tokens per turn. Turn 1 sends 500, turn 2 sends 1,000, … turn 10 sends 5,000. Total input across 10 turns = 500 × (1 + 2 + … + 10) = 500 × 55 = 27,500 tokens, though only 5,000 are new. Analogy: re-reading the whole letter thread aloud before each reply. <b>Why it matters:</b> cost grows roughly with the square of conversation length; caching and compaction exist for this. The window is a ceiling, not a target: quality drops with length.</p></div>
+
+    <div class="box"><h3>5 · Sampling, temperature and structured outputs</h3><p>A model picks each next token from a probability distribution. <b>Temperature</b> used to control how random that pick was; providers are now removing it (Anthropic returns an error), and even temperature 0 was not deterministic: 1,000 identical requests gave 80 different answers because of server batching. <b>Structured outputs</b> force the reply to match a JSON schema by <b>constrained decoding</b>.</p><p>Example: you need {"risk": "low|medium|high"}. With structured outputs the shape is guaranteed; whether “medium” is right is not. <b>Why it matters:</b> consistency comes from clear instructions, examples, pinned model versions and evals, not from a knob.</p></div>
+
+    <div class="box"><h3>6 · Reasoning effort</h3><p>Reasoning models “think” before answering, and an <b>effort</b> setting (low, medium, high, xhigh, max) controls how much. More thinking means more output tokens and a longer wait before the first visible word.</p><p>Number (Artificial Analysis on GPT-5): Intelligence Index minimal 44 → low 64 → medium 67 → high 68, with high using ~23× the tokens of minimal. Medium → high bought one point. Analogy: proofreading a text message ten times. <b>Why it matters:</b> set effort per route by eval. Low for chat and classification; high for coding and long agents. More thinking can even hurt some tasks.</p></div>
+
+    <div class="box y"><h3>7 · Model tiers: price per token ≠ price per task</h3><p>Providers sell tiers: small and cheap (Haiku 5.5: $0.10 / $0.50), mid (Sonnet 5.5: $2 / $10), large (Opus 5.5: $4 / $20), frontier (Fable 5.2: $8 / $40). But the bill depends on <i>tokens used</i>, and models differ in how many they use.</p><p>Example from the notes: Fable 5.2 and GPT-6.2 Astra have the same list price, yet running the same benchmark cost $22,191 vs $4,530: 22,191 ÷ 4,530 ≈ 4.9× more, because Fable wrote about 4× the output tokens (275M vs 66M), for +2.6 index points. <b>Why it matters:</b> compare models by cost per completed task on your evals, never by the price list.</p></div>
+
+    <div class="box y"><h3>8 · Cost per resolved task</h3><p>The number to manage is not cost per call but cost per <i>successful</i> outcome: cost per task ÷ success rate, plus fixed costs (evals, operations, people).</p><p>Example (the notes’ support bot): 5K uncached input × $2 + 15K cached × $0.10 + 1.5K output × $10, all ÷ 1M = $0.010 + $0.0015 + $0.015 = $0.0265 per conversation. At a 60% resolution rate: $0.0265 ÷ 0.6 ≈ $0.044 per resolved ticket. Analogy: a cheap plumber who needs three visits costs more than a dear one who needs one. <b>Why it matters:</b> a cheaper model that resolves fewer tickets can cost more once escalations to humans are counted.</p></div>
+
+    <div class="box"><h3>9 · Latency basics</h3><p>How long a user waits ≈ <b>TTFT</b> (time to first token; includes queueing and any thinking) + output tokens ÷ speed (tokens per second) + time for tools and retrieval. <b>Streaming</b> shows words as they arrive, so the user feels TTFT most.</p><p>Illustrative example (the Memory &amp; RAG flows notes list measured figures): a model takes 3.7 s to its first answer token, then writes ~133 tokens/s. A 300-token reply takes 3.7 + 300 ÷ 133 ≈ 3.7 + 2.26 ≈ 5.96 s to finish. A 50-token reply: ≈ 4.1 s. <b>Why it matters:</b> shorter outputs and lower effort cut latency more than almost anything else; reasoning happens before the first visible token.</p></div>
+
+    <div class="box"><h3>10 · Where to run a model</h3><p>Four options. <b>Provider API</b> (Anthropic, OpenAI, Google): pay per token, no operations; the default. <b>Cloud platform</b> (Bedrock, Vertex, Azure): same models inside your cloud contract, with residency and reserved capacity (<b>provisioned throughput</b>, billed used or not). <b>Open-model API</b> (Together, Groq, Fireworks…): <b>open-weights</b> models (downloadable) without running servers, often 10–50× cheaper. <b>Self-host</b> (vLLM on rented GPUs): you pay per GPU-hour.</p><p>Analogy: taxi, company car scheme, minicab app, owning a car. <b>Why it matters:</b> the same open model scored 78% to ~100% of reference accuracy across 15 providers. Evaluate the exact endpoint you will ship on.</p></div>
+
+    <div class="box"><h3>11 · Self-hosting maths and memory</h3><p>Self-hosted cost per token = GPU price per hour ÷ tokens served per hour, and you pay for idle time. <b>Utilisation</b> is the share of paid time doing work.</p><p>Example: an H200 at $3.99/h serving gpt-oss-120b at ~6,900 tokens/s (about 25M tokens/h) ≈ $3.99 ÷ 25 ≈ $0.16 per 1M at 100% busy; at 25% busy, 4× that, ≈ $0.64. APIs sell the same model at $0.07–0.26. Memory check: parameters × bytes each. A 70B model in BF16 (2 bytes) needs 70 × 2 = 140 GB, more than an 80 GB H100; in 4-bit about 43 GB. <b>Quantisation</b> (fewer bits per weight) is how big models fit. <b>Why it matters:</b> renting GPUs rarely beats APIs unless volume is high and steady, or a mandate requires it.</p></div>
+
+    <div class="box y"><h3>12 · Prompting, RAG, fine-tuning: what each changes</h3><p><b>Prompting</b> changes instructions and examples: behaviour, format, tone. Cheapest; always first. <b>RAG</b> changes what the model can read at answer time: fresh or permissioned knowledge. <b>Fine-tuning</b> (e.g. <b>LoRA</b>, training a small add-on to the weights) changes the model itself: narrow, repetitive behaviour, or making a small model do a big model’s job. <b>Distillation</b> trains a small model on a big one’s outputs.</p><p>Analogy for a new hire: instructions, a reference binder, a training course. Example: weekly-changing tariffs belong in RAG; a fixed 25-field output format may justify tuning. <b>Why it matters:</b> order is prompt → RAG → route to a cheaper model → fine-tune only with evals proving it. OpenAI has closed fine-tuning to new users.</p></div>
+
+    <div class="box y"><h3>13 · Benchmarks and why vendor numbers need checking</h3><p>A <b>benchmark</b> is a fixed test set with a score. An <b>intelligence index</b> (Artificial Analysis’s Intelligence Index) combines several benchmarks into one number and also reports the cost and speed of running them. Vendors publish launch tables; independent boards re-run models with the same harness.</p><p>Example: Google said Gemini 4 Neon leads most benchmarks; independently it ranked #3 on Artificial Analysis and #8 on Terminal-Bench 4.1. Scores also depend on effort: Opus 5.5 scores 59.1 at max and 48.3 at medium. <b>Why it matters:</b> treat a vendor quality number as an upper bound, note the harness and effort, and run your own evals on your data.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Tokens per task</b>prompt, history, retrieval, reasoning, turns</div><span class="ar">→</span>
+    <div class="st"><b>× price per token</b>tier, input vs output, cache, batch</div><span class="ar">→</span>
+    <div class="st"><b>÷ success rate</b>from your evals</div><span class="ar">→</span>
+    <div class="st"><b>+ fixed costs</b>evals, ops, people, GPUs if self-hosting</div><span class="ar">→</span>
+    <div class="st k"><b>Cost per resolved task</b>compare with the human or legacy cost; then pick model, effort and hosting</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Artificial Analysis</b> An independent service measuring model quality, speed and price.</p>
+    <p><b>Batch API</b> Asynchronous requests at −50%, returned within hours.</p>
+    <p><b>Batch-invariance</b> Getting identical outputs whatever the server batch size; its absence makes temperature 0 non-deterministic.</p>
+    <p><b>Benchmark</b> A fixed test set and scoring method used to compare models.</p>
+    <p><b>BF16</b> A 16-bit (2-byte) number format for model weights.</p>
+    <p><b>Blended price</b> One average price per 1M tokens mixing input and output at a typical ratio.</p>
+    <p><b>BPE</b> Byte-pair encoding: a tokenizer that merges frequent character pairs into tokens.</p>
+    <p><b>Cache read / write</b> Reusing a cached prefix (cheap) / storing it the first time (small premium).</p>
+    <p><b>Constrained decoding</b> Restricting each next token so output must match a schema.</p>
+    <p><b>Context window</b> Maximum tokens (input plus output) in one call.</p>
+    <p><b>Continuous batching</b> Serving technique that adds and removes requests from a running batch to keep GPUs busy.</p>
+    <p><b>Cost per resolved task</b> Total cost ÷ tasks that succeeded; the unit to manage.</p>
+    <p><b>Data residency</b> Keeping processing in a region (e.g. US-only), sometimes at a surcharge.</p>
+    <p><b>Distillation</b> Training a small model on a big model’s outputs.</p>
+    <p><b>Effort</b> A setting controlling how much a reasoning model thinks.</p>
+    <p><b>Few-shot / zero-shot</b> Prompting with a few worked examples / with none.</p>
+    <p><b>Fine-tuning</b> Further training a model’s weights on your examples.</p>
+    <p><b>FinOps for AI</b> Allocating, tracking and optimising AI spend by team and unit of value.</p>
+    <p><b>FP8 / INT8 / INT4</b> 8-bit and 4-bit number formats used to quantise models.</p>
+    <p><b>GGUF</b> A file format for quantised models used by llama.cpp and Ollama.</p>
+    <p><b>GPU-hour</b> Renting one GPU for one hour; the unit of self-hosting cost.</p>
+    <p><b>Inference</b> Running a trained model to produce outputs (as opposed to training it).</p>
+    <p><b>Intelligence Index</b> Artificial Analysis’s composite score across hard benchmarks.</p>
+    <p><b>JSON mode</b> Guarantees valid JSON but not that it matches your schema.</p>
+    <p><b>KL-divergence</b> A measure of how far a quantised model’s output probabilities drift from the original.</p>
+    <p><b>KV cache</b> Memory a model keeps per token during generation; grows with context length.</p>
+    <p><b>Latency</b> Time a user waits for a response.</p>
+    <p><b>LMArena</b> A leaderboard built from human preference votes between models.</p>
+    <p><b>Logprobs</b> The model’s log-probabilities for tokens; useful for confidence scoring where offered.</p>
+    <p><b>Long-context price step</b> A higher per-token price once a prompt passes a size threshold.</p>
+    <p><b>LoRA / QLoRA</b> Fine-tuning a small add-on to frozen weights / the same on a 4-bit base.</p>
+    <p><b>MLPerf</b> An audited industry benchmark of hardware training and inference speed.</p>
+    <p><b>MoE</b> Mixture of experts: only part of the model (e.g. 5.1B of 120B parameters) runs per token.</p>
+    <p><b>Neocloud</b> A GPU-rental specialist (e.g. Lambda, RunPod), often cheaper than hyperscalers.</p>
+    <p><b>Open weights</b> Model weights you can download and run yourself.</p>
+    <p><b>Output limit</b> Maximum tokens a model may write in one reply (e.g. 128K).</p>
+    <p><b>PagedAttention</b> vLLM’s technique for storing the KV cache in pages to serve more requests.</p>
+    <p><b>Parameters / weights</b> The learned numbers inside a model; their count sets memory needs.</p>
+    <p><b>Prefix caching</b> Reusing computation for a shared prompt start, in providers or servers.</p>
+    <p><b>Prompt caching</b> Provider discount for re-sending an identical prompt prefix.</p>
+    <p><b>Provisioned throughput</b> Reserved model capacity (GSU, PTU, model units), billed whether used or not.</p>
+    <p><b>Quantisation</b> Storing weights in fewer bits to save memory and speed up serving.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant text and add it to the prompt.</p>
+    <p><b>Rate limit</b> A cap on requests or tokens per minute; exceeding it returns errors.</p>
+    <p><b>Reasoning tokens</b> Hidden thinking tokens, billed as output.</p>
+    <p><b>Routing</b> Sending each request to the cheapest model that can handle it.</p>
+    <p><b>Self-hosting</b> Running models on GPUs you rent or own, with engines such as vLLM.</p>
+    <p><b>SFT</b> Supervised fine-tuning: training on input → correct output pairs.</p>
+    <p><b>Speculative decoding</b> A small model drafts tokens that the big model checks in bulk, for speed.</p>
+    <p><b>Stateless</b> The API keeps no memory; you resend history every call.</p>
+    <p><b>Streaming</b> Sending tokens to the user as they are generated.</p>
+    <p><b>Structured outputs</b> Schema-constrained replies guaranteed to match a JSON schema.</p>
+    <p><b>SWE-bench / Terminal-Bench</b> Coding-agent benchmarks; Terminal-Bench is independently run.</p>
+    <p><b>Temperature</b> A sampling knob for randomness, now being removed by providers.</p>
+    <p><b>Throughput</b> Tokens a server produces per second across all users.</p>
+    <p><b>Token</b> A chunk of text (≈ ¾ English word) that models read, write and bill in.</p>
+    <p><b>Tokenizer</b> The component that splits text into tokens; differs between models.</p>
+    <p><b>TTFT</b> Time to first token.</p>
+    <p><b>Utilisation</b> Share of paid GPU time doing useful work.</p>
+    <p><b>vLLM</b> The default open-source engine for serving models fast.</p>
+  </div>
+</section>

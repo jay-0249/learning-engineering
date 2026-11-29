@@ -1,0 +1,16 @@
+<section id="a-patterns">
+<div class="head">
+<p class="eyebrow">AGENTS · DEEP DIVE</p>
+<h2>Six workflow patterns cover most real systems</h2>
+</div>
+<div class="g3">
+<div class="card pop" style="--i:1"><p class="tag def">★ DEFAULT</p><h3>Prompt chaining</h3><p class="mono">extract → check → draft</p><p class="sm">Fixed subtasks with code gates between them. Trades latency for accuracy.</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">★ DEFAULT</p><h3>Routing</h3><p class="mono">classify → A | B | C</p><p class="sm">Distinct request types. Send easy ones to a cheaper model.</p></div>
+<div class="card pop" style="--i:3"><p class="tag com">◐ COMMON</p><h3>Parallelization</h3><p class="mono">(A, B, C) → merge</p><p class="sm">Split independent parts for speed, or vote for confidence.</p></div>
+<div class="card pop" style="--i:4"><p class="tag com">◐ COMMON</p><h3>Orchestrator–workers</h3><p class="mono">plan → workers → combine</p><p class="sm">Subtasks you can’t predict in advance, like a multi-file code change.</p></div>
+<div class="card pop" style="--i:5"><p class="tag com">◐ COMMON</p><h3>Evaluator–optimizer</h3><p class="mono">draft → critique → revise</p><p class="sm">Clear quality criteria, and iteration measurably helps.</p></div>
+<div class="card pop" style="--i:6"><p class="tag com">◐ COMMON</p><h3>Autonomous agent</h3><p class="mono">LLM ⇄ tools until done</p><p class="sm">Open-ended tasks. Needs a sandbox, guardrails and step caps.</p></div>
+</div>
+<p class="src">Source: Anthropic, “Building effective agents” (Dec 2024).</p>
+<aside>These patterns compose. Harbor Mutual would use a router at the front: policy questions go to a RAG chain, and claim actions go to a small agent with a few tools. Being able to name the pattern you would use, and why the simpler one isn’t enough, is a common interview signal.</aside>
+</section>

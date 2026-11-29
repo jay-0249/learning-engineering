@@ -1,0 +1,123 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never trained a model. Read the boxes in order; each builds on the one before. Then the dense sections below will read as reminders, not riddles.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What “weights” are</h3><p>A model is a big function that turns input text into output text. Its behaviour is set by millions or billions of numbers called <b>parameters</b> or <b>weights</b>. Analogy: the knobs on a mixing desk. The wiring is fixed; the knob positions decide the sound.</p><p>Tiny example: a “model” <code>y = w·x + b</code> with <code>w = 2</code>, <code>b = 1</code>. Input 3 gives 7. Turn <code>w</code> to 3 and the same input gives 10. An 8B model is the same idea with 8 billion knobs. <b>Fine-tuning</b> means nudging those knobs (or adding a few new ones) so the model behaves differently. <b>Why it matters:</b> changed weights are permanent until you retrain; a prompt is not.</p></div>
+
+    <div class="box y"><h3>2 · Prompting vs RAG vs fine-tuning</h3><p>Think of a new employee. <b>Prompting</b> is giving instructions: “answer politely, use this format”. <b>RAG</b> (retrieval-augmented generation) is handing them a reference book to look things up in each time. <b>Fine-tuning</b> is sending them on a training course so the habit sticks.</p><p>Example: a bank’s rates change weekly. Train them in and in a week the model is wrong; put them in the reference book (RAG) and you just update the book. But if the model keeps getting your 25-field JSON format wrong, training fixes the habit. <b>Rule from the notebook:</b> fine-tuning teaches behaviour, not facts. Try prompting first, then RAG, then tune.</p></div>
+
+    <div class="box"><h3>3 · Loss: how wrongness is measured</h3><p>Training needs a single number saying “how wrong was that?”. This is the <b>loss</b>. For language models it is roughly “how surprised was the model by the correct next word (<b>token</b>, a word or word-piece)?”.</p><p>Example: the right next token is “Paris”. If the model gave it probability 0.9, loss = −ln 0.9 ≈ 0.11. If it gave 0.1, loss ≈ 2.30. Training lowers the average. <b>Why it matters:</b> the model learns exactly what the loss rewards. The notebook computes loss on the <i>assistant</i> tokens only, so the model learns to write answers, not to parrot users’ questions.</p></div>
+
+    <div class="box"><h3>4 · Gradient and learning rate</h3><p>The <b>gradient</b> tells each weight which way is “downhill” (lower loss) and how steep. The <b>learning rate</b> is the size of each step. Analogy: walking down a foggy hill; the slope under your feet is the gradient, your stride is the learning rate.</p><p>Example: a weight is 0.50, its gradient says loss rises by 4 per unit increase. With learning rate 0.01 you move 0.01 × 4 = 0.04 downhill, to 0.46. Too big a stride and you leap past the valley (training goes unstable); too small and you never arrive. Typical starting points: LoRA 1e-4 to 2e-4 (0.0001–0.0002), full fine-tuning about 10× smaller.</p></div>
+
+    <div class="box y"><h3>5 · A training example</h3><p>Fine-tuning data is usually <b>JSONL</b>: one JSON object per line, each a short conversation showing the behaviour you want.</p><pre>{"messages":[{"role":"system","content":"Extract fields as JSON."},{"role":"user","content":"Order 4471, 2 mugs, ship to Leeds"},{"role":"assistant","content":"{\"order_id\":4471,\"qty\":2,\"city\":\"Leeds\",\"gift_note\":null}"}]}</pre><p>The model is trained to produce the assistant part given the rest. Note <code>"gift_note":null</code>: include “field absent” cases, or the model learns to invent values. Use the exact same <b>chat template</b> (the way messages are stitched into text) that you will serve with.</p></div>
+
+    <div class="box"><h3>6 · Epochs, batch, steps</h3><p>An <b>epoch</b> is one full pass through the training set. A <b>batch</b> is how many examples the model sees before taking one step. Analogy: revising flashcards; a batch is the handful you check before adjusting your notes, an epoch is the whole deck once.</p><p>Example: 1,000 examples, batch 16 → 1,000 ÷ 16 = 62.5, so 63 steps per epoch (the last batch is partial). Three epochs ≈ 189 steps. The notebook suggests 1–3 epochs and an <b>effective batch</b> of 16–128 (built up by <b>gradient accumulation</b>: add up several small batches before stepping, when one big batch will not fit in memory).</p></div>
+
+    <div class="box y"><h3>7 · Overfitting and held-out data</h3><p><b>Overfitting</b> is memorising the training examples instead of learning the pattern. Analogy: a student who memorises last year’s answers and fails new questions. To catch it you hold back data the model never trains on: a <b>validation set</b> (to watch during training) and a frozen <b>test set</b> (for the final score).</p><p>Example: train loss 1.2 → 0.6 → 0.2 → 0.05 over four epochs, while validation loss goes 1.1 → 0.9 → 0.95 → 1.2. Validation is best after epoch 2; after that the model is memorising. Split by customer or by month, not randomly, or near-duplicates leak into the test set and flatter you.</p></div>
+
+    <div class="box y"><h3>8 · LoRA: small add-on adapters</h3><p><b>Full fine-tuning</b> updates every weight. <b>LoRA</b> (low-rank adaptation) freezes them and trains two thin matrices per layer, <code>A</code> and <code>B</code>, whose product is added on. Analogy: instead of reprinting the textbook, you clip in a slim booklet of corrections.</p><p>Parameter count: one 4,096 × 4,096 weight matrix has 16,777,216 numbers. LoRA with <b>rank</b> r = 16 trains 16 × (4,096 + 4,096) = 131,072, about 0.8%. Across a whole 8B model (all linear layers) that is ~42M trainable, ~0.5%. <b>Why it matters:</b> far less memory, a tiny file per task, and less forgetting of general skills (it also learns a little less).</p></div>
+
+    <div class="box"><h3>9 · Memory per parameter</h3><p>Each parameter takes bytes in GPU memory, and training needs more than just the weights. Full fine-tuning with the Adam optimiser stores weights (2 bytes), gradients (2), a full-precision master copy (4) and two Adam running averages (4 + 4) = <b>16 bytes per parameter</b>.</p><p>Example for an 8B model: full FT 8B × 16 = 128 GB (several GPUs). LoRA keeps the frozen base at 2 bytes: 8B × 2 = 16 GB, plus a small adapter, so it fits a 24 GB card with care. Rule of thumb: <i>billions of params × bytes per param = GB</i>. Forget this and your job crashes with “out of memory”.</p></div>
+
+    <div class="box"><h3>10 · Quantization and QLoRA</h3><p><b>Quantization</b> stores each number with fewer bits, like saving a photo as a smaller JPEG: slightly blurrier, much smaller. <b>BF16</b> uses 16 bits (2 bytes); <b>NF4</b> uses 4 bits (0.5 bytes).</p><p><b>QLoRA</b> keeps the frozen base in 4-bit and trains a normal LoRA adapter on top. Example: 8B × 0.5 bytes = 4 GB for the base (the notebook quotes ~6 GB minimum with overheads); a 70B model needs ~41 GB, so one 48 GB card. <b>Trade-off:</b> cheaper hardware, a bit slower, and you should evaluate the quantized model you will actually serve.</p></div>
+
+    <div class="box"><h3>11 · Preference tuning vs RL</h3><p><b>SFT</b> (supervised fine-tuning) shows the model the right answer. <b>Preference tuning</b> (DPO, ORPO, KTO) shows two answers and says which is better; good when many answers are acceptable but some are nicer. <b>RL</b> (reinforcement learning, e.g. GRPO) lets the model try, scores each attempt with a <b>reward</b> function, and reinforces what scored well.</p><p>Analogy: SFT is copying a model essay; preference tuning is a teacher ranking two drafts; RL is practising maths problems with an answer key. Example: SQL that runs and returns the right rows is checkable, so RL fits. Risk: <b>reward hacking</b>, where the model games the scorer (e.g. ever-longer answers).</p></div>
+
+    <div class="box"><h3>12 · Distillation: teacher and student</h3><p>A big, expensive <b>teacher</b> model produces answers; you filter and check them; then you fine-tune a small, cheap <b>student</b> on them. Analogy: a senior consultant writes worked solutions so a junior can handle routine cases alone.</p><p>Example: a frontier model labels 6,000 documents, humans correct the errors, an 8B model is trained on the result. Each later call costs a fraction as much and runs faster. The notebook calls this the most common production saving. <b>Watch:</b> the student cannot beat the checked teacher on what it was taught, and the teacher’s terms and licences must allow it.</p></div>
+
+    <div class="box y"><h3>13 · Evaluating a fine-tune against a baseline</h3><p>A <b>metric</b> is what you report to humans (accuracy, exact match); a loss is what training minimises. They differ, so judge a tune by metrics on a frozen test set.</p><p>Compare on the same test set: base model zero-shot, base + best <b>few-shot</b> prompt (a few examples in the prompt), a frontier model + best prompt, and your fine-tune. Example: prompted frontier 90.4% (452/500), fine-tune 93.6% (468/500). Better, but also run <b>regression</b> checks: did general skills or safety refusals get worse? A tune that wins the task and breaks safety is a loss.</p></div>
+
+    <div class="box"><h3>14 · Why base-model deprecation matters</h3><p>A fine-tune is a set of changes to one specific <b>base model</b>. When the provider retires that base (<b>deprecation</b>), your tune usually dies with it. Analogy: a custom bodykit built for one car model; when the car is discontinued, the kit does not fit the next one.</p><p>The notebook’s live example: OpenAI stops new self-serve fine-tuning jobs on 15 Dec 2026, and tuned models follow their base’s shutdown schedule. <b>So:</b> keep your training data, eval set and scripts as the real asset, and plan to re-run evals and retrain on every new base.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Eval first</b>frozen test set and a metric</div><span class="ar">→</span>
+    <div class="st"><b>Prompt, then RAG</b>cheap baselines to beat</div><span class="ar">→</span>
+    <div class="st"><b>Data</b>hundreds to thousands of clean JSONL examples</div><span class="ar">→</span>
+    <div class="st"><b>Train</b>LoRA/QLoRA, 1–3 epochs, watch validation</div><span class="ar">→</span>
+    <div class="st"><b>Compare</b>vs baselines and regression suite</div><span class="ar">→</span>
+    <div class="st k"><b>Serve &amp; re-run</b>adapters on a base; retest when the base changes</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> Sending live traffic to two versions and comparing business results.</p>
+    <p><b>Activations</b> Intermediate values computed inside the model during a forward pass; they also take GPU memory in training.</p>
+    <p><b>Adam</b> A popular optimiser that keeps two running averages per parameter, which is why full fine-tuning needs ~16 bytes per parameter.</p>
+    <p><b>Adapter</b> A small set of extra trained weights (e.g. LoRA) attached to a frozen base model.</p>
+    <p><b>Alpha (α)</b> LoRA scaling setting; the update is multiplied by α/r. Often set to r or 2r.</p>
+    <p><b>Assistant-only loss</b> Computing loss only on the assistant’s reply tokens, not on the system or user text.</p>
+    <p><b>Base model</b> The pretrained model you start from before fine-tuning.</p>
+    <p><b>Batch / effective batch</b> Examples processed per optimisation step; “effective” includes gradient accumulation.</p>
+    <p><b>BF16</b> A 16-bit (2-byte) number format commonly used for model weights.</p>
+    <p><b>Catastrophic forgetting</b> Losing general abilities after fine-tuning on a narrow task.</p>
+    <p><b>Chat template</b> The exact text format that turns a list of messages into one string for the model.</p>
+    <p><b>Continued pretraining</b> Further training on large raw text (not conversations) to shift a model’s domain.</p>
+    <p><b>Cosine schedule</b> Learning rate that starts high and smoothly decays, like a half cosine wave.</p>
+    <p><b>Deprecation</b> A provider announcing a model will be retired; tunes on it eventually stop working.</p>
+    <p><b>Distillation</b> Training a small student model on outputs from a larger teacher model.</p>
+    <p><b>DoRA</b> A LoRA variant that learns direction and magnitude separately; often slightly better at equal rank.</p>
+    <p><b>DPO</b> Direct Preference Optimisation: tunes on pairs of chosen vs rejected answers.</p>
+    <p><b>Epoch</b> One full pass through the training data.</p>
+    <p><b>Eval</b> A repeatable test that scores a model on a fixed set of examples.</p>
+    <p><b>Few-shot</b> Putting a few worked examples in the prompt; zero-shot means none.</p>
+    <p><b>Fine-tuning</b> Further training a pretrained model on your examples to change its behaviour.</p>
+    <p><b>FLOPs</b> Floating-point operations; a measure of compute. LoRA training ≈ 4 × params × tokens.</p>
+    <p><b>Frontier model</b> The most capable commercial models available, usually via API.</p>
+    <p><b>Full fine-tuning (full FT)</b> Updating every weight of the model.</p>
+    <p><b>GPU</b> Graphics processor; the hardware that trains and serves models. Its memory (GB) is the usual limit.</p>
+    <p><b>Gradient</b> For each weight, the direction and steepness in which loss increases; training steps the other way.</p>
+    <p><b>Gradient accumulation</b> Summing gradients over several small batches before one update, to mimic a bigger batch.</p>
+    <p><b>Gradient checkpointing</b> Recomputing some activations instead of storing them, trading speed for memory.</p>
+    <p><b>GRPO</b> Group Relative Policy Optimisation: an RL method comparing several attempts per prompt, without a separate critic model.</p>
+    <p><b>Held-out data</b> Examples kept out of training so you can measure honestly.</p>
+    <p><b>Hyperparameter</b> A setting you choose before training (learning rate, epochs, rank), not learned.</p>
+    <p><b>Inference</b> Running a trained model to get outputs (serving), as opposed to training it.</p>
+    <p><b>JSONL</b> A file with one JSON object per line; the usual fine-tuning data format.</p>
+    <p><b>KTO</b> A preference method that works with unpaired thumbs-up/down data.</p>
+    <p><b>Latency</b> Time from request to response; p95 is the time 95% of requests beat.</p>
+    <p><b>Learning rate (LR)</b> Step size for each weight update.</p>
+    <p><b>LoRA</b> Low-Rank Adaptation: freeze the model, train two small matrices whose product is added to each weight.</p>
+    <p><b>Loss</b> A single number measuring how wrong the model is on training data; training minimises it.</p>
+    <p><b>Merged weights</b> Adding a LoRA adapter permanently into the base weights, so serving has no extra step.</p>
+    <p><b>Metric</b> A human-meaningful score (accuracy, F1, exact match) used to judge a model.</p>
+    <p><b>MinHash</b> A fast technique for finding near-duplicate texts.</p>
+    <p><b>Mixed precision</b> Training with 16-bit numbers for speed while keeping some 32-bit copies for accuracy.</p>
+    <p><b>Multi-LoRA serving</b> One base model in memory serving many different adapters per request.</p>
+    <p><b>NF4</b> A 4-bit number format designed for model weights; used by QLoRA.</p>
+    <p><b>Open-weight model</b> A model whose weights you can download and run yourself (e.g. Llama, Qwen, Gemma).</p>
+    <p><b>Optimiser</b> The algorithm that turns gradients into weight updates (e.g. Adam).</p>
+    <p><b>ORPO</b> A one-stage method combining SFT with a preference signal (odds ratio).</p>
+    <p><b>Overfitting</b> Memorising training examples; validation performance worsens while training loss keeps falling.</p>
+    <p><b>Packing</b> Joining several short examples into one sequence to waste less compute.</p>
+    <p><b>Parameter / weight</b> One learned number inside the model.</p>
+    <p><b>PEFT</b> Parameter-efficient fine-tuning; methods like LoRA. Also the Hugging Face library of that name.</p>
+    <p><b>PII</b> Personally identifiable information: names, emails, IDs. Scrub it from training data.</p>
+    <p><b>Preference tuning</b> Teaching a model which of two answers is better, rather than one right answer.</p>
+    <p><b>Prompt caching</b> Reusing the processed static part of a prompt across calls to cut cost and latency.</p>
+    <p><b>QLoRA</b> LoRA trained on top of a 4-bit quantized frozen base model.</p>
+    <p><b>Quantization</b> Storing numbers with fewer bits to save memory, at a small quality cost.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and put them in the prompt.</p>
+    <p><b>Rank (r)</b> Width of LoRA’s thin matrices; higher rank means more trainable parameters. 16 is common.</p>
+    <p><b>Regression eval</b> Tests checking that things which used to work still work after a change.</p>
+    <p><b>Reward / reward hacking</b> RL’s score for an attempt; hacking is gaming the scorer without truly improving.</p>
+    <p><b>RFT</b> Reinforcement fine-tuning: managed RL tuning that grades outputs with your function.</p>
+    <p><b>RL</b> Reinforcement learning: learn by trying, being scored and reinforcing what scored well.</p>
+    <p><b>Sequence length</b> Maximum tokens per training example; longer examples get truncated.</p>
+    <p><b>SFT</b> Supervised fine-tuning: train on input → correct output examples.</p>
+    <p><b>Shadow evaluation</b> Running a new model on live traffic silently, without showing users its outputs.</p>
+    <p><b>Structured outputs</b> An API feature forcing replies to match a JSON schema.</p>
+    <p><b>Teacher / student</b> In distillation, the large model that supplies answers and the small model that learns them.</p>
+    <p><b>Test set</b> Frozen held-out examples used once for the final score.</p>
+    <p><b>Token</b> A word or word-piece; models read, write and bill in tokens.</p>
+    <p><b>TRL</b> Hugging Face library for SFT, DPO, GRPO and other post-training.</p>
+    <p><b>Underfitting</b> The model has not learned enough; both training and validation loss stay high.</p>
+    <p><b>Validation set</b> Held-out examples checked during training to spot overfitting.</p>
+    <p><b>vLLM</b> A popular open-source server for running models fast, including many LoRA adapters.</p>
+    <p><b>Warmup</b> Starting with a tiny learning rate and ramping up over the first few % of steps.</p>
+    <p><b>Weight decay</b> A gentle pull of weights towards zero to reduce overfitting.</p>
+  </div>
+</section>

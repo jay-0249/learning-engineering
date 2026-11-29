@@ -1,0 +1,120 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never built a retrieval system. Read the boxes in order; each builds on the one before. Then the dense sections below will read as reminders, not riddles.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Why a model needs retrieval</h3><p>A language model learned from text up to a training date, and it remembers nothing between calls. It only “knows” what is in its weights plus what you put in this request. Analogy: a <b>closed-book exam</b> (answer from memory, and bluff when unsure) versus an <b>open-book exam</b> (look it up, then answer). <b>RAG</b> (retrieval-augmented generation) turns every question into an open-book exam.</p><p>Example: your refund window changed from 14 to 30 days last week. Closed-book, the model confidently says 14. Open-book, it reads the current policy and says 30, with a citation. <b>Why it matters:</b> in the Air Canada case a tribunal held the airline responsible for what its chatbot said. You own the answer.</p></div>
+
+    <div class="box y"><h3>2 · Tokens and the context window</h3><p>Models read text as <b>tokens</b> (word pieces; roughly ¾ of an English word). The <b>context window</b> is everything the model sees in one call: instructions, history, retrieved text. It is finite, and every token costs money and time.</p><p>Example: you retrieve 8 chunks of 500 tokens = 8 × 500 = 4,000 tokens, about 3,000 words. At an illustrative $2 per million input tokens that is 4,000 × 2 ÷ 1,000,000 = $0.008 per question. <b>Why it matters:</b> more text is not free and not always better; quality falls as input grows (“context rot”). <b>Context engineering</b> is choosing the smallest set of useful tokens for the next step.</p></div>
+
+    <div class="box y"><h3>3 · Documents → chunks, with overlap</h3><p>You cannot search or paste whole manuals, so you <b>parse</b> files into clean text, then cut them into <b>chunks</b>: small passages that are the unit you retrieve. <b>Overlap</b> repeats a few words across a boundary so a sentence cut in half still appears whole somewhere.</p><p>Example (chunk size 10 words, overlap 3, so each chunk starts 7 words after the last): “Refunds are accepted within 30 days of delivery if the item is unused and in its original packaging. Sale items can be exchanged but not refunded.” (26 words) gives 4 chunks: ① “Refunds … delivery if the” ② “delivery if the item … in its original” ③ “in its original packaging. Sale items can be exchanged but” ④ “be exchanged but not refunded.” Real systems use tokens and a few hundred per chunk. <b>Why it matters:</b> bad parsing and chunking are the number-one RAG failure.</p></div>
+
+    <div class="box"><h3>4 · Enriching chunks</h3><p>A chunk cut out of its document loses context: “The limit is $5,000” — limit of what? <b>Enrichment</b> adds labels before indexing: document title, section path, date, and who may see it. Analogy: writing the book title and chapter on every index card.</p><p>Example: prefix the chunk with “Home policy · Texas · Section 4 Water damage · effective 2026-03-01”. Now a search for “Texas water damage limit” can find it. Anthropic’s <b>contextual retrieval</b> has an LLM write 50–100 tokens of such context per chunk. <b>Why it matters:</b> metadata also powers filters (state, product, tenant) and permissions.</p></div>
+
+    <div class="box y"><h3>5 · Embeddings: meaning as numbers</h3><p>An <b>embedding</b> is a list of numbers (a <b>vector</b>) that an embedding model produces for a piece of text, so that texts with similar meaning get similar vectors. Analogy: GPS coordinates for ideas; nearby points mean nearby topics.</p><p>Toy example with 3 numbers, where position 1 ≈ “money back”, 2 ≈ “returns”, 3 ≈ “opening times”: query “can I get my money back?” → [1, 1, 0]; chunk A “refund policy” → [0.9, 0.8, 0.1]; chunk B “store hours” → [0.1, 0.2, 0.9]. Real models use 256–4,096 numbers whose meaning nobody labels. <b>Why it matters:</b> embeddings find paraphrases (“money back” ↔ “refund”) that word matching misses. Query and documents must use the same model.</p></div>
+
+    <div class="box"><h3>6 · Similarity: how close are two vectors?</h3><p><b>Cosine similarity</b> measures the angle between two vectors: 1 = same direction (same meaning), 0 = unrelated. Formula: dot product ÷ (length × length).</p><p>Query q = [1, 1, 0], chunk A = [0.9, 0.8, 0.1]. Dot = 1×0.9 + 1×0.8 + 0×0.1 = 1.7. Length of q = √2 ≈ 1.414; length of A = √(0.81+0.64+0.01) = √1.46 ≈ 1.208. Cosine = 1.7 ÷ (1.414 × 1.208) ≈ 0.995. For chunk B = [0.1, 0.2, 0.9]: dot = 0.3, cosine ≈ 0.23. So A ranks first. <b>Why it matters:</b> retrieval is “find the chunks with the highest similarity”; a high score means “similar topic”, not “correct answer”.</p></div>
+
+    <div class="box"><h3>7 · Vector database and index</h3><p>A <b>vector database</b> stores millions of vectors with their text and metadata, and finds the nearest ones fast. Comparing against every vector is too slow at scale, so it builds an <b>index</b> such as <b>HNSW</b> (a graph you hop through towards the closest points). This is <b>approximate nearest neighbour</b> (ANN) search: much faster, very slightly less exact.</p><p>Storage example from the notes: 1M chunks × 1,024 numbers × 4 bytes = 4,096,000,000 bytes ≈ 4.1 GB. Store each number as 1 byte (<b>int8 quantisation</b>) and it is ≈ 1 GB, keeping ~99% of quality. <b>Why it matters:</b> start with the database you already run (Postgres with pgvector); change the embedding model and you must re-embed everything.</p></div>
+
+    <div class="box y"><h3>8 · Keyword vs semantic vs hybrid search</h3><p><b>Keyword search</b> (BM25) scores chunks by shared words, weighting rare words more. It nails exact strings: claim IDs, error codes, acronyms. <b>Semantic search</b> (dense vectors) catches paraphrase but can miss “POL-7781”. <b>Hybrid</b> runs both and merges the lists.</p><p>The usual merge is <b>RRF</b> (reciprocal rank fusion): each list gives a chunk 1 ÷ (60 + rank). A chunk ranked 1st by BM25 and 3rd by vectors scores 1/61 + 1/63 ≈ 0.0164 + 0.0159 = 0.0323. A chunk 1st in only one list scores 1/61 ≈ 0.0164. Agreement wins. <b>Why it matters:</b> hybrid is the production default because real questions mix exact terms and fuzzy wording.</p></div>
+
+    <div class="box"><h3>9 · Top-k and reranking</h3><p><b>Top-k</b> is how many chunks you keep. Too few and you miss the answer; too many and you pay more and bury it. A <b>reranker</b> (a <b>cross-encoder</b>: a model that reads the question and a chunk together and scores how well they match) is slower but sharper than vector similarity. Analogy: a quick shortlist from CVs, then interviews for the shortlist.</p><p>Example (Anthropic’s setup): retrieve 150 candidates cheaply, rerank, pass the best 20 to the model. Framework defaults like top-2 or top-4 are usually too low for production. <b>Why it matters:</b> reranking is often the biggest quality lift after hybrid search, and the biggest added latency, so measure both.</p></div>
+
+    <div class="box y"><h3>10 · Retrieved text in the prompt, with citations</h3><p>The model only uses evidence you place in its prompt. A typical layout: fixed instructions first (“answer only from the sources; say you don’t know otherwise”), then numbered sources, then the question.</p><pre>Instructions: answer only from SOURCES. Cite [n].
+If the sources do not answer it, say so.
+SOURCES:
+[1] Returns policy §2: refunds within 30 days...
+[2] Sale terms §1: sale items exchange only...
+QUESTION: Can I get a refund on a sale jumper?</pre><p>Good answer: “No; sale items can be exchanged but not refunded [2].” <b>Citations</b> let users check; <b>abstaining</b> (“I can’t find that”) beats guessing. <b>Why it matters:</b> RAG reduces hallucination but does not remove it; legal RAG tools still hallucinated on 17–33% of queries.</p></div>
+
+    <div class="box"><h3>11 · Permissions inside retrieval</h3><p>An <b>ACL</b> (access-control list) says who may see a document. Apply it as a <b>pre-filter</b> inside the search, so chunks the user may not see are never retrieved. Analogy: a librarian who only fetches from shelves your card opens, rather than fetching everything and hoping you do not read the wrong page.</p><p>Example: a customer in Texas asks about cover. The search filters to state = TX and customer_id = theirs before ranking. Filtering after the model answers is too late: it has already read the other customer’s file. <b>Why it matters:</b> retrieved text is also untrusted input; injected instructions inside a document caused real leaks (Slack AI, EchoLeak).</p></div>
+
+    <div class="box"><h3>12 · Short-term vs long-term memory</h3><p><b>Context</b> is what is in this call. <b>Short-term memory</b> keeps one conversation healthy: trim old turns, keep a small <b>structured state</b> (e.g. claim_id, goal), clear used tool output, or <b>compact</b> (summarise and restart). <b>Long-term memory</b> carries facts across sessions about a user: <b>semantic</b> (facts: “prefers email”), <b>episodic</b> (past events: “last claim denied for late filing”), <b>procedural</b> (how to act: rules, skills). <b>Knowledge</b> is the shared corpus RAG searches.</p><p>Analogy: a sticky note on your desk vs a customer file in the cabinet vs the company handbook. <b>Why it matters:</b> memory needs provenance, updates that replace old facts, deletion, and protection from <b>memory poisoning</b> (injected text saved as a “fact”).</p></div>
+
+    <div class="box"><h3>13 · Long context or RAG?</h3><p>Modern windows hold up to about 1M tokens, so why retrieve? Because long inputs degrade (“lost in the middle”: facts buried mid-prompt get missed), cost scales with every token, and you cannot paste 10M tokens or per-user permissions into one prompt.</p><p>Rule from the notes: under ~200K tokens, stable and reused → put it all in the prompt and use <b>prompt caching</b> (the provider reuses an identical prefix at a discount). Example: 120 FAQ pages ≈ 90K tokens → no vector database needed. Large, changing or permissioned → RAG. <b>Why it matters:</b> the cheapest correct architecture is often the simplest one.</p></div>
+
+    <div class="box y"><h3>14 · Measuring it: recall, precision, faithfulness</h3><p>Measure retrieval and answering separately. <b>Recall@k</b>: of all the chunks that hold the answer, what share made the top k? <b>Precision@k</b>: of the k chunks returned, what share were useful? <b>MRR</b>: 1 ÷ rank of the first useful chunk. <b>Faithfulness</b>: of the claims in the answer, what share the sources support?</p><p>Example: 3 chunks hold the answer; the top 5 contains 2 of them, first at rank 2. Recall@5 = 2/3 ≈ 0.67; precision@5 = 2/5 = 0.4; MRR = 1/2 = 0.5. The answer makes 4 claims, 3 supported: faithfulness = 0.75. <b>Why it matters:</b> if only the final answer is judged, you cannot tell whether search or generation failed.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Parse &amp; chunk</b>clean text, structure-aware pieces with labels</div><span class="ar">→</span>
+    <div class="st"><b>Embed &amp; index</b>vectors plus a keyword index, with ACLs</div><span class="ar">→</span>
+    <div class="st"><b>Retrieve</b>hybrid search, filtered, top 50–150</div><span class="ar">→</span>
+    <div class="st"><b>Rerank</b>keep the best 5–20</div><span class="ar">→</span>
+    <div class="st"><b>Generate</b>answer only from sources, cite or abstain</div><span class="ar">→</span>
+    <div class="st k"><b>Evaluate</b>recall@k first, then faithfulness</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Abstention</b> The system saying “I don’t know” when sources do not support an answer.</p>
+    <p><b>ACL</b> Access-control list: who is allowed to see a document.</p>
+    <p><b>ACL pre-filtering</b> Applying permissions inside the search so forbidden chunks are never retrieved.</p>
+    <p><b>Agentic retrieval</b> The model searches step by step with tools (grep, search APIs, SQL) instead of one lookup.</p>
+    <p><b>ANN</b> Approximate nearest neighbour: fast vector search that may very rarely miss the exact closest match.</p>
+    <p><b>BEAM</b> A memory benchmark with conversations up to 10M tokens.</p>
+    <p><b>BM25</b> Classic keyword ranking: scores shared words, rare words count more.</p>
+    <p><b>CAG</b> Cache-augmented generation: preload a small fixed corpus into a cached prompt and skip retrieval.</p>
+    <p><b>Chunk</b> A passage of a document; the unit you index and retrieve.</p>
+    <p><b>Citation</b> A pointer from a sentence in the answer to the source text that supports it.</p>
+    <p><b>CoALA</b> A 2023 framework naming memory types: working, semantic, episodic, procedural.</p>
+    <p><b>ColBERT</b> Late-interaction retrieval keeping one vector per token, scored with MaxSim.</p>
+    <p><b>ColPali</b> Late-interaction retrieval over page images, skipping OCR.</p>
+    <p><b>Compaction</b> Summarising a long conversation and restarting from the summary. Lossy.</p>
+    <p><b>Context editing</b> Clearing stale tool results from the conversation to save tokens.</p>
+    <p><b>Context engineering</b> Choosing what enters the window at each step: the smallest set of high-signal tokens.</p>
+    <p><b>Context rot</b> Model reliability falling as the input grows, even on easy tasks.</p>
+    <p><b>Context window</b> All tokens the model can see in one call.</p>
+    <p><b>Contextual retrieval</b> Prepending 50–100 LLM-written tokens of context to each chunk before indexing.</p>
+    <p><b>Cosine similarity</b> Similarity of two vectors by angle: 1 same direction, 0 unrelated.</p>
+    <p><b>Cross-encoder</b> A model that reads query and chunk together and outputs a relevance score; used for reranking.</p>
+    <p><b>Dense retrieval</b> Search by embedding similarity (semantic search).</p>
+    <p><b>DiskANN</b> An ANN index that serves a billion vectors from one machine using SSD.</p>
+    <p><b>Embedding</b> A vector of numbers representing a text’s meaning.</p>
+    <p><b>Episodic memory</b> Memory of past events or experiences.</p>
+    <p><b>Faithfulness</b> Share of an answer’s claims supported by the retrieved context.</p>
+    <p><b>Golden set</b> Expert-checked questions with known right answers, used for evaluation.</p>
+    <p><b>GraphRAG</b> Building an entity graph and community summaries over a corpus for retrieval.</p>
+    <p><b>HNSW</b> A graph-based ANN index; fast, memory-hungry; default in most vector databases.</p>
+    <p><b>Hot-path vs background write</b> Saving memory before answering (adds latency) vs after the turn.</p>
+    <p><b>Hybrid search</b> Running keyword and vector search together and fusing their rankings.</p>
+    <p><b>HyDE</b> Embedding a hypothetical answer instead of the question to search with.</p>
+    <p><b>IVF-PQ</b> A compressed ANN index: less memory, lower recall.</p>
+    <p><b>Just-in-time retrieval</b> Keeping references (paths, IDs) and loading content only when needed.</p>
+    <p><b>KV cache</b> The model’s stored work for a prompt prefix; reusing it makes cached input cheap.</p>
+    <p><b>Late chunking</b> Embedding a whole document first, then pooling vectors per chunk.</p>
+    <p><b>LLM judge</b> A model used to grade outputs; must be checked against human labels.</p>
+    <p><b>LoCoMo</b> A long-conversation memory benchmark (~300 turns, up to 35 sessions).</p>
+    <p><b>Long-term memory</b> Facts carried across sessions about a user, project or organisation.</p>
+    <p><b>LongMemEval</b> A 500-question memory benchmark covering updates, temporal reasoning and abstention.</p>
+    <p><b>Lost in the middle</b> Models missing evidence placed in the middle of a long prompt.</p>
+    <p><b>Matryoshka (MRL)</b> Embeddings you can truncate to fewer dimensions with small quality loss.</p>
+    <p><b>Memory poisoning</b> Injected content saved as memory that keeps influencing later sessions.</p>
+    <p><b>MRR</b> Mean reciprocal rank: average of 1 ÷ rank of the first relevant result.</p>
+    <p><b>MTEB</b> A public embedding benchmark; ranks often do not transfer to your data.</p>
+    <p><b>nDCG</b> A ranking metric that rewards relevant results higher up, with graded relevance.</p>
+    <p><b>Overlap</b> Text repeated between neighbouring chunks so boundaries do not cut ideas.</p>
+    <p><b>Parsing</b> Turning PDFs, HTML, tables and scans into clean, structured text.</p>
+    <p><b>pgvector</b> A Postgres extension for storing and searching vectors.</p>
+    <p><b>Precision@k</b> Share of the top-k results that are relevant.</p>
+    <p><b>Procedural memory</b> Memory of how to act: system prompt, rules, skills.</p>
+    <p><b>Prompt caching</b> Provider reuse of an identical prompt prefix at a large discount.</p>
+    <p><b>Provenance</b> Where a fact came from: source, time, author, confidence.</p>
+    <p><b>Quantisation</b> Storing numbers in fewer bits (int8, binary) to save memory.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant text and put it in the prompt.</p>
+    <p><b>Recall@k</b> Share of all relevant chunks that appear in the top k.</p>
+    <p><b>Reranker</b> A second-stage model that reorders retrieved candidates more accurately.</p>
+    <p><b>RRF</b> Reciprocal rank fusion: merge lists by summing 1 ÷ (60 + rank).</p>
+    <p><b>Semantic memory</b> Stored facts, e.g. “customer prefers email”.</p>
+    <p><b>Short-term memory</b> What keeps one thread or task coherent: history, state, notes.</p>
+    <p><b>Structured state</b> A small JSON object of key facts, always included in the prompt.</p>
+    <p><b>Subagent</b> A helper agent with a clean window that returns a short summary.</p>
+    <p><b>Token</b> A word piece; models read, write and bill in tokens.</p>
+    <p><b>Top-k</b> The number of results kept from a search.</p>
+    <p><b>TTL</b> Time to live: when a stored item expires automatically.</p>
+    <p><b>Vector database</b> A store that indexes vectors and finds nearest neighbours fast.</p>
+    <p><b>Working memory</b> What the model is using in the current step: the window itself.</p>
+  </div>
+</section>

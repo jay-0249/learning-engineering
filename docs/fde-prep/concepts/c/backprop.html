@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backpropagation · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>How models learn</span></nav>
+  <h1 style="margin-top:14px">Backpropagation</h1>
+  <p class="lede">How a network works out which weights to blame for its error. The loss sends a signal backwards through the same tiny network from “The forward pass”, and every weight learns which way to move.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of gradients flowing backwards through a tiny neural network"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>A <b>gradient</b> is a slope: how much the loss changes if one number is nudged. Its sign says which way is downhill.</li>
+      <li><b>Chain rule</b>: the gradient of a weight is the product of the local slopes on the path from the loss back to it.</li>
+      <li>Backprop reuses work: one backward sweep gives the gradient of <b>every</b> parameter, for roughly the cost of one more forward pass.</li>
+      <li>Update: <b>new = old − learning rate × gradient</b>. Forward → backward → update is one training step.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>Slope at the prediction: 2 × (0.5 − 1.5) = <span class="num">−2</span></li>
+      <li>Output weights: w₅ <span class="num">−1</span>, w₆ <span class="num">−4</span>, bias b₃ <span class="num">−2</span></li>
+      <li>Hidden gradients: h₁ <span class="num">−4</span>, h₂ <span class="num">+1</span> (ReLU slope 1 for both)</li>
+      <li>First layer: w₁ <span class="num">−8</span>, w₂ <span class="num">−4</span>, w₃ <span class="num">+2</span>, w₄ <span class="num">+1</span>; biases b₁ <span class="num">−4</span>, b₂ <span class="num">+1</span></li>
+      <li>After one step at learning rate 0.01: prediction <span class="num">0.5 → 1.115</span>, loss <span class="num">1.0 → 0.148</span></li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>What it is, exactly.</b> Backprop is reverse-mode automatic differentiation: one backward sweep computes vector–Jacobian products, δ<sub>l</sub> = (W<sub>l+1</sub>ᵀ δ<sub>l+1</sub>) ⊙ φ′(z<sub>l</sub>) and ∂L/∂W<sub>l</sub> = δ<sub>l</sub> a<sub>l−1</sub>ᵀ. It is exact (to floating point), not an approximation. Popularised for neural networks by Rumelhart, Hinton and Williams (1986).</li>
+    <li><b>Cost.</b> A scalar loss with N parameters: reverse mode gets all N gradients for a small constant times one forward pass (the “cheap gradient principle”). Forward mode or finite differences would need about N passes. The price is memory: every activation must be kept until the backward pass.</li>
+    <li><b>Where it breaks.</b> Gradients are products of many Jacobians, so they can vanish or explode with depth. Residual connections, normalisation layers (LayerNorm/RMSNorm), careful initialisation and gradient clipping (commonly to norm 1.0) are what make 100-layer transformers trainable.</li>
+    <li><b>Misconception.</b> Backprop is not the learning algorithm; it only computes gradients. The optimiser (SGD, AdamW) decides the update. And the gradient is per-batch: the same weight can get opposite signs on different batches.</li>
+    <li><b>In production (2025–26).</b> Frameworks build the graph dynamically (PyTorch autograd, JAX). To fit memory, labs use mixed precision, gradient checkpointing (recompute activations instead of storing them: less memory for roughly one extra forward pass), and gradient accumulation across micro-batches.</li>
+    <li><b>How to test it.</b> A gradient check compares backprop against (L(w+ε) − L(w−ε)) / 2ε. The numbers on this page were verified that way.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “Training loss becomes NaN after a few hundred steps. How do you use what you know about backprop to debug it?”<br><b>Answer:</b> Log the gradient norm per layer: a norm that grows step on step points to exploding gradients (learning rate too high, missing warm-up or clipping, bad initialisation); a sudden inf points to a numerical fault such as log(0), division by zero or half-precision overflow. Fix with clipping, a lower rate or warm-up, and stable formulations (log-softmax, an epsilon in denominators), then confirm with anomaly detection.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is a gradient, in plain words?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The slope of the loss with respect to one number: nudge that number a little, and the gradient says how much (and in which direction) the loss moves.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does the chain rule say here?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">To get a weight’s gradient, multiply the local slopes along the path from the loss back to that weight. For w₁: (−2) × 2.0 × 1 × 2 = −8.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Gradient of w is −8, learning rate 0.01, w = 0.5. New w?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">0.5 − 0.01 × (−8) = 0.58. A negative gradient means increasing the weight lowers the loss.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What gradient passes back through a ReLU neuron that output 0?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Zero. ReLU’s slope is 0 when the neuron is off, so nothing upstream of it learns from that example.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why is backprop efficient?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">It works backwards and reuses each node’s gradient for everything behind it, so all gradients cost about one extra pass, not one pass per weight.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why go backwards rather than forwards?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">There is one loss but millions of weights. Starting from the single loss and working back shares the computation across all of them.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="../../notes/ml-deep.html" target="_blank" rel="noopener">ML → AI notes</a> · <a href="../../notes/tf-deep.html" target="_blank" rel="noopener">Transformers notes</a></span><span>Gradients checked numerically in Python</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). */
+const M=Motion, svg=document.querySelector('#stage svg');
+function base(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');return {w,W:w?1000:360,H:w?562:480,f:w?18:14,fs:w?15:12.5,hs:w?22:16,head:w?38:26};}
+function txt(p,x,y,s,size,o={}){const c=o.c||'t-ink';const a={x,y,'text-anchor':o.a||'middle','font-size':size,'font-weight':o.w||500};let st='';
+ if(c.startsWith('var'))st+='fill:'+c+';';else a.class=c;if(o.mono)st+='font-family:var(--mono);';if(st)a.style=st;if(o.op!==undefined)a.opacity=o.op;
+ const e=M.el('text',a,p);if(Array.isArray(s)){s.forEach(q=>{const ts=M.el('tspan',{text:q[0].replace(/ {2,}/g,m=>'\u00a0'.repeat(m.length))},e);if(q[1])ts.setAttribute('style','fill:'+q[1]);if(q[2])ts.setAttribute('font-weight',q[2]);});}else e.textContent=s;return e;}
+function box(p,x,y,w,h,fill,stroke,r=10,sw=1.5){return M.el('rect',{x,y,width:w,height:h,rx:r,style:`fill:${fill};stroke:${stroke};stroke-width:${sw}`},p);}
+function line(p,x1,y1,x2,y2,col,sw=2,dash){const a={x1,y1,x2,y2,style:`stroke:${col};stroke-width:${sw};stroke-linecap:round`};if(dash)a['stroke-dasharray']=dash;return M.el('line',a,p);}
+function arrow(p,x1,y1,x2,y2,col,sw=2,pr=1){const ex=M.lerp(x1,x2,pr),ey=M.lerp(y1,y2,pr);line(p,x1,y1,ex,ey,col,sw);const an=Math.atan2(y2-y1,x2-x1),h=5+sw*2;
+ if(pr>.05)M.el('polygon',{points:[[ex+Math.cos(an)*h*.6,ey+Math.sin(an)*h*.6],[ex-Math.cos(an-.5)*h,ey-Math.sin(an-.5)*h],[ex-Math.cos(an+.5)*h,ey-Math.sin(an+.5)*h]].map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '),style:`fill:${col}`},p);}
+function G(op=1,p=svg){return M.el('g',{opacity:op},p);}
+function heading(L,s){txt(svg,L.W/2,L.head,s,L.hs,{w:600});}
+function num(v,d=1){const s=Math.abs(v).toFixed(d);return (v<0&&+s!==0?'−':'')+s;}
+function sg(v,d=1){return (v>0?'+':'')+num(v,d);}
+function path(p,pts,col,sw=2.5,fill='none',extra=''){return M.el('path',{d:pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(''),style:`fill:${fill};stroke:${col};stroke-width:${sw};stroke-linejoin:round;stroke-linecap:round;${extra}`},p);}
+/* The shared tiny network: 2 inputs → 2 hidden (ReLU) → 1 output. Verified in python. */
+const NAMES=['w₁','w₂','w₃','w₄','w₅','w₆'];
+function geo(L){return L.w?{r:36,inn:[[105,165],[105,365]],hid:[[400,165],[400,365]],out:[680,265],fr:.3,fo:.42,eq:[482,524],lw:92,lh:26}
+ :{r:25,inn:[[36,96],[36,236]],hid:[[168,96],[168,236]],out:[296,166],fr:.38,fo:.64,eq:[322,352,382,412,442,470],lw:50,lh:20};}
+function edges(g){return [[g.inn[0],g.hid[0]],[g.inn[1],g.hid[0]],[g.inn[0],g.hid[1]],[g.inn[1],g.hid[1]],[g.hid[0],g.out],[g.hid[1],g.out]];}
+/* o: vals{x1,x2,h1,h2,y}, hi:[edge idx], el(i)->rich text, bias:[rich,rich,rich], badge:{h1,h2,y}, nodeHi:[names], eop: edge opacity */
+function net(L,o={}){const g=geo(L),E=edges(g),hi=o.hi||[],v=o.vals||{},p=o.parent||svg;
+ E.forEach((e,i)=>{const on=hi.includes(i);line(p,e[0][0],e[0][1],e[1][0],e[1][1],on?'var(--clay)':'var(--mid)',on?3:1.6);});
+ E.forEach((e,i)=>{const f=i<4?(o.fr||g.fr):g.fo,x=M.lerp(e[0][0],e[1][0],f),y=M.lerp(e[0][1],e[1][1],f);const lab=o.el?o.el(i):[[NAMES[i]+' ','var(--muted)'],[num(W0[i]),null,600]];
+  const w=o.lw||g.lw;M.el('rect',{x:x-w/2,y:y-g.lh/2,width:w,height:g.lh,rx:6,style:'fill:var(--surface)'},p);txt(p,x,y+L.fs*.36,lab,L.fs);});
+ const nodes=[['x1','x₁',g.inn[0],'sky'],['x2','x₂',g.inn[1],'sky'],['h1','h₁',g.hid[0],'amber'],['h2','h₂',g.hid[1],'amber'],['y','ŷ',g.out,'olive']];
+ nodes.forEach(n=>{const [k,nm,c,col]=n,on=(o.nodeHi||[]).includes(k);
+  M.el('circle',{cx:c[0],cy:c[1],r:g.r,style:`fill:var(--${col}-soft);stroke:var(--${on?'clay':col});stroke-width:${on?3.5:2}`},p);
+  txt(p,c[0],c[1]-g.r-(L.w?10:7),nm,L.fs,{c:'t-muted'});
+  const val=v[k];txt(p,c[0],c[1]+(L.f+2)*.36,val===undefined?'?':val,L.f+2,{w:600,c:val===undefined?'t-muted':'t-ink'});});
+ const bl=o.bias||[[['b₁ ','var(--muted)'],[sg(B0[0]),null,600]],[['b₂ ','var(--muted)'],[sg(B0[1]),null,600]],[['b₃ ','var(--muted)'],[sg(B0[2]),null,600]]];
+ [g.hid[0],g.hid[1],g.out].forEach((c,i)=>txt(p,c[0]+(i===2&&!L.w?14:0),c[1]+g.r+(L.w?22:17),bl[i],L.fs));
+ if(o.badge)for(const k in o.badge){const n=nodes.find(q=>q[0]===k),c=n[2],b=o.badge[k],bw=L.w?64:38,bh=L.w?28:22,bx=c[0]+g.r*.55,by=c[1]-g.r-bh*.55;
+  const gg=G(b.op===undefined?1:b.op,p);box(gg,bx,by,bw,bh,'var(--clay)','var(--clay)',bh/2);txt(gg,bx+bw/2,by+bh/2+L.fs*.36,b.t,L.fs,{c:'var(--surface)',w:600});}
+ return g;}
+function dots(L,idx,pr,rev,col='var(--clay)'){const g=geo(L),E=edges(g);if(pr<=0||pr>=1)return;idx.forEach(i=>{const e=E[i],a=rev?e[1]:e[0],b=rev?e[0]:e[1];
+ M.el('circle',{cx:M.lerp(a[0],b[0],pr),cy:M.lerp(a[1],b[1],pr),r:L.w?8:6,style:`fill:${col}`},svg);});}
+function eqs(L,lines,t,from=0,to=1){const g=geo(L);lines.forEach((s,k)=>{const n=lines.length,op=M.seg(t,from+(to-from)*k/n,from+(to-from)*(k+1)/n);
+ txt(svg,L.W/2,g.eq[k],s.t||s,s.size||(L.w?(k?19:21):(14)),{op,w:s.w||500,c:s.c});});}
+
+function side(L,title,lines,op=1){if(!L.w)return;const x=795,w=185,y=120,h=58+lines.length*32,g=G(op);box(g,x,y,w,h,'var(--bg)','var(--line)');txt(g,x+16,y+30,title,L.fs,{a:'start',c:'t-muted',w:600});
+ lines.forEach((s,k)=>{const yy=y+62+k*32;if(s.dot){M.el('circle',{cx:x+24,cy:yy-5,r:8,style:`fill:var(--${s.dot}-soft);stroke:var(--${s.dot});stroke-width:2`},g);txt(g,x+42,yy,s.t,L.fs+1,{a:'start'});}else txt(g,x+16,yy,s.t||s,L.fs+1,{a:'start',c:s.c});});}
+const W0=[0.5,-1.0,1.0,0.5,2.0,-0.5], B0=[0.5,-0.5,0.5];
+const GW=[-8,-4,2,1,-1,-4], GB=[-4,1,-2], LR=0.01;          // gradients, checked numerically in python
+const W1=[0.58,-0.96,0.98,0.49,2.01,-0.46], B1=[0.54,-0.51,0.52]; // after one update
+const K='var(--clay)',OL='var(--olive)',MU='var(--muted)',SK='var(--sky)',AM='var(--amber)';
+const V0={x1:'2',x2:'1',h1:'0.5',h2:'2.0',y:'0.5'};
+const bn=['b₁ ','b₂ ','b₃ '];
+function gl(set){return i=>set.includes(i)?[[NAMES[i]+' ',MU],[sg(GW[i],0),K,600]]:[[NAMES[i]+' ',MU],[num(W0[i]),MU]];}
+function gb(set){return [0,1,2].map(i=>set.includes(i)?[[bn[i],MU],[sg(GB[i],0),K,600]]:[[bn[i],MU],[sg(B0[i]),MU]]);}
+function lossbox(L,g,v,o={}){if(!L.w)return;const x=800,w=175,rev=o.rev;
+ if(rev)arrow(svg,x-6,g.out[1],g.out[0]+g.r+6,g.out[1],K,3,o.pr===undefined?1:o.pr);else arrow(svg,g.out[0]+g.r+4,g.out[1],x-6,g.out[1],'var(--mid)',2);
+ box(svg,x,225,w,80,'var(--clay-soft)',K);txt(svg,x+w/2,255,'loss',L.fs,{c:'t-muted'});txt(svg,x+w/2,288,v,26,{w:600,c:K});
+ txt(svg,x+w/2,200,'target 1.5',L.fs,{c:'t-muted'});}
+const steps=[
+{title:'Where the forward pass left us',body:'The network predicted <b>0.5</b>, the target was 1.5, so the loss is <b>1.0</b>. Nine numbers (6 weights, 3 biases) produced that answer. To learn, we need to know for <b>each one</b>: if I nudge you up a little, does the loss go up or down, and by how much?',
+ draw(svg,t){const L=base();heading(L,L.w?'Loss = 1.0. Which numbers are to blame?':'Loss = 1.0. Who is to blame?');const g=net(L,{vals:V0});lossbox(L,g,'1.0');
+  eqs(L,L.w?['For every weight we want its gradient: the slope of the loss if only that weight changes.',{t:'Trying each weight one at a time would need one forward pass per weight. Backpropagation gets them all in one sweep.',c:'t-muted',size:16}]
+   :[{t:[['prediction 0.5 · target 1.5 · loss '],['1.0',K,600]]},{t:'We want each weight’s gradient:',w:600},{t:'the slope of the loss if only',c:'t-muted'},{t:'that one weight changes.',c:'t-muted'},{t:'Backprop finds all 9 in one sweep.'}],t,.2,1);}},
+{title:'Start at the end: the slope of the loss',body:'A <b>gradient</b> is a slope: how fast the loss changes when one number changes. For squared error the slope with respect to the prediction is 2 × (prediction − target) = 2 × (0.5 − 1.5) = <b>−2</b>. Negative means: <b>raise</b> the prediction and the loss <b>falls</b>.',
+ draw(svg,t){const L=base();heading(L,L.w?'Step back from the loss to the prediction':'From the loss back to ŷ');const g=net(L,{vals:V0,nodeHi:['y'],badge:{y:{t:'−2',op:M.seg(t,.4,.7)}}});lossbox(L,g,'1.0',{rev:1,pr:M.seg(t,0,.45)});
+  eqs(L,L.w?[[['slope of loss at ŷ = 2 × (ŷ − target) = 2 × (0.5 − 1.5) = '],['−2',K,600]],{t:'written dL/dŷ: “how much L changes per small change in ŷ” · shown as the clay badge',c:'t-muted'}]
+   :[{t:'loss = (ŷ − target)²',c:'t-muted'},{t:'slope at ŷ = 2 × (ŷ − target)'},{t:[['= 2 × (0.5 − 1.5) = '],['−2',K,600]],size:16},{t:'Negative: raising ŷ lowers the loss.',c:'t-muted'},{t:'Clay badge = gradient at that node',c:'t-muted'}],t,.35,1);}},
+{title:'Gradients for the output weights',body:'ŷ = w₅×h₁ + w₆×h₂ + b₃, so nudging w₅ moves ŷ by h₁ times as much. Multiply that <b>local slope</b> by the gradient arriving from the loss: w₅ gets −2 × 0.5 = <b>−1</b>, w₆ gets −2 × 2.0 = <b>−4</b>, and the bias b₃ gets −2 × 1 = <b>−2</b>.',
+ draw(svg,t){const L=base();heading(L,L.w?'Weight gradient = incoming gradient × its input':'Gradient = incoming × input');const on=t>.5;
+  const g=net(L,{vals:V0,hi:[4,5],badge:{y:{t:'−2'}},el:gl(on?[4,5]:[]),bias:gb(on?[2]:[])});lossbox(L,g,'1.0');dots(L,[4,5],M.seg(t,0,.5),true);
+  eqs(L,L.w?[[['w₅: '],['−2',K,600],[' × h₁ = −2 × 0.5 = '],['−1',K,600],['        w₆: '],['−2',K,600],[' × h₂ = −2 × 2.0 = '],['−4',K,600]],{t:'w₆ has the bigger gradient because its input h₂ was bigger: it had more say in the answer',c:'t-muted'}]
+   :[{t:[['w₅: −2 × h₁ = −2 × 0.5 = '],['−1',K,600]],size:15},{t:[['w₆: −2 × h₂ = −2 × 2.0 = '],['−4',K,600]],size:15},{t:[['b₃: −2 × 1 = '],['−2',K,600]],size:15},{t:'Bigger input → bigger share',c:'t-muted'},{t:'of the blame.',c:'t-muted'}],t,.45,1);}},
+{title:'Pass the gradient back to the hidden layer',body:'The same trick tells us how the loss reacts to each hidden value: h₁ reaches ŷ through w₅, so its gradient is −2 × 2.0 = <b>−4</b>; h₂ goes through w₆: −2 × (−0.5) = <b>+1</b>. Both neurons were “on”, so ReLU’s slope is 1 and passes the gradient through unchanged. A neuron that output 0 would pass back <b>0</b>.',
+ draw(svg,t){const L=base();heading(L,L.w?'Hidden gradient = output gradient × connecting weight':'Back through w₅ and w₆');
+  const g=net(L,{vals:V0,hi:[4,5],nodeHi:['h1','h2'],badge:{y:{t:'−2'},h1:{t:'−4',op:M.seg(t,.45,.7)},h2:{t:'+1',op:M.seg(t,.55,.8)}},el:gl([4,5]),bias:gb([2])});lossbox(L,g,'1.0');dots(L,[4,5],M.seg(t,0,.5),true);
+  eqs(L,L.w?[[['h₁: '],['−2',K,600],[' × w₅ = −2 × 2.0 = '],['−4',K,600],['        h₂: '],['−2',K,600],[' × w₆ = −2 × (−0.5) = '],['+1',K,600]],{t:'ReLU slope: 1 if the neuron was on (both are), 0 if it was off',c:'t-muted'}]
+   :[{t:[['h₁: −2 × w₅ = −2 × 2.0 = '],['−4',K,600]],size:15},{t:[['h₂: −2 × (−0.5) = '],['+1',K,600]],size:15},{t:'ReLU slope: 1 if the neuron',c:'t-muted'},{t:'was on, 0 if it was off.',c:'t-muted'},{t:'Both on → passes straight through.'}],t,.45,1);}},
+{title:'The chain rule: multiply slopes along the path',body:'Follow the path from the loss back to w₁: loss → ŷ → h₁ → w₁. The <b>chain rule</b> says the gradient is every local slope on that path multiplied together: (−2) × 2.0 × 1 × 2 = <b>−8</b>. Do the same for the others: w₂ = −4, w₃ = +2, w₄ = +1. Now every parameter has its gradient.',
+ draw(svg,t){const L=base();heading(L,L.w?'Chain rule: multiply every slope on the path':'Chain rule: multiply the path');const all=t>.7;
+  const g=net(L,{vals:V0,hi:[0,4],nodeHi:['h1'],badge:{y:{t:'−2'},h1:{t:'−4'},h2:{t:'+1'}},el:gl(all?[0,1,2,3,4,5]:(t>.45?[0,4,5]:[4,5])),bias:gb(all?[0,1,2]:[2])});lossbox(L,g,'1.0');
+  dots(L,[4],M.seg(t,0,.25),true);dots(L,[0],M.seg(t,.25,.5),true);
+  const r=[['(−2)',K,600],[' × '],['2.0',OL,600],[' × '],['1',AM,600],[' × '],['2',SK,600],[' = '],['−8',K,600]];
+  const n=[['slope at ŷ',K],[' × '],['w₅',OL],[' × '],['ReLU slope',AM],[' × '],['input x₁',SK]];
+  eqs(L,L.w?[[['gradient of w₁ = ']].concat(r),n]:[{t:'gradient of w₁ =',w:600},{t:r,size:16},{t:n},{t:'w₂: −4×1 = −4 · w₃: +1×2 = +2',c:'t-muted'},{t:'w₄: +1×1 = +1',c:'t-muted'}],t,.35,.9);}},
+{title:'Update: a small step downhill',body:'Move each parameter <b>against</b> its gradient: new = old − learning rate × gradient. With a <b>learning rate</b> of 0.01, w₁ becomes 0.5 − 0.01 × (−8) = <b>0.58</b>. Negative gradient, so the weight goes up; positive gradient, down. Big gradients move furthest.',
+ draw(svg,t){const L=base();heading(L,L.w?'new weight = old − 0.01 × gradient':'new = old − 0.01 × gradient');const p=M.seg(t,.2,.7);
+  const el=i=>{const v=M.lerp(W0[i],W1[i],p);return L.w?[[NAMES[i]+' ',MU],[num(W0[i])+' → ',MU],[num(v,2),OL,600]]:[[NAMES[i]+' ',MU],[num(v,2),OL,600]];};
+  const bias=[0,1,2].map(i=>[[bn[i],MU],[sg(M.lerp(B0[i],B1[i],p),2),OL,600]]);
+  const g=net(L,{vals:{x1:'2',x2:'1'},el,bias,lw:L.w?124:56,fr:L.w?.37:.42});lossbox(L,g,'?');
+  eqs(L,L.w?[[['w₁: 0.5 − 0.01 × '],['(−8)',K,600],[' = '],['0.58',OL,600],['        w₆: −0.5 − 0.01 × '],['(−4)',K,600],[' = '],['−0.46',OL,600]],{t:'All nine parameters move at once, each by its own gradient × the learning rate',c:'t-muted'}]
+   :[{t:[['w₁: 0.5 − 0.01×'],['(−8)',K,600],[' = '],['0.58',OL,600]],size:15},{t:[['w₆: −0.5 − 0.01×'],['(−4)',K,600],[' = '],['−0.46',OL,600]],size:15},{t:[['w₃: 1.0 − 0.01×'],['(+2)',K,600],[' = '],['0.98',OL,600]],size:15},{t:'All nine move at once, each',c:'t-muted'},{t:'by its own gradient × 0.01.',c:'t-muted'}],t,.3,1);}},
+{title:'Check: run forward again',body:'With the new weights the forward pass gives h₁ = 0.74, h₂ = 1.94 and a prediction of <b>1.115</b>, much closer to 1.5. The loss drops from 1.0 to (1.115 − 1.5)² = <b>0.148</b>. That is one <b>training step</b>. Real training repeats forward → backward → update millions of times.',
+ draw(svg,t){const L=base();heading(L,L.w?'One step later: loss 1.0 → 0.148':'Loss: 1.0 → 0.148');const a=t>.3,b=t>.6;
+  const el=i=>[[NAMES[i]+' ',MU],[num(W1[i],2),'',600]],bias=[0,1,2].map(i=>[[bn[i],MU],[sg(B1[i],2),'',600]]);
+  const g=net(L,{vals:{x1:'2',x2:'1',h1:a?'0.74':undefined,h2:a?'1.94':undefined,y:b?'1.115':undefined},el,bias,lw:L.w?92:56,fr:L.w?.3:.42});dots(L,[0,1,2,3],M.seg(t,0,.3));dots(L,[4,5],M.seg(t,.3,.6));
+  const p=M.seg(t,.6,.95);
+  if(L.w){const x=815,base0=330,bw=58,sc=170;arrow(svg,g.out[0]+g.r+4,g.out[1],x-22,g.out[1],'var(--mid)',2);
+   M.el('rect',{x,y:base0-sc,width:bw,height:sc,rx:6,style:'fill:var(--mid)'},svg);txt(svg,x+bw/2,base0-sc-10,'1.0',L.f,{w:600});txt(svg,x+bw/2,base0+22,'before',L.fs,{c:'t-muted'});
+   const h=sc*M.lerp(1,.148,p);M.el('rect',{x:x+bw+30,y:base0-h,width:bw,height:h,rx:6,style:'fill:var(--olive)'},svg);txt(svg,x+bw*1.5+30,base0-h-10,num(M.lerp(1,.148,p),3),L.f,{w:600,c:OL});txt(svg,x+bw*1.5+30,base0+22,'after',L.fs,{c:'t-muted'});
+   txt(svg,x+bw+15,120,'loss',L.fs,{c:'t-muted',w:600});
+   eqs(L,[[['new prediction '],['1.115',OL,600],[' (target 1.5)  →  loss = (1.115 − 1.5)² = '],['0.148',OL,600]],{t:'forward → backward → update = one training step · repeat millions of times',c:'t-muted'}],t,.6,1);}
+  else{const x=70,mw=200;[['before',1,'var(--mid)',1],['after',M.lerp(1,.148,p),'var(--olive)',.148]].forEach((r,k)=>{const y=318+k*34;txt(svg,x-8,y+16,r[0],12.5,{a:'end',c:'t-muted'});M.el('rect',{x,y,width:mw*r[1],height:22,rx:5,style:`fill:${r[2]}`},svg);txt(svg,x+mw*r[1]+8,y+16,num(r[1],k?3:1),14,{a:'start',w:600});});
+   txt(svg,180,410,[['loss = (1.115 − 1.5)² = '],['0.148',OL,600]],15,{op:M.seg(t,.6,.9)});txt(svg,180,438,'forward → backward → update',12.5,{c:'t-muted',op:M.seg(t,.7,1)});txt(svg,180,458,'= one training step. Repeat.',12.5,{c:'t-muted',op:M.seg(t,.7,1)});}}}
+];
+M.player({svg,steps,stepMs:3600});M.flips();
+})();
+</script>
+</body></html>

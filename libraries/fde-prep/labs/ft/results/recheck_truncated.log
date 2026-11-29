@@ -1,0 +1,20 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  56%|█████▌    | 152/272 [00:00<00:00, 1459.56it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 1386.57it/s]
+{
+ "n": 11,
+ "micro_f1": 0.075,
+ "exact_match": 0.0,
+ "json_valid": 0.0,
+ "per_field_f1": {
+  "intent": 0.167,
+  "reference": 0.0,
+  "pickup_date": 0.0,
+  "origin_postcode": 0.0,
+  "destination_postcode": 0.0,
+  "pieces": 0.0,
+  "weight_kg": 0.286,
+  "service": 0.167,
+  "hazardous": 0.0
+ },
+ "example": "Sure, I can assist you with that. Here's a JSON object with the required keys:\n\n```json\n{\n  \"intent\": \"book_pickup\",\n  \"reference\": \"KF1234567\",\n  \"purchase_date\": \"2026-MM-DD\",\n  \"origin_postcode\": \"00000\",\n  \"destination_postcode\": \"00000\",\n  \"pieces\": 122,\n  \"weight_kg\": 122,\n  \"service\": \"express\",\n  \"hazardous\": false,\n  \"service_type\": \"standard\"\n}\n```\n\nThis object will be sent to the driver"
+}

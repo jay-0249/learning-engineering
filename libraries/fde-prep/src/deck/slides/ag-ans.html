@@ -1,0 +1,21 @@
+<section id="ag-ans">
+<div class="head">
+<p class="eyebrow">CHAPTER 2 · ANSWERS &amp; HOW TO THINK</p>
+<h2>Least autonomy, multiply the odds, gate the writes</h2>
+</div>
+<div class="g3" style="gap:24px;align-items:start">
+<div class="card pop" style="--i:1;gap:8px"><p class="tag def">TRAVEL · WARM-UP</p>
+<p class="sm"><b class="ink">Think:</b> 1 · are the steps known in advance? 2 · does it need live data? 3 · does it act on the world?</p>
+<p class="sm ink"><b>Answer:</b> (a) one LLM call, no tools. (b) a workflow: one lookup tool, then a reply. (c) an agent loop, since steps depend on what is available, with a budget cap and human approval before any booking or payment.</p>
+<p class="sm"><b class="ink">Trap:</b> making all three agents “to be safe”: slower, dearer and harder to test.</p></div>
+<div class="card y pop" style="--i:2;gap:8px"><p class="tag def">LOGISTICS · APPLIED</p>
+<p class="sm"><b class="ink">Think:</b> 1 · independent steps multiply. 2 · solve 0.95ⁿ ≥ 0.80. 3 · then shorten or check.</p>
+<p class="sm ink"><b>Answer:</b> 0.95¹⁰ ≈ 0.599, so about 60%. 0.99¹⁰ ≈ 0.904, about 90%. 0.95⁴ ≈ 0.815 but 0.95⁵ ≈ 0.774, so at most 4 steps. Fewer steps, checks that catch and retry failures, or a fixed workflow for the known part.</p>
+<p class="sm"><b class="ink">Trap:</b> adding the error rates (10 × 5% = 50%) instead of multiplying the successes.</p></div>
+<div class="card o pop" style="--i:3;gap:8px"><p class="tag def">BANKING · INTERVIEW</p>
+<p class="sm"><b class="ink">Think:</b> 1 · one tool per user task. 2 · split reads from writes. 3 · identity from the session. 4 · stop rules.</p>
+<p class="sm ink"><b>Answer:</b> reads: transactions_search, dispute_status. Write: dispute_create, which shows a summary and needs the customer’s “yes” (staff approval above a limit). Plus escalate_to_human. Account ID comes from login, never model arguments; idempotency key; step cap; hand off after repeated errors.</p>
+<p class="sm"><b class="ink">Trap:</b> a generic call_api tool, or a prompt rule as the only limit.</p></div>
+</div>
+<aside>The logistics numbers assume independent steps; in real agents failures are often correlated, and good checks between steps can catch and retry errors, which is why verified steps beat raw length. For the banking design, the strongest signal is that the model never chooses whose account it acts on: the account comes from the authenticated session, so a prompt injection cannot redirect it. The idempotency key stops a retried call from filing the same dispute twice.</aside>
+</section>

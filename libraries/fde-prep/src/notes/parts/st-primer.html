@@ -1,0 +1,184 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For readers with no statistics background. Read the boxes in order: each builds on the one before, with a tiny worked example. Then the deep notes below will make sense. All numbers are illustrative.</p>
+
+  <div class="grid g2">
+    <div class="box y">
+      <h3>1 · Sample vs population</h3>
+      <p>The <b>population</b> is everything you care about: every question your users will ever ask. A <b>sample</b> is the small part you actually look at: the 200 questions in your eval set.</p>
+      <p><i>Analogy:</i> you taste one spoonful to judge the whole pot of soup. If the pot is well stirred (a random sample), one spoonful tells you a lot. If you only skim the top, you learn about the top.</p>
+      <p><i>Why it matters:</i> an eval score describes the sample. What you really want to know is the population score, and the two differ by luck. Statistics is the art of saying <i>how much</i> they might differ.</p>
+    </div>
+    <div class="box">
+      <h3>2 · Average and spread</h3>
+      <p>The <b>mean</b> is the total divided by the count. The <b>median</b> is the middle value. The <b>standard deviation</b> (SD) is the typical distance of a value from the mean: how spread out things are.</p>
+      <p><i>Example:</i> five response times in seconds: 2, 3, 3, 4, 13. Mean = 25 ÷ 5 = 5 s. Median = 3 s. SD ≈ 4.5 s. One slow request dragged the mean up; the median ignores it.</p>
+      <p><i>Why it matters:</i> latency and handling time are <b>skewed</b> (a long tail of slow cases). Report the median and the 90th/99th percentiles (p90, p99) alongside the mean. The mean drives cost; the tail drives user pain.</p>
+    </div>
+    <div class="box y">
+      <h3>3 · Why 80% on 200 cases is uncertain</h3>
+      <p>Each eval case is a pass or a fail, a bit like a coin flip with a hidden bias. A score is your <i>estimate</i> of that hidden bias.</p>
+      <p><i>Analogy:</i> flip a perfectly fair coin 10 times. You get 7 or more heads about 17% of the time (0.172). Nothing changed; luck did that. Fewer flips, more luck.</p>
+      <p><i>In evals:</i> a model whose “true” pass rate is 80% will score anywhere from roughly 75% to 85% on a random set of 200 cases. So a new prompt scoring 82% is not clearly better. Most 2–3 point gaps on a 200-case eval are noise.</p>
+    </div>
+    <div class="box y">
+      <h3>4 · Standard error and the confidence interval</h3>
+      <p>The <b>standard error</b> (SE) is how much your score would wobble if you re-ran the eval on fresh random cases. For a pass rate: SE = √(p(1−p)/n).</p>
+      <p><i>Worked:</i> p = 0.80, n = 200. p(1−p) = 0.16. 0.16 ÷ 200 = 0.0008. √0.0008 = 0.028, i.e. 2.8 points.</p>
+      <p>A <b>95% confidence interval</b> (CI) is about ±1.96 SE: ±5.5 points, so [74.5%, 85.5%]. It is a range of believable true scores.</p>
+      <p><i>Rule:</i> to halve the interval you need four times the data. n = 50 → ±11.1; 200 → ±5.5; 800 → ±2.8.</p>
+    </div>
+    <div class="box">
+      <h3>5 · Better intervals for small or extreme scores</h3>
+      <p>The simple “±1.96 SE” formula (called <b>Wald</b>) breaks near 0% or 100%. On 19 out of 20 it gives an upper bound above 100%, which is impossible.</p>
+      <p><i>Fix:</i> the <b>Wilson</b> interval bends to stay inside 0–100%: 19/20 gives [76.4%, 99.1%].</p>
+      <p><i>Zero failures:</i> if you saw 0 failures in 200, the true failure rate could still be up to about 3 ÷ 200 = 1.5% (the “rule of three”).</p>
+      <p><i>Why it matters:</i> “20 out of 20, it’s perfect” really means “probably at least 84%”.</p>
+    </div>
+    <div class="box y">
+      <h3>6 · Hypothesis tests and p-values</h3>
+      <p>A <b>hypothesis test</b> starts by assuming nothing is going on (the <b>null hypothesis</b>: “the coin is fair”, “prompt B is no better”). The <b>p-value</b> asks: if that were true, how often would luck alone give a result at least this extreme?</p>
+      <p><i>Example:</i> 100 flips, 60 heads. If the coin is fair, a split this lopsided (60+ or 40−) happens about 5.7% of the time: p ≈ 0.057.</p>
+      <p><b>It does not say</b> “94% chance the coin is biased”, how big the bias is, or whether it matters. A big sample makes tiny, useless effects “significant”; a small one hides real ones. Report the effect with its interval, not only p.</p>
+    </div>
+    <div class="box">
+      <h3>7 · Statistical power</h3>
+      <p><b>Power</b> is the chance your test detects a real effect of a given size.</p>
+      <p><i>Analogy:</i> a fishing net. A coarse net (small sample) lets small fish (small improvements) slip through. If you catch nothing, maybe there were no fish, or maybe your net had big holes.</p>
+      <p><i>Numbers:</i> model A is truly 80%, B truly 85%. Test each on 200 different cases: you’ll call B significantly better only about 26% of the time. You need about 906 cases per model for 80% power.</p>
+      <p><i>Why it matters:</i> “not significant” from an underpowered test means “we don’t know”, not “no difference”. Plan the sample size before running.</p>
+    </div>
+    <div class="box y">
+      <h3>8 · Why pairing helps</h3>
+      <p><b>Pairing</b> means running both models on the <i>same</i> cases and comparing case by case.</p>
+      <p><i>Analogy:</i> to test two running shoes, have the same runners try both, rather than giving each shoe to a different group. Runner speed cancels out.</p>
+      <p><i>Example:</i> on 200 cases both models get 150 right and 24 wrong; those tell you nothing about which is better. Only the 26 <b>discordant</b> cases matter: 6 only A got right, 20 only B got right. The paired test (<b>McNemar</b>) gives p ≈ 0.011; treating the groups as unrelated gives p ≈ 0.07 for the same data.</p>
+    </div>
+    <div class="box">
+      <h3>9 · Many tests, many false alarms</h3>
+      <p>Each test at the usual 5% threshold has a 1-in-20 chance of a false alarm. Run lots, and some will fire by luck.</p>
+      <p><i>Worked:</i> 10 independent tests. Chance none fires falsely = 0.95<sup>10</sup> = 0.60. So a 40% chance of at least one false “win”. At 20 tests: 64%.</p>
+      <p><i>Where it bites:</i> slicing an eval into 12 categories, tracking 20 metrics in an A/B test, trying 15 prompt variants. <i>Fix:</i> tighten the threshold (Bonferroni: 0.05 ÷ number of tests) or use Benjamini–Hochberg, which controls the share of false discoveries.</p>
+    </div>
+    <div class="box y">
+      <h3>10 · A/B tests and their pitfalls</h3>
+      <p>An <b>A/B test</b> randomly splits real users: half get the old version (control), half the new one (treatment). Randomness makes the groups alike in everything except the change, so a difference is caused by the change.</p>
+      <p><i>Pitfalls:</i></p>
+      <ul>
+        <li><b>Peeking:</b> checking daily and stopping at the first “significant” day. 5 looks push false alarms from 5% to about 14%.</li>
+        <li><b>Sample-ratio mismatch</b> (SRM): a planned 50/50 split arriving as 100,000 vs 101,500 signals a bug.</li>
+        <li><b>Wrong unit:</b> randomise by user or team if people influence each other.</li>
+        <li><b>Novelty:</b> people try new things at first, then drift back.</li>
+        <li><b>No guardrails:</b> faster but more errors is not a win.</li>
+      </ul>
+    </div>
+    <div class="box y">
+      <h3>11 · Correlation vs causation</h3>
+      <p>Two things moving together (<b>correlation</b>) doesn’t mean one causes the other (<b>causation</b>). A third factor, a <b>confounder</b>, often drives both.</p>
+      <p><i>Classic:</i> ice-cream sales and drownings rise together. Summer causes both.</p>
+      <p><i>In AI rollouts:</i> handling time fell after launch. But it was also the quiet season, and the pilot team was the keenest. <b>Difference-in-differences</b> subtracts a comparison group’s change: pilot 46.0 → 40.5 min (−5.5), control 44.0 → 42.5 (−1.5), so the AI’s effect is about −4.0 min, not −5.5.</p>
+    </div>
+    <div class="box">
+      <h3>12 · pass@k vs pass^k</h3>
+      <p>Agents are random: run the same task twice and you may get different results. Say each try succeeds with p = 0.8.</p>
+      <p><b>pass@k</b> = chance <i>at least one</i> of k tries succeeds = 1 − (1−p)<sup>k</sup>. For k = 5: 1 − 0.2<sup>5</sup> = 99.97%. It measures capability: “can it ever do this?”</p>
+      <p><b>pass^k</b> = chance <i>all</i> k tries succeed = p<sup>k</sup> = 0.8<sup>5</sup> = 32.8%. It measures reliability: “will it do this every time?”</p>
+      <p><i>Why it matters:</i> a customer running a task daily experiences pass^k, not pass@k.</p>
+    </div>
+    <div class="box">
+      <h3>13 · Cohen’s kappa (κ)</h3>
+      <p><b>κ</b> measures how much two raters (say an LLM judge and a human) agree <i>beyond what chance alone would give</i>. 1 = perfect, 0 = no better than chance.</p>
+      <p><i>Worked:</i> 200 items. Raw agreement p<sub>o</sub> = 0.85. The judge passes 80%, humans 75%, so random agreement p<sub>e</sub> = 0.80·0.75 + 0.20·0.25 = 0.65. κ = (0.85 − 0.65) ÷ (1 − 0.65) = 0.57: only “moderate”.</p>
+      <p><i>Why it matters:</i> “85% agreement” sounds great, but a lenient judge that passes almost everything gets high raw agreement for free.</p>
+    </div>
+    <div class="box">
+      <h3>14 · Clustering: when cases aren’t independent</h3>
+      <p>Formulas assume each case is a fresh, independent draw. Five questions about the same document are not: if the model misreads the document, all five fail together.</p>
+      <p><i>Analogy:</i> polling five people from one household tells you less than polling five strangers.</p>
+      <p><i>Effect:</i> the SE grows by √(1 + (m−1)ρ), where m is cases per group and ρ how alike they are. With m = 5 and ρ = 0.2: √1.8 ≈ 1.34, so intervals are about a third wider than the naive ones.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Decide</b>the smallest difference worth acting on</div><span class="ar">→</span>
+    <div class="st"><b>Size</b>power analysis: how many cases or users</div><span class="ar">→</span>
+    <div class="st"><b>Run</b>paired offline eval, then randomised A/B test</div><span class="ar">→</span>
+    <div class="st"><b>Check</b>SRM, clustering, judge κ, number of tests</div><span class="ar">→</span>
+    <div class="st k"><b>Report</b>effect ± interval, then the decision</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> A randomised experiment: users are split at random between the current version (A, control) and a new one (B, treatment).</p>
+    <p><b>Alpha (α)</b> The false-alarm rate you accept, usually 0.05: the threshold a p-value must beat to be called significant.</p>
+    <p><b>Alpha spending</b> A planned way to divide α across interim looks so peeking doesn’t inflate false positives.</p>
+    <p><b>Always-valid test (mSPRT)</b> A sequential test designed so you may check results continuously without inflating false alarms.</p>
+    <p><b>Base rate</b> How often ideas are actually good (π). Low base rates mean many “significant wins” are false.</p>
+    <p><b>Bayesian credible interval</b> A range with a stated probability of containing the true value, given a prior belief and the data.</p>
+    <p><b>Benjamini–Hochberg (BH)</b> A multiple-testing correction that controls the expected share of false discoveries among results you call significant.</p>
+    <p><b>Bernoulli</b> A single yes/no trial with success probability p, such as one eval case passing or failing. Variance p(1−p).</p>
+    <p><b>Bonferroni</b> Divide α by the number of tests. Simple and strict; Holm is a more powerful variant.</p>
+    <p><b>Bootstrap</b> Resample your cases with replacement thousands of times and recompute the metric to see how much it varies.</p>
+    <p><b>Central limit theorem (CLT)</b> Averages of many independent values are roughly normally distributed, which justifies ±1.96 SE intervals for large samples.</p>
+    <p><b>χ² (chi-squared) test</b> Compares observed counts with expected counts, e.g. to check a 50/50 split.</p>
+    <p><b>Clopper–Pearson</b> An exact, conservative confidence interval for a proportion.</p>
+    <p><b>Clustered standard error</b> An SE that accounts for cases sharing a source (document, user, adjuster); usually larger than the naive SE.</p>
+    <p><b>Cohen’s kappa (κ)</b> Agreement between two raters after removing the agreement expected by chance.</p>
+    <p><b>Confidence interval (CI)</b> A range produced by a procedure that captures the true value in, say, 95% of repeated experiments.</p>
+    <p><b>Confounder</b> A third factor that influences both the cause and the outcome, creating a misleading correlation.</p>
+    <p><b>Control / treatment</b> The group that keeps the current version / the group that gets the change.</p>
+    <p><b>Correlation</b> Two quantities tending to move together. It does not by itself show cause.</p>
+    <p><b>CUPED</b> Uses each user’s pre-experiment data to remove predictable variation, shrinking variance by (1 − ρ²).</p>
+    <p><b>Delta method</b> A formula for the SE of a ratio or other function of estimates, such as cost per resolved task.</p>
+    <p><b>Design effect (DEFF)</b> How much clustering inflates variance: 1 + (m−1)ρ.</p>
+    <p><b>Difference-in-differences (DiD)</b> Treated group’s before/after change minus a comparison group’s change, to strip out shared trends.</p>
+    <p><b>Discordant pairs</b> Cases where two models disagree (one right, one wrong). Paired tests use only these.</p>
+    <p><b>Effect size</b> How big the difference is (e.g. +7 points), as opposed to whether it is statistically significant.</p>
+    <p><b>Epochs</b> Running each eval case several times (K samples) to average out the model’s randomness on that case.</p>
+    <p><b>False-positive risk (FPR)</b> The chance that a “significant” result is actually a false alarm; depends on α, power and base rate.</p>
+    <p><b>Family-wise error rate</b> The chance of at least one false positive across a whole set of tests.</p>
+    <p><b>Group-sequential test</b> A test with a few pre-planned interim looks and adjusted thresholds (e.g. O’Brien–Fleming).</p>
+    <p><b>Guardrail metric</b> A metric that must not get worse (errors, latency, cost, complaints) even if the main metric improves.</p>
+    <p><b>Hawthorne effect</b> People behave differently because they know they are being observed.</p>
+    <p><b>Holdout</b> A small group kept on the old version after launch, to keep measuring the true effect.</p>
+    <p><b>Interleaving</b> Mixing two rankers’ results in one list and crediting clicks; very sample-efficient but measures preference only.</p>
+    <p><b>Intraclass correlation (ρ)</b> How similar outcomes are within a cluster, from 0 (independent) to 1 (identical).</p>
+    <p><b>Mann–Whitney U</b> A test for skewed or ordinal data comparing whether one group tends to have larger values.</p>
+    <p><b>McNemar test</b> A paired test for yes/no outcomes on the same items: χ² = (|b − c| − 1)² ÷ (b + c).</p>
+    <p><b>Mean / median</b> The arithmetic average / the middle value when sorted.</p>
+    <p><b>Minimum detectable effect (MDE)</b> The smallest true effect a test of a given size can reliably detect.</p>
+    <p><b>Multiple comparisons</b> Running many tests at once, which raises the chance that some are false positives.</p>
+    <p><b>Non-inferiority margin</b> The largest worsening you will tolerate; you test whether the new version is no worse than that.</p>
+    <p><b>Novelty / primacy effect</b> Users react to something new at first (more use, or more resistance) before settling.</p>
+    <p><b>Null hypothesis</b> The default “nothing is going on” claim a test tries to find evidence against.</p>
+    <p><b>Overall evaluation criterion (OEC)</b> The single primary metric an A/B test is judged on, agreed in advance.</p>
+    <p><b>p-value</b> If the null were true, the probability of data at least this extreme. Not the probability the null is true.</p>
+    <p><b>p50 / p90 / p99</b> Percentiles: the value below which 50%, 90% or 99% of observations fall.</p>
+    <p><b>Paired t-test / Wilcoxon signed-rank</b> Tests for continuous scores measured on the same items under two conditions.</p>
+    <p><b>Parallel trends</b> The DiD assumption that treated and control groups would have moved alike without the change.</p>
+    <p><b>pass@k</b> Probability that at least one of k attempts succeeds: 1 − (1−p)<sup>k</sup>. Measures capability.</p>
+    <p><b>pass^k</b> Probability that all k attempts succeed: p<sup>k</sup>. Measures reliability.</p>
+    <p><b>Peeking</b> Checking an experiment repeatedly and stopping when it looks significant; inflates false positives.</p>
+    <p><b>Population</b> The full set you want to draw conclusions about.</p>
+    <p><b>Power</b> The probability a test detects a real effect of a specified size; 80% is the usual target.</p>
+    <p><b>Pre-registration</b> Writing down the metric, sample size and analysis before seeing results.</p>
+    <p><b>Randomisation unit</b> The thing you randomly assign: user, session, team. Analyse at that level.</p>
+    <p><b>Regression to the mean</b> Unusually bad (or good) groups tend to look more average next time, with no intervention.</p>
+    <p><b>ROI</b> Return on investment: value gained divided by cost.</p>
+    <p><b>Rule of three</b> With 0 failures in n trials, the 95% upper bound on the failure rate is about 3/n.</p>
+    <p><b>Sample</b> The subset you actually measure.</p>
+    <p><b>Sample-ratio mismatch (SRM)</b> The observed split between groups differs from the planned split more than chance allows; signals a bug.</p>
+    <p><b>Seasonality</b> Regular ups and downs over time (weekdays, holidays, storm season) that can masquerade as effects.</p>
+    <p><b>Significance (statistical)</b> p below α. Says the data are unlikely under the null, not that the effect is large or important.</p>
+    <p><b>Skewed distribution</b> A lopsided spread with a long tail, typical of latency and costs.</p>
+    <p><b>Standard deviation (SD)</b> Typical distance of individual values from the mean.</p>
+    <p><b>Standard error (SE)</b> Typical distance of an estimate (like a mean or pass rate) from the truth across repeated samples.</p>
+    <p><b>Twyman’s law</b> Any result that looks surprising or too good is probably a bug.</p>
+    <p><b>Variance</b> The square of the standard deviation; how much values spread.</p>
+    <p><b>Wald interval</b> Estimate ± 1.96 SE. Simple but unreliable for small n or scores near 0% or 100%.</p>
+    <p><b>Welch t-test</b> Compares two group means without assuming equal variances; the default two-sample t-test.</p>
+    <p><b>Wilson interval</b> A confidence interval for a proportion that stays within 0–100% and behaves well for small samples.</p>
+    <p><b>z-score</b> How many standard errors an estimate is from the null value; ±1.96 marks the 5% two-sided threshold.</p>
+  </div>
+</section>

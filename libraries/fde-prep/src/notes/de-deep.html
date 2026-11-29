@@ -1,0 +1,590 @@
+<title>Data Engineering Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Data engineering for AI <span class="pen">deep notes</span></h1>
+    <p class="lede">The work that decides whether an AI deployment succeeds: enterprise data sources, ELT and streaming, orchestration, data contracts and quality, lineage, document parsing with independent benchmarks, PII redaction, permission-aware retrieval, labelling, synthetic data, versioning and residency, with a full Harbor Mutual claims-document pipeline and costs.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 9a<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#why">1 · Why data dominates</a><a href="#sources">2 · Sources &amp; platforms</a><a href="#flow">3 · ELT, streaming, CDC</a><a href="#orch">4 · Orchestration &amp; contracts</a><a href="#quality">5 · Quality &amp; lineage</a><a href="#parse">6 · Document parsing</a><a href="#pii">7 · PII &amp; permissions</a><a href="#labels">8 · Labelling &amp; synthetic</a><a href="#version">9 · Versioning &amp; residency</a><a href="#harbor">10 · Harbor pipeline</a><a href="#qa">11 · Interview Qs</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>Data, not the model, is usually the bottleneck.</b> Google’s Data Cascades study: 92% prevalence among 53 practitioners. The “80% of time on data prep” is folklore (surveys say ~38–45%).</li>
+    <li><b>GenAI data engineering is mostly unstructured:</b> parsing, chunking, metadata, permissions, freshness. Most RAG failures are bad parsing, stale indexes or missing ACLs.</li>
+    <li><b>ELT on a warehouse or lakehouse is the default;</b> ETL when data must be transformed before landing (e.g. redact PII before a trust boundary).</li>
+    <li><b>Batch by default;</b> streaming and CDC only when the freshness SLA requires it.</li>
+    <li><b>Orchestration + dbt</b> give dependencies, retries, backfills and tests.</li>
+    <li><b>Data contracts move quality upstream:</b> schema, semantics, SLA, owner, versioning.</li>
+    <li><b>Quality has measurable dimensions;</b> test at boundaries and monitor for unknown unknowns.</li>
+    <li><b>Lineage answers audit questions:</b> where did this answer come from, what breaks if I change this, who can see it.</li>
+    <li><b>VLM parsers lead benchmarks but fail silently</b> (they “correct” numbers). Keep bounding boxes, confidence and validation rules.</li>
+    <li><b>PII handling and permission-aware retrieval belong in the pipeline,</b> not the prompt.</li>
+    <li><b>LLM labelling is cheap and often crowd-grade, but prompt-sensitive:</b> validate against a human gold set with κ.</li>
+    <li><b>Version everything;</b> synthetic data helps evals and edge cases but recursive training on it collapses distributions.</li>
+  </ol>
+  <div class="flow" aria-label="Pipeline">
+    <div class="st"><b>Sources</b>DBs, docs, email</div><span class="ar">→</span>
+    <div class="st"><b>Land raw</b>immutable, hashed</div><span class="ar">→</span>
+    <div class="st"><b>Parse &amp; classify</b>bbox, confidence</div><span class="ar">→</span>
+    <div class="st"><b>PII &amp; ACLs</b>redact, tag</div><span class="ar">→</span>
+    <div class="st"><b>Quality gates</b>tests, gold sets</div><span class="ar">→</span>
+    <div class="st k"><b>Serve</b>index, features, evals</div>
+  </div>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never built a data pipeline. Read the boxes in order; each builds on the one before. Then the expert sections below will read as a checklist you understand.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Structured vs unstructured data</h3><p><b>Structured</b> data fits neat rows and columns with fixed types: a database table of orders (<code>order_id</code>, <code>amount</code>, <code>date</code>). <b>Unstructured</b> data has no fixed fields: PDFs, emails, scanned letters, call recordings, photos. <b>Semi-structured</b> sits between: JSON events, XML, logs, with fields that vary.</p><p>Analogy: a spreadsheet vs a box of letters. Example: “total spend by customer” is one SQL query on structured data; “which letters mention a complaint?” needs parsing and reading first. <b>Why it matters:</b> AI projects are mostly unstructured, and most RAG failures come from bad parsing, stale indexes or missing permissions, not the model.</p></div>
+
+    <div class="box y"><h3>2 · What a pipeline is</h3><p>A <b>pipeline</b> is a chain of automated steps that moves data from where it is created to where it is used, changing it on the way. Analogy: a restaurant kitchen. Deliveries arrive (ingest), go in the store room untouched (land raw), are washed and chopped (clean/parse), checked by the head chef (quality gates), and plated (serve).</p><p>Example: claim PDFs → stored with a hash → parsed to text → PII redacted → checked → chunked into a search index. An <b>orchestrator</b> (Airflow, Dagster, Prefect) runs the steps in order, retries failures and re-runs old dates (<b>backfills</b>). <b>Why it matters:</b> without one, every refresh is a manual, error-prone job.</p></div>
+
+    <div class="box"><h3>3 · Batch vs streaming</h3><p><b>Batch</b> processes data in chunks on a schedule (every hour, every night). <b>Streaming</b> processes each event within seconds as it happens. Analogy: the postman’s daily round vs a phone call.</p><p>Example: nightly payroll is fine as batch. A fraud alert must fire within seconds, so streaming (e.g. Kafka). <b>CDC</b> (change data capture) is a middle path: read a database’s own change log and stream each insert, update or delete. Rule from the notebook: batch by default; stream only when the <b>freshness SLA</b> (the promised maximum staleness) demands it. Streaming clusters run 24/7, so they cost more and fail in more ways.</p></div>
+
+    <div class="box"><h3>4 · ETL vs ELT</h3><p>Both mean Extract, Transform, Load; the order differs. <b>ETL</b> transforms <i>before</i> loading into the destination. <b>ELT</b> loads raw data first, then transforms inside the warehouse (often with dbt, a tool for SQL transformations with tests).</p><p>Analogy: ETL is cooking at home and bringing the finished dish; ELT is bringing raw ingredients to a big shared kitchen and cooking there. ELT is the default because the raw copy lets you replay and fix mistakes. Example where ETL wins: hospital notes must have patient names removed before they cross into a vendor’s cloud, so redaction happens first.</p></div>
+
+    <div class="box"><h3>5 · Warehouse and lakehouse</h3><p>A <b>data warehouse</b> (Snowflake, BigQuery) is a database built for analysing large tables with SQL. A <b>data lake</b> is cheap object storage (files in buckets) holding anything, including PDFs and images. A <b>lakehouse</b> (Databricks with Delta, or files in Iceberg format) puts warehouse features like tables, transactions and history on top of lake storage.</p><p>Analogy: a tidy library (warehouse), a big storage unit (lake), a storage unit with a librarian and catalogue (lakehouse). Example: 60M claim pages live as files in the lake; extracted fields become tables queried with SQL. <b>Why it matters:</b> where data lives decides cost, governance and which tools you can use.</p></div>
+
+    <div class="box y"><h3>6 · Data quality, concretely</h3><p><b>Data quality</b> means data is fit for its use. The notebook lists dimensions; here is a bad example for each:</p><ul><li><b>Completeness:</b> 12% of orders have no postcode.</li><li><b>Validity:</b> date of birth “2031-02-30”.</li><li><b>Accuracy:</b> amount typed as £1,500 instead of £150.0.</li><li><b>Consistency:</b> “UK”, “U.K.” and “United Kingdom”.</li><li><b>Uniqueness:</b> the same invoice loaded twice.</li><li><b>Timeliness:</b> yesterday’s feed arrived three days late.</li><li><b>Referential integrity:</b> an order pointing at a customer that does not exist.</li></ul><p>Test at each boundary (dbt tests are the cheapest start). Bad data compounds: Google’s Data Cascades study found such problems in 92% of practitioners’ projects.</p></div>
+
+    <div class="box"><h3>7 · Lineage: the family tree of data</h3><p><b>Lineage</b> records where each piece of data came from and what it fed into. Analogy: a food-supply label tracing a steak back to the farm, abattoir and lorry.</p><p>Example: an assistant says “repair estimate £4,200”. Lineage lets you trace: answer → chunk 17 → page 3 of <code>estimate.pdf</code> version 2 → parsed by parser v1.4 → index build of 12 Nov. If parser v1.4 turns out to misread tables, lineage tells you every answer affected. It also lets you find every copy of a person’s data when they ask to be forgotten. Tools: OpenLineage, Unity Catalog, DataHub.</p></div>
+
+    <div class="box y"><h3>8 · Parsing a PDF, and why tables are hard</h3><p><b>Parsing</b> turns a document into text and structure a program can use. A PDF does not store “paragraphs” or “tables”; it stores characters at x–y positions. A scanned PDF stores only a picture, so you need <b>OCR</b> (optical character recognition) to read it.</p><p>Tables are hard because the parser must rebuild rows and columns from scattered positions: merged cells, missing borders, tables split across pages. Example: an invoice table read in the wrong order turns “Qty 2, £40” into “Qty 40, £2”. VLM parsers (vision-language models) score best on benchmarks but can silently “correct” numbers. Keep <b>bounding boxes</b> (where on the page text came from) and rules like “line items sum to the total”.</p></div>
+
+    <div class="box"><h3>9 · PII and redaction</h3><p><b>PII</b> (personally identifiable information) is anything that identifies a person: name, email, phone, national ID, account number, address. <b>Redaction</b> removes or masks it; <b>tokenisation</b> swaps it for a placeholder whose real value sits in a locked vault.</p><p>Example: “Call Jane Smith on 07700 900123” → “Call [PERSON_1] on [PHONE_1]”. The search copy and logs keep only placeholders; an authorised extraction step can swap back. <b>Watch:</b> off-the-shelf tools miss a lot; Presidio’s out-of-the-box recall was ~0.45 on direct identifiers in one benchmark, so it caught fewer than half. Add custom recognisers and test on your data.</p></div>
+
+    <div class="box y"><h3>10 · Permissions in retrieval: a leak story</h3><p>A company builds a chat assistant over SharePoint. To keep it simple, the indexer uses one powerful service account that can read everything, and the prompt says “don’t reveal confidential HR files”. An intern asks “what are the salary bands for my team?”. Retrieval finds the HR spreadsheet, the model summarises it, and the leak is done. The prompt was a polite request, not a lock.</p><p><b>The fix:</b> copy each document’s <b>ACL</b> (access control list, who may read it) into the index, and filter at query time using the asking user’s identity, before the model sees anything. Sync revocations fast: a stale ACL is a security incident.</p></div>
+
+    <div class="box"><h3>11 · Labelling and agreement (κ)</h3><p><b>Labelling</b> means attaching the correct answer to examples (“this email is a complaint”) so you can train or evaluate. Humans disagree, so measure <b>inter-annotator agreement</b>. Raw agreement flatters you because some agreement happens by chance; <b>Cohen’s κ</b> (kappa) corrects for that: κ = (p<sub>o</sub> − p<sub>e</sub>) / (1 − p<sub>e</sub>).</p><p>Example: two people label 100 emails and agree on 85, so p<sub>o</sub> = 0.85. A says “complaint” 60% of the time, B 50%. Chance agreement p<sub>e</sub> = 0.6 × 0.5 + 0.4 × 0.5 = 0.50. κ = (0.85 − 0.50) / 0.50 = 0.70. If humans only reach 0.70, do not expect a model to be judged more precisely than that.</p></div>
+
+    <div class="box"><h3>12 · Synthetic data: pros and cons</h3><p><b>Synthetic data</b> is generated (often by an LLM) rather than collected. Analogy: flight-simulator scenarios: great for rehearsing rare emergencies, but not a substitute for real flying.</p><p><b>Pros:</b> covers rare edge cases, privacy-safe test data, quick evals and bootstrapping. <b>Cons:</b> it reflects what the generator already knows, can amplify bias, can leak PII it memorised, and training models repeatedly on generated data in place of real data causes <b>model collapse</b> (outputs narrow and degrade). Keeping real data in the mix avoided collapse in tested setups. Always keep a real-data test set.</p></div>
+
+    <div class="box"><h3>13 · Versioning</h3><p><b>Versioning</b> means you can name and recreate exactly the data used at any point, like git for code. Analogy: dated editions of a textbook, so “page 47” always means the same thing.</p><p>Example: your eval score drops from 91% to 86% overnight. Was it the model or the data? With pinned snapshots (Delta time travel, Iceberg snapshots, lakeFS, DVC) you re-run on last week’s data and know in minutes. Without them you guess. <b>Tension:</b> privacy law may require real deletion, which means purging old versions too, so history and erasure must be designed together.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Sources</b>databases, documents, email, events</div><span class="ar">→</span>
+    <div class="st"><b>Land raw</b>immutable, hashed, versioned</div><span class="ar">→</span>
+    <div class="st"><b>Parse &amp; clean</b>OCR, tables, quality tests</div><span class="ar">→</span>
+    <div class="st"><b>Protect</b>redact PII, attach ACLs</div><span class="ar">→</span>
+    <div class="st"><b>Check</b>gold sets, κ, lineage</div><span class="ar">→</span>
+    <div class="st k"><b>Serve</b>index, features, training and eval sets</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>ACL</b> Access control list: who is allowed to read or edit a resource.</p>
+    <p><b>Airflow</b> A widely used open-source orchestrator for scheduling pipeline steps (DAGs).</p>
+    <p><b>Anomaly detection</b> Automatically flagging data that looks unusual compared with history.</p>
+    <p><b>At-least-once delivery</b> A messaging guarantee that may deliver duplicates, so consumers must handle repeats.</p>
+    <p><b>Backfill</b> Re-running a pipeline over past data, e.g. loading five years of history.</p>
+    <p><b>Batch processing</b> Handling data in scheduled chunks rather than event by event.</p>
+    <p><b>Bounding box (bbox)</b> The rectangle on a page where a piece of text was found; enables citations and re-checks.</p>
+    <p><b>CDC</b> Change data capture: streaming a database’s inserts, updates and deletes from its change log.</p>
+    <p><b>Character error rate</b> Share of characters an OCR system gets wrong; low CER can still hide “corrected” numbers.</p>
+    <p><b>Chunk</b> A small piece of a document stored in a search index for retrieval.</p>
+    <p><b>Cohen’s κ (kappa)</b> Agreement between two labellers after removing agreement expected by chance.</p>
+    <p><b>Connector</b> Code that pulls data from a source system, handling auth, paging, rate limits and deletes.</p>
+    <p><b>Consumer lag</b> How far a stream reader is behind the newest messages.</p>
+    <p><b>Data contract</b> An agreement on a dataset’s schema, meaning, quality, freshness and owner.</p>
+    <p><b>Data lake</b> Cheap object storage holding files of any type.</p>
+    <p><b>Data quality</b> Fitness for use, measured by completeness, validity, accuracy, consistency, uniqueness and timeliness.</p>
+    <p><b>Data residency</b> Rules about which country or region data may be stored or processed in.</p>
+    <p><b>Data warehouse</b> A database optimised for analytical SQL over large tables.</p>
+    <p><b>DAG</b> Directed acyclic graph: a set of steps with dependencies and no loops; how orchestrators describe pipelines.</p>
+    <p><b>dbt</b> A tool for writing tested, versioned SQL transformations inside a warehouse.</p>
+    <p><b>Debezium</b> Open-source CDC tool that reads database change logs into Kafka.</p>
+    <p><b>Delta / Iceberg</b> Open table formats adding transactions, schema and history (snapshots) to files in a lake.</p>
+    <p><b>Egress</b> Data leaving a cloud or region; often billed per GB.</p>
+    <p><b>ELT / ETL</b> Extract-Load-Transform (transform after landing) vs Extract-Transform-Load (transform before landing).</p>
+    <p><b>Embedding</b> A list of numbers representing a text’s meaning, used for similarity search.</p>
+    <p><b>Federated retrieval</b> Querying source systems live with the user’s own token instead of a copied index.</p>
+    <p><b>Flink</b> A stream-processing engine for stateful, event-time computations.</p>
+    <p><b>Freshness SLA</b> A promise about the maximum age of data, e.g. “new documents searchable within 30 minutes”.</p>
+    <p><b>FTE</b> Full-time equivalent: one person’s full working time.</p>
+    <p><b>GDPR</b> EU data-protection law, including the right to have personal data erased.</p>
+    <p><b>Gold set</b> A small, carefully human-checked set of correct answers used to measure accuracy.</p>
+    <p><b>Hash (content hash)</b> A short fingerprint of a file; identical files give identical hashes, revealing duplicates.</p>
+    <p><b>Idempotent</b> Safe to run twice: repeating the step gives the same result, e.g. upsert on key + version.</p>
+    <p><b>Ingestion</b> Bringing data from sources into your platform.</p>
+    <p><b>Kafka</b> A distributed log used to transport streams of events.</p>
+    <p><b>Labelling</b> Attaching correct answers or categories to examples for training or evaluation.</p>
+    <p><b>Lakehouse</b> Lake storage plus warehouse features (tables, transactions, governance).</p>
+    <p><b>Lineage</b> The record of where data came from and what it flows into.</p>
+    <p><b>MinHash</b> A fast method for finding near-duplicate documents.</p>
+    <p><b>Model collapse</b> Degradation when models train repeatedly on generated data instead of real data.</p>
+    <p><b>NER</b> Named-entity recognition: finding names, places, organisations and similar in text.</p>
+    <p><b>Object storage</b> Cloud file storage in buckets (e.g. S3), cheap and durable.</p>
+    <p><b>OCR</b> Optical character recognition: reading text from images or scans.</p>
+    <p><b>OpenLineage</b> An open standard for emitting lineage events from pipelines.</p>
+    <p><b>Orchestrator</b> Software that schedules pipeline steps, handles dependencies, retries and backfills.</p>
+    <p><b>Parsing</b> Converting a document into text and structure (headings, tables, fields).</p>
+    <p><b>PHI</b> Protected health information: health data linked to a person.</p>
+    <p><b>Pipeline</b> An automated chain of steps moving and transforming data from source to use.</p>
+    <p><b>PII</b> Personally identifiable information: data that identifies a person.</p>
+    <p><b>Presidio</b> Microsoft’s open-source PII detection and anonymisation toolkit.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and give them to the model.</p>
+    <p><b>Recall</b> The share of true items you found; recall 0.45 means more than half were missed.</p>
+    <p><b>Redaction</b> Removing or masking sensitive information.</p>
+    <p><b>Schema / schema drift</b> The structure of data (fields and types); drift is when it changes unexpectedly.</p>
+    <p><b>Security trimming</b> Filtering search results to only documents the user may see, before ranking or generation.</p>
+    <p><b>Semi-structured data</b> Data with flexible fields, such as JSON, XML or logs.</p>
+    <p><b>Snapshot</b> A frozen, named version of a dataset you can return to.</p>
+    <p><b>Streaming</b> Processing each event shortly after it happens.</p>
+    <p><b>Structured data</b> Data in fixed rows and typed columns.</p>
+    <p><b>Synthetic data</b> Generated rather than collected data.</p>
+    <p><b>Throughput</b> Work done per unit time, e.g. pages per second.</p>
+    <p><b>Time travel</b> Querying a table as it was at an earlier time or version.</p>
+    <p><b>Tokenisation (PII)</b> Replacing a sensitive value with a placeholder whose real value is kept in a secure vault.</p>
+    <p><b>Unstructured data</b> Data without fixed fields: documents, email, images, audio.</p>
+    <p><b>Upsert</b> Insert a row, or update it if the key already exists.</p>
+    <p><b>Versioning</b> Keeping named, recoverable versions of data, code, parsers and models.</p>
+    <p><b>VLM</b> Vision-language model: reads images and text together; used as a page-to-text parser.</p>
+    <p><b>Weak supervision</b> Labelling many examples with rough rules instead of hand labels (e.g. Snorkel).</p>
+  </div>
+</section>
+
+
+<section class="pg" id="why">
+  <h2><span class="num">1</span> Why data work dominates</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Data Cascades (Google, CHI 2021)</h3><p>Read directly: interviews with 53 practitioners; data cascades, “compounding events causing negative, downstream effects from data issues”, are “pervasive (92% prevalence), invisible, delayed, but often avoidable.” Title quote: “Everyone wants to do the model work, not the data work.”</p></div>
+    <div class="box"><h3>Data-centric AI (Andrew Ng)</h3><p>Hold the model fixed, fix the data. Landing AI’s steel-inspection case: 76.2% → 93.1% after data work, where model tuning had gained nothing. One vendor case study: illustrative, not proof.</p></div>
+    <div class="box p"><h3>The “80%” myth</h3><p>Traces to a 2014 NYT range and CrowdFlower 2016 adding cleaning (60%) to collecting (19%). Anaconda’s surveys: 45% (2020), 39% (2021), ~38% (2022). Fair summary: the largest single task, 40–60% depending on definition, self-reported.</p></div>
+  </div>
+  <p class="muted">Frameworks: Reis &amp; Housley’s lifecycle (generation → storage → ingestion → transformation → serving, plus security, data management, DataOps, orchestration); Kleppmann on systems of record vs derived data; Chip Huyen’s quality, coverage, quantity.</p>
+</section>
+
+<section class="pg" id="sources">
+  <h2><span class="num">2</span> Enterprise sources and platforms</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Where the data lives</h3><ul><li><b>Structured:</b> Postgres, Oracle, SQL Server; SaaS systems of record (Salesforce, ServiceNow, Guidewire in insurance)</li><li><b>Unstructured:</b> SharePoint/OneDrive, file shares, email, tickets (Jira, Zendesk), chat, call transcripts, scanned paper</li><li><b>Semi-structured:</b> JSON events, XML/EDI, logs</li></ul><p>In enterprise RAG most effort goes into <b>connectors</b>: auth, paging, rate limits, deletes and ACL sync.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Platform</th><th>Choose when</th></tr></thead>
+      <tbody>
+        <tr><td>Snowflake (Cortex AI SQL, AI_PARSE_DOCUMENT)</td><td>SQL-first, governed AI next to data</td></tr>
+        <tr><td>Databricks (Delta/Iceberg, Unity Catalog; Tecton assets acquired 2025)</td><td>Spark/ML-heavy, mixed Python and SQL, open formats</td></tr>
+        <tr><td>BigQuery</td><td>GCP shops, bursty analytics</td></tr>
+        <tr><td>Object storage + Iceberg</td><td>Multi-engine, avoid lock-in</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Incremental sync is cursor mechanics:</b> Microsoft Graph delta queries return a token plus <code>@removed</code> items; Salesforce exposes <code>SystemModstamp</code>, CDC events and <code>queryAll</code> for soft-deleted rows (the recycle bin keeps them about 15 days). An expired delta token forces a full resync, so design for it.</li><li><b>Deltas miss things; reconcile anyway.</b> Run a periodic anti-join of source IDs against index IDs to catch dropped events, hard deletes and permission changes that never emitted a change.</li><li><b>The API view is not the user’s view.</b> A connector’s service account usually sees more than any user (field-level security, sharing rules), which is exactly why ACLs must be synced per document rather than inherited from the connector.</li><li><b>Email is the hardest corpus:</b> quoted replies duplicate text across a thread, signatures and disclaimers pollute chunks, and attachments carry their own ACLs. Strip quoted history and index the thread as the unit.</li><li><b>Open table formats are converging:</b> Databricks bought Tabular (Iceberg’s founders) in 2024 and Delta UniForm writes Iceberg metadata; the real lock-in now sits in the catalog, not the file format.</li></ul><div class="iq"><b>Interview question:</b> “How do you propagate deletes from SharePoint into a RAG index?”<br><b>Answer:</b> Use the delta API’s removed items, delete by document ID across chunks, vectors and caches, and run a scheduled reconciliation against the full ID list because tokens expire and events get lost.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="flow">
+  <h2><span class="num">3</span> ELT, streaming and change data capture</h2>
+  <div class="grid g3">
+    <div class="box"><h3>ETL vs ELT</h3><p><b>ELT</b> (load raw, transform in-warehouse with dbt): reproducible, replayable; the default. <b>ETL</b>: when transformation must happen first (redaction across a trust boundary).</p></div>
+    <div class="box"><h3>Streaming</h3><p>Kafka (log and transport), Flink (stateful, event time, exactly-once state), Spark Structured Streaming. Confluent’s own 2020 benchmark: 605 MB/s peak (vendor, old versions).</p></div>
+    <div class="box y"><h3>CDC (Debezium)</h3><p>Reads the database’s change log, snapshots then streams; captures deletes that polling misses; supports the outbox pattern. Make sinks idempotent (upsert on key + version).</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box p"><h3>Failure modes</h3><p>Schema drift, silent deletes, consumer lag, duplicates under at-least-once delivery, late events, snapshot re-runs, Postgres replication-slot growth.</p></div>
+    <div class="box b"><h3>“Do we need streaming for RAG?”</h3><p>Start from the freshness SLA. Hours OK → incremental batch every 15–60 min. Minutes → CDC into Kafka, upsert the index. Deletes and permission changes need the fastest path: a stale ACL is a security incident.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Exactly-once has a boundary.</b> Kafka’s EOS (idempotent producers plus transactions) covers read-process-write inside Kafka; end to end you still need idempotent or transactional sinks. Flink gets consistent state from asynchronous barrier snapshots (Carbone et al., 2015) plus two-phase-commit sinks.</li><li><b>Order is per partition only.</b> Key messages by entity ID so updates to one document stay ordered, and upsert with a monotonic source version (LSN or <code>updated_at</code>) so a late, stale event can’t overwrite a newer one.</li><li><b>Event time vs processing time:</b> windows, watermarks and allowed lateness come from the Dataflow Model (Akidau et al., VLDB 2015). A watermark is a heuristic: events behind it are either dropped or trigger corrections, a choice you must make explicitly.</li><li><b>Cap the replication slot.</b> An idle Debezium consumer makes Postgres retain WAL until the disk fills; set <code>max_slot_wal_keep_size</code> (Postgres 13+) and alert on slot lag, accepting that a breached slot needs a re-snapshot.</li><li><b>Outbox solves dual writes:</b> writing to the database and to Kafka separately can’t be atomic; write the event to an outbox table in the same transaction and let CDC publish it.</li></ul><div class="iq"><b>Interview question:</b> “After an update storm, the index shows an older version of a document than the source. Why, and how do you fix it?”<br><b>Answer:</b> Events were processed out of order (different partitions, retries, replays). Key by document ID and make the upsert conditional on a higher source version, so arrival order stops mattering.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="orch">
+  <h2><span class="num">4</span> Orchestration and data contracts</h2>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Tool</th><th>Choose when</th></tr></thead>
+      <tbody>
+        <tr><td>Airflow 3.x (assets, DAG versioning, human-in-the-loop in 3.1)</td><td>Biggest ecosystem; managed options (MWAA, Composer, Astronomer)</td></tr>
+        <tr><td>Dagster</td><td>Asset-centric teams; built-in lineage and checks</td></tr>
+        <tr><td>Prefect</td><td>Lightweight Python and ML pipelines</td></tr>
+        <tr><td>dbt (Fivetran–dbt Labs merger completed Jun 2026)</td><td>Any warehouse-centric ELT</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box y"><h3>Data contracts</h3><p>Schema, semantics, quality rules, freshness/availability SLA, owner, versioning and breaking-change policy. Open standard: ODCS v3 (Bitol, Linux Foundation). Enforce with CI on producer schema changes, a schema registry (Kafka), dbt model contracts.</p><p>For AI, include unstructured contracts: “intake PDFs ≥ 200 dpi with a doc-type field”. The hard part is getting producers to own them.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Idempotency is the core property.</b> A task should overwrite its partition for its data interval (MERGE or delete-insert on a key), never append using <code>now()</code>; then retries and backfills are safe by construction.</li><li><b>Write-audit-publish:</b> write to a staging branch (Iceberg branches, lakeFS, Nessie), run quality checks there, then publish atomically. Consumers never see a half-validated table.</li><li><b>Schema compatibility modes matter.</b> Confluent Schema Registry defaults to BACKWARD (new readers can read old data); FORWARD and FULL protect other directions, and the <code>_TRANSITIVE</code> variants check against all versions, not just the last one.</li><li><b>A green DAG proves nothing about data.</b> Orchestration tells you tasks ran; only tests, contracts and freshness checks on the outputs tell you they were right. Wire checks as blocking tasks, not side dashboards.</li><li><b>Sensors waste slots:</b> classic polling sensors occupy a worker while waiting; use deferrable operators or asset-triggered scheduling so waiting costs nothing.</li></ul><div class="iq"><b>Interview question:</b> “A backfill for March re-ran and doubled the rows. What principle was violated?”<br><b>Answer:</b> Idempotency: the task appended instead of replacing the partition for its data interval. Rewrite it as an overwrite or MERGE keyed on the interval and business key.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="quality">
+  <h2><span class="num">5</span> Data quality and lineage</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Dimensions and tools</h3><p>Completeness, validity, accuracy, consistency, uniqueness, timeliness, referential integrity. Observability pillars: freshness, volume, schema, distribution, lineage.</p><ul><li><b>dbt tests:</b> cheapest first step</li><li><b>Great Expectations / Soda:</b> richer declarative checks</li><li><b>Monte Carlo, Anomalo, Bigeye:</b> anomaly detection for unknown unknowns</li></ul></div>
+    <div class="box y"><h3>AI-specific checks</h3><ul><li>Empty-page rate, OCR confidence, table cell counts</li><li>Near-duplicate documents (MinHash)</li><li>Language mix, chunk-size distribution, embedding drift</li><li>% of documents missing ACLs</li><li>Label agreement</li></ul></div>
+  </div>
+  <div class="box b"><h3>Lineage and catalogs</h3><p><b>OpenLineage</b> (Run, Job, Dataset + facets; Airflow and Spark integrations, column lineage) · <b>Unity Catalog</b> (attribute-based row filters and column masks) · <b>DataHub</b>. For AI: trace an answer to document → version → parser version → chunk → index build. Required for audit and for propagating “right to be forgotten”.</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Near-duplicate maths:</b> MinHash estimates Jaccard similarity with error about 1/√k for k hashes; LSH with b bands of r rows makes a pair a candidate with probability 1 − (1 − s^r)^b, a threshold near (1/b)^(1/r). With b = 20, r = 5: ≈ 0.55; pairs at s = 0.8 are caught &gt;99.9% of the time, at s = 0.3 under 5%.</li><li><b>Drift statistics and their traps:</b> PSI = Σ(a − e)·ln(a/e) over bins, with 0.1 and 0.25 as conventional (not theoretical) alert lines; a KS test at millions of rows flags trivial shifts, so alert on effect size, not p-values.</li><li><b>Freshness of the table ≠ freshness of the data.</b> A job that rewrote yesterday’s rows today looks fresh by load timestamp; check max(event_time) against the SLA.</li><li><b>Embedding drift is not quality loss.</b> Centroid or MMD shifts tell you the corpus changed; only a retrieval eval tells you whether answers got worse.</li><li><b>Anomaly tools need seasonality:</b> naive thresholds page every Monday; detectors must model weekly and month-end cycles or teams mute them, which is how incidents get missed.</li></ul><div class="iq"><b>Interview question:</b> “How would you find near-duplicates in 10M documents?”<br><b>Answer:</b> Shingle, MinHash (e.g. 100 hashes), LSH with bands tuned to your threshold, then verify candidate pairs with exact Jaccard. That is near-linear instead of 5×10¹³ pairwise comparisons.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="parse">
+  <h2><span class="num">6</span> Document parsing for LLMs</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Approach</th><th>Examples</th><th>Price (list)</th><th>Choose when</th></tr></thead>
+    <tbody>
+      <tr><td>Text layer</td><td>pdfplumber, pypdf</td><td>Compute only</td><td>Born-digital PDFs</td></tr>
+      <tr><td>Pipeline parsers</td><td>Docling (MIT), Unstructured, Marker, MinerU, PP-StructureV3</td><td>Compute only</td><td>On-prem, cost-sensitive</td></tr>
+      <tr><td>Cloud document AI</td><td>AWS Textract · Azure Document Intelligence · Google Document AI</td><td>Textract (read): text $0.0015/page, tables $0.015, forms $0.05</td><td>Forms, key-value pairs, existing cloud</td></tr>
+      <tr><td>VLM page → markdown</td><td>MinerU 2.5, dots.ocr, PaddleOCR-VL, olmOCR, Mistral OCR, Gemini Flash-class</td><td>Mistral OCR ~$1–4 per 1K pages; Gemini Flash ~6,000 pages/$ (2025 report)</td><td>Cheap at scale; needs validation</td></tr>
+      <tr><td>Commercial “agentic”</td><td>LlamaParse, Reducto, Pulse; Snowflake/Databricks in-platform functions</td><td>Credit tiers; ~$0.01–0.05/page</td><td>Hard tables, bounding boxes</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box"><h3>Independent benchmarks</h3><ul><li><b>OmniDocBench</b> (CVPR 2025): v1.5 pipeline tools ~71–87; VLM parsers 90+; saturating; scores often from competitors’ papers</li><li><b>olmOCR-Bench</b> (AI2): 1,403 PDFs, 7,010 unit tests; Marker/MinerU ~59–62 originally, ~75 in later versions; Mistral OCR 72</li><li><b>RD-TableBench</b>: 1,000 hard tables, built by Reducto (vendor); a competitor’s re-run and ground-truth complaints → Mixed</li></ul></div>
+    <div class="box p"><h3>VLM failure modes</h3><p>“Seeing is Believing?” (NeurIPS 2025): VLMs produce values not present in degraded invoices and IDs. Amazon’s “Do VLMs Read or Rewrite?”: they silently correct text. Low character error rate ≠ faithful transcription. Also: multi-column reading order, tables split across pages, headers in chunks, rotated scans, handwriting, checkboxes, lost provenance.</p></div>
+  </div>
+  <p class="sticky">Choosing a parser: profile the corpus (digital vs scanned, tables, handwriting, languages), build 100–300 gold pages per document type, measure field accuracy there, not on leaderboards. Route by type; keep bounding boxes for citations; add rules (line items sum to total) to catch VLM hallucinations.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Measure the right thing:</b> text accuracy with normalised edit distance, tables with TEDS (tree-edit-distance similarity, Zhong et al., ECCV 2020) and fields with exact match after normalisation. Each catches errors the others miss.</li><li><b>A text layer can lie.</b> Born-digital PDFs with missing ToUnicode maps, ligatures or custom encodings extract as gibberish; check a dictionary-word rate per page before trusting the text layer, and OCR pages that fail.</li><li><b>VLM confidence is not calibrated.</b> Use cross-checks instead: two parsers disagreeing, arithmetic rules (line items sum to total), or token log-probs on key fields, and route disagreements to humans.</li><li><b>Cost is a formula:</b> VLM parsing ≈ pages × (image input tokens + markdown output tokens) × price, plus retries. Output tokens dominate on dense pages, so test with your real pages before quoting.</li><li><b>Tables across pages</b> need header propagation and merging before chunking; otherwise the second half of a table loses its column names and becomes unretrievable.</li></ul><div class="iq"><b>Interview question:</b> “The parser reaches 98% character accuracy, yet 10% of extracted totals are wrong. How?”<br><b>Answer:</b> Character error averages over millions of easy characters; totals are a few characters inside tables where reading order and cell alignment fail. Evaluate per field and with TEDS.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="pii">
+  <h2><span class="num">7</span> PII redaction and permission-aware retrieval</h2>
+  <div class="grid g2">
+    <div class="box"><h3>PII</h3><p><b>Presidio</b>: regex, checksum and context recognisers + spaCy NER (pluggable transformers); anonymise by mask, replace, hash, encrypt. Out of the box it’s not enough: entity-level recall ~0.45 on direct identifiers in the Text Anonymization Benchmark. Alternatives: Comprehend, Azure, Google DLP, Private AI, Tonic, LLM NER.</p><p><b>Pattern:</b> classify at ingest; reversible tokenisation (vault) where extraction needs real values; redact the RAG copy and logs; mask by policy at query time; redact images too.</p></div>
+    <div class="box y"><h3>Permissions</h3><p>Enforce the source system’s ACLs at query time using the user’s identity. Never a shared service account plus “don’t show restricted docs” in the prompt.</p><ol><li>Ingest ACLs as metadata and pre-filter (security trimming)</li><li>Federated retrieval with the user’s token</li><li>Separate indexes per tenant or sensitivity</li></ol><p>Hard parts: revocation lag, nested groups, “anyone with link”, derived artifacts mixing ACLs, caches. Azure AI Search added document-level Entra ACLs (preview, 2025). Monitor sync lag and red-team as a low-privilege user.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Removing names is not anonymisation.</b> Sweeney (2000) estimated 87% of Americans are unique on ZIP code, sex and date of birth. Quasi-identifiers survive redaction, and under GDPR Recital 26 pseudonymised data is still personal data.</li><li><b>Hashing emails is reversible.</b> An unsalted hash falls to a dictionary of known addresses; use a keyed HMAC with the key in a vault, or format-preserving encryption (NIST SP 800-38G FF1) when systems need the original shape.</li><li><b>Tune redaction on both errors:</b> recall protects people, precision protects utility. Over-redacting policy numbers or amounts breaks the downstream task; measure per entity type on a labelled sample.</li><li><b>Close the ACL sync gap at answer time:</b> after pre-filtering, re-check the user’s access for the few documents actually cited against the source system; it costs a handful of calls and covers revocation lag.</li><li><b>Merged artefacts take the intersection:</b> a chunk, summary or memory built from several sources is visible only to users allowed to see all of them.</li></ul><div class="iq"><b>Interview question:</b> “You hashed customer emails before indexing. Are they anonymised?”<br><b>Answer:</b> No. They are pseudonymised at best and reversible by dictionary if unsalted. GDPR still applies; use keyed tokenisation and treat the index as personal data.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="labels">
+  <h2><span class="num">8</span> Labelling and synthetic data</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Labelling</h3><ul><li><b>Label Studio</b> (self-hosted) · <b>Scale, Labelbox, SageMaker Ground Truth</b> (managed) · <b>Snorkel</b> (weak supervision: within 3.6% of hand labels in the VLDB 2017 paper)</li><li><b>LLM as labeller:</b> Gilardi et al. (PNAS 2023) found ChatGPT beat MTurk on most of four tasks at ~$0.003 per label; Reiss (2023) found outputs shift with small prompt edits</li><li><b>Agreement:</b> Cohen’s κ = (p_o − p_e)/(1 − p_e); Fleiss or Krippendorff for more raters. Landis–Koch bands are opinion; McHugh (2012) argues stricter levels for health data</li></ul></div>
+    <div class="box y"><h3>Synthetic data</h3><p>Uses: eval edge cases, privacy-safe test data, fine-tuning sets, rare classes. Risks: <b>model collapse</b> when generations replace real data (Shumailov et al., Nature 2024); accumulating real + synthetic avoided it in tested setups (Gerstgrasser 2024). Also bias amplification, PII leakage, and evals that test what the generator already knows. “60% of AI data will be synthetic by 2024” was a Gartner forecast.</p></div>
+  </div>
+  <div class="qa"><details><summary>“Can we label with an LLM?”</summary><p>Yes, as a first pass. Write a guideline; two humans label 200–500 items and compute κ (your ceiling); measure LLM vs gold per class at low temperature and across prompt variants; route low-confidence and disagreements to humans; re-audit weekly.</p></details></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The kappa paradox:</b> with skewed prevalence, high agreement can give low κ (Feinstein &amp; Cicchetti, 1990). 100 items, both pass 93, both fail 1, three disagreements each way: 94% agreement but κ ≈ 0.22. Report prevalence, per-class agreement or Gwet’s AC1 alongside.</li><li><b>Combine noisy labellers statistically:</b> Dawid–Skene (1979) estimates each annotator’s confusion matrix by EM; Snorkel’s label model generalises the idea to labelling functions. Majority vote throws away who is reliable.</li><li><b>Test sets have errors too:</b> Northcutt et al. (2021) found at least 3.3% label errors on average across ten popular benchmark test sets; confident learning (cleanlab) flags candidates for review.</li><li><b>Disagreement can be the signal.</b> Some items are genuinely ambiguous; forcing one gold label teaches the model false certainty. Keep the distribution for subjective tasks and fix the guideline where disagreement clusters.</li><li><b>Check provider terms before distilling:</b> several model providers’ terms restrict using outputs to build competing models, which matters for synthetic fine-tuning sets.</li></ul><div class="iq"><b>Interview question:</b> “Two raters agree on 94% of items. Is the guideline good?”<br><b>Answer:</b> Not necessarily: if 96% of items are ‘pass’, chance agreement is about 92% and κ is near 0.2. Look at agreement on the minority class, where the hard cases live.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="version">
+  <h2><span class="num">9</span> Versioning, costs and residency</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Versioning</h3><p>Delta time travel (VACUUM default 7 days), Iceberg snapshots, lakeFS (git-like branches over object storage), DVC (git pointers). Pin snapshots for every eval and training run.</p><p><b>GDPR tension:</b> real deletion = delete + purge deletion vectors + VACUUM, which limits time travel.</p></div>
+    <div class="box"><h3>Cost drivers</h3><p>Parsing per page; embeddings and index storage; warehouse compute (incremental beats full refresh); 24/7 streaming clusters; egress; <b>human labelling and review, usually the largest</b>.</p></div>
+    <div class="box y"><h3>Residency</h3><p>Azure OpenAI “DataZone EU” processes anywhere in the EU, not your region; “Regional” is strictest. Bedrock geographic cross-region inference stays in the geography; global profiles don’t. Check parsing vendors’ processing location, retention and sub-processors.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Reproducibility is a tuple:</b> data snapshot ID, code commit, parser version, chunker config, embedding model version and index build ID. Content-addressed storage (hash as ID) makes the tuple cheap to record and verify.</li><li><b>Crypto-shredding for erasure:</b> encrypt each data subject’s records with their own key and delete the key to erase them everywhere, including snapshots and backups you can’t rewrite.</li><li><b>Retention must fit the erasure SLA.</b> GDPR gives one month to respond to erasure; if time travel, Iceberg snapshots or backups outlive that, document them and put them ‘beyond use’ (the ICO’s term) until they expire.</li><li><b>Residency is not sovereignty:</b> data stored in an EU region by a US provider can still be reachable under the US CLOUD Act; regulated customers ask about the provider’s jurisdiction, keys (customer-managed or HSM) and support access, not just the region.</li><li><b>Re-embedding is the hidden cost line:</b> every embedding model change re-processes the full corpus; budget it like a migration, with a dual index and a recall comparison before cut-over.</li></ul><div class="iq"><b>Interview question:</b> “How do you honour an erasure request when the person is in last month’s training snapshot and backups?”<br><b>Answer:</b> Delete from live stores and derived indexes, crypto-shred per-subject keys or let short-retention backups expire beyond use, and record the decision. For trained models, assess memorisation and plan retraining on the next cycle.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="harbor">
+  <h2><span class="num">10</span> Harbor Mutual: claims-document pipeline</h2>
+  <p class="sub">Assumed: 200K claims/year × ~15 documents × ~4 pages ≈ 12M pages/year (~1M/month, 5× spikes after catastrophes); 5-year backfill ≈ 60M pages. Feeds a RAG assistant for adjusters and a structured-extraction model.</p>
+  <div class="grid g2">
+    <div class="box"><h3>Architecture</h3><ol><li><b>Land raw</b> immutably with content hash, source, ingest time, ACL snapshot, residency tag; claims-system CDC (Debezium → Kafka → Delta)</li><li><b>Classify</b> doc type (FNOL, police report, estimate, medical bill, photo, letter)</li><li><b>Parse by type:</b> text layer + Docling for digital estimates; Azure DI / Textract for scans and forms (bbox, confidence); premium parser for hard tables; VLM for long-tail letters. Record parser and version</li><li><b>PII/PHI:</b> Presidio + custom recognisers (policy numbers, claim IDs, ICD codes); vault tokens for extraction; redacted RAG copy; catalog tags for masks</li><li><b>Extract</b> to schema-validated JSON + business rules (line items = total; loss date ≤ report date; policy active) → failures to human review</li><li><b>Index</b> layout-aware chunks with claim ID, page, bbox, ACL principals, sensitivity, version</li><li><b>Lineage</b>: OpenLineage events; every answer cites doc → page → bbox</li></ol></div>
+    <div class="box y"><h3>Gates and SLAs</h3><ul><li><b>Ingestion:</b> file counts vs expected, zero-byte files, duplicate hashes</li><li><b>Parsing:</b> empty-page rate &lt; 0.5%; OCR confidence p10 above threshold; table sum checks</li><li><b>Extraction:</b> field accuracy on 300 gold docs per type, re-run on every parser/model change, deploy blocked on regression; track human override rate</li><li><b>Labels:</b> 10% double-labelled; κ per field ≥ 0.8</li><li><b>RAG:</b> recall@k on curated questions; citation audits; ACL red-team</li><li><b>Freshness:</b> claim status ≤ 5 min (CDC); new docs searchable ≤ 30 min; ACL revocations ≤ 15 min + hourly reconciliation; erasure within the legal deadline</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Cost sketch (1M pages/month, list prices)</h3><ul><li>Everything through Textract forms: ~$50K; tables only ~$15K; text only ~$1.5K</li><li>Mistral OCR: ~$1–4K; Gemini Flash: ~$170 (then validation is the real cost)</li><li>Plausible routed mix: 60% text/Docling, 30% Azure DI, 10% premium → a few thousand dollars a month</li><li><b>Human review dominates:</b> 5% routed ≈ 12.5K docs/month ≈ 1–2 FTE</li><li>Backfill: 60M pages on Docling at ~2 pages/s per worker ≈ 350 worker-days → ~a week with 50 workers</li></ul></div>
+    <div class="box p"><h3>Rehearse these failures</h3><ul><li>Catastrophe spike, 5× volume: autoscale, prioritise first-notice documents</li><li>Scanner vendor drops DPI: contract says ≥ 200 dpi; alert on OCR confidence</li><li>VLM “corrects” a repair amount: totals rule + bbox re-OCR cross-check</li><li>Unsupported SharePoint group over-exposes docs: flatten groups at ingest, reconcile</li><li>EU documents hit a global endpoint: route by residency tag in the gateway</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="qa">
+  <h2><span class="num">11</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>“Is it true 80% of AI work is data prep?”</summary><p>The 80% adds two CrowdFlower 2016 categories; recent surveys say ~38–45%. The better argument is compounding: Data Cascades found 92% prevalence. So budget data work explicitly: eval sets, parsing QA, contracts.</p></details>
+    <details><summary>“How do you choose a document parser?”</summary><p>Profile the corpus, build gold pages per type, measure field accuracy and table similarity on your docs, route by type, keep bounding boxes, add validation rules to catch hallucinated numbers.</p></details>
+    <details><summary>“How do you stop RAG leaking documents users shouldn’t see?”</summary><p>Carry source ACLs into the index and filter at query time with the user’s identity (or federate with their token); fastest path for revocations; reconcile hourly; red-team as low-privilege users; never rely on prompt instructions.</p></details>
+    <details><summary>“A customer wants to train on synthetic data only.”</summary><p>Fine for edge cases and bootstrapping; risky as a replacement for real data (collapse, bias, teaching what the generator already knows). Keep real data in the mix, keep a real-data test set, version everything.</p></details>
+  </div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Retail/e-commerce · Warm-up] Classify as structured, semi-structured or unstructured: (a) the orders table in Postgres; (b) clickstream JSON events; (c) product-review text; (d) supplier invoices as scanned PDFs; (e) customer-service call recordings.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: are there fixed, typed columns? Then structured.</li><li>Are there fields, but they vary per record? Semi-structured.</li><li>Must something be parsed, transcribed or read before you can query it? Unstructured.</li></ol>
+      <p><b>Answer:</b> (a) structured; (b) semi-structured; (c) unstructured; (d) unstructured, and harder still because scans need OCR and invoices contain tables; (e) unstructured, needing transcription first. For an AI assistant, (c)–(e) are where most of the pipeline effort goes.</p>
+      <p><b>Common trap:</b> calling a PDF “structured” because it looks tidy to a human. To a program it is characters at positions, or just a picture.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Warm-up] A utility has three needs: (a) monthly bills from smart-meter readings; (b) alerts within 30 seconds when a substation reports a fault; (c) an assistant over engineering manuals that change a few times a month. Batch or streaming for each?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each, write down the freshness SLA: how stale may the data be?</li><li>Pick the cheapest approach that meets it. Streaming runs 24/7 and has more failure modes.</li></ol>
+      <p><b>Answer:</b> (a) Batch: nightly or monthly is fine. (b) Streaming: a 30-second SLA rules out schedules; use a Kafka-style stream with alerting. (c) Incremental batch, e.g. every 15–60 minutes or on document change, as the notebook suggests when hours are acceptable. If a manual is withdrawn for safety, though, make deletes fast.</p>
+      <p><b>Common trap:</b> “real-time everything”. It costs more and breaks more, and most AI document use cases tolerate minutes or hours.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Warm-up] Name the quality dimension each row breaks: (1) candidate with start date before application date; (2) two rows for the same candidate ID; (3) “Snr Engineer”, “Senior Eng.”, “Sr. Engineer”; (4) interviewer ID 9931 not in the staff table; (5) 30% of rows missing the salary-expectation field; (6) the ATS export arrived four days late.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall the dimensions: completeness, validity, accuracy, consistency, uniqueness, timeliness, referential integrity.</li><li>Ask for each row what rule a test would check.</li></ol>
+      <p><b>Answer:</b> (1) validity (a cross-field rule; possibly accuracy too); (2) uniqueness; (3) consistency; (4) referential integrity; (5) completeness; (6) timeliness. Each becomes a cheap dbt test at the boundary where the data lands.</p>
+      <p><b>Common trap:</b> treating “missing values” as the only quality problem. Duplicates and inconsistent labels quietly bias a model too, e.g. three job titles counted as three different roles.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A clinic network parses 400,000 pages a month with a cloud document service priced (notebook list prices) at $0.0015/page for text, $0.015 for tables and $0.05 for forms. Its pages are 70% plain text, 25% tables, 5% forms. Monthly cost if you route by page type, vs sending everything to the forms tier?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split the volume by type, multiply each by its price, add up.</li><li>Compare with the “one tier for everything” option.</li><li>Then ask what the price does not include: PHI handling and validation.</li></ol>
+      <p><b>Answer:</b> Text: 280,000 × $0.0015 = $420. Tables: 100,000 × $0.015 = $1,500. Forms: 20,000 × $0.05 = $1,000. Routed total: $2,920/month. Everything as forms: 400,000 × $0.05 = $20,000. Routing saves ~$17,000/month, but needs a reliable page classifier. Because these are health records, check where the service processes data and redact PHI from the search copy.</p>
+      <p><b>Common trap:</b> assuming the parsing bill is the main cost. The notebook notes human review of failed extractions usually dominates.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A law firm must backfill 18M pages of archived case files. A self-hosted parser does ~2 pages/s per worker. How many workers to finish in 5 days, and with 30% headroom for retries and slow pages?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total work in worker-seconds = pages ÷ rate.</li><li>Convert to worker-days (86,400 s per day), divide by the deadline in days.</li><li>Add headroom; round up.</li></ol>
+      <p><b>Answer:</b> 18,000,000 ÷ 2 = 9,000,000 worker-seconds = 2,500 worker-hours ≈ 104.2 worker-days. Over 5 days: 104.2 ÷ 5 ≈ 20.8 → 21 workers. With 30% headroom: 20.8 × 1.3 ≈ 27.1 → 28 workers. Make the job idempotent (skip files whose hash is already parsed) so retries do not double-process.</p>
+      <p><b>Common trap:</b> sizing for the average page. Scanned exhibits and big tables are much slower; measure the rate on a sample of the real archive first.</p>
+    </details>
+
+    <details><summary>[Agriculture · Applied] 50,000 field sensors each send a 200-byte reading every 10 seconds. What is the message rate and data rate, daily volume, and storage for 7 days of stream retention with 3× replication?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Rate = sensors ÷ interval.</li><li>Bytes per second = rate × message size.</li><li>Scale to a day (86,400 s), then retention days and replicas.</li></ol>
+      <p><b>Answer:</b> 50,000 ÷ 10 = 5,000 messages/s. × 200 bytes = 1,000,000 bytes/s = 1 MB/s. Per day: 1 MB/s × 86,400 = 86.4 GB. Seven days: 604.8 GB. With 3 replicas: ~1.81 TB. That is a small stream; the harder parts are late and duplicate readings (at-least-once delivery) and sensors that silently stop, so monitor volume per field.</p>
+      <p><b>Common trap:</b> mixing bits and bytes, or forgetting replication when sizing disks.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] Two analysts label 200 transactions as fraud or not. They agree on 176. Analyst A marked 30 as fraud, B marked 34; both marked the same 20. Compute Cohen’s κ. Is 88% agreement as good as it sounds?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Observed agreement p<sub>o</sub> = agreements ÷ total.</li><li>Chance agreement p<sub>e</sub> = P(A fraud) × P(B fraud) + P(A not) × P(B not).</li><li>κ = (p<sub>o</sub> − p<sub>e</sub>) ÷ (1 − p<sub>e</sub>). Notice the classes are imbalanced.</li></ol>
+      <p><b>Answer:</b> p<sub>o</sub> = 176 ÷ 200 = 0.88. P(A fraud) = 0.15, P(B fraud) = 0.17. p<sub>e</sub> = 0.15 × 0.17 + 0.85 × 0.83 = 0.0255 + 0.7055 = 0.731. κ = (0.88 − 0.731) ÷ 0.269 ≈ 0.55. Moderate at best. Of 44 fraud calls, they share only 20; most agreement is on the easy “not fraud” cases. Tighten the guideline, adjudicate the 24 disagreements, and re-measure before trusting these labels as gold.</p>
+      <p><b>Common trap:</b> reporting 88% raw agreement. With rare classes, chance alone produces high agreement; κ exposes it.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service indexes 5M synopses and articles, ~2,000 tokens each, in 500-token chunks, with 1,024-dimension float32 embeddings at an illustrative $0.02 per 1M tokens. Chunk count, full embedding cost, vector storage, and daily cost if 2% of documents change each day?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Chunks = documents × tokens ÷ chunk size.</li><li>Embedding cost = total tokens × price.</li><li>Storage = chunks × dimensions × 4 bytes (float32), before index overhead.</li><li>Incremental cost = changed documents only.</li></ol>
+      <p><b>Answer:</b> Tokens: 5M × 2,000 = 10B. Chunks: 10B ÷ 500 = 20M. Full embedding: 10,000 × $0.02 = $200. Storage: 20M × 1,024 × 4 bytes ≈ 81.9 GB of raw vectors. Daily changes: 100,000 docs × 2,000 = 200M tokens → $4/day. Incremental beats full refresh, but only if you track content hashes and delete chunks of removed documents.</p>
+      <p><b>Common trap:</b> thinking embeddings are the big bill. Storage, re-indexing after a chunking or model change, and keeping deletes in sync usually matter more.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A council’s pilot assistant over its document store let a junior officer retrieve a safeguarding case file. The vendor says “we told the model not to show restricted files”. What went wrong, and what do you build?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Locate the failure: retrieval used an all-seeing service account; the only control was a prompt instruction.</li><li>State the principle: enforce the source system’s ACLs at query time with the user’s identity, before the model sees text.</li><li>List the hard parts: nested groups, “anyone with link” shares, revocation lag, caches, derived summaries mixing documents.</li><li>Plan verification, not just design.</li></ol>
+      <p><b>Answer:</b> Ingest ACLs as metadata on every chunk and pre-filter (security trimming), or federate retrieval with the user’s token; separate indexes for the most sensitive material. Revocations take the fastest path (the notebook’s target is ≤ 15 minutes plus hourly reconciliation). Monitor the share of documents missing ACLs and sync lag, red-team as a low-privilege user, and log lineage so you can find every answer that used the file. Treat this incident as a breach and report it.</p>
+      <p><b>Common trap:</b> fixing the prompt. Instructions to a model are not access control.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A freight company wants “real-time everything” for a dispatcher assistant: shipment status from its operational database, driver documents, and customer contracts. Their budget is tight. How do you set freshness per source?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask the business what decision each source supports and how stale it may be.</li><li>Map SLAs to the cheapest mechanism: batch, incremental batch, CDC.</li><li>Single out deletes and permission changes for the fastest path.</li></ol>
+      <p><b>Answer:</b> Shipment status changes by the minute and drives decisions: CDC from the database (e.g. Debezium into Kafka) with idempotent upserts into the index. Driver documents: incremental batch every 15–60 minutes. Contracts: daily, plus immediate processing of terminations and ACL changes. Write these as a data contract with an owner per source, and alert on consumer lag and volume drops.</p>
+      <p><b>Common trap:</b> polling the database every few minutes instead of CDC; polling misses deletes, so cancelled shipments linger in answers.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] A European travel company wants to send booking emails and passport scans to a US-hosted parsing API to feed an assistant. What questions do you ask, and how might the pipeline change?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Classify the data: passports and booking details are PII; scans are images that need redacting too.</li><li>Check residency: where does the vendor process and retain data, and who are its sub-processors?</li><li>Decide where transformation happens: this is the notebook’s case for ETL (redact before crossing a trust boundary).</li></ol>
+      <p><b>Answer:</b> Ask: does the vendor offer EU processing, what is retention, is data used for training, which sub-processors? Prefer an EU-region or self-hosted parser for scans. Redact or tokenise identifiers before anything leaves the boundary; keep real values in a vault for steps that need them. Note the notebook’s warning: an “EU data zone” may process anywhere in the EU, not your region; pick a regional option if the contract requires it. Tag documents with residency and route by tag.</p>
+      <p><b>Common trap:</b> assuming “we’re on a big cloud” settles residency. Each service and endpoint has its own processing location.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom client wants to train its support-intent model only on LLM-generated synthetic conversations “to avoid privacy issues”. How do you respond?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Acknowledge the real benefit: privacy-safe data, rare intents, fast bootstrapping.</li><li>Name the risks from the notebook: model collapse under replacement, bias amplification, PII leakage from the generator, and evals that test what the generator already knows.</li><li>Offer a middle path that solves the privacy concern.</li></ol>
+      <p><b>Answer:</b> Use synthetic data for rare intents and edge cases, but keep real (redacted) conversations in the mix, since accumulation avoided collapse in tested setups. Keep the test set real and version every dataset so you can compare runs. Label a real sample with two humans to get κ, and check the synthetic intent mix against production frequencies.</p>
+      <p><b>Common trap:</b> evaluating on synthetic data from the same generator. Scores look great because the test shares the training set’s blind spots.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>80% of data-science time is data prep</td><td>Disputed</td><td>Surveys: 38–45%; 80% combines categories</td></tr>
+      <tr><td>92% of practitioners hit data cascades</td><td>Supported</td><td>Google CHI 2021 abstract (read)</td></tr>
+      <tr><td>Data work beat model work 76% → 93%</td><td>Supported (one vendor case)</td><td>Landing AI</td></tr>
+      <tr><td>VLM parsers beat pipeline parsers</td><td>Mixed</td><td>Lead benchmarks; hallucinate or rewrite on degraded docs</td></tr>
+      <tr><td>Reducto #1 on tables</td><td>Mixed</td><td>Own benchmark; competitor re-run disputes it</td></tr>
+      <tr><td>Presidio out of the box is enough</td><td>Disputed</td><td>~0.45 entity recall on direct identifiers</td></tr>
+      <tr><td>LLMs label better than crowd workers</td><td>Mixed</td><td>Cheaper and often better; unstable across prompts</td></tr>
+      <tr><td>Synthetic data causes collapse</td><td>Mixed</td><td>Under replacement yes; accumulation avoided it in tests</td></tr>
+      <tr><td>Textract $0.0015/page for text</td><td>Supported</td><td>AWS pricing page (read)</td></tr>
+      <tr><td>Azure DataZone EU keeps data in my region</td><td>Disputed</td><td>EU-wide; use Regional deployments</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read directly (25 Nov 2026):</b> Sambasivan et al., Data Cascades (Google Research publication page) · AWS Textract pricing · RD-TableBench README</li>
+    <li><b>Secondary:</b> Dodds 2020 and Anaconda surveys on the 80% claim · Landing AI steel case · OmniDocBench, olmOCR-Bench, PaddleOCR-VL, Docling tech report · Reducto and Pulse table benchmarks · “Seeing is Believing?” (NeurIPS 2025) · Amazon “Do VLMs Read or Rewrite?” · Azure DI, Mistral OCR, LlamaParse pricing · Presidio docs and TAB benchmark · Azure AI Search document-level access · Unity Catalog ABAC · OpenLineage · ODCS/Bitol · Airflow 3 and Fivetran–dbt announcements · Gilardi et al. PNAS 2023 · Reiss 2023 · Snorkel VLDB 2017 · McHugh 2012 · Shumailov et al. Nature 2024 · Gerstgrasser et al. 2024 · Delta GDPR docs · Azure and Bedrock data-residency docs</li>
+    <li><b>Books:</b> Reis &amp; Housley, <i>Fundamentals of Data Engineering</i> · Kleppmann, <i>Designing Data-Intensive Applications</i> · Huyen, <i>AI Engineering</i> ch. 8</li>
+  </ul>
+</footer>
+</div>

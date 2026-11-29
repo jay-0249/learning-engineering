@@ -1,0 +1,166 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can code but has never run software in production or looked at a tracing tool. Read the fourteen ideas in order, then skim the glossary. Each idea has a plain definition, an analogy, a tiny worked example and why it matters. The expert notes below will then read as detail, not jargon.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Monitoring vs observability</h3>
+      <p><b>Monitoring</b> watches for problems you predicted (“alert if replies take over 3 s”). <b>Observability</b> is being able to answer a <i>new</i> question about production from data you already collect, without shipping new code.</p>
+      <p><b>Analogy:</b> a smoke alarm versus a security camera recording. The alarm only knows about smoke; the recording lets you investigate anything afterwards.</p>
+      <p><b>Example:</b> a customer complains about a wrong answer at 14:02. With observability you search for their session, open that exact request, and see which prompt version, documents and model produced it. Five minutes, no redeploy.</p>
+      <p><b>Why it matters:</b> LLM failures are often new and surprising; you can’t write an alert for every one in advance. You need both.</p></div>
+
+    <div class="box y"><h3>2 · Logs, metrics, traces: a restaurant order</h3>
+      <p>Three kinds of data, each answering a different question.</p>
+      <p><b>Logs</b> are individual event notes: “14:02 table 7 ordered risotto”, “14:19 risotto sent back: cold”. <b>Metrics</b> are numbers on the manager’s whiteboard: 120 orders an hour, average wait 18 min, 3 dishes returned. <b>Traces</b> follow one order through every station with timings: waiter 1 min → kitchen queue 9 min → stove 6 min → pass 3 min → table.</p>
+      <p><b>Example:</b> metrics say waits jumped tonight; the trace for table 7 shows 9 of its 19 minutes were in the queue, not the cooking; logs say why it was sent back.</p>
+      <p><b>Why it matters:</b> metrics tell you <i>that</i> something is wrong, traces <i>where</i>, logs <i>what exactly</i>. Write logs as structured JSON with a request ID, never free text you have to search by hand.</p></div>
+
+    <div class="box y"><h3>3 · Spans and the trace tree for one LLM call</h3>
+      <p>A <b>span</b> is one timed step (start time, end time, details). A <b>trace</b> is the tree of spans for one request: each span can have a parent and children.</p>
+      <p><b>Analogy:</b> a recipe broken into timed sub-steps, some inside others.</p>
+      <p><b>Example:</b> one RAG chat turn (about 6.0 s total, the root span):<br>· embed the question 0.2 s<br>· vector search 0.01 s, rerank 0.25 s<br>· model call (<span class="mono">chat</span> span) 5.5 s: first token after 1.0 s, then 400 tokens at 80 per second = 5 s<br>The tree shows at a glance that generation, not search, is the slow part.</p>
+      <p><b>Why it matters:</b> without the tree you only know “6 s”; with it you know which step to fix.</p></div>
+
+    <div class="box y"><h3>4 · The trace tree for an agent run</h3>
+      <p>An <b>agent</b> is an LLM that calls tools in a loop. Its trace has a root <span class="mono">invoke_agent</span> span, with model-call spans (where it decides) and tool spans (where it acts) as children. Subagents nest as their own subtrees.</p>
+      <p><b>Analogy:</b> a project manager’s diary: “thought about it, phoned the supplier, thought again, emailed finance”.</p>
+      <p><b>Example (9.0 s):</b> chat 1.2 s (decides to look up the order) → <span class="mono">execute_tool search_orders</span> 0.5 s → chat 1.0 s (decides to refund) → <span class="mono">execute_tool issue_refund</span> 5.2 s → chat 1.1 s (final reply). The refund tool is 58% of the run.</p>
+      <p><b>Why it matters:</b> agents take many steps and can loop. The parent–child structure is what makes them debuggable; the trace must stay one tree even across services.</p></div>
+
+    <div class="box y"><h3>5 · What to record on every LLM call</h3>
+      <p>The minimum useful set: <b>who</b> (trace ID, session ID, user and tenant), <b>which model</b> (requested and actually served), <b>which prompt version</b>, <b>tokens</b> (input, output, cached, reasoning), <b>latency</b> (total and time to first token), <b>cost</b>, <b>tool calls</b> (name, arguments or a hash, result, error), why generation stopped (<b>finish reason</b>), and any <b>quality score</b>.</p>
+      <p><b>Analogy:</b> a flight data recorder. You fill it on every flight because you never know which one you’ll need to explain.</p>
+      <p><b>Example:</b> quality drops on Tuesday. Filtering by prompt version shows every bad trace used v14, released Tuesday morning.</p>
+      <p><b>Why it matters:</b> if a field isn’t recorded, the question it answers can never be asked.</p></div>
+
+    <div class="box"><h3>6 · Tokens and cost</h3>
+      <p>A <b>token</b> is a chunk of text (roughly ¾ of a word). Providers charge per million input and output tokens, with output usually several times dearer. Cached prompt tokens (reused from a recent call) are much cheaper.</p>
+      <p><b>Analogy:</b> a taxi meter with a fee for distance and a higher fee for waiting time.</p>
+      <p><b>Example (illustrative prices $3 / $15 per million in / out):</b> 2,000 input tokens = 2,000 × $3 ÷ 1,000,000 = $0.006. 300 output tokens = $0.0045. Total ≈ $0.0105 per call; at 100,000 calls a day that is about $1,050 a day.</p>
+      <p><b>Why it matters:</b> every call costs money, so cost per task, per tenant and per feature is a first-class signal, not an accounting afterthought.</p></div>
+
+    <div class="box"><h3>7 · Latency: TTFT, speed and percentiles</h3>
+      <p><b>TTFT</b> (time to first token) is how long until text starts appearing; it is what chat users feel. <b>Output speed</b> is tokens per second after that. Rough rule: latency ≈ TTFT + output tokens ÷ tokens per second. <b>Percentiles</b>: p95 is the time that 95% of requests beat.</p>
+      <p><b>Analogy:</b> how long until the first plate arrives, then how fast the rest follow.</p>
+      <p><b>Example:</b> 100 requests: 94 take 2 s, 6 take 20 s. The mean is (94×2 + 6×20) ÷ 100 = 3.08 s, which looks fine. The p95 is 20 s: 1 in 20 users waits ten times longer.</p>
+      <p><b>Why it matters:</b> averages hide the users who suffer. Report p50/p95/p99, and chart failed requests separately because fast errors drag the average down.</p></div>
+
+    <div class="box y"><h3>8 · OpenTelemetry in plain words</h3>
+      <p><b>OpenTelemetry</b> (OTel) is a free, vendor-neutral standard for producing traces, metrics and logs. Its <b>semantic conventions</b> agree on field names (e.g. <span class="mono">gen_ai.usage.input_tokens</span>), so any tool can read your data. The <b>Collector</b> is a service that receives telemetry, processes it (redact, sample) and sends it on.</p>
+      <p><b>Analogy:</b> a standard shipping container. Any ship, crane or truck can handle it, so you can switch carriers.</p>
+      <p><b>Example:</b> instrument once with OTel; send the same spans to Langfuse today and a different backend next year with a config change.</p>
+      <p><b>Why it matters:</b> this market changes owners constantly (six acquisitions in 2026 alone per the notebook). Note the GenAI conventions are still “Development” status, so names still change.</p></div>
+
+    <div class="box"><h3>9 · Sampling: keeping the traces that matter</h3>
+      <p>Storing every trace is expensive, so you <b>sample</b>. <b>Head sampling</b> decides at the start (keep 5% at random): cheap but blind. <b>Tail sampling</b> decides after the trace ends: keep every error, slow, expensive or low-scored trace, plus a share of healthy ones.</p>
+      <p><b>Analogy:</b> a shop keeping CCTV footage. Random 5% versus “all footage where the alarm went off, plus 5% of the rest”.</p>
+      <p><b>Example:</b> 1,000,000 traces a day, 2% are errors. Tail rule keeps 20,000 errors + 5% of 980,000 healthy = 49,000. Total 69,000 (6.9%), with every error kept. Random 5% head sampling keeps only about 1,000 errors.</p>
+      <p><b>Why it matters:</b> sampling breaks totals. Compute cost and token totals from metrics, which are never sampled.</p></div>
+
+    <div class="box y"><h3>10 · Dashboards, SLOs and alerts</h3>
+      <p>An <b>SLI</b> (service level indicator) is a measured number, e.g. share of requests without error. An <b>SLO</b> is its target (99.9%). The <b>error budget</b> is the failure you are allowed: 1 − SLO = 0.1%. <b>Burn rate</b> is how fast you are spending it compared with an even pace.</p>
+      <p><b>Analogy:</b> a monthly spending allowance. Spending 14× faster than planned means you’ll be broke in about two days.</p>
+      <p><b>Example:</b> SLO 99.9% over 30 days. A page fires at 14.4× burn over 1 hour, i.e. an error rate above 14.4 × 0.1% = 1.44%. One hour at that pace spends 14.4 ÷ 720 hours = 2% of the month’s budget.</p>
+      <p><b>Why it matters:</b> page people on what users feel (symptoms), not on every internal blip; alert fatigue is a top concern in the notebook’s surveys.</p></div>
+
+    <div class="box y"><h3>11 · PII in logs</h3>
+      <p><b>PII</b> (personally identifiable information: names, addresses, account numbers, health details) often sits inside prompts. Logging prompts is therefore a privacy decision. OTel leaves prompt and response content <b>off by default</b>.</p>
+      <p><b>Analogy:</b> a doctor’s receptionist logs “appointment at 10:00” in the shared diary, not the diagnosis.</p>
+      <p><b>Example:</b> a prompt contains “card 4111 1111 1111 1111”. A Collector redaction rule masks it to “card ****”; the full text, if needed, goes to a separate locked bucket with 30-day retention, and the span stores only a reference link.</p>
+      <p><b>Why it matters:</b> one leaked log store can turn a debugging tool into a data breach. Redaction is “one line of defence”, not the whole compliance answer.</p></div>
+
+    <div class="box y"><h3>12 · Monitoring quality, not just uptime</h3>
+      <p>For LLM apps, <b>200 OK ≠ correct</b>: an HTTP success code with a wrong answer looks perfectly healthy to classic monitoring. A <b>quality SLI</b> is the share of sampled responses that pass an <b>online eval</b> (an automated grader run on live traffic).</p>
+      <p><b>Analogy:</b> a restaurant where every plate leaves the kitchen on time, but some are the wrong dish.</p>
+      <p><b>Example:</b> 40,000 chats a day; a judge scores a 5% sample = 2,000. Pass rate falls from 92% to 85% overnight while uptime stays 99.98%. Only the quality SLI notices.</p>
+      <p><b>Why it matters:</b> the notebook’s Anthropic serving-bug case had no downtime at all; quality regressions are silent outages.</p></div>
+
+    <div class="box"><h3>13 · Drift</h3>
+      <p><b>Drift</b> is a gradual change in what goes in or comes out: longer questions, new topics, more refusals, more truncated answers.</p>
+      <p><b>Analogy:</b> a restaurant whose customers slowly start ordering vegan; the menu that worked last year now fails more often.</p>
+      <p><b>Example:</b> the share of answers cut off at the length limit (<span class="mono">finish_reason = length</span>) creeps from 0.5% to 6% over a month. On 50,000 answers a day that is 250 → 3,000 truncated replies.</p>
+      <p><b>Why it matters:</b> drift doesn’t prove something is broken; it means “re-run your evals on recent traffic”. Watch input and output lengths, topic mix, finish reasons, refusal rate and cache-hit ratio.</p></div>
+
+    <div class="box"><h3>14 · Wide events and high cardinality</h3>
+      <p>A <b>wide event</b> is one rich record per unit of work with many fields (user, tenant, prompt version, model, tokens, cost, score), so you can slice by any of them. <b>High cardinality</b> means a field has many distinct values, like user ID.</p>
+      <p><b>Analogy:</b> a spreadsheet row per order with 30 columns, instead of three separate notebooks.</p>
+      <p><b>Example:</b> overall error rate is 1%. Grouping by tenant shows one customer at 22%, all on build 8f3a. Only the high-cardinality fields (tenant, build) reveal that.</p>
+      <p><b>Why it matters:</b> one customer’s bad day is explained by exactly the fields that classic metrics throw away.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow" aria-label="How the primer ideas connect">
+    <div class="st"><b>Instrument</b>spans for every model call, tool and step</div><span class="ar">→</span>
+    <div class="st"><b>Collect</b>OTel Collector: redact PII, tail-sample</div><span class="ar">→</span>
+    <div class="st"><b>Measure</b>SLIs: availability, latency, quality, cost</div><span class="ar">→</span>
+    <div class="st"><b>Alert</b>on symptoms via burn rate</div><span class="ar">→</span>
+    <div class="st"><b>Debug</b>filter traces, drill into the span</div><span class="ar">→</span>
+    <div class="st k"><b>Improve</b>failing trace becomes an eval case</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>AI SRE</b> AI agents that help investigate production incidents.</p>
+    <p><b>Alert fatigue</b> So many alerts that people start ignoring them, including the real ones.</p>
+    <p><b>Annotation queue</b> A workflow where humans review and label selected traces.</p>
+    <p><b>APM (application performance monitoring)</b> Classic tools that track service latency, errors and infrastructure.</p>
+    <p><b>Attribute</b> A named field on a span, such as <span class="mono">gen_ai.request.model</span>.</p>
+    <p><b>Auto-instrumentation</b> Libraries that patch SDKs to emit spans without you changing your code.</p>
+    <p><b>Burn rate</b> How fast the error budget is being spent compared with an even pace over the SLO window.</p>
+    <p><b>Cache read / write tokens</b> Prompt tokens reused from the provider’s cache (cheap) / stored into it (slightly dearer).</p>
+    <p><b>Cardinality</b> The number of distinct values a field can take; user ID is high, region is low.</p>
+    <p><b>Collector</b> OTel’s pipeline service: receives telemetry, processes it, exports it to backends.</p>
+    <p><b>Content capture</b> Recording prompts and responses in telemetry; opt-in and off by default.</p>
+    <p><b>Content reference (*_ref)</b> A link to content stored elsewhere, put on the span instead of the content.</p>
+    <p><b>Context propagation</b> Passing the trace ID between services so all spans join one trace.</p>
+    <p><b>DCGM</b> NVIDIA’s exporter of GPU metrics such as utilisation and power.</p>
+    <p><b>Drift</b> Gradual change in inputs or outputs over time that may degrade quality.</p>
+    <p><b>Error budget</b> The allowed amount of failure: 1 − SLO.</p>
+    <p><b>Evaluation event</b> The OTel record that attaches an eval score to the span it graded.</p>
+    <p><b>Exporter</b> The Collector part that sends data to a backend.</p>
+    <p><b>Finish reason</b> Why generation stopped: stop, length (truncated), error or interrupted.</p>
+    <p><b>Gateway (LLM gateway)</b> A proxy in front of model APIs handling keys, routing, budgets and logging.</p>
+    <p><b>gen_ai.*</b> The OpenTelemetry namespace for generative-AI attribute names.</p>
+    <p><b>Golden signals</b> Latency, traffic, errors and saturation: the classic four things to watch.</p>
+    <p><b>Head sampling</b> Deciding to keep or drop a trace when it starts, before knowing how it ends.</p>
+    <p><b>High cardinality</b> Fields with very many distinct values, such as user ID or build ID.</p>
+    <p><b>Instrumentation</b> Code that emits telemetry from your application.</p>
+    <p><b>KV cache</b> GPU memory holding a request’s attention state; its usage is the saturation signal when self-hosting.</p>
+    <p><b>Latency</b> Time taken to respond.</p>
+    <p><b>Load-balancing exporter</b> Routes all spans of one trace to the same Collector so tail sampling works.</p>
+    <p><b>Log</b> A record of one discrete event, best written as structured JSON with a trace ID.</p>
+    <p><b>MCP (Model Context Protocol)</b> A standard way for models to call external tools; trace context rides in <span class="mono">params._meta</span>.</p>
+    <p><b>Metric</b> A numeric aggregate over time, such as requests per minute; cheap and never sampled.</p>
+    <p><b>Multiwindow alert</b> Fires only when both a long and a short window exceed the burn threshold.</p>
+    <p><b>Observability</b> Answering new questions about production from data you already collect.</p>
+    <p><b>Online eval</b> Automated grading of a sample of live production traces.</p>
+    <p><b>OpenInference</b> Arize’s OTel-based conventions for LLM spans, with span kinds like LLM, TOOL, RETRIEVER.</p>
+    <p><b>OpenTelemetry (OTel)</b> The vendor-neutral standard for traces, metrics and logs.</p>
+    <p><b>OTLP</b> The OpenTelemetry wire protocol for sending telemetry.</p>
+    <p><b>p50 / p95 / p99</b> Percentiles: the value that 50% / 95% / 99% of measurements fall below.</p>
+    <p><b>PII</b> Personally identifiable information: data that can identify a person.</p>
+    <p><b>Prefix-cache hit rate</b> How often an already-computed prompt start is reused.</p>
+    <p><b>Processor</b> The Collector part that transforms data in flight: redact, sample, batch.</p>
+    <p><b>Quality SLI</b> The share of sampled responses that pass your online judge.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch documents, then answer from them.</p>
+    <p><b>Reasoning tokens</b> “Thinking” tokens a model generates before answering; counted and billed as output.</p>
+    <p><b>Redaction</b> Removing or masking sensitive values before telemetry is stored.</p>
+    <p><b>Replay</b> Re-running a recorded step with its saved tool results, instead of trying to reproduce it live.</p>
+    <p><b>Retention</b> How long stored data is kept before deletion.</p>
+    <p><b>Sampling</b> Keeping only some traces to control cost.</p>
+    <p><b>Saturation</b> How full a resource is (GPU memory, queue length); near 100% means trouble soon.</p>
+    <p><b>Semantic conventions (semconv)</b> Agreed attribute names so any backend understands your telemetry.</p>
+    <p><b>Session / conversation ID</b> An ID grouping all traces of one multi-turn interaction.</p>
+    <p><b>SLI (service level indicator)</b> A measured number describing service health, e.g. share of successful requests.</p>
+    <p><b>SLO (service level objective)</b> The target for an SLI, e.g. 99.9% over 30 days.</p>
+    <p><b>Span</b> One timed operation in a trace, with attributes and an optional parent.</p>
+    <p><b>Tail sampling</b> Deciding to keep or drop a trace after it finishes, based on errors, latency, cost or score.</p>
+    <p><b>Telemetry</b> All the data a system emits about itself: logs, metrics, traces.</p>
+    <p><b>Token</b> A chunk of text a model reads or writes; the unit of pricing.</p>
+    <p><b>TPOT / ITL</b> Time per output token / inter-token latency: how smoothly text streams.</p>
+    <p><b>Trace</b> The tree of spans for one request across all services.</p>
+    <p><b>traceparent</b> The W3C standard header that carries trace context between services.</p>
+    <p><b>TTFT (time to first token)</b> Delay before the first piece of output appears.</p>
+    <p><b>Wide event</b> One structured record per unit of work with many fields, sliceable any way.</p>
+  </div>
+</section>

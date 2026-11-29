@@ -1,0 +1,63 @@
+<!-- 1 -->
+<section class="pg" id="tokens">
+  <h2><span class="num">1</span> Tokens, windows and statelessness</h2>
+  <p class="sub">Everything you pay for and everything that limits you is counted in tokens. Get these five ideas exact and most cost and latency questions answer themselves.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Idea</th><th>What’s true (Nov 2026)</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><b>Token</b></td><td>English: 1 token ≈ 4 characters ≈ ¾ word; 100 tokens ≈ 75 words (OpenAI); Gemini 100 tokens ≈ 60–80 words. OpenAI uses BPE <code>o200k_base</code>.</td><td>Price, limits and speed are all per token.</td></tr>
+      <tr><td><b>Tokenizers differ</b></td><td>Claude 4.7+ produces ~30% more tokens for the same text than Claude 4.6 (Anthropic). Re-baseline with <code>count_tokens</code> after a model change.</td><td>Same price per token ≠ same price per task.</td></tr>
+      <tr><td><b>Language tax</b></td><td>The same text can take <b>up to 15×</b> more tokens in some languages (Petrov et al., NeurIPS 2023); speakers of many languages pay more for worse results (Ahia et al., 2023).</td><td>Price non-English traffic separately.</td></tr>
+      <tr><td><b>Window vs output limit</b></td><td>Claude 5.5 models: 1M context, 128K output. OpenAI: reasoning tokens occupy the window; reserve ≥25,000 tokens for reasoning plus output, or you can pay for reasoning and get no answer.</td><td>The window is a ceiling, not a target (see Memory &amp; RAG notes on context rot).</td></tr>
+      <tr><td><b>Stateless</b></td><td>The API remembers nothing; you resend the conversation every call.</td><td>Input cost grows roughly quadratically with turns: caching and compaction exist for this.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 2 -->
+<section class="pg" id="sampling">
+  <h2><span class="num">2</span> Sampling, determinism and logprobs</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Sampling knobs are disappearing</h3><ul><li><b>Anthropic</b> API 2026-10-21: <code>temperature</code>, <code>top_p</code>, <code>top_k</code> removed; 400 error on every model</li><li><b>Google</b> Gemini 4 and 3.6+: custom values ignored with deprecation warnings</li><li><b>OpenAI</b> reasoning models: non-default temperature rejected (community reports say some accept it only at effort “none”)</li></ul><p>Control behaviour with instructions, examples, effort and structured outputs instead.</p></div>
+    <div class="box"><h3>Temperature 0 isn’t deterministic</h3><p>Thinking Machines (Sep 2025): 1,000 identical temperature-0 requests to Qwen3-235B gave <b>80 different completions</b>. Cause: inference kernels aren’t batch-invariant, and server load changes batch sizes. Batch-invariant kernels fix it at a cost (one 2026 paper: 63% slower).</p><p class="muted">Source read via search excerpts and Simon Willison’s summary.</p></div>
+    <div class="box"><h3>Logprobs</h3><p>OpenAI’s Responses API exposes <code>logprobs</code>/<code>top_logprobs</code>; Anthropic’s Messages API has none. Plan confidence scoring and classification calibration around what your provider offers.</p></div>
+  </div>
+  <p class="sticky">Interview line: “I don’t rely on temperature for consistency. I constrain the output, pin the model version, eval for variance, and cache answers where repeatability matters.”</p>
+</section>
+
+<!-- 3 -->
+<section class="pg" id="reasoning">
+  <h2><span class="num">3</span> Reasoning models and effort</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Provider</th><th>Control</th><th>Levels and default</th><th>Billing</th></tr></thead>
+    <tbody>
+      <tr><td>Anthropic</td><td><code>output_config.effort</code> + adaptive thinking</td><td>low · medium · high · xhigh · max; default high, but <b>Opus 5.5 and Haiku 5.5 default to medium</b>; xhigh for agentic work over 30 minutes; lower effort also means fewer, terser tool calls; <code>budget_tokens</code> rejected on 4.7+</td><td>Thinking billed as output</td></tr>
+      <tr><td>OpenAI</td><td><code>reasoning.effort</code></td><td>none, minimal, low, medium, high, xhigh, max (model-dependent; GPT-6.1 Sol defaults to medium); “use xhigh only when your evals show a clear benefit”</td><td>Reasoning tokens billed as output</td></tr>
+      <tr><td>Google</td><td><code>thinking_level</code></td><td>low · medium · high · xhigh (Gemini 4 default high; Flash-Lite minimal); “pick the lowest level that meets your quality bar”</td><td>Billed even if output is truncated</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Diminishing returns (independent)</h3><p>Artificial Analysis on GPT-5 at launch: Intelligence Index minimal 44 → low 64 → medium 67 → high 68, with high using ~23× the tokens of minimal. Medium → high bought one point.</p></div>
+    <div class="box p"><h3>More thinking can hurt</h3><p>Anthropic’s “Inverse Scaling in Test-Time Compute” (2025, TMLR): longer reasoning lowered accuracy on counting with distractors, spurious regression features and constraint tracking.</p></div>
+    <div class="box"><h3>Rule of thumb</h3><p><b>Low:</b> chat, classification, high-volume routes, subagents. <b>High/xhigh:</b> coding and long-horizon agents. Set effort per route; judge by cost per completed task. Latency: reasoning happens before the first visible token (see Memory &amp; RAG flows for measured TTFT by effort).</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="pg" id="structured">
+  <h2><span class="num">4</span> Structured outputs and tool calling</h2>
+  <div class="grid g2">
+    <div class="box"><h3>What the providers guarantee</h3><ul><li><b>JSON mode:</b> valid JSON, no schema guarantee</li><li><b>Structured outputs / strict tools:</b> schema adherence by constrained decoding. OpenAI: 100% on its complex-schema eval vs &lt;40% for an older model (vendor, 2024). Anthropic: <code>output_config.format</code> and <code>strict: true</code> tools</li><li><b>Prefill</b> is gone on Claude 4.6+ (400); use structured outputs</li><li><b>Parallel tool calls:</b> on by default for Claude; return all results in one message, mark failures <code>is_error</code></li><li>Forced <code>tool_choice</code> returns 400 on Opus/Sonnet 5.5: use <code>auto</code> + strict</li></ul></div>
+    <div class="box p"><h3>Does constraining hurt reasoning?</h3><p>“Let Me Speak Freely?” (2024): significant reasoning decline under strict formats. Rebuttal (dottxt, a constrained-decoding vendor): no drop with better parsing. Independent replication (Castillo): rebuttal holds on Llama-3-8B, <b>not</b> on GPT-4o-mini. 2026 work proposes “think before constraining”.</p><p><b>Practice:</b> constrained decoding guarantees the shape, not correctness. Put a reasoning field first or let the model think before the constrained part; eval both ways.</p></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="pg" id="prompting">
+  <h2><span class="num">5</span> Prompting: the durable techniques</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>The canon (Anthropic, OpenAI, Google guides)</h3><ol><li>Be clear and direct (“brilliant but new employee”)</li><li>Give context and the reason for each rule</li><li>3–5 relevant, varied examples in tags</li><li>Structure with XML or Markdown; OpenAI order: identity, instructions, examples, context last</li><li>System/developer messages for role and rules</li><li>Specify the output format, or use structured outputs</li><li>Let it think (or use effort)</li><li>Chain prompts for multi-stage work</li></ol></div>
+    <div class="box"><h3>What changed for reasoning models</h3><p>OpenAI: avoid “think step by step” prompts; try zero-shot first, then few-shot. Anthropic: prompts written for older models are often too prescriptive and reduce quality. Tips are model-specific: re-check on your evals after every model change.</p></div>
+    <div class="box b"><h3>Independent evidence</h3><p>Format alone moved accuracy by up to <b>76 points</b> (Sclar et al., 2023) and sensitivity correlated weakly across models. Random labels in few-shot examples “barely hurt” (Min et al., 2022): format and input distribution matter more than label correctness. Lesson: treat prompts as code with evals.</p></div>
+  </div>
+</section>

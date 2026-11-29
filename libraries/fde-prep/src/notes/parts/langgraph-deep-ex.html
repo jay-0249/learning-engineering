@@ -1,0 +1,101 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. Code uses only the APIs described in these notes; all numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] A clinic wants an intake assistant: read the patient’s symptoms, classify urgency, and either book a routine slot or alert a nurse. Name the state fields, the nodes and the edges.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>State = the facts that must survive between steps (the whiteboard).</li><li>Nodes = the units of work, each returning only what it changes.</li><li>Edges = the order; any “either/or” is a conditional edge.</li></ol>
+      <p><b>Answer:</b> State: <code>messages</code> (use <code>MessagesState</code>), plus <code>urgency</code> and <code>booking</code>. Nodes: <code>classify</code> (returns <code>{"urgency": "high"}</code>), <code>book_slot</code>, <code>alert_nurse</code>. Edges: START → classify; a conditional edge from classify whose router returns <code>"alert_nurse"</code> if urgency is high, else <code>"book_slot"</code>; both → END. Add a checkpointer so a follow-up message on the same <code>thread_id</code> continues the same intake.</p>
+      <p><b>Common trap:</b> making <code>classify</code> call <code>alert_nurse()</code> directly. Nodes talk only through state; direct calls hide the step from checkpoints, retries and tracing.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] State key <code>offers</code> holds <code>["free delivery"]</code>. Two nodes run in parallel in the same super-step; one returns <code>{"offers": ["10% off"]}</code>, the other <code>{"offers": ["gift wrap"]}</code>. What is <code>offers</code> afterwards (a) with <code>Annotated[list[str], operator.add]</code>, (b) with a plain <code>list[str]</code>?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: does this key have a reducer? That decides merge vs overwrite.</li><li>Ask: are the writers in the same super-step? Then there is no “last” writer to win.</li></ol>
+      <p><b>Answer:</b> (a) All three items: <code>["free delivery", "10% off", "gift wrap"]</code>; the reducer appends each update to the old value. Don’t build logic on the order of the two parallel items. (b) The run fails with <code>InvalidUpdateError</code>: two parallel writes, no rule to combine them.</p>
+      <p><b>Common trap:</b> expecting (b) to keep the “later” value. In sequence, overwrite is fine; in parallel, there is no later.</p>
+    </details>
+
+    <details><summary>[Telecom · Warm-up] A broadband support agent must (a) remember the current troubleshooting conversation, (b) know the customer’s router model in every future chat, (c) pick up where it left off after the server restarts mid-diagnosis. Checkpointer, Store, or both?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Is the fact about <i>this</i> conversation or about the customer in general?</li><li>Does it need to survive a process restart? Then the backend must be durable.</li></ol>
+      <p><b>Answer:</b> (a) Checkpointer + <code>thread_id</code>. (b) Store, under a namespace like <code>("cust_88", "devices")</code>, because a new chat is a new thread. (c) A durable checkpointer such as <code>PostgresSaver</code>; then <code>invoke(None, cfg)</code> continues from the last saved checkpoint. <code>InMemorySaver</code> would lose it.</p>
+      <p><b>Common trap:</b> “we have a checkpointer, so it remembers the router.” Only within that thread.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A tester reports that confirmed transfers debit the account twice. Find the bug.
+<pre>def transfer(state):
+    bank.debit(state["acct"], state["amount"])
+    ok = interrupt({"question": "Confirm transfer?"})
+    if not ok:
+        return Command(goto=END)
+    return Command(update={"status": "sent"}, goto="notify")</pre></summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall what resume does: the interrupted node re-runs from its first line.</li><li>Trace both passes: pass 1 debits, then pauses; pass 2 (resume) debits again, then <code>interrupt()</code> returns True.</li></ol>
+      <p><b>Answer:</b> The debit sits before the interrupt, so it runs once on the first pass and again on resume. Worse, a rejected transfer was still debited once. Fix: ask first, act after. Move <code>bank.debit</code> below the check, or better into a separate <code>debit</code> node reached by <code>goto</code>, and give the call an idempotency key (e.g. the transfer ID) so a retry cannot double-charge.</p>
+      <p><b>Common trap:</b> wrapping <code>interrupt()</code> in a bare <code>try/except</code> to “handle” it. It works by raising <code>GraphInterrupt</code>, so catching it breaks the pause.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] Each night 40 delivery manifests must be summarised; one summary takes about 6 s of model time. Compare a loop inside one node with fan-out via <code>Send</code>. How long does each take, and what must the state look like?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Key quantity: wall-clock time. Sequential = sum; parallel in one super-step ≈ the slowest one.</li><li>Check what parallel writes need: a reducer.</li><li>Name the real-world limit: the provider’s rate limit.</li></ol>
+      <p><b>Answer:</b> One node looping: 40 × 6 = 240 s, and one failure re-runs the whole node. With <code>[Send("summarise", {"manifest": m}) for m in manifests]</code> from a conditional edge, all 40 workers run in one super-step: about 6 s if the provider lets 40 calls run at once. Successful workers’ writes are saved as pending writes, so a single failure doesn’t redo the others. State: <code>summaries: Annotated[list[str], operator.add]</code>.</p>
+      <p><b>Common trap:</b> assuming 6 s is guaranteed. 40 simultaneous calls may hit rate limits (HTTP 429); add a <code>RetryPolicy</code> and expect some spread.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Applied] A meter-reading API has outages that typically last 10 s. With the default <code>RetryPolicy</code>, does the node survive? What if you set <code>max_attempts=6</code>? Ignore jitter and the attempts’ own duration.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Defaults: 3 attempts, first wait 0.5 s, ×2, cap 128 s. Waits happen <i>between</i> attempts, so n attempts have n − 1 waits.</li><li>Compute cumulative wait time and compare with 10 s.</li></ol>
+      <p><b>Answer:</b> Default: waits 0.5 + 1.0 = 1.5 s, so the last attempt starts about 1.5 s after the first; it fails inside a 10 s outage. With 6 attempts: waits 0.5, 1, 2, 4, 8, cumulative 0.5, 1.5, 3.5, 7.5, 15.5 s. The 6th attempt starts at about 15.5 s, after the outage ends, so it succeeds. Add an <code>error_handler</code> for the outages that last longer (e.g. mark the reading “estimated” and route on).</p>
+      <p><b>Common trap:</b> retrying errors that will never succeed. The default policy does not retry programming errors such as <code>ValueError</code> or <code>TypeError</code>; keep it that way.</p>
+    </details>
+
+    <details><summary>[Education · Applied] A tutoring bot forgets the first question when the student asks a follow-up, and a long session doesn’t respect the intended limit. Find both bugs.
+<pre>cfg = {"configurable": {"thread_id": "stu-17",
+                        "recursion_limit": 100}}
+graph = builder.compile()
+graph.invoke({"messages": [("user", "Explain fractions")]}, cfg)
+graph.invoke({"messages": [("user", "Give me an example")]}, cfg)</pre></summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Memory across calls needs two things: a checkpointer and the same <code>thread_id</code>. Which is missing?</li><li>Check where each config key belongs.</li></ol>
+      <p><b>Answer:</b> (1) <code>compile()</code> has no checkpointer, so nothing is saved between the two calls; the <code>thread_id</code> is pointless. Use <code>builder.compile(checkpointer=InMemorySaver())</code> for a demo, <code>PostgresSaver</code> in production. (2) <code>recursion_limit</code> is inside <code>configurable</code>; it belongs at the top level: <code>{"configurable": {"thread_id": "stu-17"}, "recursion_limit": 100}</code>.</p>
+      <p><b>Common trap:</b> fixing the memory by re-sending the whole chat history yourself every turn. It works, but you lose interrupts, crash recovery and time travel.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A video-summary app takes about 25 s. Users should see “transcribing segment 3 of 12” and then the summary appearing word by word, but not the tokens of an internal classifier node. Which stream settings and calls?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate the two kinds of output: your own progress events and LLM tokens.</li><li>Then find a way to hide one node’s tokens.</li></ol>
+      <p><b>Answer:</b> <code>stream_mode=["custom", "messages"]</code>. In the transcription node, call <code>get_stream_writer()({"progress": "segment 3 of 12"})</code>. The <code>messages</code> mode yields <code>(chunk, metadata)</code>; show only chunks where <code>metadata["langgraph_node"]</code> is the summary node, or tag the classifier’s model with <code>nostream</code>.</p>
+      <p><b>Common trap:</b> using <code>"updates"</code> and expecting typing-style text. Updates arrive once per node, after it finishes.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A contract-review node computes a risk score and, if the score is above 7, must send the contract to <code>partner_review</code>, otherwise to END. Conditional edge or <code>Command</code>? Sketch the return.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Does the node need to update state <i>and</i> route at the same moment?</li><li>Remember the “not both” rule for static and dynamic routing.</li></ol>
+      <p><b>Answer:</b> <code>Command</code>, because the decision and the state update happen together inside the node: <code>return Command(update={"risk": score}, goto="partner_review" if score &gt; 7 else END)</code>, with the return type annotated as <code>Command[Literal["partner_review", "__end__"]]</code> so the graph can be drawn. A conditional edge would work too, but you would compute the score in the node and re-read it in a separate router; fine, just more moving parts.</p>
+      <p><b>Common trap:</b> also adding <code>add_edge("review", END)</code>. With static and dynamic routing on one node, both paths run.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Interview] A plant wants a maintenance agent that diagnoses a fault over several hours, waits for an engineer’s sign-off, then orders a £20,000 part. The client asks: “How do we make sure a crash never orders the part twice or loses the approval?”</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>List the failure points: crash mid-run, crash just after ordering, slow supplier API, endless loops.</li><li>Map each to a LangGraph mechanism, then name what LangGraph does <i>not</i> cover.</li></ol>
+      <p><b>Answer:</b> <code>PostgresSaver</code> with <code>durability="sync"</code> for this flow, so each step is saved before the next starts. Approval via <code>interrupt()</code> in its own node; the order in a separate node after it, carrying an idempotency key (e.g. the work-order ID) that the supplier or your own table checks. <code>RetryPolicy</code> and a <code>TimeoutPolicy</code> on the supplier node; an <code>error_handler</code> that records the failure and routes to a human. A recursion limit sized to the task. Record that the run was admitted in your own store, because a crash before the first checkpoint looks like a thread that never existed. Tracing in LangSmith for the audit trail.</p>
+      <p><b>Common trap:</b> claiming “checkpoints make it exactly-once”. Checkpoints are saved at step boundaries; a crash between the supplier call and the save can still repeat the call. Only idempotency closes that gap.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Interview] A long support thread runs 40 super-steps, and the <code>messages</code> list grows by about 2 KB each step. Roughly how much is written if every checkpoint re-serialises the whole list, versus storing only increments? What would you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Full re-serialisation: step k writes k × 2 KB. Sum over k = 1…40.</li><li>Increments: 2 KB per step, plus occasional full snapshots.</li></ol>
+      <p><b>Answer:</b> Full: 2 × (1 + 2 + … + 40) = 2 × 820 = 1,640 KB. Increments: 40 × 2 = 80 KB, plus a snapshot every K steps (with <code>snapshot_frequency=100</code>, none in a 40-step thread). That is what the beta <code>DeltaChannel</code> (1.2) is for. Recommendation: try it on new deployments or new channels, measure, and pair it with trimming or summarising old messages. Do not flip an already persisted channel between delta and non-delta: older versions can’t read the new checkpoints.</p>
+      <p><b>Common trap:</b> switching a beta storage format on live threads without a migration and rollback plan.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A council wants (a) a bot that answers bin-collection questions with one lookup tool, and (b) a planning-permit process that spans 8 weeks of statutory timers and touches Java and Go services. Where would you use LangGraph, and where not?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each, ask what you actually need: branches, pauses, parallelism, crash recovery, or just one loop?</li><li>Check time scale and language mix against LangGraph’s strengths.</li></ol>
+      <p><b>Answer:</b> (a) Not LangGraph directly: one tool-calling loop is enough. Use a plain SDK loop or <code>create_agent</code> (which runs on LangGraph anyway). (b) The long, multi-language business process fits a general workflow engine such as Temporal, with its long timers and deterministic replay. The LLM steps inside it (reading an application, drafting a decision for an officer to approve) can be LangGraph graphs; some teams run LangGraph inside Temporal. If (a) later moves to Agent Server, a second message mid-run is handled by double-texting strategies; on your own server you need a per-thread lock or queue.</p>
+      <p><b>Common trap:</b> choosing one framework for everything because it was used for the first demo.</p>
+    </details>
+  </div>
+</section>

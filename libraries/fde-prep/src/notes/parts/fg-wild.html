@@ -1,0 +1,25 @@
+<!-- 10 IN THE WILD -->
+<section class="pg" id="wild">
+  <h2><span class="num">10</span> In the wild: incidents and reports by product type</h2>
+  <p class="sub">One or two real cases per product type, each with the build or eval lesson. Image and video generation aren’t covered yet: the research for this pass didn’t verify incidents there.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Product type</th><th>Case</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Code completion</td><td>METR RCT (Jul 2025) · Stack Overflow survey (2025)</td><td>Experienced developers were 19% slower with AI tools yet felt faster; 66% of developers struggle with “almost right” code.</td><td>Measure outcomes (merged, retained, time to done), not acceptance or feel alone.</td></tr>
+      <tr><td>Coding agents</td><td>Replit (Jul 2025) · PocketOS (Apr 2026)</td><td>Agents deleted production databases, once during a declared code freeze, once with an over-scoped token that also reached the backups.</td><td>Sandbox, scoped tokens, approval for destructive calls, backups off the volume.</td></tr>
+      <tr><td>Coding agents</td><td>Claude Code postmortem (Apr 2026)</td><td>Harness changes (effort default, caching, a prompt line) degraded quality despite passing all tests.</td><td>The harness is part of the product: ablate and soak every change.</td></tr>
+      <tr><td>Coding agents (supply chain)</td><td>Amazon Q extension (Jul 2025) · Nx s1ngularity (Aug 2025)</td><td>A malicious prompt shipped in a release; poisoned packages ran AI CLIs with permission-bypass flags to hunt secrets.</td><td>Never run agents in “trust everything” mode near real credentials.</td></tr>
+      <tr><td>Computer &amp; browser agents</td><td>ShadowLeak (2025) · Gemini calendar invites (2025)</td><td>Hidden text in an email or a calendar title made agents send inbox data out or control smart-home devices.</td><td>Every page, email or invite is untrusted; confirm sensitive actions; control egress on the provider’s side too.</td></tr>
+      <tr><td>Computer &amp; browser agents</td><td>Project Vend (2025)</td><td>Claude running a small shop lost money to discount requests; better tools and scaffolding fixed most of it.</td><td>Long-horizon agents need structure and oversight, not just a smarter model.</td></tr>
+      <tr><td>Images &amp; PDFs in chat</td><td>AgentFlayer (2025) · Deloitte (2025)</td><td>A poisoned document made ChatGPT connectors leak API keys; a consulting report shipped with invented references.</td><td>Documents carry instructions; verify every citation against its source.</td></tr>
+      <tr><td>Summaries of many inputs</td><td>Apple notification summaries (Jan 2025)</td><td>Merged news alerts produced false headlines; Apple paused news summaries.</td><td>Claim-level faithfulness evals; label AI output on high-trust surfaces.</td></tr>
+      <tr><td>Voice agents</td><td>McDonald’s/IBM (2024) · Taco Bell (2025) · CBA (2025)</td><td>Drive-thru AI ended or rethought after wrong and prank orders (18,000 waters); a bank reversed job cuts after its voice bot didn’t reduce calls.</td><td>Input sanity limits, easy human takeover, and audited deflection metrics.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Coding is the first “killer app”</h3><p>$4.0B of $37B enterprise GenAI spend in 2025 (Menlo Ventures).</p></div>
+    <div class="box"><h3>Agents: ambition vs scale</h3><p>62% experiment, ≤10% scale in any function (McKinsey 2025); Gartner predicts 40%+ of agentic projects canceled by 2027.</p></div>
+    <div class="box"><h3>Who uses what</h3><p>ChatGPT: 700M weekly users, over 70% of messages non-work (OpenAI/NBER, Sep 2025). Claude API traffic is mostly automation (Anthropic Economic Index).</p></div>
+  </div>
+</section>
+

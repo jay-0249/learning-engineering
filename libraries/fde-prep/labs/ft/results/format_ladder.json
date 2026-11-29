@@ -1,0 +1,56 @@
+{
+ "base_zero": {
+  "n": 184,
+  "starts_like_json": 2,
+  "decodes_as_json_object": 0,
+  "has_exactly_our_9_keys": 0,
+  "mean_schema_keys_present": 0.0,
+  "schema_valid": 0,
+  "mean_output_chars": 340
+ },
+ "base_few": {
+  "n": 184,
+  "starts_like_json": 184,
+  "decodes_as_json_object": 182,
+  "has_exactly_our_9_keys": 175,
+  "mean_schema_keys_present": 9.0,
+  "schema_valid": 119,
+  "mean_output_chars": 212
+ },
+ "lr2e-5": {
+  "n": 184,
+  "starts_like_json": 144,
+  "decodes_as_json_object": 14,
+  "has_exactly_our_9_keys": 0,
+  "mean_schema_keys_present": 0.0,
+  "schema_valid": 0,
+  "mean_output_chars": 298
+ },
+ "lora_r4": {
+  "n": 184,
+  "starts_like_json": 184,
+  "decodes_as_json_object": 31,
+  "has_exactly_our_9_keys": 0,
+  "mean_schema_keys_present": 2.4,
+  "schema_valid": 0,
+  "mean_output_chars": 305
+ },
+ "lora_r16": {
+  "n": 184,
+  "starts_like_json": 184,
+  "decodes_as_json_object": 174,
+  "has_exactly_our_9_keys": 172,
+  "mean_schema_keys_present": 9.0,
+  "schema_valid": 140,
+  "mean_output_chars": 193
+ },
+ "lora_r16_e5": {
+  "n": 184,
+  "starts_like_json": 184,
+  "decodes_as_json_object": 183,
+  "has_exactly_our_9_keys": 183,
+  "mean_schema_keys_present": 9.0,
+  "schema_valid": 173,
+  "mean_output_chars": 192
+ }
+}

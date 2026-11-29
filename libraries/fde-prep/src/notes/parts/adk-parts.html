@@ -1,0 +1,226 @@
+<!-- components -->
+<section class="pg" id="parts">
+  <h2><span class="num">2</span> The components, one by one</h2>
+  <p class="sub">ADK is organised around one idea: <span class="hl">a Runner executes an agent against a Session and yields Events</span>. Everything else is a component that plugs into that loop. This section explains each piece: what it is, why it exists, a minimal snippet, and the usual beginner mistake. Every snippet was run against <code>google-adk 2.15.0</code>.</p>
+
+  <h3 class="lh">How the pieces fit</h3>
+  <div class="stack" aria-label="ADK component layers">
+    <div class="lyr k"><b>1 · What thinks<small>agents and models</small></b><div><span class="chip">Agent (LlmAgent)</span> <span class="chip">instruction {state}</span> <span class="chip">model / BaseLlm</span> <span class="chip">LiteLlm · Claude</span> <span class="chip">BaseAgent</span> <span class="chip">ManagedAgent</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>2 · What acts<small>tools</small></b><div><span class="chip">function tools</span> <span class="chip">FunctionTool</span> <span class="chip">Context / ToolContext</span> <span class="chip">LongRunningFunctionTool</span> <span class="chip">AgentTool</span> <span class="chip">McpToolset</span> <span class="chip">built-ins</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr k"><b>3 · What orchestrates<small>several agents or steps</small></b><div><span class="chip">sub_agents + transfer</span> <span class="chip">mode</span> <span class="chip">Workflow</span> <span class="chip">START · edges · routes</span> <span class="chip">@node · JoinNode</span> <span class="chip">Sequential/Parallel/Loop (deprecated)</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr b"><b>4 · What runs it<small>the execution loop</small></b><div><span class="chip">Runner</span> <span class="chip">InMemoryRunner</span> <span class="chip">App</span> <span class="chip">RunConfig</span> <span class="chip">InvocationContext</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr b"><b>5 · What it produces<small>the record of everything</small></b><div><span class="chip">Event</span> <span class="chip">EventActions</span> <span class="chip">state_delta</span> <span class="chip">is_final_response()</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>6 · What it remembers<small>services you plug in</small></b><div><span class="chip">Session</span> <span class="chip">SessionService</span> <span class="chip">State + prefixes</span> <span class="chip">MemoryService</span> <span class="chip">ArtifactService</span> <span class="chip">CredentialService</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr p"><b>7 · What intercepts<small>guardrails and logging</small></b><div><span class="chip">callbacks (8)</span> <span class="chip">Plugins</span> <span class="chip">planner</span> <span class="chip">code_executor</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>8 · Dev &amp; ship<small>outside your code</small></b><div><span class="chip">adk create / web / run</span> <span class="chip">adk eval · evalsets</span> <span class="chip">adk api_server</span> <span class="chip">adk deploy</span> <span class="chip">A2A agent card</span></div></div>
+  </div>
+
+  <h3 class="lh">Learn them in this order</h3>
+  <ol class="ladder">
+    <li><b>Agent + one function tool:</b> run it in <code>adk web</code></li>
+    <li><b>Runner + SessionService + Events:</b> run it from code</li>
+    <li><b>State + output_key + {templates}:</b> pass data between turns</li>
+    <li><b>Context in tools:</b> read and write state safely</li>
+    <li><b>Callbacks:</b> guardrails before model and tool calls</li>
+    <li><b>sub_agents vs AgentTool:</b> delegation</li>
+    <li><b>Workflow:</b> deterministic graphs (2.0)</li>
+    <li><b>Memory + artifacts:</b> long-term knowledge, files</li>
+    <li><b>Plugins + App:</b> app-wide policies</li>
+    <li><b>adk eval, deploy, A2A:</b> ship it</li>
+  </ol>
+
+  <h3 class="lh">Layer 1 · What thinks</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Agent (= LlmAgent)</b><span class="tag">agent</span></div>
+      <p><i>What:</i> an LLM with instructions, tools and optional sub-agents. Key fields: <code>name</code>, <code>model</code>, <code>description</code>, <code>instruction</code>, <code>tools</code>, <code>sub_agents</code>, <code>output_key</code>, <code>output_schema</code>, <code>mode</code>, <code>include_contents</code>, <code>generate_content_config</code>.</p>
+<pre>agent = Agent(name="claims", model="gemini-3.5-flash",
+    instruction="Help with claims. Tier: {user:tier?}",
+    tools=[get_policy], output_key="last_answer")</pre>
+      <p class="trap">⚠ <code>description</code> isn’t decoration: parent agents route on it.</p></div>
+
+    <div class="comp"><div class="ch"><b>instruction templating</b><span class="tag">agent</span></div>
+      <p><i>What:</i> <code>{key}</code> inserts <code>state[key]</code> into the prompt; <code>{key?}</code> is optional; <code>{artifact.name}</code> inserts an artifact. <code>static_instruction</code> is a cacheable prefix.</p>
+      <p class="trap">⚠ A missing <code>{key}</code> without <code>?</code> raises an error at run time.</p></div>
+
+    <div class="comp"><div class="ch"><b>model · BaseLlm</b><span class="tag">agent</span></div>
+      <p><i>What:</i> a Gemini model string, or a model object: <code>LiteLlm("anthropic/…")</code> for any provider, native <code>Claude</code>, <code>Gemma</code>, <code>FallbackModel</code>. Subclass <code>BaseLlm</code> (implement <code>generate_content_async</code>) for custom or fake models, which is how these notes tested offline.</p></div>
+
+    <div class="comp"><div class="ch"><b>BaseAgent · ManagedAgent</b><span class="tag">agent</span></div>
+      <p><i>What:</i> <code>BaseAgent</code>: write your own control logic in <code>_run_async_impl(ctx)</code>, yielding Events. <code>ManagedAgent</code>: an agent backed by Google’s hosted Managed Agents API; server-side tools only.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 2 · What acts</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Function tools</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> any typed Python function with a docstring; ADK wraps it automatically. Return a dict with a <code>status</code>. Wrap it in <code>FunctionTool(fn, require_confirmation=True)</code> to require human approval.</p>
+<pre>def get_policy(policy_id: str, tool_context: ToolContext) -&gt; dict:
+    """Look up a Harbor Mutual policy by ID."""
+    tool_context.state["user:last_policy"] = policy_id
+    return {"status": "success", "policy": "..."}</pre>
+      <p class="trap">⚠ The <code>tool_context</code> parameter is injected and hidden from the model; don’t document it.</p></div>
+
+    <div class="comp"><div class="ch"><b>Context (ToolContext)</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> in 2.0 one <code>Context</code> object serves tools and callbacks: <code>.state</code>, <code>.actions</code> (escalate, transfer, skip_summarization), artifacts, <code>search_memory</code>, <code>request_confirmation</code>, <code>request_credential</code>.</p>
+      <p><i>Why:</i> writes through it are recorded as <code>state_delta</code> on the event, so they persist.</p></div>
+
+    <div class="comp"><div class="ch"><b>LongRunningFunctionTool</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> for work that outlives a turn (approvals, batch jobs): it returns a pending status, the run pauses, and your client later sends the result back with the same call ID.</p></div>
+
+    <div class="comp"><div class="ch"><b>AgentTool</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> wraps an agent as a tool. The parent calls it like a function and <b>keeps control</b>.</p>
+<pre>tools=[AgentTool(agent=fraud_checker)]</pre></div>
+
+    <div class="comp"><div class="ch"><b>McpToolset · OpenAPIToolset</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> generate tools from an MCP server (stdio, SSE, Streamable HTTP) or an OpenAPI spec. Use <code>tool_filter=</code> to expose only what’s needed.</p></div>
+
+    <div class="comp"><div class="ch"><b>Built-in tools</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> <code>google_search</code>, <code>url_context</code>, <code>google_maps_grounding</code>, <code>VertexAiSearchTool</code>, <code>load_memory</code>, <code>preload_memory</code>, <code>load_artifacts</code>, <code>exit_loop</code>, <code>transfer_to_agent</code>, <code>request_input</code>, <code>get_user_choice</code>.</p>
+      <p class="trap">⚠ Some Gemini built-ins (e.g. search) have restrictions on combining with other tools. Check the docs for your model.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 3 · What orchestrates</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>sub_agents · transfer</b><span class="tag">multi</span></div>
+      <p><i>What:</i> a tree of agents. The model calls <code>transfer_to_agent</code> to hand the conversation to a child chosen by its <code>description</code>. <code>disallow_transfer_to_parent/peers</code> restrict this.</p>
+      <p class="trap">⚠ Transfer hands over control. Use AgentTool when the parent must combine results.</p></div>
+
+    <div class="comp"><div class="ch"><b>mode</b><span class="tag">multi</span></div>
+      <p><i>What:</i> how a sub-agent behaves when delegated to (2.0): <code>chat</code> (talks to the user), <code>task</code> (only asks for clarification; returns with <code>finish_task</code>), <code>single_turn</code> (no user interaction; can run in parallel).</p></div>
+
+    <div class="comp"><div class="ch"><b>Workflow</b><span class="tag">multi</span></div>
+      <p><i>What:</i> the 2.0 graph engine. Nodes are functions, agents, tools or nested workflows; edges are tuples (chains), nested tuples (fan-out), or dicts (routes). It’s itself an agent you pass to a Runner.</p>
+<pre>wf = Workflow(name="triage", edges=[
+    (START, classify),
+    (classify, {"small": fast_track, "big": adjuster})])</pre></div>
+
+    <div class="comp"><div class="ch"><b>Event(route=…) · @node · JoinNode</b><span class="tag">multi</span></div>
+      <p><i>What:</i> a node chooses a branch by returning <code>Event(route="big")</code>. <code>@node(name=, rerun_on_resume=, require_confirmation=)</code> customises a function node. <code>JoinNode</code> waits for all its predecessors and outputs their results keyed by name. <code>RetryConfig</code> and <code>timeout</code> are set per node.</p>
+<pre>def classify(node_input: str):
+    return Event(route="big" if "flood" in node_input else "small")</pre></div>
+
+    <div class="comp"><div class="ch"><b>Sequential · Parallel · LoopAgent</b><span class="tag">multi</span></div>
+      <p><i>What:</i> the 1.x workflow agents (<code>LoopAgent</code> stops on <code>max_iterations</code> or <code>escalate</code>). Deprecated in 2.0 in favour of Workflow, but they still work and still come up in interviews.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 4 · What runs it</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Runner</b><span class="tag g">runtime</span></div>
+      <p><i>What:</i> the engine. It loads the session, runs the agent, commits each event (applying its state changes), and yields events to you.</p>
+<pre>runner = Runner(app_name="harbor", agent=agent,
+                session_service=svc)
+async for ev in runner.run_async(user_id="u1",
+        session_id=s.id, new_message=msg): ...</pre>
+      <p><i>Also:</i> <code>InMemoryRunner</code> bundles in-memory services for tests.</p></div>
+
+    <div class="comp"><div class="ch"><b>App</b><span class="tag g">runtime</span></div>
+      <p><i>What:</i> the app-level container: <code>root_agent</code>, <code>plugins</code>, <code>events_compaction_config</code>, <code>context_cache_config</code>, <code>resumability_config</code>. Pass <code>Runner(app=...)</code>.</p></div>
+
+    <div class="comp"><div class="ch"><b>RunConfig · InvocationContext</b><span class="tag g">runtime</span></div>
+      <p><i>What:</i> <code>RunConfig</code>: per-run settings (<code>streaming_mode</code>, <code>max_llm_calls</code>, audio and live options). An <b>invocation</b> is one user message and everything it triggers; <code>InvocationContext</code> carries its session, services and agent.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 5 · What it produces</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Event</b><span class="tag p">events</span></div>
+      <p><i>What:</i> the unit of everything: user message, model text, function call, function result, state change, transfer. It has an <code>author</code>, <code>content</code> and <code>actions</code>. The session’s history <i>is</i> its list of events.</p>
+<pre>if ev.is_final_response():
+    print(ev.content.parts[0].text)</pre></div>
+
+    <div class="comp"><div class="ch"><b>EventActions</b><span class="tag p">events</span></div>
+      <p><i>What:</i> side effects attached to an event: <code>state_delta</code>, <code>artifact_delta</code>, <code>transfer_to_agent</code>, <code>escalate</code>, <code>skip_summarization</code>, <code>requested_tool_confirmations</code>, <code>route</code>, <code>compaction</code>.</p>
+      <p class="trap">⚠ The core rule: <b>state persists only through events</b>. Editing <code>session.state</code> directly outside a tool or callback isn’t saved.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 6 · What it remembers</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Session · SessionService</b><span class="tag">data</span></div>
+      <p><i>What:</i> a session is one conversation (<code>id</code>, <code>user_id</code>, <code>events</code>, <code>state</code>). Services: <code>InMemorySessionService</code>, <code>DatabaseSessionService</code> (SQLAlchemy), <code>VertexAiSessionService</code>, <code>BufferedSessionService</code>.</p>
+<pre>s = await svc.create_session(app_name="harbor",
+    user_id="u1", state={"user:tier": "gold"})</pre></div>
+
+    <div class="comp"><div class="ch"><b>State prefixes</b><span class="tag">data</span></div>
+      <p><i>What:</i> the key prefix sets the scope: no prefix = this session; <code>user:</code> = this user, across sessions; <code>app:</code> = everyone; <code>temp:</code> = this invocation only, never saved.</p>
+      <p class="trap">⚠ Put PII in <code>user:</code> knowingly; it follows the user everywhere.</p></div>
+
+    <div class="comp"><div class="ch"><b>MemoryService</b><span class="tag">data</span></div>
+      <p><i>What:</i> long-term, searchable knowledge across sessions: <code>InMemoryMemoryService</code>, <code>SqliteMemoryService</code>, <code>VertexAiMemoryBankService</code>, <code>VertexAiRagMemoryService</code>. Agents read it with <code>load_memory</code> or <code>preload_memory</code>.</p></div>
+
+    <div class="comp"><div class="ch"><b>ArtifactService</b><span class="tag">data</span></div>
+      <p><i>What:</i> versioned binary files (PDFs, images, reports) tied to a session or user: <code>InMemoryArtifactService</code>, <code>FileArtifactService</code>, <code>GcsArtifactService</code>.</p>
+      <p><i>Why:</i> keeps large blobs out of state and the prompt.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 7 · What intercepts</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Callbacks</b><span class="tag b">hooks</span></div>
+      <p><i>What:</i> functions on one agent: <code>before/after_agent</code>, <code>before/after_model</code>, <code>before/after_tool</code>, <code>on_model_error</code>, <code>on_tool_error</code>. Return <code>None</code> to continue, or a value to <b>replace</b> the step (e.g. a canned response that blocks a model call).</p>
+<pre>def before_model(callback_context, llm_request):
+    if banned(llm_request): return LlmResponse(...)  # skip model</pre></div>
+
+    <div class="comp"><div class="ch"><b>Plugins</b><span class="tag b">hooks</span></div>
+      <p><i>What:</i> the same hooks applied app-wide (every agent and tool), plus run-level ones: <code>on_user_message</code>, <code>before/after_run</code>, <code>on_event</code>. Built-ins include Logging, DebugLogging, ReflectAndRetryTool, ContextFilter, GlobalInstruction, SaveFilesAsArtifacts, BigQueryAgentAnalytics.</p>
+      <p class="trap">⚠ Plugins run before agent callbacks; use plugins for policy and callbacks for agent-specific logic.</p></div>
+
+    <div class="comp"><div class="ch"><b>planner · code_executor</b><span class="tag b">hooks</span></div>
+      <p><i>What:</i> <code>BuiltInPlanner</code> (model-native thinking) or <code>PlanReActPlanner</code> (prompted plan-then-act). Code executors run model-written code: <code>BuiltInCodeExecutor</code>, <code>ContainerCodeExecutor</code>, <code>VertexAiCodeExecutor</code>, <code>GkeCodeExecutor</code>.</p>
+      <p class="trap">⚠ <code>UnsafeLocalCodeExecutor</code> runs on your machine. The name is accurate: don’t use it in production.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 8 · Dev &amp; ship</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Project layout</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> <code>adk create</code> makes a folder with <code>agent.py</code> (defining <code>root_agent</code>), <code>__init__.py</code> and <code>.env</code>. The CLI discovers agents by this convention.</p></div>
+    <div class="comp"><div class="ch"><b>adk web · run · api_server</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> a browser dev UI (chat, events, traces, state), a terminal REPL, and a FastAPI server.</p></div>
+    <div class="comp"><div class="ch"><b>adk eval · eval_set · test · optimize</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> run evalsets (trajectory and response criteria), manage eval sets, run pytest on agent test files, and optimise instructions against evals.</p></div>
+    <div class="comp"><div class="ch"><b>adk deploy · generate_agent_card</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> deploy to Agent Runtime (<code>agent_engine</code>), Cloud Run, GKE or a local Docker container; generate A2A agent cards so other agents can discover and call yours.</p></div>
+  </div>
+
+  <h3 class="lh">Putting it together: the claims agent in ADK</h3>
+  <p>An agent with a state-writing tool, a templated instruction, an output key and a callback, run through a Runner. This ran as shown, with a scripted <code>BaseLlm</code> standing in for Gemini.</p>
+<pre>import asyncio
+from google.adk import Agent, Runner
+from google.adk.sessions import InMemorySessionService
+from google.adk.tools import ToolContext
+from google.genai import types
+
+def get_policy(policy_id: str, tool_context: ToolContext) -&gt; dict:     <span class="c"># 1 · tool</span>
+    """Look up a Harbor Mutual policy by ID."""
+    tool_context.state["user:last_policy"] = policy_id                   <span class="c"># becomes a state_delta</span>
+    return {"status": "success", "policy": f"{policy_id}: home cover, $500 excess"}
+
+def before_model(callback_context, llm_request):                         <span class="c"># 2 · callback</span>
+    print("before_model_callback, agent =", callback_context.agent_name)
+
+agent = Agent(name="claims", model="gemini-3.5-flash",                  <span class="c"># 3 · agent</span>
+    instruction="Help with claims. Tier: {user:tier?}",
+    tools=[get_policy], output_key="last_answer", before_model_callback=before_model)
+
+async def main():
+    svc = InMemorySessionService()                                       <span class="c"># 4 · services + runner</span>
+    runner = Runner(app_name="harbor", agent=agent, session_service=svc)
+    s = await svc.create_session(app_name="harbor", user_id="u1", state={"user:tier": "gold"})
+    msg = types.Content(role="user", parts=[types.Part(text="Is my leak covered?")])
+    async for ev in runner.run_async(user_id="u1", session_id=s.id, new_message=msg):   <span class="c"># 5 · events</span>
+        print(ev.author, ev.is_final_response(), dict(ev.actions.state_delta))
+    s = await svc.get_session(app_name="harbor", user_id="u1", session_id=s.id)
+    print(s.state)
+asyncio.run(main())</pre>
+  <ol class="trace" style="margin-top:12px">
+    <li>before_model_callback <span>runs before every model call</span></li>
+    <li>Event claims · function_call · final=False <span>the model chose get_policy</span></li>
+    <li>Event claims · function_response · state_delta {'user:last_policy': 'HM-1'} <span>the tool’s state write rides on the event</span></li>
+    <li>Event claims · text · final=True · state_delta {'last_answer': …} <span>output_key saved the reply</span></li>
+    <li>session.state = {user:tier, user:last_policy, last_answer} · 4 events <span>committed by the Runner</span></li>
+  </ol>
+  <p class="sticky">Mental model: the Runner is the engine, the Agent is the driver, the Session is the logbook, and every Event is a logbook entry; only what’s written in the log persists.</p>
+</section>

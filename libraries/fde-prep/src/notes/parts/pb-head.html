@@ -1,0 +1,45 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Memory &amp; RAG <span class="pen">production flows</span></h1>
+    <p class="lede">The companion playbook to the Memory &amp; RAG concepts notes. Eleven flows, one template: the flow, each component with industry options, practical numbers (tokens, overlap, dimensions, memory size, time, models, price) and trade-offs, then what to log, how to evaluate, failure modes and a Harbor Mutual scenario. Numbers were read from primary docs, papers and leaderboards on 24–25 Nov 2026 unless marked vendor-reported or secondary.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 3b<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#howto">How to read</a>
+  <a href="#rag-ingest">R1 · Ingestion</a>
+  <a href="#rag-query">R2 · Query</a>
+  <a href="#modal">R3 · Modalities</a>
+  <a href="#ctx-flow">C1 · Context</a>
+  <a href="#mem-short">M1 · Short-term</a>
+  <a href="#mem-write">M2 · Memory write</a>
+  <a href="#mem-read">M3 · Memory read</a>
+  <a href="#mem-maint">M4 · Maintenance</a>
+  <a href="#eval-offline">E1 · Offline eval</a>
+  <a href="#eval-judge">E2 · Judges</a>
+  <a href="#eval-online">E3 · Online eval</a>
+  <a href="#eval-memctx">E4 · Memory evals</a>
+  <a href="#obs-flow">O1 · Observability</a>
+  <a href="#sec-flow">S1 · Security</a>
+  <a href="#rel-flow">RL1 · Reliability</a>
+  <a href="#scale-flow">SC1 · Scalability</a>
+  <a href="#cost-flow">CL1 · Cost &amp; latency</a>
+  <a href="#gov-flow">G1 · Governance</a>
+  <a href="#indep">✓ Independent check</a>
+</nav>
+
+<section class="pg" id="howto">
+  <h2><span class="num">0</span> How to read this playbook</h2>
+  <div class="stack" aria-label="Flow map">
+    <div class="lyr k"><b>Build<small>what the system does</small></b><div><span class="chip">R1 ingestion</span> <span class="chip">R2 query</span> <span class="chip">R3 modalities</span> <span class="chip">C1 context</span> <span class="chip">M1–M4 memory</span></div></div>
+    <div class="lyr b"><b>Prove<small>how you know it works</small></b><div><span class="chip">E1–E4 evaluation</span> <span class="chip">O1 observability</span></div></div>
+    <div class="lyr p"><b>Harden<small>what production demands</small></b><div><span class="chip">S1 security</span> <span class="chip">RL1 reliability</span> <span class="chip">SC1 scalability</span> <span class="chip">CL1 cost &amp; latency</span> <span class="chip">G1 governance</span></div></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Template for every flow</h3><ol><li>The flow diagram</li><li>Component table: options · numbers · trade-offs</li><li>Log &amp; monitor</li><li>Metrics &amp; evals</li><li>Failure modes</li><li>Harbor Mutual scenario</li></ol></div>
+    <div class="box"><h3>Labels</h3><p><b>vendor</b> = reported by the company selling it · <b>secondary</b> = from search summaries or press, primary page unreachable · <b>own arithmetic</b> = derived from listed prices. Everything else was read on the primary page.</p></div>
+    <div class="box y"><h3>Interview use</h3><p>Pick the flow the question is about, walk the diagram left to right, name one option and one number per component, then close with how you’d measure it and how it fails. That’s a complete system-design answer.</p><p>Concepts and history: <a href="https://claude.ai/artifact/YDWFWk4p5fETAWGhN7SLSs">Memory &amp; RAG concepts</a>.</p></div>
+  </div>
+</section>

@@ -1,0 +1,120 @@
+{
+ "workload": {
+  "requests_per_day": 120000,
+  "peak_rps": 4.17,
+  "prompt_tokens": 700,
+  "output_tokens": 120,
+  "monthly_input_m": 2520,
+  "monthly_output_m": 432
+ },
+ "slo": {
+  "ttft_s": 2.0,
+  "tpot_s": 0.1
+ },
+ "assumptions": {
+  "cpu_vm_usd_per_h": 0.17,
+  "gpu_usd_per_h": 0.8,
+  "gpu_mem_bw_gbs": 300,
+  "gpu_bf16_tflops": 121,
+  "gpu_bw_efficiency": 0.6,
+  "gpu_flops_efficiency": 0.4,
+  "gpu_batch": 32,
+  "api_in_usd_per_m": 0.1,
+  "api_out_usd_per_m": 0.5,
+  "headroom": 0.7,
+  "min_replicas": 2
+ },
+ "rows": [
+  {
+   "option": "CPU llama.cpp 0.5b-q4 (MEASURED)",
+   "per_replica_rps": 0.0,
+   "at_concurrency": null,
+   "replicas": Infinity,
+   "usd_month": null,
+   "usd_per_m_tokens": null
+  },
+  {
+   "option": "1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)",
+   "per_replica_rps": 12.63,
+   "at_concurrency": 32,
+   "replicas": 2,
+   "usd_month": 1168,
+   "usd_per_m_tokens": 0.4,
+   "roofline": {
+    "tpot_s": 0.021,
+    "decode_tok_s": 1525,
+    "prefill_s": 0.0159,
+    "rps": 12.63,
+    "ttft_est_s": 0.037
+   }
+  },
+  {
+   "option": "Hosted API, Claude Haiku 5.5 (PRICED)",
+   "per_replica_rps": null,
+   "at_concurrency": null,
+   "replicas": 0,
+   "usd_month": 468,
+   "usd_per_m_tokens": 0.16
+  }
+ ],
+ "relaxed": {
+  "workload": {
+   "requests_per_day": 120000,
+   "peak_rps": 4.17,
+   "prompt_tokens": 700,
+   "output_tokens": 120,
+   "monthly_input_m": 2520,
+   "monthly_output_m": 432
+  },
+  "slo": {
+   "ttft_s": 6.0,
+   "tpot_s": 0.2
+  },
+  "assumptions": {
+   "cpu_vm_usd_per_h": 0.17,
+   "gpu_usd_per_h": 0.8,
+   "gpu_mem_bw_gbs": 300,
+   "gpu_bf16_tflops": 121,
+   "gpu_bw_efficiency": 0.6,
+   "gpu_flops_efficiency": 0.4,
+   "gpu_batch": 32,
+   "api_in_usd_per_m": 0.1,
+   "api_out_usd_per_m": 0.5,
+   "headroom": 0.7,
+   "min_replicas": 2
+  },
+  "rows": [
+   {
+    "option": "CPU llama.cpp 0.5b-q4 (MEASURED)",
+    "per_replica_rps": 0.144,
+    "at_concurrency": 1,
+    "replicas": 42,
+    "usd_month": 5212,
+    "usd_per_m_tokens": 1.77
+   },
+   {
+    "option": "1x L4 vLLM Qwen2.5-1.5B bf16 (ESTIMATED, not run)",
+    "per_replica_rps": 12.63,
+    "at_concurrency": 32,
+    "replicas": 2,
+    "usd_month": 1168,
+    "usd_per_m_tokens": 0.4,
+    "roofline": {
+     "tpot_s": 0.021,
+     "decode_tok_s": 1525,
+     "prefill_s": 0.0159,
+     "rps": 12.63,
+     "ttft_est_s": 0.037
+    }
+   },
+   {
+    "option": "Hosted API, Claude Haiku 5.5 (PRICED)",
+    "per_replica_rps": null,
+    "at_concurrency": null,
+    "replicas": 0,
+    "usd_month": 468,
+    "usd_per_m_tokens": 0.16
+   }
+  ]
+ }
+}

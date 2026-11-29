@@ -1,0 +1,101 @@
+<!-- Memory flows -->
+<section class="pg" id="mem-short">
+  <h2><span class="num">M1</span> Short-term memory flow: managing one thread’s window</h2>
+  <p class="sub">Runs every turn. Goal: keep the window under budget without losing what the task still needs.</p>
+  <div class="flow" aria-label="Short-term memory flow">
+    <div class="st"><b>Append</b>user turn, tool results</div><span class="ar">→</span>
+    <div class="st"><b>Measure</b>input tokens vs trigger</div><span class="ar">→</span>
+    <div class="st"><b>Clear</b>old tool results</div><span class="ar">→</span>
+    <div class="st"><b>Compact</b>summarise, keep recent</div><span class="ar">→</span>
+    <div class="st"><b>Re-inject</b>state, memory index, plan</div><span class="ar">→</span>
+    <div class="st k"><b>Persist</b>checkpoint thread</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Component</th><th>Industry options</th><th>Defaults &amp; practical numbers</th><th>Choices &amp; trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><b>Trim</b></td><td>LangGraph <code>trim_messages</code>; OpenAI Responses <code>truncation</code>; Agents SDK <code>SessionSettings(limit)</code></td><td>Responses <code>truncation</code> default <b>"disabled"</b>; <code>"auto"</code> drops oldest items · Agents SDK session limit default None (all items)</td><td>Cheapest; loses early facts. Pair with a structured state object.</td></tr>
+      <tr><td><b>Clear tool results</b></td><td>Claude context editing; LangChain <code>ContextEditingMiddleware</code></td><td>Claude <code>clear_tool_uses_20250919</code> defaults: <b>trigger 100,000</b> input tokens, <b>keep 3</b> tool uses, clear_at_least none · LangChain <code>ClearToolUsesEdit</code>: trigger 100,000, keep 3, placeholder “[cleared]” · Response reports <code>cleared_input_tokens</code></td><td>Lightest compaction; invalidates the cache, so set <code>clear_at_least</code> to make each miss worthwhile. Exclude tools whose results stay relevant.</td></tr>
+      <tr><td><b>Compact</b></td><td>Claude server compaction; OpenAI <code>compaction</code> context management and <code>/responses/compact</code>; Agents SDK compaction session; LangChain <code>SummarizationMiddleware</code>; Claude Code auto-compact</td><td>Claude threshold compaction: <b>trigger default 150,000</b>, minimum 50,000 · OpenAI compaction item is encrypted/opaque; doc example threshold 200,000 (no stated default) · Agents SDK compacts at ≥10 candidate items · LangChain: no trigger by default (never fires), keep last <b>20</b> messages, summarise at most <b>4,000</b> tokens · Claude Code: compacts at the model limit (~967K on 1M models)</td><td>Lossy. Custom instructions replace the default summary prompt entirely. Keep recent turns verbatim; prefer restorable compression (paths, IDs).</td></tr>
+      <tr><td><b>Re-inject</b></td><td>Claude Code, Letta, Managed Agents</td><td>After compaction Claude Code re-reads root CLAUDE.md, auto memory and plan, plus up to <b>5</b> recently modified files (files &gt;5,000 tokens come back as a path); skill bodies capped at 5,000 tokens each, 25,000 total</td><td>Decide what must survive compaction and re-inject it deterministically, not via the summary.</td></tr>
+      <tr><td><b>Persist</b></td><td>LangGraph checkpointers (Postgres), OpenAI Conversations, Agents SDK sessions (SQLite, Redis, SQLAlchemy, Dapr, Encrypted)</td><td>OpenAI response objects kept 30 days by default; conversation items have no 30-day TTL · LangGraph durability exit/async/sync</td><td>Server-side state is simpler; client-side gives control, ZDR and portability.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Input tokens per turn and % of window</li><li>Clearing and compaction events, tokens cleared</li><li>Cache read vs creation tokens after each edit</li><li>Turns until compaction; tasks failing after compaction</li></ul></div>
+    <div class="box"><h3>Evals</h3><ul><li>Ask about early-turn facts after compaction</li><li>Compare task success with and without clearing</li><li>Anthropic (vendor): context editing +29%; with memory tool +39%; −84% tokens in a 100-turn eval</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Summary drops a constraint (“customer is in Texas”)</li><li>Agent re-runs tools whose results were cleared</li><li>Cache thrash from frequent small edits</li><li>History-based models repeat early mistakes (poisoning)</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="mem-write">
+  <h2><span class="num">M2</span> Long-term memory write flow</h2>
+  <div class="flow" aria-label="Memory write flow">
+    <div class="st"><b>Capture</b>turns, events, outcomes</div><span class="ar">→</span>
+    <div class="st"><b>Extract</b>candidate facts</div><span class="ar">→</span>
+    <div class="st"><b>Compare</b>with similar memories</div><span class="ar">→</span>
+    <div class="st"><b>Decide</b>add, update, invalidate, skip</div><span class="ar">→</span>
+    <div class="st"><b>Gate</b>trust, PII, confirmation</div><span class="ar">→</span>
+    <div class="st k"><b>Store</b>scoped, versioned</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>System</th><th>How it writes</th><th>Numbers</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td>Mem0 (paper)</td><td>Extract facts from last 10 messages + summary; compare with top 10 similar memories; LLM picks ADD/UPDATE/DELETE/NOOP; graph variant marks conflicting edges obsolete</td><td>GPT-4o-mini; graph build &lt; 1 min worst case (vendor)</td><td>Background extraction: no user latency, but facts appear later</td></tr>
+      <tr><td>Mem0 OSS 2.2.1</td><td>ADD-only batch pipeline: 1 extraction call per add, batch embed, MD5 dedup, entity linking; <code>infer=False</code> stores raw</td><td>1 LLM call per add; optional <code>expiration_date</code></td><td>Additive avoids destructive updates; needs consolidation later</td></tr>
+      <tr><td>Zep / Graphiti</td><td>Episodes stored losslessly; extract entities (current + last 4 messages), resolve duplicates, facts as edges with valid/invalid times; contradictions invalidate old edges</td><td>Several LLM calls per episode; Graphiti 20 concurrent by default</td><td>Best for “what was true when”; costlier ingestion; Mem0 reported Zep results improved hours after ingest (competitor claim)</td></tr>
+      <tr><td>Letta (MemFS)</td><td>Agent edits memory files itself; every edit is a git commit</td><td>Repo cap 5 MiB (Free), 50 MiB (Pro); legacy blocks 20,000 chars for persona/human</td><td>Hot-path writes add latency but are immediate</td></tr>
+      <tr><td>LangMem / LangGraph store</td><td>Memory manager on the hot path or <code>ReflectionExecutor</code> in the background (debounced)</td><td>Store manager default: query 5 existing, inserts on, deletes off</td><td>Deletes off by default: safe but grows</td></tr>
+      <tr><td>Anthropic memory tool</td><td>Model writes files under <code>/memories</code> via tool calls; you store them</td><td>Docs: cap file sizes, page <code>view</code>, expire old files, block path traversal</td><td>Transparent and portable; the model decides what to save</td></tr>
+      <tr><td>Claude Managed Agents memory</td><td>Stores mounted as directories; read-write or read-only</td><td><b>100 kB per memory, 10,000 memories per store, 8 stores per session</b>; <code>content_sha256</code> preconditions for concurrent writes</td><td>Docs warn read-write stores can receive prompt-injected writes: make shared stores read-only</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="mem-read">
+  <h2><span class="num">M3</span> Long-term memory read flow</h2>
+  <div class="flow" aria-label="Memory read flow">
+    <div class="st"><b>Profile</b>always-loaded index</div><span class="ar">→</span>
+    <div class="st"><b>Query</b>from current turn</div><span class="ar">→</span>
+    <div class="st"><b>Search</b>vector, BM25, graph</div><span class="ar">→</span>
+    <div class="st"><b>Rerank</b>recency, relevance</div><span class="ar">→</span>
+    <div class="st k"><b>Inject</b>small, labelled block</div>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>System (LoCoMo, Mem0 paper, vendor)</th><th>Memory tokens</th><th>Search p95</th><th>Total p95</th><th>Judge score</th></tr></thead>
+    <tbody>
+      <tr><td>Full context</td><td>26,031</td><td>—</td><td>17.1 s</td><td><b>72.9%</b></td></tr>
+      <tr><td>Mem0</td><td>1,764</td><td>0.20 s</td><td><b>1.44 s</b></td><td>66.9%</td></tr>
+      <tr><td>Mem0 graph</td><td>3,616</td><td>0.66 s</td><td>2.59 s</td><td>68.4%</td></tr>
+      <tr><td>Zep</td><td>3,911</td><td>0.78 s</td><td>2.93 s</td><td>66.0%</td></tr>
+      <tr><td>OpenAI memory</td><td>4,437</td><td>—</td><td>0.89 s</td><td>52.9%</td></tr>
+      <tr><td>LangMem</td><td>127</td><td>59.8 s</td><td>60.4 s</td><td>58.1%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Other read numbers</h3><ul><li>Zep paper, LongMemEval (gpt-4o): 115K → 1.6K context tokens, 28.9 s → 2.58 s, 60.2% → 71.2% (vendor)</li><li>Defaults: Mem0 OSS top_k 20, threshold 0.1, rerank off · Graphiti limit 10 · LangGraph store search limit 10</li><li>Profiles: MEMORY.md first 200 lines / 25 KB; Letta injects <code>system/</code> files every turn</li></ul></div>
+    <div class="box"><h3>Storage options</h3><ul><li>Mem0: 27 vector stores (Qdrant, pgvector, S3 Vectors, turbopuffer…)</li><li>Graphiti: Neo4j, FalkorDB, Neptune</li><li>LangGraph: Postgres, MongoDB, Redis</li><li>Letta: a git repo per agent</li><li>Anthropic memory tool: any storage you choose</li></ul></div>
+    <div class="box y"><h3>Reading the table</h3><p>Full context was most accurate; memory systems trade ~5 points of accuracy for ~10× lower latency and ~15× fewer tokens. Each vendor’s paper favours its own system; Mem0 and Zep disagree on Zep’s numbers.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="mem-maint">
+  <h2><span class="num">M4</span> Memory maintenance flow</h2>
+  <div class="flow" aria-label="Memory maintenance">
+    <div class="st"><b>Consolidate</b>merge, dedupe</div><span class="ar">→</span>
+    <div class="st"><b>Invalidate</b>contradicted facts</div><span class="ar">→</span>
+    <div class="st"><b>Expire</b>TTL, decay</div><span class="ar">→</span>
+    <div class="st"><b>Version</b>audit, rollback</div><span class="ar">→</span>
+    <div class="st k"><b>Delete</b>on request</div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="box"><h3>Consolidation</h3><p><b>Anthropic Dreams</b> (research preview): input one store + 1–100 sessions; output a new store with duplicates merged, stale entries replaced, insights added; input untouched. <b>Letta</b> sleep-time / dreaming triggered by step count (e.g. 25) or compaction. Sleep-time compute paper: ~5× less test-time compute at equal accuracy.</p></div>
+    <div class="box"><h3>Versioning &amp; deletion</h3><p>Managed Agents: every change is an immutable version kept 30 days (recent versions of live memories always kept); rollback by writing an old version back; redact scrubs history. Mem0 <code>delete_all</code>, <code>history</code>; Graphiti <code>remove_episode</code>; Letta git history. Deleting a chat in ChatGPT doesn’t delete derived memories: design deletion to cover derivatives.</p></div>
+    <div class="box"><h3>Expiry</h3><p>Mem0 OSS <code>expiration_date</code>; LangGraph store TTL; Dapr/Encrypted sessions TTL; Anthropic docs advise expiring untouched memory files; Zep invalidates by time instead of deleting.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Log &amp; monitor (OTel memory spans)</h3><p>OTel GenAI defines <code>gen_ai.memory.client</code> operations: create/search/update/upsert/delete memory and stores, with <code>gen_ai.memory.store.id</code>, <code>record.id</code>, <code>record.count</code>, opt-in query text. Track writes per user per day, store size per user, read hit rate, tokens injected, conflicts and invalidations, deletion SLA.</p></div>
+    <div class="box"><h3>Evals</h3><p>LongMemEval abilities (extraction, multi-session, temporal, knowledge updates, abstention); four-arm ablation (no memory / full context / memory / oracle); isolation and poisoning tests (Evaluation flow E4).</p></div>
+    <div class="box p"><h3>Failure modes</h3><p>Unbounded growth; contradictory facts both injected; stale preferences; one user’s memory in another’s session; injected “remember this” persisting; deletion missing summaries and caches.</p></div>
+  </div>
+  <div class="box y"><h3>Scenario: Harbor Mutual claims assistant</h3><p>Thread: structured claim state + context editing (trigger 100K, keep 3) + compaction at 150K that re-injects the claim state. Long-term: per-customer store (preferences, prior claims with outcome and date) written in the background after each resolved conversation, never from uploaded documents; read at session start as a ≤1K-token profile plus on-demand search; TTL 2 years unless policy requires longer; deletion wired to the customer data-deletion process. Adoption check (PyPI last month): mem0ai 2.4M, graphiti-core 0.89M, langmem 0.85M, zep-cloud 0.35M.</p></div>
+</section>

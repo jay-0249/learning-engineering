@@ -1,0 +1,22 @@
+<section id="a-tools">
+<div class="head">
+<p class="eyebrow">AGENTS · DEEP DIVE</p>
+<h2>Design tools like an API for the model</h2>
+</div>
+<div class="row" style="gap:32px;align-items:flex-start">
+<div class="g3" style="flex:1;gap:20px">
+<div class="card pop" style="--i:1"><p class="tag def">★ DEFAULT</p><p class="bt">Few, consolidated tools</p><p class="sm">One tool per user task, not one per API endpoint. Namespace them, e.g. claims_search.</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">★ DEFAULT</p><p class="bt">Errors that teach</p><p class="sm">“claim_id not found; try claims_search” beats a stack trace.</p></div>
+<div class="card pop" style="--i:3"><p class="tag def">★ DEFAULT</p><p class="bt">Concise, readable output</p><p class="sm">Return names, not UUIDs. Paginate and truncate. Every byte costs tokens.</p></div>
+<div class="card pop" style="--i:4"><p class="tag def">★ DEFAULT</p><p class="bt">Reads free, writes gated</p><p class="sm">Fetching runs straight away; refunds and bank changes pause for approval.</p></div>
+<div class="card pop" style="--i:5"><p class="tag com">◐ COMMON</p><p class="bt">Mistake-proof arguments</p><p class="sm">“Poka-yoke”: typed schemas and enums that make wrong calls hard.</p></div>
+<div class="card pop" style="--i:6"><p class="tag com">◐ COMMON</p><p class="bt">“Ask a human” is a tool</p><p class="sm">Escalation becomes a normal, traceable step.</p></div>
+</div>
+<div class="col" style="width:440px;gap:20px">
+<div class="card y pop" style="--i:7"><p class="bt">By the numbers</p><p class="sm">In Anthropic’s Slack example, a “concise” response took 72 tokens vs 206 for “detailed.” Claude Code caps tool responses at 25k tokens by default.</p></div>
+<div class="card b pop" style="--i:8"><p class="tag com">◐ COMMON</p><p class="bt">MCP</p><p class="sm">Model Context Protocol: a standard plug, so a tool server written once works with many agents.</p></div>
+</div>
+</div>
+<p class="src">Sources: Anthropic, “Writing effective tools for agents”; HumanLayer, “12-Factor Agents” (factor 7, contact humans with tools).</p>
+<aside>Anthropic calls this the agent–computer interface and argues it deserves as much care as the prompt. They also reported that letting an agent rewrite flawed tool descriptions cut task completion time by 40%; an independent study of 856 MCP tools found smaller, mixed gains (median +5.9 points). Tool design is where your backend engineering skill shows most directly.</aside>
+</section>

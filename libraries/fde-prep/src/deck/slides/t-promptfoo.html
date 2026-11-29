@@ -1,0 +1,19 @@
+<section id="t-promptfoo">
+<div class="head">
+<p class="eyebrow">TOOLBOX · PROMPTFOO (MIT, PART OF OPENAI SINCE MAR 2026)</p>
+<h2>promptfoo: a test matrix in one YAML file</h2>
+</div>
+<div class="row" style="gap:36px;align-items:flex-start">
+<p class="code fade" style="--i:1;width:760px">prompts: [file://prompts/claims_v3.txt]<br>providers:<br>&#160;&#160;- anthropic:&lt;model-a&gt;<br>&#160;&#160;- openai:&lt;model-b&gt;<br>tests:<br>&#160;&#160;- vars: {question: "Is flood damage covered?"}<br>&#160;&#160;&#160;&#160;assert:<br>&#160;&#160;&#160;&#160;&#160;&#160;- type: contains-any<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;value: ["not covered", "excluded"]<br>&#160;&#160;&#160;&#160;&#160;&#160;- type: llm-rubric<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;value: "Cites the policy section"<br>&#160;&#160;&#160;&#160;&#160;&#160;- type: latency<br>&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;threshold: 3000<br><span class="cmt"># promptfoo eval → promptfoo view</span></p>
+<div class="col" style="flex:1;gap:12px">
+<p class="bt">Assertion families</p>
+<div class="box pop" style="--i:2"><p class="sm ink"><b>Deterministic:</b> equals, contains, regex, is-json with schema, javascript, python</p></div>
+<div class="box y pop" style="--i:3"><p class="sm ink"><b>Model-graded:</b> llm-rubric, g-eval, factuality, answer-relevance, context-faithfulness</p></div>
+<div class="box pop" style="--i:4"><p class="sm ink"><b>Agents:</b> tool-call-f1, trajectory tool-sequence, goal-success</p></div>
+<div class="box pop" style="--i:5"><p class="sm ink"><b>Ops:</b> cost and latency thresholds</p></div>
+<div class="box b pop" style="--i:6"><p class="sm ink"><b>Red team:</b> redteam setup → run → report, mapped to OWASP, NIST and the EU AI Act. Runs in CI via a GitHub Action.</p></div>
+</div>
+</div>
+<p class="src">Sources: promptfoo README and docs (expected-outputs, red-team). OpenAI’s cookbook offers a migration guide from OpenAI Evals to promptfoo.</p>
+<aside>promptfoo’s strength is the matrix: every prompt × every model × every test, side by side in a local web view. It is language-agnostic, so it suits teams that aren’t Python-first. Its weakness is that complex grading logic ends up in YAML or inline JavaScript. OpenAI acquired it explicitly for agent security testing, and it remains open source under MIT.</aside>
+</section>

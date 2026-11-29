@@ -1,0 +1,14 @@
+<section id="lab-obs">
+<div class="head">
+<p class="eyebrow">CHAPTER 5A · HANDS-ON LAB · OBSERVABILITY</p>
+<h2>Instrument a real LLM assistant end to end</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">YOU BUILD</p><p class="bt">shipwatch, a freight assistant</p><p class="sm">Retrieval → planning LLM call → up to 4 tool calls → answer call. JSON logs with trace ids, manual spans with OTel GenAI conventions, OTLP export to a local Phoenix.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">YOU MEASURE</p><p class="bt">12 labs, one skill each</p><p class="sm">Token and cost accounting, metrics from spans, SLOs with multi-window burn-rate alerts, head vs tail sampling, PII redaction before export, an online LLM judge, dashboards.</p></div>
+<div class="card b pop" style="--i:3"><p class="fhead">REAL RESULTS</p><p class="bt">Numbers you can quote</p><p class="sm">Span cost sum matched the provider bill exactly. 72 h load run (17,174 requests): a 30%-failure outage paged in 10 min. Tail sampling kept all 212 failures; head sampling at 10% kept 14.</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px"><p class="fhead">BUGS WE HIT, EACH A LESSON</p><p class="sm">Stale semconv package (GenAI names moved repo) · <b>input_tokens</b> excludes cache tokens · summing tokens over all spans double-counts · a 72 h alert firing on 25 min of data · flapping alerts on low traffic · a 200 response that looked empty but had stored the data.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/7g28Fka2asPHs4bnX6GSTF" target="_blank" style="color:inherit;text-decoration:underline">Observability lab →</a></p>
+<aside>Practice for the observability chapter. Each lab step explains what and why in plain words, gives the commands, then shows how to check it worked, with folded expert notes. The reference solution has 41 offline tests. Real model spend for the whole build was about one cent. Sampling lesson to say out loud in interviews: with 10% head sampling the error rate computed from kept traces read 0.83% against a true 1.23%; tail sampling kept every failure.</aside>
+</section>

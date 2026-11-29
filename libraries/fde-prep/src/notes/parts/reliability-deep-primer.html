@@ -1,0 +1,162 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can code but has never been on call or run a service that other people depend on. Read the fourteen ideas in order, then skim the glossary. Each idea has a plain definition, an analogy, a tiny worked example and why it matters. The expert notes below will then read as detail, not jargon.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What “reliable” means for an AI system</h3>
+      <p>Classic reliability asks “did it respond, and fast enough?”. An LLM app must also ask “was the response <b>correct</b>?” and “is it correct <b>every time</b>?”, because the model is probabilistic: the same input can give different outputs.</p>
+      <p><b>Analogy:</b> a courier who always turns up on time but sometimes delivers the wrong parcel isn’t reliable.</p>
+      <p><b>Example:</b> 1,000 requests: 998 return HTTP 200 (99.8% availability), but an eval finds 60 of those answers wrong. Useful success is 938 ÷ 1,000 = 93.8%.</p>
+      <p><b>Why it matters:</b> “success” must include checking the content, not just the status code. Reliability here means four things: available, fast, correct and consistent.</p></div>
+
+    <div class="box y"><h3>2 · SLI, SLO and the error budget</h3>
+      <p>An <b>SLI</b> (service level indicator) is a measurement, such as “share of requests that succeed”. An <b>SLO</b> (objective) is the target, such as 99.9% over 30 days. The <b>error budget</b> is what’s left: 1 − SLO, the failure you are allowed.</p>
+      <p><b>Analogy:</b> a monthly allowance of sick days. Use them on purpose (risky launches), not by accident.</p>
+      <p><b>Example:</b> 99.9% over 30 days. 30 × 24 × 60 = 43,200 minutes × 0.001 = 43.2 minutes of full outage allowed. Or, by requests: 1,000,000 a month × 0.001 = 1,000 failed requests.</p>
+      <p><b>Why it matters:</b> the budget turns “be reliable” into a number. Budget left? Ship faster. Budget gone? Freeze risky changes and fix reliability first.</p></div>
+
+    <div class="box"><h3>3 · Availability maths: dependencies multiply</h3>
+      <p>If a request needs several services to all work, their availabilities multiply. Two independent copies, where either is enough, fail only if both fail: 1 − (1 − a)².</p>
+      <p><b>Analogy:</b> old Christmas lights in series: one dead bulb darkens the whole string.</p>
+      <p><b>Example:</b> your app 99.9% × an LLM provider 99.5% = 0.999 × 0.995 = 0.994, so 99.4%. That is about 0.006 × 43,200 ≈ 259 minutes (≈ 4.3 hours) of failure a month, worse than either part alone.</p>
+      <p><b>Why it matters:</b> you can’t promise more nines than your weakest required dependency. The notebook advises designing for about 99.5% on standard provider tiers; only reserved tiers carry an SLA.</p></div>
+
+    <div class="box y"><h3>4 · Timeouts and deadlines</h3>
+      <p>A <b>timeout</b> is how long you wait before giving up on one attempt. A <b>deadline</b> is the total time budget for the whole request, passed down to every step.</p>
+      <p><b>Analogy:</b> “If the bus hasn’t come in 10 minutes, I’ll walk” (timeout), and “I must be at work by 9:00 whatever happens” (deadline).</p>
+      <p><b>Example:</b> LLM calls can legitimately take 30 s, so a classic 2 s timeout fires falsely. Instead, stream and use a <b>time-to-first-token</b> timeout (say 5 s) plus an <b>idle</b> timeout between chunks (say 10 s). SDK defaults are 10 minutes: far too long for a chat user.</p>
+      <p><b>Why it matters:</b> without timeouts, stuck calls pile up and tie up workers; with timeouts that are too tight, you kill good calls and pay again for retries.</p></div>
+
+    <div class="box y"><h3>5 · Retries with backoff and jitter</h3>
+      <p>A <b>retry</b> repeats a failed call. Retry only temporary failures: 408, 429 (rate limited, honour the <span class="mono">retry-after</span> header), 5xx, 529 (provider overloaded), connection errors. Never retry 400/401/403, the spend-cap 429, or refusals: they will fail again. <b>Exponential backoff</b> waits longer each time; <b>full jitter</b> picks a random wait up to that limit.</p>
+      <p><b>Analogy:</b> a busy phone line. Wait, then try again later each time, at a random moment rather than on the hour like everyone else.</p>
+      <p><b>Example:</b> base 1 s, cap 30 s. Limits: 1, 2, 4, 8 s… Full jitter sleeps random(0, limit), so the 4th retry waits somewhere between 0 and 8 s.</p>
+      <p><b>Why it matters:</b> without jitter, thousands of clients retry at the same instant and knock the service over again.</p></div>
+
+    <div class="box"><h3>6 · Retry amplification and retry budgets</h3>
+      <p>When several layers each retry, attempts <b>multiply</b>. A <b>retry budget</b> caps retries as a share of traffic.</p>
+      <p><b>Analogy:</b> a rumour passed on by three people, each telling three others.</p>
+      <p><b>Example:</b> SDK, gateway and agent loop each make up to 3 attempts. One user request can become 3 × 3 × 3 = 27 calls to an already-struggling provider. Retrying at one layer with a budget of 10% (Google SRE book) keeps worst-case load to about 1.1×.</p>
+      <p><b>Why it matters:</b> retries meant to help can turn a small blip into an outage. The notebook’s OpenAI Sep 2026 incident was exactly retry amplification inside its own fleet. Retry at one layer only.</p></div>
+
+    <div class="box"><h3>7 · Circuit breakers</h3>
+      <p>A <b>circuit breaker</b> stops calling a dependency that keeps failing, waits, then lets a few test calls through. States: <b>closed</b> (normal), <b>open</b> (fail fast, don’t call), <b>half-open</b> (probing).</p>
+      <p><b>Analogy:</b> the fuse box in your house trips to stop a fault from burning the wiring.</p>
+      <p><b>Example:</b> Resilience4j defaults: if at least 50% of the last 100 calls failed, open for 60 s, then allow 10 trial calls. If they succeed, close again.</p>
+      <p><b>Why it matters:</b> failing fast frees your workers and gives the provider room to recover. Use one breaker per provider + model + region, never one global switch, and remember your own quota 429 doesn’t mean “provider down”.</p></div>
+
+    <div class="box"><h3>8 · Fallbacks and failover</h3>
+      <p>A <b>fallback</b> is a backup path used when the main one fails, e.g. another model. <b>Failover</b> is a backup that is exercised all the time, so you know it works.</p>
+      <p><b>Analogy:</b> a spare tyre you have never checked versus a second car you drive every week.</p>
+      <p><b>Example:</b> the primary model fails over to a second provider. Unless that model was in your eval suite, it may ignore your JSON schema or answer in a different style. Fix: route, say, 2% of real traffic through it continuously and include it in every eval run.</p>
+      <p><b>Why it matters:</b> untested fallbacks fail exactly when you need them. Amazon avoids fallback in its systems because its effectiveness is “hard to test”.</p></div>
+
+    <div class="box y"><h3>9 · Idempotency: retries must not double-act</h3>
+      <p>An operation is <b>idempotent</b> if doing it twice has the same effect as doing it once. An <b>idempotency key</b> is a unique ID sent with a write so the receiver can spot a repeat and ignore it.</p>
+      <p><b>Analogy:</b> pressing a lift button five times still calls one lift.</p>
+      <p><b>Example:</b> an agent calls <span class="mono">issue_refund(£40)</span>. The refund succeeds, but the reply times out, so the agent retries. Without a key the customer gets £80. With key <span class="mono">run_812:step_4</span>, the payment system sees the key already used and returns the first result.</p>
+      <p><b>Why it matters:</b> networks deliver “at least once”. Every write tool an agent can call needs an idempotency key, derived from run and step IDs.</p></div>
+
+    <div class="box y"><h3>10 · Rate limits and capacity</h3>
+      <p>Providers cap use per minute on requests (RPM), input tokens (ITPM) and output tokens (OTPM), using a <b>token bucket</b>: a bucket that refills steadily and each call takes from it. Exceed it and you get a 429. <b>Little’s law</b> gives concurrency: in-flight requests ≈ arrival rate × latency.</p>
+      <p><b>Analogy:</b> a water tank with a steady inflow; drain it faster than it fills and the tap runs dry.</p>
+      <p><b>Example:</b> 20 requests/s × 5 s each = 100 requests in flight at once. With a 1,000,000 OTPM limit and 500 output tokens per answer, you can serve at most 1,000,000 ÷ 500 = 2,000 requests a minute.</p>
+      <p><b>Why it matters:</b> whichever limit runs out first (the “binding” limit) sets your real capacity; counting requests alone isn’t enough.</p></div>
+
+    <div class="box"><h3>11 · Graceful degradation and load shedding</h3>
+      <p><b>Graceful degradation</b> means giving a reduced but useful service instead of an error. <b>Load shedding</b> means rejecting low-priority work early when overloaded, so important work still succeeds (“goodput” stays up).</p>
+      <p><b>Analogy:</b> a restaurant in a rush serves a shorter menu and stops taking delivery orders, rather than serving everyone late.</p>
+      <p><b>Example:</b> the provider is slow. Steps down a ladder: cached answer → smaller, faster model → no tools or retrieval → “we’ll notify you” queue → human handoff. Background eval and batch jobs are paused first.</p>
+      <p><b>Why it matters:</b> users forgive “limited mode” far more than a spinner that never ends. Label degraded answers so users and evals know.</p></div>
+
+    <div class="box y"><h3>12 · Canary and shadow rollouts</h3>
+      <p>A <b>canary</b> release sends a new version to a small share of real traffic first and watches metrics before going wider. A <b>shadow</b> release runs the new version on copies of real requests without showing users its answers.</p>
+      <p><b>Analogy:</b> miners took a canary underground: trouble showed in the bird before it hurt the people.</p>
+      <p><b>Example:</b> 1% → 5% → 25% → 100%. At 100,000 conversations a day, 1% is 1,000. Automated checks compare judge score, refusal rate, tool errors, cost and p95 latency with the old version; any breach rolls back by flipping a flag.</p>
+      <p><b>Why it matters:</b> a prompt, model or config change is a deploy. The notebook’s big outages share one pattern: a config push with global blast radius and no staging.</p></div>
+
+    <div class="box"><h3>13 · Incidents and postmortems</h3>
+      <p>An <b>incident</b> is an unplanned event that hurts users. The order is: detect, <b>mitigate</b> (stop the harm, e.g. roll back), then fix. A <b>postmortem</b> is a written, blameless review: timeline, impact, root causes, why detection was slow, and action items with owners.</p>
+      <p><b>Analogy:</b> an air-accident report. The goal is to stop the next crash, not to punish the pilot.</p>
+      <p><b>Example:</b> 10:02 alert on quality burn; 10:15 rollback of prompt v31 (mitigated in 13 minutes); 14:00 root cause found (a removed instruction); actions: add an eval case, gate prompt edits per slice.</p>
+      <p><b>Why it matters:</b> mitigation usually comes before understanding, and recovery is often slower than the fix (see the AWS and OpenAI cases in the notebook).</p></div>
+
+    <div class="box y"><h3>14 · Why agents compound failure</h3>
+      <p>An agent chains many steps. If every step must succeed, success probabilities multiply, so small per-step error rates become large per-task ones. Side effects (emails, payments) can’t simply be retried.</p>
+      <p><b>Analogy:</b> a relay race: one dropped baton loses the race, however fast the others run.</p>
+      <p><b>Example:</b> 10 steps at 95% each: 0.95¹⁰ ≈ 0.60, so 40% of tasks fail somewhere. At 99% per step: 0.99¹⁰ ≈ 0.90.</p>
+      <p><b>Why it matters:</b> agents need budgets (steps, tokens, dollars, time), checkpoints so a crash resumes rather than restarts, idempotent tools, sagas (undo steps) for multi-step changes, and SLOs on pass^k (all of k runs succeed), not on a single lucky run.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow" aria-label="How the primer ideas connect">
+    <div class="st"><b>Define</b>SLIs and SLOs; error budget</div><span class="ar">→</span>
+    <div class="st"><b>Expect failure</b>429s, 529s, timeouts, wrong answers</div><span class="ar">→</span>
+    <div class="st"><b>Contain it</b>timeouts, one retry layer, breakers, idempotency</div><span class="ar">→</span>
+    <div class="st"><b>Degrade</b>fallback ladder, shed background load</div><span class="ar">→</span>
+    <div class="st"><b>Release safely</b>eval gate, shadow, canary, kill switch</div><span class="ar">→</span>
+    <div class="st k"><b>Learn</b>incident, postmortem, new tests</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>429</b> HTTP “too many requests”: you hit a rate limit; wait and retry (except a spend cap).</p>
+    <p><b>529 overloaded</b> Anthropic’s error when the API is overloaded for all users; retry with backoff.</p>
+    <p><b>Adaptive throttling</b> A client rejecting some requests locally when the backend keeps refusing them.</p>
+    <p><b>Availability</b> Share of requests (or time) the service works without system error.</p>
+    <p><b>Backoff (exponential)</b> Waiting longer before each retry, e.g. 1, 2, 4, 8 seconds.</p>
+    <p><b>Batch API</b> Asynchronous processing at about half price, finished within hours; for non-urgent work.</p>
+    <p><b>Blast radius</b> How many users a failure or bad change can affect.</p>
+    <p><b>Blue-green index</b> Two copies of a search index with an alias switched atomically between them.</p>
+    <p><b>Bulkhead</b> Isolating capacity per tenant or dependency so one can’t drain the others.</p>
+    <p><b>Canary</b> Releasing to a small share of traffic first and watching metrics before widening.</p>
+    <p><b>Cassette</b> A recorded model response replayed in tests so they are free and deterministic.</p>
+    <p><b>Checkpoint</b> Saved workflow state so a run can resume after a crash.</p>
+    <p><b>Circuit breaker</b> Stops calls to a failing dependency (open), probes later (half-open), resumes (closed).</p>
+    <p><b>Cooldown</b> A gateway temporarily removing a failing deployment from routing.</p>
+    <p><b>Deadline</b> The total time budget for a request, passed to every downstream call.</p>
+    <p><b>Deprecation vs retirement</b> A model still works but has an end date / requests to it now fail.</p>
+    <p><b>Durable execution</b> Persisting each step of a workflow so long runs survive crashes and restarts.</p>
+    <p><b>Error budget</b> Allowed failure: 1 − SLO.</p>
+    <p><b>Eval gate</b> A CI check that blocks a release when quality regresses.</p>
+    <p><b>Failover</b> An alternate path that is exercised continuously, so it is known to work.</p>
+    <p><b>Fallback</b> An alternate path used only when the primary fails; often untested.</p>
+    <p><b>Feature flag</b> A runtime switch that turns a change on or off without redeploying; a kill switch.</p>
+    <p><b>Full jitter</b> Sleeping a random time between 0 and the backoff limit before retrying.</p>
+    <p><b>Goodput</b> Useful, successful work done, as opposed to raw throughput including failures.</p>
+    <p><b>Graceful degradation</b> Offering a reduced but useful service instead of failing.</p>
+    <p><b>Guarded rollout</b> A progressive rollout that reverts automatically if metrics breach thresholds.</p>
+    <p><b>Hedged request</b> Sending a backup copy of a slow request; doubles cost for LLM calls.</p>
+    <p><b>Human-in-the-loop</b> Pausing an automated run for a person to approve before continuing.</p>
+    <p><b>Idempotency key</b> A unique ID on a write so a repeated request has no extra effect.</p>
+    <p><b>Incident</b> An unplanned event that harms users or the business.</p>
+    <p><b>ITPM / OTPM / RPM</b> Input tokens / output tokens / requests allowed per minute.</p>
+    <p><b>Kill switch</b> A flag or label that instantly turns off or reverts a change.</p>
+    <p><b>Least privilege</b> Giving a component only the permissions it strictly needs.</p>
+    <p><b>Little’s law</b> Requests in flight ≈ arrival rate × latency.</p>
+    <p><b>Load shedding</b> Rejecting excess or low-priority work early to protect the rest.</p>
+    <p><b>Mitigation</b> Stopping the harm of an incident (e.g. rollback) before the root cause is fixed.</p>
+    <p><b>Paired delta</b> Comparing old and new versions case by case on the same inputs; less noisy.</p>
+    <p><b>pass^k</b> Chance that all k runs of a task succeed: p^k.</p>
+    <p><b>Postmortem</b> A blameless written review of an incident with timeline, causes and actions.</p>
+    <p><b>Prompt caching</b> Reusing a recently processed prompt prefix: cheaper, faster, and not counted against input limits.</p>
+    <p><b>Ramp limit</b> A cap on how fast your usage may grow, even below your normal limits.</p>
+    <p><b>Rate limit</b> A provider’s cap on requests or tokens per minute.</p>
+    <p><b>Reserved capacity</b> Paid, guaranteed throughput (e.g. Azure PTUs, Bedrock Provisioned Throughput) with an SLA.</p>
+    <p><b>retry-after</b> A response header telling you how long to wait before retrying.</p>
+    <p><b>Retry budget</b> A cap on retries as a share of traffic, e.g. 10%.</p>
+    <p><b>Saga</b> A multi-step change with a recorded undo (compensating action) for each step.</p>
+    <p><b>Shadow traffic</b> Sending copies of real requests to a new version without showing users its output.</p>
+    <p><b>SLA (service level agreement)</b> A contractual promise of availability, usually with penalties.</p>
+    <p><b>SLI (service level indicator)</b> A measured number describing service health.</p>
+    <p><b>SLO (service level objective)</b> The target value for an SLI over a time window.</p>
+    <p><b>Snapshot pinning</b> Using a dated model ID instead of a floating alias, so the model can’t change under you.</p>
+    <p><b>Spend cap</b> A billing limit; its 429 can’t be fixed by retrying.</p>
+    <p><b>Spillover</b> Overflow from reserved capacity to pay-as-you-go capacity.</p>
+    <p><b>Streaming</b> Receiving output token by token as it is generated.</p>
+    <p><b>Timeout</b> How long one attempt may take before it is abandoned.</p>
+    <p><b>Token bucket</b> A limiter that refills at a steady rate; each request takes tokens from it.</p>
+    <p><b>Tool contract test</b> A test that flags changes to a tool’s schema or description.</p>
+    <p><b>TTFT</b> Time to first token: the delay before streaming output begins.</p>
+  </div>
+</section>

@@ -1,0 +1,17 @@
+<section id="t-landscape">
+<div class="head">
+<p class="eyebrow">TOOLBOX · BIRD’S-EYE VIEW</p>
+<h2>Six kinds of eval tools (★ = most used)</h2>
+</div>
+<div class="g3" style="gap:20px">
+<div class="card pop" style="--i:1"><p class="bt">Metric libraries</p><p class="sm">Code-first scorers you call from Python.</p><p class="txt ink">DeepEval ★ · Ragas ★ (RAG) · TruLens · ARES · openevals · Autoevals</p></div>
+<div class="card pop" style="--i:2"><p class="bt">Test runners &amp; CI</p><p class="sm">Run a test matrix, compare, gate merges.</p><p class="txt ink">promptfoo ★ · DeepEval CLI · Inspect AI · <span style="color:#A04C12">OpenAI Evals API (shuts 30 Nov 2026)</span></p></div>
+<div class="card y pop" style="--i:3"><p class="bt">Tracing + eval platforms</p><p class="sm">Traces, datasets, experiments, judges, review queues.</p><p class="txt ink">Langfuse ★ · LangSmith ★ · Braintrust · Arize Phoenix · Opik · W&amp;B Weave · MLflow · Datadog</p></div>
+<div class="card pop" style="--i:4"><p class="bt">Model benchmarks</p><p class="sm">Compare base models on public tasks.</p><p class="txt ink">lm-evaluation-harness ★ · Inspect AI · lighteval · HELM (maintenance mode)</p></div>
+<div class="card pop" style="--i:5"><p class="bt">Red-team testing</p><p class="sm">Attack your app before attackers do.</p><p class="txt ink">promptfoo red team ★ · garak · PyRIT · DeepTeam · Giskard</p></div>
+<div class="card pop" style="--i:6"><p class="bt">Guardrails &amp; judge models</p><p class="sm">Runtime checks and small, fast graders.</p><p class="txt ink">Llama Guard · NeMo Guardrails · Guardrails AI · OpenAI Moderation · Lynx · Luna-2</p></div>
+</div>
+<div class="band k fade" style="--i:7"><x-icon name="Cloud" class="ic"></x-icon><p class="sm ink"><b>Cloud-native option:</b> Google Vertex AI evaluation, Azure AI Foundry evaluations and AWS Bedrock Evaluations keep data in the customer’s cloud and bill on their existing contract.</p></div>
+<p class="src">Sources: tools’ GitHub READMEs and docs; adoption snapshots from star-history, pypistats and vendor pages (2026). ★ is based on the next slides’ figures.</p>
+<aside>Most teams combine three layers: a platform for traces and datasets, a library or runner for scoring in CI, and red-team plus guardrail tools for security. The platforms increasingly bundle the other layers, which is a big theme of the market right now.</aside>
+</section>

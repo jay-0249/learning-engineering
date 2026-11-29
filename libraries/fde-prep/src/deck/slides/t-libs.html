@@ -1,0 +1,19 @@
+<section id="t-libs">
+<div class="head">
+<p class="eyebrow">TOOLBOX · LIBRARIES &amp; RUNNERS COMPARED</p>
+<h2>Which library fits which job</h2>
+</div>
+<table>
+<tr class="th"><th style="width:19%">Tool</th><th style="width:25%">How it works</th><th style="width:28%">Best for</th><th style="width:28%">Watch out</th></tr>
+<tr><td>Ragas</td><td>Python metrics: judge + embeddings</td><td>Diagnosing RAG parts; synthetic test sets</td><td>API changing; telemetry on by default</td></tr>
+<tr class="alt"><td>DeepEval</td><td>pytest-style test cases</td><td>Python CI gates; broad metric catalog</td><td>Judge cost; pin versions</td></tr>
+<tr><td>TruLens</td><td>OTel tracing + feedback functions</td><td>RAG triad on an instrumented app</td><td>Snowflake-owned; vendor benchmark claims</td></tr>
+<tr class="alt"><td>ARES</td><td>Trained judges + human-label correction</td><td>Scores with confidence intervals</td><td>Research-grade; needs GPU training</td></tr>
+<tr><td>promptfoo</td><td>YAML matrix CLI</td><td>Prompt/model A/B, red team, any language</td><td>Complex logic ends up in YAML/JS</td></tr>
+<tr class="alt"><td>Inspect AI</td><td>Task = dataset + solver + scorer</td><td>Agent and safety evals in sandboxes</td><td>Built for labs more than product RAG</td></tr>
+<tr><td>lm-eval-harness</td><td>60+ academic benchmarks</td><td>Choosing or checking open models</td><td>Not your task: never the final word</td></tr>
+</table>
+<p class="note nb fade" style="--i:3">pin the library and the judge model, and log both with every score</p>
+<p class="src">Sources: READMEs of ragas, deepeval, trulens, ARES, promptfoo, inspect_ai and lm-evaluation-harness. Also: openevals/agentevals (LangChain), MLflow evaluate, Hugging Face lighteval.</p>
+<aside>Metric definitions drift between versions: Ragas is deprecating its legacy API, DeepEval renamed its parameter classes, and Giskard rewrote its RAG test generator. If you don’t pin versions, a “regression” can just be a metric change. Inspect AI comes from the UK AI Security Institute and ships 200+ ready-made evals, including agent tasks in Docker sandboxes.</aside>
+</section>

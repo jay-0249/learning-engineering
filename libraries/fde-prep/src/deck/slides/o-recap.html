@@ -1,0 +1,14 @@
+<section id="o-recap" class="notebook">
+<div class="mline"></div>
+<div class="head">
+<p class="eyebrow">NOTEBOOK · CHAPTER 5A RECAP</p>
+<p class="ntitle">Observability, in my own words</p>
+</div>
+<div class="g3" style="gap:36px">
+<div class="stk sy r1 pop" style="--i:1"><p class="sh">REMEMBER</p><p class="sl">Logs = what happened. Metrics = is it worse? Traces = where did time go?</p><p class="sl">200 OK ≠ correct.</p></div>
+<div class="stk sb r2 pop" style="--i:2"><p class="sh">DEFAULT MOVE</p><p class="sl">One trace per request, one span per step: model, tokens, cost, latency, prompt version.</p></div>
+<div class="stk so2 r3 pop" style="--i:3"><p class="sh">SAY IN THE INTERVIEW</p><p class="sl">“I’d track the golden signals plus cost per task and a quality SLI from sampled judging.”</p></div>
+</div>
+<div class="bridge fade" style="--i:5"><p class="bl">NEXT PROBLEM →</p><p class="bx">Now we can see the failures: 529 “overloaded” errors, hung calls, and one retry that paid a claim twice.</p></div>
+<aside>Hands-on for day 5, part one: wrap every LLM and tool call in your agent with a span (OpenTelemetry, or a free tier of Langfuse), recording model, tokens, latency and a prompt_version string. Then find the slowest step in ten traces.</aside>
+</section>

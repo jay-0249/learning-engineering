@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Retail/e-commerce · Warm-up] Classify as structured, semi-structured or unstructured: (a) the orders table in Postgres; (b) clickstream JSON events; (c) product-review text; (d) supplier invoices as scanned PDFs; (e) customer-service call recordings.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: are there fixed, typed columns? Then structured.</li><li>Are there fields, but they vary per record? Semi-structured.</li><li>Must something be parsed, transcribed or read before you can query it? Unstructured.</li></ol>
+      <p><b>Answer:</b> (a) structured; (b) semi-structured; (c) unstructured; (d) unstructured, and harder still because scans need OCR and invoices contain tables; (e) unstructured, needing transcription first. For an AI assistant, (c)–(e) are where most of the pipeline effort goes.</p>
+      <p><b>Common trap:</b> calling a PDF “structured” because it looks tidy to a human. To a program it is characters at positions, or just a picture.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Warm-up] A utility has three needs: (a) monthly bills from smart-meter readings; (b) alerts within 30 seconds when a substation reports a fault; (c) an assistant over engineering manuals that change a few times a month. Batch or streaming for each?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each, write down the freshness SLA: how stale may the data be?</li><li>Pick the cheapest approach that meets it. Streaming runs 24/7 and has more failure modes.</li></ol>
+      <p><b>Answer:</b> (a) Batch: nightly or monthly is fine. (b) Streaming: a 30-second SLA rules out schedules; use a Kafka-style stream with alerting. (c) Incremental batch, e.g. every 15–60 minutes or on document change, as the notebook suggests when hours are acceptable. If a manual is withdrawn for safety, though, make deletes fast.</p>
+      <p><b>Common trap:</b> “real-time everything”. It costs more and breaks more, and most AI document use cases tolerate minutes or hours.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Warm-up] Name the quality dimension each row breaks: (1) candidate with start date before application date; (2) two rows for the same candidate ID; (3) “Snr Engineer”, “Senior Eng.”, “Sr. Engineer”; (4) interviewer ID 9931 not in the staff table; (5) 30% of rows missing the salary-expectation field; (6) the ATS export arrived four days late.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall the dimensions: completeness, validity, accuracy, consistency, uniqueness, timeliness, referential integrity.</li><li>Ask for each row what rule a test would check.</li></ol>
+      <p><b>Answer:</b> (1) validity (a cross-field rule; possibly accuracy too); (2) uniqueness; (3) consistency; (4) referential integrity; (5) completeness; (6) timeliness. Each becomes a cheap dbt test at the boundary where the data lands.</p>
+      <p><b>Common trap:</b> treating “missing values” as the only quality problem. Duplicates and inconsistent labels quietly bias a model too, e.g. three job titles counted as three different roles.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A clinic network parses 400,000 pages a month with a cloud document service priced (notebook list prices) at $0.0015/page for text, $0.015 for tables and $0.05 for forms. Its pages are 70% plain text, 25% tables, 5% forms. Monthly cost if you route by page type, vs sending everything to the forms tier?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split the volume by type, multiply each by its price, add up.</li><li>Compare with the “one tier for everything” option.</li><li>Then ask what the price does not include: PHI handling and validation.</li></ol>
+      <p><b>Answer:</b> Text: 280,000 × $0.0015 = $420. Tables: 100,000 × $0.015 = $1,500. Forms: 20,000 × $0.05 = $1,000. Routed total: $2,920/month. Everything as forms: 400,000 × $0.05 = $20,000. Routing saves ~$17,000/month, but needs a reliable page classifier. Because these are health records, check where the service processes data and redact PHI from the search copy.</p>
+      <p><b>Common trap:</b> assuming the parsing bill is the main cost. The notebook notes human review of failed extractions usually dominates.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A law firm must backfill 18M pages of archived case files. A self-hosted parser does ~2 pages/s per worker. How many workers to finish in 5 days, and with 30% headroom for retries and slow pages?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total work in worker-seconds = pages ÷ rate.</li><li>Convert to worker-days (86,400 s per day), divide by the deadline in days.</li><li>Add headroom; round up.</li></ol>
+      <p><b>Answer:</b> 18,000,000 ÷ 2 = 9,000,000 worker-seconds = 2,500 worker-hours ≈ 104.2 worker-days. Over 5 days: 104.2 ÷ 5 ≈ 20.8 → 21 workers. With 30% headroom: 20.8 × 1.3 ≈ 27.1 → 28 workers. Make the job idempotent (skip files whose hash is already parsed) so retries do not double-process.</p>
+      <p><b>Common trap:</b> sizing for the average page. Scanned exhibits and big tables are much slower; measure the rate on a sample of the real archive first.</p>
+    </details>
+
+    <details><summary>[Agriculture · Applied] 50,000 field sensors each send a 200-byte reading every 10 seconds. What is the message rate and data rate, daily volume, and storage for 7 days of stream retention with 3× replication?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Rate = sensors ÷ interval.</li><li>Bytes per second = rate × message size.</li><li>Scale to a day (86,400 s), then retention days and replicas.</li></ol>
+      <p><b>Answer:</b> 50,000 ÷ 10 = 5,000 messages/s. × 200 bytes = 1,000,000 bytes/s = 1 MB/s. Per day: 1 MB/s × 86,400 = 86.4 GB. Seven days: 604.8 GB. With 3 replicas: ~1.81 TB. That is a small stream; the harder parts are late and duplicate readings (at-least-once delivery) and sensors that silently stop, so monitor volume per field.</p>
+      <p><b>Common trap:</b> mixing bits and bytes, or forgetting replication when sizing disks.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] Two analysts label 200 transactions as fraud or not. They agree on 176. Analyst A marked 30 as fraud, B marked 34; both marked the same 20. Compute Cohen’s κ. Is 88% agreement as good as it sounds?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Observed agreement p<sub>o</sub> = agreements ÷ total.</li><li>Chance agreement p<sub>e</sub> = P(A fraud) × P(B fraud) + P(A not) × P(B not).</li><li>κ = (p<sub>o</sub> − p<sub>e</sub>) ÷ (1 − p<sub>e</sub>). Notice the classes are imbalanced.</li></ol>
+      <p><b>Answer:</b> p<sub>o</sub> = 176 ÷ 200 = 0.88. P(A fraud) = 0.15, P(B fraud) = 0.17. p<sub>e</sub> = 0.15 × 0.17 + 0.85 × 0.83 = 0.0255 + 0.7055 = 0.731. κ = (0.88 − 0.731) ÷ 0.269 ≈ 0.55. Moderate at best. Of 44 fraud calls, they share only 20; most agreement is on the easy “not fraud” cases. Tighten the guideline, adjudicate the 24 disagreements, and re-measure before trusting these labels as gold.</p>
+      <p><b>Common trap:</b> reporting 88% raw agreement. With rare classes, chance alone produces high agreement; κ exposes it.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service indexes 5M synopses and articles, ~2,000 tokens each, in 500-token chunks, with 1,024-dimension float32 embeddings at an illustrative $0.02 per 1M tokens. Chunk count, full embedding cost, vector storage, and daily cost if 2% of documents change each day?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Chunks = documents × tokens ÷ chunk size.</li><li>Embedding cost = total tokens × price.</li><li>Storage = chunks × dimensions × 4 bytes (float32), before index overhead.</li><li>Incremental cost = changed documents only.</li></ol>
+      <p><b>Answer:</b> Tokens: 5M × 2,000 = 10B. Chunks: 10B ÷ 500 = 20M. Full embedding: 10,000 × $0.02 = $200. Storage: 20M × 1,024 × 4 bytes ≈ 81.9 GB of raw vectors. Daily changes: 100,000 docs × 2,000 = 200M tokens → $4/day. Incremental beats full refresh, but only if you track content hashes and delete chunks of removed documents.</p>
+      <p><b>Common trap:</b> thinking embeddings are the big bill. Storage, re-indexing after a chunking or model change, and keeping deletes in sync usually matter more.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A council’s pilot assistant over its document store let a junior officer retrieve a safeguarding case file. The vendor says “we told the model not to show restricted files”. What went wrong, and what do you build?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Locate the failure: retrieval used an all-seeing service account; the only control was a prompt instruction.</li><li>State the principle: enforce the source system’s ACLs at query time with the user’s identity, before the model sees text.</li><li>List the hard parts: nested groups, “anyone with link” shares, revocation lag, caches, derived summaries mixing documents.</li><li>Plan verification, not just design.</li></ol>
+      <p><b>Answer:</b> Ingest ACLs as metadata on every chunk and pre-filter (security trimming), or federate retrieval with the user’s token; separate indexes for the most sensitive material. Revocations take the fastest path (the notebook’s target is ≤ 15 minutes plus hourly reconciliation). Monitor the share of documents missing ACLs and sync lag, red-team as a low-privilege user, and log lineage so you can find every answer that used the file. Treat this incident as a breach and report it.</p>
+      <p><b>Common trap:</b> fixing the prompt. Instructions to a model are not access control.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A freight company wants “real-time everything” for a dispatcher assistant: shipment status from its operational database, driver documents, and customer contracts. Their budget is tight. How do you set freshness per source?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask the business what decision each source supports and how stale it may be.</li><li>Map SLAs to the cheapest mechanism: batch, incremental batch, CDC.</li><li>Single out deletes and permission changes for the fastest path.</li></ol>
+      <p><b>Answer:</b> Shipment status changes by the minute and drives decisions: CDC from the database (e.g. Debezium into Kafka) with idempotent upserts into the index. Driver documents: incremental batch every 15–60 minutes. Contracts: daily, plus immediate processing of terminations and ACL changes. Write these as a data contract with an owner per source, and alert on consumer lag and volume drops.</p>
+      <p><b>Common trap:</b> polling the database every few minutes instead of CDC; polling misses deletes, so cancelled shipments linger in answers.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] A European travel company wants to send booking emails and passport scans to a US-hosted parsing API to feed an assistant. What questions do you ask, and how might the pipeline change?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Classify the data: passports and booking details are PII; scans are images that need redacting too.</li><li>Check residency: where does the vendor process and retain data, and who are its sub-processors?</li><li>Decide where transformation happens: this is the notebook’s case for ETL (redact before crossing a trust boundary).</li></ol>
+      <p><b>Answer:</b> Ask: does the vendor offer EU processing, what is retention, is data used for training, which sub-processors? Prefer an EU-region or self-hosted parser for scans. Redact or tokenise identifiers before anything leaves the boundary; keep real values in a vault for steps that need them. Note the notebook’s warning: an “EU data zone” may process anywhere in the EU, not your region; pick a regional option if the contract requires it. Tag documents with residency and route by tag.</p>
+      <p><b>Common trap:</b> assuming “we’re on a big cloud” settles residency. Each service and endpoint has its own processing location.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom client wants to train its support-intent model only on LLM-generated synthetic conversations “to avoid privacy issues”. How do you respond?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Acknowledge the real benefit: privacy-safe data, rare intents, fast bootstrapping.</li><li>Name the risks from the notebook: model collapse under replacement, bias amplification, PII leakage from the generator, and evals that test what the generator already knows.</li><li>Offer a middle path that solves the privacy concern.</li></ol>
+      <p><b>Answer:</b> Use synthetic data for rare intents and edge cases, but keep real (redacted) conversations in the mix, since accumulation avoided collapse in tested setups. Keep the test set real and version every dataset so you can compare runs. Label a real sample with two humans to get κ, and check the synthetic intent mix against production frequencies.</p>
+      <p><b>Common trap:</b> evaluating on synthetic data from the same generator. Scores look great because the test shares the training set’s blind spots.</p>
+    </details>
+  </div>
+</section>

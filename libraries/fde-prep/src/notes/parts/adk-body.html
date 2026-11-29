@@ -1,0 +1,477 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Google ADK <span class="pen">deep notes</span></h1>
+    <p class="lede">Google’s Agent Development Kit after the 2.0 release: agent types, the new graph Workflow, multi-agent delegation and agent modes, tools (MCP, OpenAPI, built-ins, confirmation), sessions, state, memory and artifacts, the runtime and callbacks, evaluation and user simulation, deployment and A2A, numbers, comparisons, gotchas and interview questions. Checked against ADK’s source and docs, Nov 2026.</p>
+  </div>
+  <p class="meta">Deep-dive library · Frameworks<br>adk-python 2.15.0 · Go 2.8 · TS 2.5 · Java 1.15<br>as of 24 Nov 2026</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#what">1 · What it is</a>
+  <a href="#parts">2 · Components</a>
+  <a href="#v2">3 · What 2.0 changed</a>
+  <a href="#agents">4 · Agent types</a>
+  <a href="#workflow">5 · Workflow</a>
+  <a href="#multi">6 · Multi-agent</a>
+  <a href="#tools">7 · Tools</a>
+  <a href="#state">8 · Sessions &amp; state</a>
+  <a href="#runtime">9 · Runtime</a>
+  <a href="#eval">10 · Eval &amp; tooling</a>
+  <a href="#deploy">11 · Deploy &amp; A2A</a>
+  <a href="#numbers">12 · Numbers</a>
+  <a href="#compare">13 · Compare</a>
+  <a href="#gotchas">14 · Gotchas</a>
+  <a href="#interview">15 · Interview</a>
+  <a href="#gloss">16 · Glossary</a>
+  <a href="#indep">✓ Independent check</a>
+</nav>
+
+<!-- 1 -->
+<section class="pg" id="what">
+  <h2><span class="num">1</span> What ADK is</h2>
+  <p class="sub">An open-source (Apache-2.0), code-first framework for building, evaluating and deploying agents. “Optimized for Gemini” but model-, deployment- and framework-agnostic. Launched at Google Cloud NEXT in April 2025; docs now at <b>adk.dev</b>.</p>
+  <div class="grid g3">
+    <div class="box"><h3>Languages</h3><p>Python 2.15.0 (Python 3.11+) · Go v2.8 · TypeScript 2.5 (<code>@google/adk</code>) · Java 1.15 (no 2.x yet) · Kotlin 1.6. Releases roughly every two weeks.</p></div>
+    <div class="box"><h3>Models</h3><p>Default <code>gemini-3.5-flash</code>; also LiteLLM (any provider), native Claude, Gemma, Apigee, and a fallback-model wrapper.</p></div>
+    <div class="box"><h3>Platform names (Apr 2026)</h3><p>Vertex AI became <b>Gemini Enterprise Agent Platform</b>; Vertex AI Agent Engine is now <b>Agent Runtime</b> (CLI still says <code>agent_engine</code>). Agents reach employees through the <b>Gemini Enterprise</b> app.</p></div>
+  </div>
+</section>
+
+<!-- components -->
+<section class="pg" id="parts">
+  <h2><span class="num">2</span> The components, one by one</h2>
+  <p class="sub">ADK is organised around one idea: <span class="hl">a Runner executes an agent against a Session and yields Events</span>. Everything else is a component that plugs into that loop. This section explains each piece: what it is, why it exists, a minimal snippet, and the usual beginner mistake. Every snippet was run against <code>google-adk 2.15.0</code>.</p>
+
+  <h3 class="lh">How the pieces fit</h3>
+  <div class="stack" aria-label="ADK component layers">
+    <div class="lyr k"><b>1 · What thinks<small>agents and models</small></b><div><span class="chip">Agent (LlmAgent)</span> <span class="chip">instruction {state}</span> <span class="chip">model / BaseLlm</span> <span class="chip">LiteLlm · Claude</span> <span class="chip">BaseAgent</span> <span class="chip">ManagedAgent</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>2 · What acts<small>tools</small></b><div><span class="chip">function tools</span> <span class="chip">FunctionTool</span> <span class="chip">Context / ToolContext</span> <span class="chip">LongRunningFunctionTool</span> <span class="chip">AgentTool</span> <span class="chip">McpToolset</span> <span class="chip">built-ins</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr k"><b>3 · What orchestrates<small>several agents or steps</small></b><div><span class="chip">sub_agents + transfer</span> <span class="chip">mode</span> <span class="chip">Workflow</span> <span class="chip">START · edges · routes</span> <span class="chip">@node · JoinNode</span> <span class="chip">Sequential/Parallel/Loop (deprecated)</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr b"><b>4 · What runs it<small>the execution loop</small></b><div><span class="chip">Runner</span> <span class="chip">InMemoryRunner</span> <span class="chip">App</span> <span class="chip">RunConfig</span> <span class="chip">InvocationContext</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr b"><b>5 · What it produces<small>the record of everything</small></b><div><span class="chip">Event</span> <span class="chip">EventActions</span> <span class="chip">state_delta</span> <span class="chip">is_final_response()</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>6 · What it remembers<small>services you plug in</small></b><div><span class="chip">Session</span> <span class="chip">SessionService</span> <span class="chip">State + prefixes</span> <span class="chip">MemoryService</span> <span class="chip">ArtifactService</span> <span class="chip">CredentialService</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr p"><b>7 · What intercepts<small>guardrails and logging</small></b><div><span class="chip">callbacks (8)</span> <span class="chip">Plugins</span> <span class="chip">planner</span> <span class="chip">code_executor</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>8 · Dev &amp; ship<small>outside your code</small></b><div><span class="chip">adk create / web / run</span> <span class="chip">adk eval · evalsets</span> <span class="chip">adk api_server</span> <span class="chip">adk deploy</span> <span class="chip">A2A agent card</span></div></div>
+  </div>
+
+  <h3 class="lh">Learn them in this order</h3>
+  <ol class="ladder">
+    <li><b>Agent + one function tool:</b> run it in <code>adk web</code></li>
+    <li><b>Runner + SessionService + Events:</b> run it from code</li>
+    <li><b>State + output_key + {templates}:</b> pass data between turns</li>
+    <li><b>Context in tools:</b> read and write state safely</li>
+    <li><b>Callbacks:</b> guardrails before model and tool calls</li>
+    <li><b>sub_agents vs AgentTool:</b> delegation</li>
+    <li><b>Workflow:</b> deterministic graphs (2.0)</li>
+    <li><b>Memory + artifacts:</b> long-term knowledge, files</li>
+    <li><b>Plugins + App:</b> app-wide policies</li>
+    <li><b>adk eval, deploy, A2A:</b> ship it</li>
+  </ol>
+
+  <h3 class="lh">Layer 1 · What thinks</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Agent (= LlmAgent)</b><span class="tag">agent</span></div>
+      <p><i>What:</i> an LLM with instructions, tools and optional sub-agents. Key fields: <code>name</code>, <code>model</code>, <code>description</code>, <code>instruction</code>, <code>tools</code>, <code>sub_agents</code>, <code>output_key</code>, <code>output_schema</code>, <code>mode</code>, <code>include_contents</code>, <code>generate_content_config</code>.</p>
+<pre>agent = Agent(name="claims", model="gemini-3.5-flash",
+    instruction="Help with claims. Tier: {user:tier?}",
+    tools=[get_policy], output_key="last_answer")</pre>
+      <p class="trap">⚠ <code>description</code> isn’t decoration: parent agents route on it.</p></div>
+
+    <div class="comp"><div class="ch"><b>instruction templating</b><span class="tag">agent</span></div>
+      <p><i>What:</i> <code>{key}</code> inserts <code>state[key]</code> into the prompt; <code>{key?}</code> is optional; <code>{artifact.name}</code> inserts an artifact. <code>static_instruction</code> is a cacheable prefix.</p>
+      <p class="trap">⚠ A missing <code>{key}</code> without <code>?</code> raises an error at run time.</p></div>
+
+    <div class="comp"><div class="ch"><b>model · BaseLlm</b><span class="tag">agent</span></div>
+      <p><i>What:</i> a Gemini model string, or a model object: <code>LiteLlm("anthropic/…")</code> for any provider, native <code>Claude</code>, <code>Gemma</code>, <code>FallbackModel</code>. Subclass <code>BaseLlm</code> (implement <code>generate_content_async</code>) for custom or fake models, which is how these notes tested offline.</p></div>
+
+    <div class="comp"><div class="ch"><b>BaseAgent · ManagedAgent</b><span class="tag">agent</span></div>
+      <p><i>What:</i> <code>BaseAgent</code>: write your own control logic in <code>_run_async_impl(ctx)</code>, yielding Events. <code>ManagedAgent</code>: an agent backed by Google’s hosted Managed Agents API; server-side tools only.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 2 · What acts</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Function tools</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> any typed Python function with a docstring; ADK wraps it automatically. Return a dict with a <code>status</code>. Wrap it in <code>FunctionTool(fn, require_confirmation=True)</code> to require human approval.</p>
+<pre>def get_policy(policy_id: str, tool_context: ToolContext) -&gt; dict:
+    """Look up a Harbor Mutual policy by ID."""
+    tool_context.state["user:last_policy"] = policy_id
+    return {"status": "success", "policy": "..."}</pre>
+      <p class="trap">⚠ The <code>tool_context</code> parameter is injected and hidden from the model; don’t document it.</p></div>
+
+    <div class="comp"><div class="ch"><b>Context (ToolContext)</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> in 2.0 one <code>Context</code> object serves tools and callbacks: <code>.state</code>, <code>.actions</code> (escalate, transfer, skip_summarization), artifacts, <code>search_memory</code>, <code>request_confirmation</code>, <code>request_credential</code>.</p>
+      <p><i>Why:</i> writes through it are recorded as <code>state_delta</code> on the event, so they persist.</p></div>
+
+    <div class="comp"><div class="ch"><b>LongRunningFunctionTool</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> for work that outlives a turn (approvals, batch jobs): it returns a pending status, the run pauses, and your client later sends the result back with the same call ID.</p></div>
+
+    <div class="comp"><div class="ch"><b>AgentTool</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> wraps an agent as a tool. The parent calls it like a function and <b>keeps control</b>.</p>
+<pre>tools=[AgentTool(agent=fraud_checker)]</pre></div>
+
+    <div class="comp"><div class="ch"><b>McpToolset · OpenAPIToolset</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> generate tools from an MCP server (stdio, SSE, Streamable HTTP) or an OpenAPI spec. Use <code>tool_filter=</code> to expose only what’s needed.</p></div>
+
+    <div class="comp"><div class="ch"><b>Built-in tools</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> <code>google_search</code>, <code>url_context</code>, <code>google_maps_grounding</code>, <code>VertexAiSearchTool</code>, <code>load_memory</code>, <code>preload_memory</code>, <code>load_artifacts</code>, <code>exit_loop</code>, <code>transfer_to_agent</code>, <code>request_input</code>, <code>get_user_choice</code>.</p>
+      <p class="trap">⚠ Some Gemini built-ins (e.g. search) have restrictions on combining with other tools. Check the docs for your model.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 3 · What orchestrates</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>sub_agents · transfer</b><span class="tag">multi</span></div>
+      <p><i>What:</i> a tree of agents. The model calls <code>transfer_to_agent</code> to hand the conversation to a child chosen by its <code>description</code>. <code>disallow_transfer_to_parent/peers</code> restrict this.</p>
+      <p class="trap">⚠ Transfer hands over control. Use AgentTool when the parent must combine results.</p></div>
+
+    <div class="comp"><div class="ch"><b>mode</b><span class="tag">multi</span></div>
+      <p><i>What:</i> how a sub-agent behaves when delegated to (2.0): <code>chat</code> (talks to the user), <code>task</code> (only asks for clarification; returns with <code>finish_task</code>), <code>single_turn</code> (no user interaction; can run in parallel).</p></div>
+
+    <div class="comp"><div class="ch"><b>Workflow</b><span class="tag">multi</span></div>
+      <p><i>What:</i> the 2.0 graph engine. Nodes are functions, agents, tools or nested workflows; edges are tuples (chains), nested tuples (fan-out), or dicts (routes). It’s itself an agent you pass to a Runner.</p>
+<pre>wf = Workflow(name="triage", edges=[
+    (START, classify),
+    (classify, {"small": fast_track, "big": adjuster})])</pre></div>
+
+    <div class="comp"><div class="ch"><b>Event(route=…) · @node · JoinNode</b><span class="tag">multi</span></div>
+      <p><i>What:</i> a node chooses a branch by returning <code>Event(route="big")</code>. <code>@node(name=, rerun_on_resume=, require_confirmation=)</code> customises a function node. <code>JoinNode</code> waits for all its predecessors and outputs their results keyed by name. <code>RetryConfig</code> and <code>timeout</code> are set per node.</p>
+<pre>def classify(node_input: str):
+    return Event(route="big" if "flood" in node_input else "small")</pre></div>
+
+    <div class="comp"><div class="ch"><b>Sequential · Parallel · LoopAgent</b><span class="tag">multi</span></div>
+      <p><i>What:</i> the 1.x workflow agents (<code>LoopAgent</code> stops on <code>max_iterations</code> or <code>escalate</code>). Deprecated in 2.0 in favour of Workflow, but they still work and still come up in interviews.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 4 · What runs it</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Runner</b><span class="tag g">runtime</span></div>
+      <p><i>What:</i> the engine. It loads the session, runs the agent, commits each event (applying its state changes), and yields events to you.</p>
+<pre>runner = Runner(app_name="harbor", agent=agent,
+                session_service=svc)
+async for ev in runner.run_async(user_id="u1",
+        session_id=s.id, new_message=msg): ...</pre>
+      <p><i>Also:</i> <code>InMemoryRunner</code> bundles in-memory services for tests.</p></div>
+
+    <div class="comp"><div class="ch"><b>App</b><span class="tag g">runtime</span></div>
+      <p><i>What:</i> the app-level container: <code>root_agent</code>, <code>plugins</code>, <code>events_compaction_config</code>, <code>context_cache_config</code>, <code>resumability_config</code>. Pass <code>Runner(app=...)</code>.</p></div>
+
+    <div class="comp"><div class="ch"><b>RunConfig · InvocationContext</b><span class="tag g">runtime</span></div>
+      <p><i>What:</i> <code>RunConfig</code>: per-run settings (<code>streaming_mode</code>, <code>max_llm_calls</code>, audio and live options). An <b>invocation</b> is one user message and everything it triggers; <code>InvocationContext</code> carries its session, services and agent.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 5 · What it produces</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Event</b><span class="tag p">events</span></div>
+      <p><i>What:</i> the unit of everything: user message, model text, function call, function result, state change, transfer. It has an <code>author</code>, <code>content</code> and <code>actions</code>. The session’s history <i>is</i> its list of events.</p>
+<pre>if ev.is_final_response():
+    print(ev.content.parts[0].text)</pre></div>
+
+    <div class="comp"><div class="ch"><b>EventActions</b><span class="tag p">events</span></div>
+      <p><i>What:</i> side effects attached to an event: <code>state_delta</code>, <code>artifact_delta</code>, <code>transfer_to_agent</code>, <code>escalate</code>, <code>skip_summarization</code>, <code>requested_tool_confirmations</code>, <code>route</code>, <code>compaction</code>.</p>
+      <p class="trap">⚠ The core rule: <b>state persists only through events</b>. Editing <code>session.state</code> directly outside a tool or callback isn’t saved.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 6 · What it remembers</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Session · SessionService</b><span class="tag">data</span></div>
+      <p><i>What:</i> a session is one conversation (<code>id</code>, <code>user_id</code>, <code>events</code>, <code>state</code>). Services: <code>InMemorySessionService</code>, <code>DatabaseSessionService</code> (SQLAlchemy), <code>VertexAiSessionService</code>, <code>BufferedSessionService</code>.</p>
+<pre>s = await svc.create_session(app_name="harbor",
+    user_id="u1", state={"user:tier": "gold"})</pre></div>
+
+    <div class="comp"><div class="ch"><b>State prefixes</b><span class="tag">data</span></div>
+      <p><i>What:</i> the key prefix sets the scope: no prefix = this session; <code>user:</code> = this user, across sessions; <code>app:</code> = everyone; <code>temp:</code> = this invocation only, never saved.</p>
+      <p class="trap">⚠ Put PII in <code>user:</code> knowingly; it follows the user everywhere.</p></div>
+
+    <div class="comp"><div class="ch"><b>MemoryService</b><span class="tag">data</span></div>
+      <p><i>What:</i> long-term, searchable knowledge across sessions: <code>InMemoryMemoryService</code>, <code>SqliteMemoryService</code>, <code>VertexAiMemoryBankService</code>, <code>VertexAiRagMemoryService</code>. Agents read it with <code>load_memory</code> or <code>preload_memory</code>.</p></div>
+
+    <div class="comp"><div class="ch"><b>ArtifactService</b><span class="tag">data</span></div>
+      <p><i>What:</i> versioned binary files (PDFs, images, reports) tied to a session or user: <code>InMemoryArtifactService</code>, <code>FileArtifactService</code>, <code>GcsArtifactService</code>.</p>
+      <p><i>Why:</i> keeps large blobs out of state and the prompt.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 7 · What intercepts</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Callbacks</b><span class="tag b">hooks</span></div>
+      <p><i>What:</i> functions on one agent: <code>before/after_agent</code>, <code>before/after_model</code>, <code>before/after_tool</code>, <code>on_model_error</code>, <code>on_tool_error</code>. Return <code>None</code> to continue, or a value to <b>replace</b> the step (e.g. a canned response that blocks a model call).</p>
+<pre>def before_model(callback_context, llm_request):
+    if banned(llm_request): return LlmResponse(...)  # skip model</pre></div>
+
+    <div class="comp"><div class="ch"><b>Plugins</b><span class="tag b">hooks</span></div>
+      <p><i>What:</i> the same hooks applied app-wide (every agent and tool), plus run-level ones: <code>on_user_message</code>, <code>before/after_run</code>, <code>on_event</code>. Built-ins include Logging, DebugLogging, ReflectAndRetryTool, ContextFilter, GlobalInstruction, SaveFilesAsArtifacts, BigQueryAgentAnalytics.</p>
+      <p class="trap">⚠ Plugins run before agent callbacks; use plugins for policy and callbacks for agent-specific logic.</p></div>
+
+    <div class="comp"><div class="ch"><b>planner · code_executor</b><span class="tag b">hooks</span></div>
+      <p><i>What:</i> <code>BuiltInPlanner</code> (model-native thinking) or <code>PlanReActPlanner</code> (prompted plan-then-act). Code executors run model-written code: <code>BuiltInCodeExecutor</code>, <code>ContainerCodeExecutor</code>, <code>VertexAiCodeExecutor</code>, <code>GkeCodeExecutor</code>.</p>
+      <p class="trap">⚠ <code>UnsafeLocalCodeExecutor</code> runs on your machine. The name is accurate: don’t use it in production.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 8 · Dev &amp; ship</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>Project layout</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> <code>adk create</code> makes a folder with <code>agent.py</code> (defining <code>root_agent</code>), <code>__init__.py</code> and <code>.env</code>. The CLI discovers agents by this convention.</p></div>
+    <div class="comp"><div class="ch"><b>adk web · run · api_server</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> a browser dev UI (chat, events, traces, state), a terminal REPL, and a FastAPI server.</p></div>
+    <div class="comp"><div class="ch"><b>adk eval · eval_set · test · optimize</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> run evalsets (trajectory and response criteria), manage eval sets, run pytest on agent test files, and optimise instructions against evals.</p></div>
+    <div class="comp"><div class="ch"><b>adk deploy · generate_agent_card</b><span class="tag g">dev</span></div>
+      <p><i>What:</i> deploy to Agent Runtime (<code>agent_engine</code>), Cloud Run, GKE or a local Docker container; generate A2A agent cards so other agents can discover and call yours.</p></div>
+  </div>
+
+  <h3 class="lh">Putting it together: the claims agent in ADK</h3>
+  <p>An agent with a state-writing tool, a templated instruction, an output key and a callback, run through a Runner. This ran as shown, with a scripted <code>BaseLlm</code> standing in for Gemini.</p>
+<pre>import asyncio
+from google.adk import Agent, Runner
+from google.adk.sessions import InMemorySessionService
+from google.adk.tools import ToolContext
+from google.genai import types
+
+def get_policy(policy_id: str, tool_context: ToolContext) -&gt; dict:     <span class="c"># 1 · tool</span>
+    """Look up a Harbor Mutual policy by ID."""
+    tool_context.state["user:last_policy"] = policy_id                   <span class="c"># becomes a state_delta</span>
+    return {"status": "success", "policy": f"{policy_id}: home cover, $500 excess"}
+
+def before_model(callback_context, llm_request):                         <span class="c"># 2 · callback</span>
+    print("before_model_callback, agent =", callback_context.agent_name)
+
+agent = Agent(name="claims", model="gemini-3.5-flash",                  <span class="c"># 3 · agent</span>
+    instruction="Help with claims. Tier: {user:tier?}",
+    tools=[get_policy], output_key="last_answer", before_model_callback=before_model)
+
+async def main():
+    svc = InMemorySessionService()                                       <span class="c"># 4 · services + runner</span>
+    runner = Runner(app_name="harbor", agent=agent, session_service=svc)
+    s = await svc.create_session(app_name="harbor", user_id="u1", state={"user:tier": "gold"})
+    msg = types.Content(role="user", parts=[types.Part(text="Is my leak covered?")])
+    async for ev in runner.run_async(user_id="u1", session_id=s.id, new_message=msg):   <span class="c"># 5 · events</span>
+        print(ev.author, ev.is_final_response(), dict(ev.actions.state_delta))
+    s = await svc.get_session(app_name="harbor", user_id="u1", session_id=s.id)
+    print(s.state)
+asyncio.run(main())</pre>
+  <ol class="trace" style="margin-top:12px">
+    <li>before_model_callback <span>runs before every model call</span></li>
+    <li>Event claims · function_call · final=False <span>the model chose get_policy</span></li>
+    <li>Event claims · function_response · state_delta {'user:last_policy': 'HM-1'} <span>the tool’s state write rides on the event</span></li>
+    <li>Event claims · text · final=True · state_delta {'last_answer': …} <span>output_key saved the reply</span></li>
+    <li>session.state = {user:tier, user:last_policy, last_answer} · 4 events <span>committed by the Runner</span></li>
+  </ol>
+  <p class="sticky">Mental model: the Runner is the engine, the Agent is the driver, the Session is the logbook, and every Event is a logbook entry; only what’s written in the log persists.</p>
+</section>
+
+<!-- 3 -->
+<section class="pg" id="v2">
+  <h2><span class="num">3</span> What ADK 2.0 changed (May 2026)</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>New</h3><ul><li>A graph-based <b><code>Workflow</code></b> engine: functions, agents, tools and nested workflows as nodes; routes, fan-out, joins, retries, timeouts, resume</li><li>Agent <b>modes</b>: <code>chat</code>, <code>task</code>, <code>single_turn</code> for delegation</li><li><code>ToolContext</code> and <code>CallbackContext</code> unified into one <code>Context</code></li><li>A2A integration graduated from experimental</li></ul></div>
+    <div class="box p"><h3>Deprecated</h3><ul><li><b><code>SequentialAgent</code>, <code>ParallelAgent</code>, <code>LoopAgent</code></b>, in favour of Workflow (Workflow can’t yet be an LlmAgent sub-agent)</li><li>Agent Config (YAML agents)</li><li>The Visual Agent Builder in ADK Web (removed in 2.15)</li></ul><p class="muted">2.0 sessions are readable only by 1.28+. Interview answers based on 1.x are partly out of date: know both forms.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="pg" id="agents">
+  <h2><span class="num">4</span> Agent types</h2>
+<pre>from google.adk import Agent
+from google.genai import types
+
+agent = Agent(
+    name="support", model="gemini-3.5-flash",
+    description="Answers billing questions",          <span class="c"># used for routing</span>
+    instruction="Help with billing. Customer tier: {user:tier?}",  <span class="c"># state template; ? = optional</span>
+    tools=[lookup_invoice],
+    output_key="last_answer",                          <span class="c"># final reply saved to state</span>
+    generate_content_config=types.GenerateContentConfig(temperature=0.2))</pre>
+  <div class="grid g3">
+    <div class="box"><h3>LlmAgent (= Agent)</h3><p>Key fields: <code>instruction</code>, <code>global_instruction</code>, <code>static_instruction</code> (cacheable prefix), <code>tools</code>, <code>sub_agents</code>, <code>mode</code>, <code>output_schema</code>, <code>output_key</code>, <code>include_contents</code> (“none” = stateless), <code>planner</code>, <code>code_executor</code>, callbacks.</p></div>
+    <div class="box"><h3>Workflow agents (deprecated)</h3><p><code>SequentialAgent</code>, <code>ParallelAgent</code>, <code>LoopAgent</code> (<code>max_iterations</code>; stops on <code>escalate</code>, e.g. via <code>exit_loop</code>). Still work in 2.x, still asked about.</p></div>
+    <div class="box"><h3>Custom agents</h3><p>Subclass <code>BaseAgent</code> and implement <code>async def _run_async_impl(self, ctx) -&gt; AsyncGenerator[Event, None]</code>; in 2.x you can also subclass <code>BaseNode</code> or use <code>@node</code>.</p></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="pg" id="workflow">
+  <h2><span class="num">5</span> Workflow: the 2.0 graph engine</h2>
+<pre>from google.adk import Agent, Event, Workflow
+from google.adk.workflow import START          <span class="c"># not from google.adk</span>
+
+def route(node_input: Feedback):
+    return Event(route=node_input.grade)
+
+root_agent = Workflow(name="root", edges=[
+    (START, process_input, generate, evaluate, route),   <span class="c"># a chain</span>
+    (route, {"unrelated": generate}),                   <span class="c"># conditional loop: generator–critic</span>
+])</pre>
+  <div class="box"><p>Nodes: plain functions (auto-wrapped), agents, tools or nested workflows. Edges: a chain tuple, a nested tuple for fan-out, or a dict for conditional routes. <code>JoinNode</code> for fan-in, <code>max_concurrency</code>, <code>RetryConfig</code>, <code>timeout</code>, dynamic <code>ctx.run_node()</code>, resume from session history. Unconditional cycles are rejected at build time; more than one terminal output without a JoinNode raises <code>WorkflowConfigurationError</code>.</p></div>
+</section>
+
+<!-- 6 -->
+<section class="pg" id="multi">
+  <h2><span class="num">6</span> Multi-agent</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Hierarchy &amp; transfer</h3><p><code>sub_agents</code> form a tree (each agent has one parent). In LLM-driven transfer the model calls <code>transfer_to_agent(agent_name=...)</code>, choosing from sub-agent <b>descriptions</b>, so write good descriptions. <code>disallow_transfer_to_parent/peers</code> restrict it.</p></div>
+    <div class="box y"><h3>Modes (2.0)</h3><ul><li><b>chat</b> (default): talks to the user; returns only by manual transfer</li><li><b>task</b>: asks only for clarification; returns via <code>finish_task</code></li><li><b>single_turn</b>: no user interaction; returns its result; can run in parallel</li></ul><p class="muted">Task mode is disabled inside graph Workflows in Python 2.0.0; don’t set a mode on the root agent.</p></div>
+    <div class="box"><h3>AgentTool vs transfer</h3><p><code>AgentTool(agent)</code>: the parent calls the child like a function and keeps control, receiving a summarised result. Transfer hands the conversation over. Prefer AgentTool when the parent must combine results.</p></div>
+    <div class="box"><h3>Shared state &amp; patterns</h3><p><code>output_key</code> writes a reply to <code>state[key]</code>; the next agent reads <code>{key}</code>. Patterns: coordinator/dispatcher, pipeline, fan-out/gather, hierarchical decomposition, generator–critic, iterative refinement, human-in-the-loop (<code>RequestInput</code> events, tool confirmation, long-running tools).</p></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="pg" id="tools">
+  <h2><span class="num">7</span> Tools</h2>
+<pre>from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
+from mcp import StdioServerParameters
+
+fs = McpToolset(
+    connection_params=StdioConnectionParams(server_params=StdioServerParameters(
+        command="npx", args=["-y", "@modelcontextprotocol/server-filesystem", "/data"])),
+    tool_filter=["read_file"])</pre>
+  <div class="grid g3">
+    <div class="box"><h3>Function tools</h3><p>Plain functions with type hints and docstrings, or <code>FunctionTool(fn, require_confirmation=...)</code>. Return a dict with a status. A <code>tool_context</code> parameter is injected and hidden from the model. Since 2.14, Enum parameters arrive as Enum members (breaking).</p></div>
+    <div class="box"><h3>Built-ins &amp; toolsets</h3><p><code>google_search</code>, <code>url_context</code>, Maps grounding, Vertex AI Search, memory and artifact tools, <code>exit_loop</code>; code execution via <code>code_executor=</code>; toolsets for BigQuery, Spanner, Pub/Sub, API Hub and MCP Toolbox; <code>SkillToolset</code> for Agent Skills.</p></div>
+    <div class="box"><h3>MCP, OpenAPI, wrappers</h3><p><code>McpToolset</code> (stdio, SSE, Streamable HTTP, OAuth PKCE); ADK agents can also be MCP servers. <code>OpenAPIToolset</code> generates REST tools. <code>LangchainTool</code>, <code>CrewaiTool</code>, <code>LangGraphAgent</code> wrappers.</p></div>
+    <div class="box"><h3>Long-running tools</h3><p><code>LongRunningFunctionTool</code> returns a pending status; the client later sends the result with the same call ID.</p></div>
+    <div class="box"><h3>Confirmation</h3><p><code>require_confirmation</code>, or <code>tool_context.request_confirmation(...)</code> then read <code>tool_context.tool_confirmation</code>.</p></div>
+    <div class="box"><h3>Context</h3><p><code>.state</code>, <code>.actions</code> (escalate, transfer, skip_summarization, state_delta), artifacts, <code>search_memory</code>, <code>request_credential</code>, <code>run_node</code>.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="pg" id="state">
+  <h2><span class="num">8</span> Sessions, state, memory and artifacts</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Sessions</h3><p>A session holds <code>id</code>, <code>app_name</code>, <code>user_id</code>, <code>events</code>, <code>state</code>. SessionService options: InMemory, Database (SQLAlchemy), SQLite, Vertex AI (Agent Platform Sessions), Firestore, MongoDB.</p></div>
+    <div class="box y"><h3>State prefixes</h3><ul><li><code>app:</code> shared by all users</li><li><code>user:</code> one user across sessions</li><li><code>temp:</code> this invocation only, never saved</li><li>no prefix: this session</li></ul></div>
+    <div class="box p"><h3>The persistence rule</h3><p>State changes persist only through events: <code>ctx.state[...]</code>, <code>output_key</code> or <code>EventActions.state_delta</code>. Editing <code>session.state</code> on a session you fetched yourself is <b>not saved</b>.</p></div>
+    <div class="box"><h3>Memory &amp; artifacts</h3><p>MemoryService: InMemory (keyword), <b>Vertex AI Memory Bank</b> (LLM-extracted, curated memories), RAG memory, SQLite, MongoDB; write with <code>add_session_to_memory</code>, read with <code>load_memory</code>. Artifacts: versioned files in memory, GCS, local or fsspec storage.</p></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="pg" id="runtime">
+  <h2><span class="num">9</span> Runtime, callbacks and plugins</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Runner &amp; event loop</h3><p><code>Runner(app=..., session_service=..., memory_service=..., plugins=...)</code>; <code>run_async(user_id, session_id, new_message)</code>. The agent yields an Event; the Runner commits its state and artifact changes; then the agent continues. <code>InMemoryRunner</code> for quick starts.</p></div>
+    <div class="box"><h3>App config</h3><p>Plugins, <b>events compaction</b> (interval, overlap, token threshold, summariser), <b>context caching</b> for Gemini, and <b>resumability</b>.</p></div>
+    <div class="box y"><h3>Callbacks = guardrails</h3><p><code>before_model</code>: return a response to skip the model (input filters, PII redaction, caching). <code>before_tool</code>: return a dict to skip the tool (policy checks). <code>after_*</code> can rewrite outputs.</p></div>
+    <div class="box"><h3>Plugins</h3><p>Global hooks registered on the App or Runner, running before agent callbacks: logging, reflect-and-retry for tools, context filtering, BigQuery analytics, auto-tracing, Model Armor.</p></div>
+    <div class="box"><h3>Streaming</h3><p>SSE or bidirectional; <code>run_live</code> with a <code>LiveRequestQueue</code> for live audio and video on the Gemini Live API.</p></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="pg" id="eval">
+  <h2><span class="num">10</span> Dev tooling and evaluation</h2>
+  <div class="grid g2">
+    <div class="box"><h3>CLI</h3><p><code>adk create</code> · <code>adk run</code> · <code>adk web</code> (dev UI) · <code>adk api_server</code> · <code>adk eval</code> · <code>adk eval_set ...</code> · <code>adk optimize</code> · <code>adk deploy cloud_run | agent_engine | gke | docker</code> · <code>adk migrate session</code></p></div>
+    <div class="box y"><h3>Evaluation</h3><p><code>.test.json</code> (unit-style) and <code>.evalset.json</code> (multi-turn). Metrics include <code>tool_trajectory_avg_score</code> (exact, in-order, any-order), <code>tool_parameter_match</code>, <code>response_match_score</code> (ROUGE), LLM-judged final response, safety, hallucinations, rubrics, multi-turn task success, efficiency (tool calls, tokens, duration), and <b>pass@k vs pass^k</b> (2.15). LLM user simulator for multi-turn and audio tests; pytest via <code>AgentEvaluator.evaluate()</code>.</p></div>
+    <div class="box"><h3>Observability</h3><p>OpenTelemetry built in (GenAI semconv 1.44 is the default since 2.13, Oct 2026, which dropped the <code>call_llm</code> span; <code>ADK_TELEMETRY_SCHEMA_VERSION_OPT_IN=otel_semconv_1_36</code> keeps the old schema); <code>--trace_to_cloud</code> for Cloud Trace; integrations for Arize, Langfuse, AgentOps, Weave, MLflow, Datadog, Galileo and more.</p></div>
+    <div class="box"><h3>Agents CLI</h3><p>Agent Starter Pack is now <b>Agents CLI</b> (<code>google-agents-cli</code>): installs ADK skills into coding agents (Claude Code, Codex, Antigravity), playground, evals, Terraform and CI/CD.</p></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="pg" id="deploy">
+  <h2><span class="num">11</span> Deployment and A2A</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Agent Runtime</h3><p>Managed (formerly Agent Engine): <code>adk deploy agent_engine</code>; managed sessions and Memory Bank, Agent Identity, Registry; no built-in web UI. The Apr 2026 rebuild advertises sub-second cold starts and long-running agents that keep state for days. Platform governance sits alongside: Agent Identity (a unique cryptographic ID per agent), Agent Registry, and Agent Gateway (policy and Model Armor).</p></div>
+    <div class="box"><h3>Cloud Run / GKE / Docker</h3><p><code>adk deploy cloud_run --with_ui</code>, or your own FastAPI app via <code>get_fast_api_app</code>; GKE for VPC control.</p></div>
+    <div class="box y"><h3>A2A</h3><p>Expose: <code>to_a2a(root_agent, port=8001)</code> builds an app with an auto-generated Agent Card. Consume: <code>RemoteA2aAgent(name=..., agent_card="http://host/.well-known/agent-card.json")</code>, usable as a sub-agent. Install with <code>pip install "google-adk[a2a]"</code> (a2a-sdk is an optional extra). <code>/.well-known/agent-card.json</code> is the current a2a-sdk path; ADK falls back to the older <code>/.well-known/agent.json</code> with older SDKs.</p></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="pg" id="numbers">
+  <h2><span class="num">12</span> Numbers to know</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>Value (date)</th></tr></thead>
+    <tbody>
+      <tr><td>Releases</td><td>0.1.0 Apr 2025 · 1.0.0 May 2025 · 2.0.0 GA 19 May 2026 · 2.15.0 19 Nov 2026</td></tr>
+      <tr><td>GitHub</td><td>adk-python ~22.3K stars, 4.4K forks (github.com, read 24 Nov 2026)</td></tr>
+      <tr><td>Downloads</td><td><code>google-adk</code> ~11.1M PyPI downloads last month (pypistats, read 24 Nov 2026) · <code>@google/adk</code> ~1.6M npm downloads, 25 Oct–23 Nov 2026</td></tr>
+      <tr><td>Scale claim</td><td>6+ trillion Gemini tokens a month through ADK (Google blog, Apr 2026)</td></tr>
+      <tr><td>Named customers</td><td>Burns &amp; McDonnell, Color Health, Comcast, Geotab, L’Oréal, PayPal, Payhawk (Google Cloud blog, 22 Apr 2026; vendor-reported)</td></tr>
+      <tr><td>Case-study quotes</td><td>Comcast rebuilt the Xfinity Assistant on ADK and Agent Runtime · Color Health’s Virtual Cancer Clinic assistant is built on ADK and scaled on Agent Runtime · Payhawk’s Memory Bank-backed agent cut expense-submission time by over 50% (same post; customer quotes)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 13 -->
+<section class="pg" id="compare">
+  <h2><span class="num">13</span> Comparisons, strengths and limitations</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>vs</th><th>How it differs</th></tr></thead>
+    <tbody>
+      <tr><td>LangGraph</td><td>Both use graphs now. LangGraph is more mature in checkpointing, time travel and the LangSmith ecosystem; ADK is stronger in built-in eval, managed deployment and A2A, and mixes LLM transfer with graphs.</td></tr>
+      <tr><td>OpenAI Agents SDK</td><td>Lighter: handoffs, guardrails, tracing; ADK is heavier and more enterprise- and Google Cloud-oriented.</td></tr>
+      <tr><td>CrewAI</td><td>Role-based crews are faster to prototype; ADK gives lower-level control and production tooling.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box g"><h3>Strengths</h3><ul><li>Gemini and Google Cloud integration: grounding, Memory Bank, Agent Runtime, BigQuery</li><li>Five languages</li><li>Built-in eval and user simulation</li><li>First-class A2A and MCP</li><li>Deterministic graphs plus LLM delegation; live bidi streaming; OTel built in</li></ul></div>
+    <div class="box p"><h3>Limitations</h3><ul><li>Fast churn: biweekly releases, breaking changes, the 1.x → 2.0 split</li><li>Language parity gaps (Java has no 2.x)</li><li>Some features Gemini-only (built-in search, Live, caching)</li><li>Tied to GCP in practice</li><li>Several deprecations in a year</li></ul></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="pg" id="gotchas">
+  <h2><span class="num">14</span> Gotchas</h2>
+  <div class="grid g2">
+    <div class="box"><ul><li>Import <code>START</code> from <code>google.adk.workflow</code></li><li>An agent instance can have only one parent</li><li>Parallel branches share session state: give each a distinct <code>output_key</code></li><li>Editing a fetched session’s state isn’t persisted</li></ul></div>
+    <div class="box"><ul><li><code>{var?}</code> makes a template variable optional; a missing required one errors</li><li><code>adk web</code> expects a folder with <code>agent.py</code> exposing <code>root_agent</code> and an <code>__init__.py</code></li><li>Tool docstrings and agent descriptions <i>are</i> prompts: write them carefully</li><li>Some Gemini built-in tools historically couldn’t be mixed with other tools (wrap in AgentTool); check for 2.x</li></ul></div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="pg" id="interview">
+  <h2><span class="num">15</span> Interview questions</h2>
+  <div class="qa">
+    <details><summary>Transfer vs AgentTool?</summary><p>Transfer hands the conversation to the sub-agent, which owns the next turns. AgentTool is a function call: the parent keeps control and gets a summarised result. Prefer AgentTool when the parent must combine results.</p></details>
+    <details><summary>Deterministic vs LLM orchestration in ADK?</summary><p>Workflow graphs (or legacy Sequential/Parallel/Loop agents) for predictability and auditability; <code>sub_agents</code> with modes for open-ended conversation; hybrids where agents are nodes in a Workflow.</p></details>
+    <details><summary>How does state persist?</summary><p>Only through events: <code>state_delta</code>, <code>output_key</code>, or tool context state. <code>temp:</code> is never saved; <code>user:</code> and <code>app:</code> scope across sessions.</p></details>
+    <details><summary>How do you add guardrails?</summary><p><code>before_model</code> and <code>before_tool</code> callbacks, global plugins (incl. Model Armor), tool confirmation for human approval.</p></details>
+    <details><summary>How do you evaluate a non-deterministic ADK agent?</summary><p>Trajectory and response metrics, LLM judges and rubrics, user simulation for multi-turn, pass^k for reliability, run in CI with pytest.</p></details>
+    <details><summary>How would you deploy for an enterprise customer?</summary><p>Agent Runtime for managed sessions, Memory Bank and identity, or Cloud Run / GKE for VPC control; expose over A2A; surface in Gemini Enterprise.</p></details>
+    <details><summary>What changed in ADK 2.0?</summary><p>Graph Workflow engine, agent modes, unified Context, A2A out of experimental; Sequential/Parallel/LoopAgent, YAML Agent Config and the visual builder deprecated.</p></details>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="pg" id="gloss">
+  <h2><span class="num">16</span> Glossary</h2>
+  <div class="box gloss">
+    <p><b>Agent / LlmAgent</b> · LLM-driven reasoning unit</p><p><b>BaseAgent</b> · custom-agent base class</p><p><b>Workflow</b> · 2.0 graph orchestrator</p><p><b>Node / JoinNode</b> · graph step / fan-in</p><p><b>mode</b> · chat, task or single_turn</p><p><b>Runner</b> · execution engine</p><p><b>App</b> · root agent + plugins + compaction/caching/resumability</p><p><b>Context</b> · per-run context (tool and callback contexts unified)</p><p><b>Event / EventActions</b> · history unit + side effects</p><p><b>Session / State / Memory / Artifact</b> · thread, scoped key-value, cross-session recall, versioned files</p><p><b>Toolset</b> · dynamic tool group (MCP, OpenAPI)</p><p><b>AgentTool</b> · agent used as a tool</p><p><b>Plugin</b> · global callbacks</p><p><b>A2A / Agent Card / RemoteA2aAgent</b> · agent protocol, discovery, remote sub-agent</p><p><b>Agent Runtime</b> · managed hosting (formerly Agent Engine)</p><p><b>Memory Bank</b> · managed long-term memory</p><p><b>Gemini Enterprise</b> · employee-facing agent app</p><p><b>Agents CLI</b> · lifecycle tooling (formerly Agent Starter Pack)</p><p><b>evalset</b> · multi-turn eval dataset</p>
+  </div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>Agent Runtime “sub-second cold starts”, multi-day state</td><td>Unverified</td><td>Only Google’s pages, no method published.</td><td>Benchmark it yourself.</td></tr>
+<tr><td>Named customers; Payhawk “over 50%”; 6T tokens a month</td><td>Mixed</td><td>Press confirms the Comcast rebuild by repeating Google; no independent metrics.</td><td>Real logos, unaudited numbers.</td></tr>
+<tr><td>PyPI downloads (google-adk 11.1M)</td><td>Supported</td><td>pypistats re-queried and matching.</td><td>Reach, not production use.</td></tr>
+<tr><td>Industry opinion (consultancy, analyst, community)</td><td>—</td><td>Praise: Google Cloud and Gemini integration, built-in eval, A2A, Go SDK. Complaints: fast churn (a consultancy’s most common incident is unpinned minor upgrades changing event schemas), eval “a bit unpolished” (HN), memory tied to Vertex, dev UI not production-ready.</td><td>Pin versions; best inside Google Cloud.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: ADK is promising but young; most published material is Google’s own, so independent production evidence is thin.</p>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read in source:</b> google/adk-python (CHANGELOG, README, source: agents, workflow, tools, sessions, memory, artifacts, runners, apps, plugins, evaluation, CLI) · google/adk-docs (Agent Runtime deployment, collaboration and workflows, migration, Agents CLI, integrations) · PyPI (google-adk, google-agents-cli, a2a-sdk), npm, Maven and git tags for the other languages</li>
+    <li><b>Verified on primary pages (read 24 Nov 2026):</b> Google Cloud blog “Introducing Gemini Enterprise Agent Platform” (22 Apr 2026: “evolution of Vertex AI”, 6T tokens, customer quotes, Agent Runtime and governance features; cloud.google.com/blog/products/ai-machine-learning/introducing-gemini-enterprise-agent-platform) · adk-python CHANGELOG via raw.githubusercontent.com (2.0.0 19 May 2026, 2.13 telemetry default, 2.14 Enum change, 2.15 pass@k and builder removal) · google-adk 2.0.0–2.13.0 wheels (workflow-agent deprecation present from 2.0.0) · Maven (Java latest 1.15.0), npm (@google/adk 2.5.0), Go proxy (v2.8.0) · pypistats.org and api.npmjs.org downloads · github.com star page</li>
+    <li><b>Search excerpts:</b> “Why we built ADK 2.0” and ADK Go 2.0 announcements · migration and comparison posts</li>
+  </ul>
+  <p style="margin-top:10px">Java having no 2.x (latest 1.15.0) and the A2A card path are now checked; the Kotlin version and built-in tool mixing in 2.x were not re-checked. Comparison claims are syntheses.</p>
+</footer>
+</div>

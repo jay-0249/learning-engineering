@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Continuous Batching · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>Inference</span></nav>
+  <h1 style="margin-top:14px">Continuous batching and PagedAttention</h1>
+  <p class="lede">How one graphics chip serves many people at once without anyone waiting for the slowest request, and how borrowing an idea from operating systems stops most of its memory sitting empty.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of static batching, continuous batching and paged KV-cache memory"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li><b>Batching</b> serves several requests in the same pass. Each pass reads the model’s weights once whatever the batch size, so extra requests are nearly free until the chip runs out of arithmetic or memory.</li>
+      <li><b>Static batching</b> holds every slot until the longest request finishes. <b>Continuous batching</b> refills a slot the moment its request ends.</li>
+      <li>The batch size is capped by memory for each request’s <a href="kv-cache.html">KV cache</a>. Reserving one big unbroken chunk per request leaves most of it empty.</li>
+      <li><b>PagedAttention</b> stores the cache in small fixed-size blocks handed out on demand, with a table recording where each request’s blocks live. Almost nothing is wasted.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>Toy example, 8 requests on 4 slots: static <span class="num">18</span> steps, continuous <span class="num">12</span> → <span class="num">1.5×</span> throughput</li>
+      <li>Slot use: static <span class="num">40 ÷ 72 = 56%</span>; continuous <span class="num">40 ÷ 48 = 83%</span></li>
+      <li>vLLM paper, Figure 2: earlier systems used only <span class="num">20.4–38.2%</span> of KV memory for real token states; vLLM <span class="num">96.3%</span></li>
+      <li>vLLM paper: <span class="num">2–4×</span> throughput at the same latency versus FasterTransformer and Orca; paper’s default block size <span class="num">16</span> tokens (vLLM v0.34 defaults to 64)</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>Names and sources.</b> Continuous batching is iteration-level scheduling from Orca (Yu et al., OSDI 2022): the batch is re-formed after every decode iteration. PagedAttention is from vLLM (Kwon et al., SOSP 2023). The two are complementary: one fills GPU time, the other fills GPU memory.</li>
+    <li><b>What caps the batch.</b> Batch size B ≤ (GPU memory − weights) ÷ (KV bytes per token × tokens held per request). Step time is roughly flat in B while memory-bound, then grows about linearly once compute-bound, so throughput saturates and per-request time per output token degrades. Pick B from a latency target, not from peak throughput.</li>
+    <li><b>Fragmentation, precisely.</b> Fixed-size blocks remove external fragmentation entirely and bound internal fragmentation to under one block per sequence. The price is indirection: the paper measures 20–26% higher attention-kernel latency than FasterTransformer’s contiguous kernel, which is small end to end because only attention pays it.</li>
+    <li><b>Subtle misconception.</b> Continuous batching does not make any single request faster; each one’s time per token gets slightly worse as the batch fills. It raises throughput and cuts queueing. A joining request also needs its own prefill, so servers mix prefill and decode work in one step or chunk long prefills to protect other users’ token cadence.</li>
+    <li><b>What production systems do (2025–26).</b> vLLM, TGI, TensorRT-LLM and SGLang all ship continuous batching with paged or block-based KV memory. Blocks are reference-counted and shared copy-on-write, which is what makes prefix caching, parallel sampling and beam search cheap. When memory runs out, vLLM pre-empts whole sequences and either swaps their blocks to CPU memory or recomputes them later.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “Why not make PagedAttention blocks one token each, to waste nothing?”<br><b>Answer:</b> Waste is already under one block per sequence. Larger blocks let the attention kernel read many positions per table lookup and keep the block table small; one-token blocks would maximise indirection for almost no memory gain. The paper’s default of 16 tokens is that trade-off (recent vLLM releases default to 64).</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why is batching nearly free during decode?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Each step is limited by reading the weights from memory. That read happens once per step however many requests share it.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is wrong with static batching?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Finished requests keep their slot until the longest one ends, and new arrivals wait for the whole batch. Slots sit idle.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does continuous batching change?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The batch is rebuilt every decode step: a finished request leaves and a waiting one takes its slot immediately.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is PagedAttention?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Storing each request’s KV cache in small fixed-size blocks placed anywhere in memory, tracked by a block table, like pages in an operating system.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">How much KV memory did earlier systems actually use for tokens?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Only 20.4–38.2% in the vLLM paper’s measurements; the rest was reserved or fragmented. vLLM reached 96.3%.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="https://claude.ai/artifact/L8SSZTjkTCQk5YixZYy5FH" target="_blank" rel="noopener">LLM inference notes</a> · related: <a href="kv-cache.html">KV cache</a> · <a href="llm-inference.html">Prefill and decode</a></span><span>Numbers: Kwon et al. 2023, “Efficient Memory Management for LLM Serving with PagedAttention” (arXiv 2309.06180)</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). */
+const M=Motion, svg=document.querySelector('#stage svg');
+let L;
+function lay(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');L={w,W:w?1000:360,H:w?562:480,f:w?18:14,fs:w?15:12.5};return L;}
+const P=(d,p)=>L.w?d:p;
+const V=n=>`var(--${n})`;
+function txt(p,x,y,s,size,cls='t-ink',anchor='middle',weight=500){return M.el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,class:cls,text:s},p);}
+function ctxt(p,x,y,s,size,col,anchor='middle',weight=600){return M.el('text',{x,y,'text-anchor':anchor,'font-size':size,'font-weight':weight,style:`fill:${V(col)}`,text:s},p);}
+function mono(p,x,y,s,size,cls='t-ink',anchor='middle',weight=600){const e=txt(p,x,y,s,size,cls,anchor,weight);e.setAttribute('font-family','JetBrains Mono, ui-monospace, Menlo, monospace');return e;}
+function box(p,x,y,w,h,fill,stroke,r=10,sw=1.5){return M.el('rect',{x,y,width:Math.max(0,w),height:Math.max(0,h),rx:r,style:`fill:${fill?V(fill):'none'};stroke:${stroke?V(stroke):'none'};stroke-width:${sw}`},p);}
+function chip(p,x,y,w,h,s,fill,stroke,size,weight=500,cls='t-ink'){box(p,x,y,w,h,fill,stroke,Math.min(10,h/3));return txt(p,x+w/2,y+h/2+size*.35,s,size,cls,'middle',weight);}
+function head(s,sp){txt(svg,L.W/2,P(40,26),P(s,sp||s),P(22,16),'t-ink','middle',600);}
+function G(op=1,p=svg){return M.el('g',{opacity:op},p);}
+function ln(p,x1,y1,x2,y2,col,w=2,dash){const a={x1,y1,x2,y2,style:`stroke:${V(col)};stroke-width:${w};stroke-linecap:round`};if(dash)a['stroke-dasharray']=dash;return M.el('line',a,p);}
+function arrow(p,x1,y1,x2,y2,col,w=2){ln(p,x1,y1,x2,y2,col,w);const a=Math.atan2(y2-y1,x2-x1),s=P(9,7);
+  M.el('path',{d:`M${x2} ${y2}L${x2-s*Math.cos(a-.45)} ${y2-s*Math.sin(a-.45)}L${x2-s*Math.cos(a+.45)} ${y2-s*Math.sin(a+.45)}Z`,style:`fill:${V(col)}`},p);}
+function path(p,d,col,w=2,fill){return M.el('path',{d,style:`fill:${fill?V(fill):'none'};stroke:${V(col)};stroke-width:${w};stroke-linecap:round;stroke-linejoin:round`},p);}
+function dot(p,x,y,r,col,op=1){return M.el('circle',{cx:x,cy:y,r,style:`fill:${V(col)}`,opacity:op},p);}
+function fmt(v,d=1){return v.toFixed(d);}
+function bars(t,rows,max,unit,o={}){const x0=o.x0??P(150,15),mw=o.mw??P(620,250),y0=o.y0??P(118,78),gap=o.gap??P(100,86),h=o.h??P(40,28),dec=o.dec??0;
+ rows.forEach((r,k)=>{const y=y0+k*gap,p=M.seg(t,k*.15,k*.15+.5),bw=Math.max(4,mw*(r[1]/max)*p);
+  txt(svg,x0,y-10,P(r[0],r[3]||r[0]),P(16,13),'t-muted','start',500);box(svg,x0,y,mw,h,'line',null,7);box(svg,x0,y,bw,h,r[2],null,7);
+  txt(svg,x0+bw+10,y+h/2+P(7,5),(o.pre||'')+fmt(r[1]*p,dec)+unit,P(19,14.5),'t-ink','start',600);});}
+function mark(p,x,y,ok,s=9){if(ok)path(p,`M${x-s} ${y}L${x-s*.3} ${y+s*.7}L${x+s} ${y-s*.7}`,'olive',3);else path(p,`M${x-s*.75} ${y-s*.75}L${x+s*.75} ${y+s*.75}M${x+s*.75} ${y-s*.75}L${x-s*.75} ${y+s*.75}`,'amber',3);}
+function dchip(p,x,y,w,h,s,fill,stroke,size,weight=500){const r=box(p,x,y,w,h,fill,stroke,Math.min(10,h/3));r.setAttribute('stroke-dasharray','5 4');return txt(p,x+w/2,y+h/2+size*.35,s,size,'t-ink','middle',weight);}
+
+const lens=[2,4,10,6,3,8,5,2],names='ABCDEFGH',cols=['sky','olive','clay','amber','sky','olive','clay','amber'];
+const stat=[[0,0,0],[1,0,1],[2,0,2],[3,0,3],[0,10,4],[1,10,5],[2,10,6],[3,10,7]]; // slot,start,request
+const cont=[[0,0,0],[1,0,1],[2,0,2],[3,0,3],[0,2,4],[1,4,5],[0,5,6],[3,6,7]];
+function grid(t,sched,hold){ // hold: array of [slot,from,to] cells held idle
+  const x0=P(130,36),cw=P(45,17.6),y0=P(92,50),ch=P(60,52),rg=4,now=t*18;
+  for(let r=0;r<4;r++){txt(svg,x0-P(10,8),y0+r*(ch+rg)+ch/2+P(5,4),P('slot '+(r+1),String(r+1)),P(15,12.5),'t-muted','end',400);
+   for(let c=0;c<18;c++)box(svg,x0+c*cw+1,y0+r*(ch+rg),cw-2,ch,null,'line',P(6,3),1);}
+  hold.forEach(h=>{for(let c=h[1];c<h[2];c++)if(c<now)box(svg,x0+c*cw+1,y0+h[0]*(ch+rg),cw-2,ch,'line',null,P(6,3));});
+  sched.forEach(s=>{const j=s[2];for(let c=s[1];c<s[1]+lens[j];c++)if(c<now){const x=x0+c*cw+1,y=y0+s[0]*(ch+rg);box(svg,x,y,cw-2,ch,cols[j]+'-soft',cols[j],P(6,3),P(1.5,1));
+    if(L.w||c===s[1])txt(svg,x+(cw-2)/2,y+ch/2+P(5,4.5),names[j],P(15,12.5),'t-ink','middle',600);}});
+  const ay=y0+4*(ch+rg)+P(18,14);[0,6,12,18].forEach(c=>txt(svg,x0+c*cw,ay,String(c),P(15,12.5),'t-muted',c===18?'end':'middle',400));
+  txt(svg,x0+3*cw,ay,P('decode steps →','steps →'),P(15,12.5),'t-muted','middle',400);
+  if(t<1)ln(svg,x0+now*cw,y0-6,x0+now*cw,y0+4*(ch+rg)+2,'clay',2.5);
+  return ay;}
+function memcell(p,x,y,w,h,ci,label){box(p,x+1,y,w-2,h,ci?ci+'-soft':null,ci||'line',P(5,4),ci?1.5:1);if(label)txt(p,x+w/2,y+h/2+P(5,4.5),label,P(15,12.5),'t-ink','middle',600);}
+const seq='ABCBADBCDBAEDBEFDEFFEF',mc={A:'sky',B:'olive',C:'clay',D:'amber',E:'sky',F:'olive'};
+const steps=[
+{title:'One trip can carry several passengers',body:'To write each new word-piece (<b>token</b>), the chip must read through all of the model’s numbers, its <b>weights</b>. That read takes about the same time whether it serves one request or four, like a bus whose trip costs the same with one seat filled or four. Serving several requests in the same pass is called <b>batching</b>.',
+ draw(svg,t){lay();head('Batching: share each pass over the weights','Batching: share each pass');
+  const rd=M.seg(t,.05,.5);
+  [[1,'One request at a time','1 pass → 1 token'],[4,'A batch of 4','1 pass → 4 tokens']].forEach((d,i)=>{
+   if(L.w){const x=60+i*460,y=76,w=420,h=320;box(svg,x,y,w,h,'surface','line',16);txt(svg,x+w/2,y+36,d[1],19,'t-ink','middle',600);
+    box(svg,x+30,y+60,150,190,'amber-soft','amber');box(svg,x+30,y+60+190*(1-rd),150,190*rd,'amber',null,10).setAttribute('opacity',.35);
+    txt(svg,x+105,y+140,'Model weights',16,'t-ink','middle',600);txt(svg,x+105,y+168,'16 GB',16,'t-ink','middle',500);txt(svg,x+105,y+196,'read once',15,'t-muted','middle',400);
+    arrow(svg,x+186,y+155,x+236,y+155,'mid');
+    for(let k=0;k<d[0];k++){const cy=y+155+(k-(d[0]-1)/2)*46-19;chip(G(M.seg(t,.5+k*.08,.7+k*.08)),x+244,cy,140,38,'token for '+names[k],'olive-soft','olive',15);}
+    ctxt(svg,x+w/2,y+292,d[2],18,i?'olive':'mid');
+   }else{const x=14,y=44+i*184,w=332,h=172;box(svg,x,y,w,h,'surface','line',14);txt(svg,x+w/2,y+24,d[1],14.5,'t-ink','middle',600);
+    box(svg,x+14,y+36,112,104,'amber-soft','amber');box(svg,x+14,y+36+104*(1-rd),112,104*rd,'amber',null,10).setAttribute('opacity',.35);
+    txt(svg,x+70,y+76,'Model weights',12.5,'t-ink','middle',600);txt(svg,x+70,y+96,'16 GB',12.5,'t-ink','middle',500);txt(svg,x+70,y+116,'read once',12.5,'t-muted','middle',400);
+    arrow(svg,x+130,y+88,x+158,y+88,'mid');
+    for(let k=0;k<d[0];k++){const cy=y+88+(k-(d[0]-1)/2)*27-12;chip(G(M.seg(t,.5+k*.08,.7+k*.08)),x+164,cy,150,24,'token for '+names[k],'olive-soft','olive',12.5);}
+    ctxt(svg,x+w/2,y+160,d[2],13.5,i?'olive':'mid');}});
+  if(L.w){txt(svg,500,452,'A pass for 4 takes barely longer than a pass for 1: the reading is shared',18,'t-ink','middle',600);
+   txt(svg,500,492,'Like a bus: the trip costs the same with 1 seat filled or 4',16,'t-muted','middle',400);}
+  else{txt(svg,180,436,'A pass for 4 takes barely longer than for 1,',12.5,'t-muted','middle',400);txt(svg,180,454,'like a bus with 1 seat filled or 4',12.5,'t-muted','middle',400);}
+ }},
+{title:'Static batching: everyone waits for the slowest',body:'The simple way: load 4 requests, run until <b>all</b> are finished, then load the next 4. But replies have different lengths. Request A needs 2 steps and C needs 10, so A’s seat rides empty for 8 steps (grey), and E to H queue outside until step 10. Like a bus that will not let anyone off or on until the last passenger’s stop.',
+ draw(svg,t){lay();head('Static batching: 4 slots, 8 requests','Static batching: 4 slots');
+  const hold=stat.map(s=>[s[0],s[1]+lens[s[2]],s[1]===0?10:18]);const ay=grid(t,stat,hold),g=G(M.seg(t,.8,1));
+  if(L.w){box(g,130,ay+22,22,22,'line',null,5);txt(g,162,ay+39,'slot held by a finished request (idle)',15,'t-muted','start',400);
+   txt(g,500,ay+92,'All 8 requests done after 18 steps',20,'t-ink','middle',600);
+   txt(g,500,ay+130,'32 of 72 slot-steps are idle (44%); E to H cannot start until step 10',16,'t-muted','middle',400);}
+  else{box(g,36,ay+16,14,14,'line',null,3);txt(g,58,ay+28,'slot held by a finished request',12.5,'t-muted','start',400);
+   txt(g,180,ay+70,'All 8 done after 18 steps',14.5,'t-ink','middle',600);txt(g,180,ay+98,'32 of 72 slot-steps idle (44%)',12.5,'t-muted','middle',400);
+   txt(g,180,ay+118,'E to H cannot start until step 10',12.5,'t-muted','middle',400);}
+ }},
+{title:'Continuous batching: refill a seat the moment it empties',body:'Now the batch is rebuilt <b>after every step</b>. When A finishes at step 2, E takes its slot straight away; when B finishes, F steps in. The same 8 requests finish in <b>12 steps instead of 18</b>, which is 1.5× the work per hour from the same chip, and nobody waits for a stranger’s long reply.',
+ draw(svg,t){lay();head('Continuous batching: swap every step','Continuous batching');
+  const ay=grid(t,cont,[]),g=G(M.seg(t,.7,1));
+  if(L.w){const x=130+12*45;ln(g,x,86,x,92+4*64,'olive',2.5,'6 5');ctxt(g,x+135,225,'finished 6 steps sooner',17,'olive');
+   txt(g,500,ay+70,'All 8 requests done after 12 steps: 18 ÷ 12 = 1.5× the throughput',20,'t-ink','middle',600);
+   txt(g,500,ay+108,'40 of 48 slot-steps busy (83%), up from 56%',16,'t-muted','middle',400);
+   txt(g,500,ay+140,'The few empty cells are only because the queue ran dry',16,'t-muted','middle',400);}
+  else{const x=36+12*17.6;ln(g,x,44,x,50+4*56,'olive',2,'5 4');ctxt(g,x+53,154,'6 steps',13,'olive');ctxt(g,x+53,172,'sooner',13,'olive');
+   txt(g,180,ay+50,'All 8 done after 12 steps, not 18',14.5,'t-ink','middle',600);txt(g,180,ay+78,'18 ÷ 12 = 1.5× the throughput',13.5,'t-ink','middle',500);
+   txt(g,180,ay+108,'40 of 48 slot-steps busy (83%),',12.5,'t-muted','middle',400);txt(g,180,ay+126,'up from 56% with static batching',12.5,'t-muted','middle',400);}
+ }},
+{title:'The next limit: memory reserved “just in case”',body:'Each request keeps notes on its conversation so far, the <a href="kv-cache.html">KV cache</a>, and they grow with every token. Early servers gave each request one unbroken stretch of memory big enough for the <b>longest possible</b> reply. Most replies are short, so most of that stretch stays empty, yet nobody else may use it. Like booking a ten-seat table for every party of two.',
+ draw(svg,t){lay();head('One big reserved chunk per request','One reserved chunk each');
+  const res=[['A',3,'sky'],['B',5,'olive'],['C',2,'clay']],g=G(M.seg(t,.6,.8)),g2=G(M.seg(t,.8,1));
+  if(L.w){const x0=80,cw=26.25,y=128,h=64;
+   res.forEach((r,i)=>{const gg=G(M.seg(t,i*.15,i*.15+.2)),xa=x0+i*10*cw;ln(gg,xa+3,y-14,xa+10*cw-3,y-14,r[2],3);txt(gg,xa+5*cw,y-26,`${r[0]}: reserves 10, uses ${r[1]}`,16,'t-ink','middle',600);
+    for(let c=0;c<10;c++){const used=c<r[1]&&M.seg(t,i*.15+.1+c*.03,i*.15+.2+c*.03)>0;if(used)memcell(gg,xa+c*cw,y,cw,h,r[2],r[0]);else box(gg,xa+c*cw+1,y,cw-2,h,'line',null,5);}});
+   for(let c=30;c<32;c++)memcell(svg,x0+c*cw,y,cw,h,null);
+   box(svg,80,y+h+16,20,20,'line',null,4);txt(svg,110,y+h+32,'reserved but empty',15,'t-muted','start',400);
+   chip(g,500,y+h+56,420,48,'New request D needs 10 blocks: only 2 are free','clay-soft','clay',16,600);arrow(g,893,y+h+52,893,y+h+6,'clay');
+   txt(g2,500,400,'Only 10 of 32 blocks hold real tokens (31%)',20,'t-ink','middle',600);
+   txt(g2,500,440,'20 blocks are reserved in case each reply runs to its maximum length',16,'t-muted','middle',400);
+   txt(g2,500,476,'vLLM paper: earlier systems used just 20.4–38.2% of this memory for real tokens',16,'t-muted','middle',400);
+  }else{const x0=44,cw=30,h=32;
+   res.forEach((r,i)=>{const y=52+i*46,gg=G(M.seg(t,i*.15,i*.15+.2));txt(gg,28,y+21,r[0],14,'t-ink','middle',600);
+    for(let c=0;c<10;c++){const used=c<r[1]&&M.seg(t,i*.15+.1+c*.03,i*.15+.2+c*.03)>0;if(used)memcell(gg,x0+c*cw,y,cw,h,r[2],r[0]);else box(gg,x0+c*cw+1,y,cw-2,h,'line',null,4);}});
+   memcell(svg,x0,190,cw,h,null);memcell(svg,x0+cw,190,cw,h,null);txt(svg,x0+2*cw+10,211,'only 2 blocks left free',12.5,'t-muted','start',400);
+   box(svg,44,234,13,13,'line',null,3);txt(svg,64,245,'grey = reserved but empty',12.5,'t-muted','start',400);
+   chip(g,14,260,332,34,'New request D needs 10: no room','clay-soft','clay',13.5,600);
+   txt(g2,180,330,'Only 10 of 32 blocks hold tokens (31%)',14,'t-ink','middle',600);
+   txt(g2,180,358,'20 are reserved in case a reply',12.5,'t-muted','middle',400);txt(g2,180,376,'runs to its maximum length',12.5,'t-muted','middle',400);
+   txt(g2,180,410,'vLLM paper: earlier systems used only',12.5,'t-muted','middle',400);txt(g2,180,428,'20.4–38.2% of this memory for tokens',12.5,'t-muted','middle',400);}
+ }},
+{title:'PagedAttention: small blocks, handed out as needed',body:'The fix copies how a computer’s operating system manages memory. Cut the memory into small equal <b>blocks</b> (in the vLLM paper, room for 16 tokens each). A request gets a new block only when it has filled its last one, and the block can be <b>anywhere</b>. A little <b>block table</b> per request records where its pieces are. Nothing is booked in advance, so six requests now fit where three did.',
+ draw(svg,t){lay();head('Paged memory: blocks on demand, anywhere','Paged memory: blocks on demand');
+  const n=Math.min(22,Math.floor(t*23)),g2=G(M.seg(t,.75,1));
+  if(L.w){const x0=80,cw=26.25,y=92,h=64;
+   for(let c=0;c<32;c++){if(c<n)memcell(svg,x0+c*cw,y,cw,h,mc[seq[c]],seq[c]);else memcell(svg,x0+c*cw,y,cw,h,null);}
+   [0,4,10].forEach((c,i)=>{if(c<n)box(svg,x0+c*cw+1,y,cw-2,h,null,'ink',5,2.5);});
+   box(svg,80,196,390,170,'sky-soft','sky',14);txt(svg,275,230,'A’s block table',18,'t-ink','middle',600);
+   [['piece 1','block 1'],['piece 2','block 5'],['piece 3','block 11']].forEach((r,i)=>{const gg=G([0,4,10][i]<n?1:.25);mono(gg,275,266+i*30,r[0]+'  →  '+r[1],16,'t-ink','middle',500);});
+   box(svg,510,196,410,170,'surface','line',14);txt(svg,715,230,'Handed out on demand',18,'t-ink','middle',600);
+   txt(svg,715,266,'1 block = room for 16 tokens',16,'t-muted','middle',400);txt(svg,715,296,'the only waste: each request’s',16,'t-muted','middle',400);txt(svg,715,322,'last, part-filled block',16,'t-muted','middle',400);
+   txt(svg,500,420,`${n} blocks in use, ${32-n} free`,20,'t-ink','middle',600);
+   txt(g2,500,460,'6 requests (A to F) now share the memory that could only hold 3',17,'t-ink','middle',500);
+   txt(g2,500,496,'A’s blocks (outlined) are scattered; the table makes them act as one stretch',16,'t-muted','middle',400);
+  }else{const x0=20,cw=40,h=32;
+   for(let c=0;c<32;c++){const x=x0+(c%8)*cw,y=46+Math.floor(c/8)*37;if(c<n)memcell(svg,x,y,cw,h,mc[seq[c]],seq[c]);else memcell(svg,x,y,cw,h,null);
+    if(c<n&&(c===0||c===4||c===10))box(svg,x+1,y,cw-2,h,null,'ink',4,2.5);}
+   box(svg,14,202,332,84,'sky-soft','sky',12);txt(svg,180,226,'A’s block table',14,'t-ink','middle',600);
+   mono(svg,180,250,'piece 1 → block 1',12.5,'t-ink','middle',500);mono(svg,180,270,'2 → block 5 · 3 → block 11',12.5,'t-ink','middle',500);
+   txt(svg,180,318,`${n} blocks in use, ${32-n} free`,14.5,'t-ink','middle',600);
+   txt(g2,180,346,'6 requests fit where only 3 did',13.5,'t-ink','middle',500);
+   txt(g2,180,380,'1 block = room for 16 tokens.',12.5,'t-muted','middle',400);txt(g2,180,398,'The only waste is each request’s',12.5,'t-muted','middle',400);txt(g2,180,416,'last, part-filled block.',12.5,'t-muted','middle',400);}
+ }},
+{title:'What it buys: nearly all the memory does real work',body:'In the vLLM paper’s measurements, earlier servers used only <b>20–38%</b> of this memory for real tokens, even when told each reply’s true length in advance. With paged blocks, <b>96.3%</b> is real tokens. More requests fit in each batch, and the paper reports <b>2–4× more requests served per second</b> at the same response time.',
+ draw(svg,t){lay();head('Share of KV memory holding real tokens','KV memory holding real tokens');
+  bars(t,[['Earlier server, reserves the maximum length',20.4,'mid','Reserves maximum length'],['Earlier server, reserves next power of 2',26.8,'mid','Reserves next power of 2'],['Earlier server, told the true length in advance',38.2,'mid','Told true length in advance'],['vLLM with PagedAttention',96.3,'olive','vLLM (PagedAttention)']],100,'%',{dec:1,y0:P(104,72),gap:P(84,74),h:P(38,26)});
+  const g=G(M.seg(t,.75,1));
+  if(L.w){txt(g,500,462,'More requests fit per batch → 2–4× the throughput at the same latency',19,'t-ink','middle',600);
+   txt(g,500,500,'Kwon et al. 2023 (vLLM), Figure 2 and abstract; “earlier server” = their Orca baselines',15,'t-muted','middle',400);}
+  else{txt(g,180,378,'More requests fit per batch →',14,'t-ink','middle',600);txt(g,180,398,'2–4× throughput, same latency',14,'t-ink','middle',600);
+   txt(g,180,430,'Kwon et al. 2023 (vLLM), Figure 2;',12.5,'t-muted','middle',400);txt(g,180,448,'earlier = their Orca baselines',12.5,'t-muted','middle',400);}
+ }}
+];
+M.player({svg,steps,stepMs:3600});M.flips();
+})();
+</script>
+</body></html>

@@ -1,0 +1,74 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>The FDE interview <span class="pen">deep notes</span></h1>
+    <p class="lede">The capstone volume: what a forward deployed engineer is and why AI labs hire them, what the job measures, real postings and pay, the interview loops, the decomposition, system-design, role-play and behavioural rounds with frameworks and a worked Harbor Mutual example, the deployment playbook, an honest look at the role’s critics, a two-week prep plan and a map from every question type to the library.</p>
+  </div>
+  <p class="meta">Deep-dive library · Vol. 7<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#role">1 · The role</a>
+  <a href="#work">2 · The work</a>
+  <a href="#jobs">3 · Postings &amp; loops</a>
+  <a href="#decomp">4 · Decomposition</a>
+  <a href="#sysdesign">5 · System design</a>
+  <a href="#roleplay">6 · Role-play</a>
+  <a href="#playbook">7 · Deployment</a>
+  <a href="#behavioural">8 · Behavioural</a>
+  <a href="#indep">✓ Reality check</a>
+  <a href="#prep">10 · Prep plan</a>
+  <a href="#cheat">11 · Cheat sheet</a>
+</nav>
+
+<section class="pg" id="role">
+  <h2><span class="num">1</span> The role: where it came from and why AI labs want it</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Origin</h3><p>Palantir, early 2010s: engineers embedded with customers (“Delta”: one customer, many capabilities) alongside product engineers (“Dev”: one capability, many customers), plus deployment strategists (“Echo”) owning stakeholders and adoption. Pragmatic Engineer’s definition: “a software engineer who alternates between being embedded with customer teams and core product engineering teams.”</p></div>
+    <div class="box"><h3>Why AI labs adopted it</h3><p>OpenAI’s head of FDE founded the team in early 2025 to close “the deployment gap” between what models can do and what customers reliably use, aiming to “make ourselves obsolete every couple of months” by turning field work into product. Anthropic hires FDEs and many Applied AI engineers; Sierra calls them agent engineers; Decagon pairs FDEs with deployment strategists; Salesforce is adding thousands of roles including FDEs.</p></div>
+    <div class="box"><h3>Demand (secondary, small base)</h3><ul><li>Indeed via FT: postings up 800%+ Jan–Sep 2025</li><li>Indeed via Business Insider: 5,330 in Apr 2026 vs 643 a year earlier, “only in the thousands”</li><li>Lightcast via Fortune: up 1,000%+ in 2026 vs 13% for tech overall</li><li>Low estimate: ~350% (Paraform)</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Role</th><th>How the FDE differs</th></tr></thead>
+    <tbody>
+      <tr><td>Sales / solutions engineer</td><td>Pre-sale demos; the FDE writes production code in the customer’s environment after the sale</td></tr>
+      <tr><td>Solutions architect</td><td>Advises; the FDE builds and owns delivery (many practitioners say the lines blur)</td></tr>
+      <tr><td>Consultant</td><td>Bills hours and leaves; the FDE feeds learning back into product (“if billed, it’s consulting”)</td></tr>
+      <tr><td>Customer success</td><td>Adoption and retention with little engineering</td></tr>
+      <tr><td>ML engineer</td><td>Builds models and platforms for many; the FDE builds per-customer systems on top, with evals</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="work">
+  <h2><span class="num">2</span> The work and how it’s measured</h2>
+  <div class="grid g2">
+    <div class="box"><h3>OpenAI’s own account (Oct 2026)</h3><ul><li>“Start with the outcome, do what it takes to succeed, then follow with scale”</li><li><b>Semiconductors:</b> ~15 FDEs, 10+ use cases; studied chip design; built evals with customer engineers; all in production in 3–6 months; ~48% time saved on test generation; moving to a shared harness removed ~90% of custom code; second team onboarded in 1 day</li><li><b>Telco voice:</b> key evals ~60% at scoping → 90%+ in six months with Research</li><li><b>Product feedback:</b> FDE work became the Agents API and OpenAI Presence</li></ul></div>
+    <div class="box y"><h3>What the postings say you’re judged on</h3><ul><li><b>Impact:</b> measurable value vs customer goals, adoption, becoming critical to workflows</li><li><b>Delivery reliability:</b> milestones hit</li><li><b>Operating leverage:</b> patterns reused across deployments</li><li><b>Judgment under pressure</b></li><li><b>Product impact:</b> field signal that shifts roadmaps</li><li>Own ROI: baselines, KPIs, pre/post measurement reported to executives</li></ul></div>
+  </div>
+  <p class="muted">Time split: no rigorous data. One community account: ~2 hours internal meetings, ~2 hours customer calls, the rest coding in a 10-hour day; some on-site days have no coding at all. Travel: 25–50% at OpenAI and Anthropic; 20–40% at Cohere.</p>
+</section>
+
+<section class="pg" id="jobs">
+  <h2><span class="num">3</span> Real postings, pay and interview loops</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Company · role</th><th>Asks for</th><th>US base pay (posted)</th></tr></thead>
+    <tbody>
+      <tr><td>OpenAI · Forward Deployed SWE (SF)</td><td>7+ years full-stack; customer-facing a plus; founder/early-startup a plus; write scopes of work; code on customer infrastructure; up to 50% travel</td><td>$185K–$325K + equity</td></tr>
+      <tr><td>OpenAI · FDE (NYC)</td><td>5+ years; own discovery to production rollout</td><td>$185K–$300K</td></tr>
+      <tr><td>Anthropic · FDE / Applied AI</td><td>4+ years customer-facing technical or SWE with consulting; production Claude apps, MCP servers, sub-agents; 25–50% travel</td><td>$200K–$300K; custom agents $280K–$400K (secondary)</td></tr>
+      <tr><td>Palantir · FDSE</td><td>Commercial, government, edge variants</td><td>$135K–$200K (secondary)</td></tr>
+      <tr><td>Scale AI · FDE GenAI</td><td>Enterprise, cloud, K8s, vector DBs</td><td>$179K–$270K by level (secondary)</td></tr>
+      <tr><td>Sierra · Agent engineer</td><td>Design and ship agents end to end with customer leaders</td><td>$180K–$390K (secondary)</td></tr>
+      <tr><td>Decagon · Harvey · Glean · Cohere</td><td>Agent building, 0→1 ownership, customer work</td><td>~$120K–$360K by role and level (secondary)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Company</th><th>Reported loop (candidate reports via prep sites; no lab publishes it)</th></tr></thead>
+    <tbody>
+      <tr><td>Palantir</td><td>Recruiter → decomposition (~60 min, little code) → onsite: coding, a “learning” round (integrate an unfamiliar library live), decomposition, behavioural</td></tr>
+      <tr><td>OpenAI</td><td>Recruiter → coding → decomposition/case → project deep dive (present and defend a system you built) → hiring manager → mission; 4–6 interviews; reportedly a build-and-defend take-home</td></tr>
+      <tr><td>Anthropic</td><td>5–8 rounds over ~4–6 weeks: practical Claude build, system design, customer scenario, values interview weighted as heavily as technical</td></tr>
+      <tr><td>Sierra</td><td>Official (Apr 2026): algorithm rounds removed; system-design screen; onsite Plan → Build (~2 h with coding agents) → Review; piloting a feature build on an existing codebase and a debugging round</td></tr>
+    </tbody>
+  </table></div>
+</section>

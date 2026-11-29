@@ -1,0 +1,25 @@
+<section id="f-capstone">
+<div class="head">
+<p class="eyebrow">THE FDE INTERVIEW · WORKED ANSWER</p>
+<h2>Harbor Mutual, end to end, on one whiteboard</h2>
+</div>
+<div class="row" style="gap:12px;align-items:stretch">
+<div class="box k pop" style="--i:1;flex:1"><p class="bt">Customer</p><p class="sm">web chat, signed in</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:2;flex:1.4"><p class="bt">Gateway</p><p class="sm">auth, rate limits, per-user token budget</p><p class="tag chap">Ch 5·6</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box y pop" style="--i:3;flex:1.4"><p class="bt">Router</p><p class="sm">small, fast model classifies the request</p><p class="tag chap">Ch 1·2</p></div>
+</div>
+<div class="g3" style="gap:20px">
+<div class="card pop" style="--i:4"><p class="tag chap">Ch 3</p><p class="bt">Policy Q&amp;A: RAG chain</p><p class="sm">Hybrid search over policy docs filtered by the customer’s own policy; answers cite sources.</p></div>
+<div class="card y pop" style="--i:5"><p class="tag chap">Ch 2</p><p class="bt">Claims: small agent</p><p class="sm">get_claim runs freely; update_bank pauses for confirmation, with an idempotency key. Max 8 steps.</p></div>
+<div class="card o pop" style="--i:6"><p class="tag chap">Ch 6</p><p class="bt">PDF intake: quarantined</p><p class="sm">A tool-less model extracts fields into a fixed schema. The agent never sees raw PDF text.</p></div>
+</div>
+<div class="g4" style="gap:18px">
+<div class="band b fade" style="--i:7"><p class="sm ink"><b>Memory:</b> state object (policy, claim, verified) + clear raw tool results</p></div>
+<div class="band y fade" style="--i:8"><p class="sm ink"><b>Evals:</b> 200-case golden set as a CI gate; online judge on 5% of traffic</p></div>
+<div class="band b fade" style="--i:9"><p class="sm ink"><b>Observability:</b> one trace per request; SLOs on p95 TTFT and quality</p></div>
+<div class="band o fade" style="--i:10"><p class="sm ink"><b>Security:</b> no outbound links or images, so the trifecta’s third leg is cut</p></div>
+</div>
+<aside>This is the answer you would build up on a whiteboard, step by step through the frame. The numbers (8 steps, 200 cases, 5% sampling) are illustrative choices to state and justify, not standards. Each component traces back to a chapter, which is exactly the story an interviewer wants: every design choice is a response to a specific constraint or failure mode.</aside>
+</section>

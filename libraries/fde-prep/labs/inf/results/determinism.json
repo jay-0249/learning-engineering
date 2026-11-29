@@ -1,0 +1,58 @@
+{
+ "env": {
+  "when": "2026-11-26 01:34",
+  "llama_cpp": "b12728",
+  "cpus": 4,
+  "loadavg_1m": 7.0,
+  "python": "3.13.18"
+ },
+ "rows": [
+  {
+   "condition": "t=0 sequential, cache on",
+   "runs": 6,
+   "unique_outputs": 1,
+   "equal_to_reference": 0
+  },
+  {
+   "condition": "t=0 sequential, cache off",
+   "runs": 6,
+   "unique_outputs": 1,
+   "equal_to_reference": 6
+  },
+  {
+   "condition": "t=0 x6 identical, concurrent",
+   "runs": 6,
+   "unique_outputs": 3,
+   "equal_to_reference": 3
+  },
+  {
+   "condition": "t=0 with different neighbours",
+   "runs": 3,
+   "unique_outputs": 1,
+   "equal_to_reference": 0
+  },
+  {
+   "condition": "t=0.8 seed=42 sequential",
+   "runs": 4,
+   "unique_outputs": 1,
+   "equal_to_reference": 0
+  },
+  {
+   "condition": "t=0.8 no seed",
+   "runs": 4,
+   "unique_outputs": 4,
+   "equal_to_reference": 0
+  }
+ ],
+ "reference": "Yes, you can change the delivery address to your office in Leeds. Please provide the new address and the reason for the change. The address can be changed only before the parcel reaches the \"Out for delivery\" status. The change will add one working day and be free for Express. Please let me know the new address",
+ "differing_examples": {
+  "t=0 x6 identical, concurrent": [
+   "Yes, you can change the delivery address to your office in Leeds. Please provide the new address and the postcode. The address can be changed only before the parcel reaches the \"Out for delivery\" status. The change will add one working day and be free for Express. Please let me know the new address and the postcode",
+   "Yes, you can change the delivery address to your office in Leeds. Please provide the new address and the reason for the change. The address can be changed only before the parcel reaches the \"Out for delivery\" status. The change is not free for Express. Please let me know the new address and the reason for the"
+  ],
+  "t=0.8 no seed": [
+   "Absolutely, Leeds is a convenient address for your office. Please provide me with the tracking number and photos of the outer packaging. We'll check the tracking history and see what can be done to change the delivery address. Let's proceed with your request. If you need help with Parcelwise delivery, feel free to let me",
+   "Absolutely, please. The address can be changed before the parcel reaches the \"Out for delivery\" status. Please provide the tracking number and photos of the outer packaging for verification. Your address can be changed only before the parcel reaches the \"Out for delivery\" status. Please contact me for further details. Thank you for your"
+  ]
+ }
+}

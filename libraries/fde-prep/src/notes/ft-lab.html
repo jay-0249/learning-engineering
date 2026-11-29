@@ -1,0 +1,1509 @@
+<title>Fine-tuning lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div><h1>Fine-tuning lab <span class="pen">guided build</span></h1><p class="lede">A hands-on path from zero to a defensible fine-tuning decision, by building FreightParse: a 135M-parameter model LoRA-tuned on an ordinary CPU to turn Kestrel Freight’s booking messages into strict JSON. Eleven labs: setup, the eval first, baselines (small model and frontier), synthetic data split by persona, chat templates and loss masking, a real LoRA run, before/after with confidence intervals and regression checks, hyperparameters, merging and serving, the cost decision, and what changes on GPUs and managed platforms. Every number on this page was measured; every file shown was run.</p></div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Hands-on lab · Fine-tuning (TRL + PEFT, CPU)<br>verified 25–26 Nov 2026<br>~5–6 hours</p>
+</header>
+<nav class="toc" aria-label="Labs"><a href="#bird">0 · Overview</a><a href="#primer">◎ Start here</a><a href="#l0">Lab 0 Set up a reproducible </a><a href="#l1">Lab 1 Define the task and th</a><a href="#l2">Lab 2 Baselines</a><a href="#l3">Lab 3 Build the training dat</a><a href="#l4">Lab 4 Chat-template formatti</a><a href="#l5">Lab 5 LoRA SFT on CPU</a><a href="#l6">Lab 6 Before vs after</a><a href="#l7">Lab 7 Hyperparameters</a><a href="#l8">Lab 8 Merge the adapter, exp</a><a href="#l9">Lab 9 The decision</a><a href="#l10">Lab 10 What changes on a GPU,</a><a href="#ledger">✓ Ledger</a><a href="#exercises">✎ Exercises</a></nav>
+<section class="pg" id="bird"><h2><span class="num">0</span> What you’ll build and learn</h2><div class="grid g2">
+<div class="box y" style="min-width:0"><h3>The project: FreightParse at Kestrel Freight</h3><p>Kestrel Freight, a fictional UK road-freight firm, gets booking-desk messages all day: new pickups, reschedules, address changes, tracking requests, damage reports, in every style from formal email to voicemail transcript. FreightParse turns each into strict JSON with nine fields for the booking system. You will measure prompting first, then fine-tune a 135-million-parameter model with LoRA on an ordinary CPU, prove whether it helped with confidence intervals, check it did not break anything else, serve it, and decide with real numbers whether it beats paying a frontier model per message.</p><p><b>Reference solution:</b> the zip shared alongside this page (code, data, results; no model weights). Build it yourself first; compare after each lab.</p></div>
+<div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Capability</th><th>Its job in FreightParse</th><th>Lab</th></tr></thead><tbody><tr><td>Pinned CPU environment</td><td>Reproducible runs on a laptop</td><td>0</td></tr><tr><td>Schema + field-level F1</td><td>The contract and the scorer, written first</td><td>1</td></tr><tr><td>Baselines</td><td>Is training even needed? Small model prompted vs frontier</td><td>2</td></tr><tr><td>Synthetic data</td><td>Labels sampled in code, text written by an LLM, split by persona</td><td>3</td></tr><tr><td>Chat template + masking</td><td>Train only on the JSON answer</td><td>4</td></tr><tr><td>LoRA SFT (TRL + PEFT)</td><td>The actual training run, with its loss curve</td><td>5</td></tr><tr><td>Before/after eval + regression</td><td>CIs, paired bootstrap, ARC-Easy, format bleed</td><td>6</td></tr><tr><td>Hyperparameters</td><td>LR 2e-4 vs 2e-5, epochs, overfitting</td><td>7</td></tr><tr><td>Merge, export, serve</td><td>Standalone model, pipeline latency</td><td>8</td></tr><tr><td>Cost decision</td><td>Break-even vs the frontier API</td><td>9</td></tr><tr><td>GPU / QLoRA / managed</td><td>What changes at scale (documented)</td><td>10</td></tr></tbody></table></div>
+</div>
+<div class="flow" aria-label="Lab path">
+<div class="st"><b>Set up</b>Lab 0</div><span class="ar">→</span>
+<div class="st"><b>Measure first</b>task, eval, baselines</div><span class="ar">→</span>
+<div class="st"><b>Data</b>generate, split, mask</div><span class="ar">→</span>
+<div class="st"><b>Train</b>LoRA on CPU, tune</div><span class="ar">→</span>
+<div class="st"><b>Prove</b>CIs, regression</div><span class="ar">→</span>
+<div class="st k"><b>Decide</b>serve, cost, scale</div>
+</div>
+<p class="sticky">Budget: total LLM spend in our build was $0.26 (data generation, frontier baselines, a pilot), all cached. Compute: one CPU, no GPU; each training run takes tens of minutes on 2 threads. Allow ~5–6 hours including reading.</p></section>
+<section class="pg" id="primer"><h2><span class="num">◎</span> Start here: the pieces in plain English</h2><p class="sub">Read once, then refer back. Every term used later is defined here first, with a tiny number you can check.</p>
+<div class="grid g2">
+<div class="box y" style="min-width:0"><h3>Prompting vs fine-tuning</h3><p><b>Prompting</b> is handing a temp a laminated checklist with every job: flexible, but you pay to re-read the checklist every time. <b>Fine-tuning</b> is training a new hire until the checklist is second nature: costly up front, then fast and cheap per job. Here the “checklist” is a 273-token extraction spec (544 tokens of prompt with two examples); the fine-tuned model gets an 11-token system prompt instead.</p></div>
+<div class="box" style="min-width:0"><h3>Model, parameters, base vs instruct</h3><p>A language model is a function with millions of adjustable numbers (<b>parameters</b>, or weights) that predicts the next token. SmolLM2-135M has 134.5 million: at 4 bytes each (fp32) that is about 540 MB. An <b>instruct</b> model has already been fine-tuned once to follow chat instructions; we tune it a second time for one narrow job.</p></div>
+<div class="box" style="min-width:0"><h3>Tokens and the chat template</h3><p>Models read <b>tokens</b> (word pieces; “Kestrel” may be 2–3 tokens). A <b>chat template</b> is the exact text wrapper that turns a list of messages into one string, e.g. <code>&lt;|im_start|&gt;user … &lt;|im_end|&gt;</code>. Train and serve with different wrappers and the model sees a format it never learned.</p></div>
+<div class="box" style="min-width:0"><h3>Loss, and loss masking</h3><p><b>Loss</b> measures surprise: cross-entropy of the true next token. Loss 2.0 means the model gave the right token about e<sup>−2.0</sup> ≈ 14% probability on average; loss 0.1 means ≈ 90%. <b>Loss masking</b> sets the prompt tokens’ labels to −100 so only the answer is graded: like marking an exam on the answers, not on whether the student copied the questions neatly.</p></div>
+<div class="box y" style="min-width:0"><h3>LoRA (Low-Rank Adaptation)</h3><p>Instead of changing a big weight matrix W, LoRA freezes it and learns a small correction B·A, like sticky notes on a textbook. For one 576×576 matrix, full tuning changes 331,776 numbers; LoRA with <b>rank</b> r = 16 learns 16 × (576 + 576) = 18,432. The <b>adapter</b> (all the sticky notes) is a few MB and can be merged back into W for serving.</p></div>
+<div class="box" style="min-width:0"><h3>Learning rate, batch, step, epoch</h3><p>The <b>learning rate</b> (LR) is the step size of each update. A <b>batch</b> is the examples averaged per update (8 here); one update is a <b>step</b>; one pass over the training set is an <b>epoch</b>. 255 examples ÷ 8 = 32 steps per epoch. LoRA needs roughly 10× the LR of full fine-tuning (TRL docs: 2e-4 vs 2e-5).</p></div>
+<div class="box" style="min-width:0"><h3>Overfitting and held-out data</h3><p><b>Overfitting</b> is memorising the practice paper instead of learning the subject: training loss keeps falling while loss on unseen data stops improving or rises. So we keep a <b>validation</b> set (to watch during training) and a <b>test</b> set nobody looks at until the end. We split by <b>persona</b> (writing style) so the test set includes styles training never saw.</p></div>
+<div class="box" style="min-width:0"><h3>Field-level F1</h3><p>Each non-null field is a fact to extract. <b>Precision</b> = of the facts the model wrote, how many were right; <b>recall</b> = of the true facts, how many it got. F1 is their harmonic mean. Toy: 8 true facts, model writes 9, 7 correct → P = 7/9, R = 7/8, F1 = 2·7/(2·7+2+1) = 0.824. A hallucinated reference costs precision; a missed postcode costs recall.</p></div>
+<div class="box" style="min-width:0"><h3>Confidence intervals and the bootstrap</h3><p>A score on 184 messages is an estimate. The <b>bootstrap</b> resamples the 184 messages with replacement 2,000 times and recomputes F1 each time; the middle 95% of those values is the <b>95% CI</b>. A <b>paired</b> bootstrap compares two models on the same resampled messages, which is far more sensitive than comparing two separate CIs.</p></div>
+<div class="box p" style="min-width:0"><h3>Bugs we hit while building this</h3><p>4 torch threads ran <b>~50× slower</b> than 2 on a shared box; <code>warmup_ratio</code> is gone in Transformers 5 (use a float <code>warmup_steps</code>); Trainer logs now print numbers as strings; a killed 40-minute eval lost everything until we made it resumable; the LLM writer copied our hint text verbatim; an unlabelled-looking date “12/02” fooled even the frontier model; a self-matching <code>pgrep</code> queued a job that waited for itself; a machine restart killed two 40-minute training runs with no checkpoints; <code>--bf16</code> on this CPU changed nothing (bit-identical losses); <code>apply_chat_template(tokenize=True)</code> now returns a dict, not a list. Each lesson sits in the lab where it happened.</p></div>
+</div></section>
+<section class="pg" id="l0" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 0</span> Set up a reproducible CPU training environment</h2>
+  <p class="sub">Goal: a pinned, CPU-only Python environment that can load the model and run a training step. ~20 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> A <b>virtual environment</b> is a private folder of Python packages for one project, so versions never clash with another project. <b>Pinning</b> means writing exact versions (<code>trl==1.18.2</code>) so the lab behaves the same next month; the <b>lock file</b> (<code>uv.lock</code>) pins every indirect dependency too. PyTorch publishes a separate CPU-only wheel (about 200 MB instead of several GB of CUDA libraries), so we point <code>uv</code> at that index for torch only.</p><ol><li>Install <code>uv</code> (<code>curl -LsSf https://astral.sh/uv/install.sh | sh</code>) and Python 3.12 or 3.13.</li><li>Create the project and save this <code>pyproject.toml</code>, then run <code>uv sync</code>.</li><li>Copy the shared <code>llm_adapter.py</code> into <code>src/freightparse/</code> (we added token counting to it for the cost lab).</li></ol><p class="muted" style="margin:6px 0 0"><code>pyproject.toml</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">[project]
+name = &quot;freightparse&quot;
+version = &quot;0.1.0&quot;
+description = &quot;Kestrel Freight: LoRA fine-tune a small model to extract shipping requests into strict JSON (CPU-only lab)&quot;
+requires-python = &quot;&gt;=3.12,&lt;3.14&quot;
+dependencies = [
+    &quot;torch==2.15.0&quot;,
+    &quot;transformers==5.23.0&quot;,
+    &quot;trl==1.18.2&quot;,
+    &quot;peft==0.21.3&quot;,
+    &quot;datasets==5.2.0&quot;,
+    &quot;accelerate==1.16.0&quot;,
+    &quot;pydantic==2.*&quot;,
+]
+
+[dependency-groups]
+dev = [&quot;pytest&gt;=8&quot;]
+
+[tool.uv]
+package = true
+
+[tool.uv.sources]
+torch = [{ index = &quot;pytorch-cpu&quot; }]
+
+[[tool.uv.index]]
+name = &quot;pytorch-cpu&quot;
+url = &quot;https://download.pytorch.org/whl/cpu&quot;
+explicit = true
+
+[build-system]
+requires = [&quot;hatchling&quot;]
+build-backend = &quot;hatchling.build&quot;
+
+[tool.hatch.build.targets.wheel]
+packages = [&quot;src/freightparse&quot;]
+
+[tool.pytest.ini_options]
+testpaths = [&quot;tests&quot;]</pre><p>We pinned versions that had been out for at least a week (TRL 1.19.0 was released the day we built this; 1.18.2 had a week of bug reports behind it). Check what is current with <code>curl -s https://pypi.org/pypi/trl/json</code>.</p><details><summary><b>Expert notes</b></summary><p><b>Threads on shared hardware.</b> PyTorch defaults to one thread per core. On our 4-vCPU box shared with other jobs, a 2048×2048 matmul ran at <b>135.0 GFLOPS with 1 thread, 248.2 with 2, and 4.6 with 4</b>: every op waits for its slowest thread, and with oversubscription one thread is always descheduled. All our scripts read <code>FT_THREADS</code> (default 2). On a dedicated machine, benchmark 4.</p><p><b>Reproducibility in production</b> means more than pins: record the model <i>revision</i> (a commit hash on the Hub), the dataset hash, the seed and the exact command for every run. Our <code>results/train_*.json</code> keeps hyperparameters next to the curve.</p><p><b>Interview question:</b> “Training is 10× slower on the new box with more cores. First check?” <i>Thread oversubscription: compare <code>torch.get_num_threads()</code> with free cores and other processes; then BLAS backend and CPU flags (AVX-512/AMX).</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><pre class="mono" style="white-space:pre-wrap"> + torch==2.15.0+cpu
+ + transformers==5.23.0
+ + trl==1.18.2
+ + peft==0.21.3 ... (54 packages, 9.9 s)</pre><p>Speed probe (<code>scripts/speed_probe.py</code>, 4×256 tokens, forward + backward, full model): <b>10.77 s</b> fp32 and <b>7.63 s</b> bf16 with 2 threads; with 4 threads it took 32.13 s. Generation ran at about 13.4 tokens/s single-stream.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p><code>uv sync</code> resolves once and writes <code>uv.lock</code>; the explicit <code>pytorch-cpu</code> index stops uv from pulling CUDA wheels for a machine with no GPU. Separating the CPU index from PyPI (<code>explicit = true</code>) means only torch comes from it.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>pip + venv</b> with a <code>requirements.txt</code> works; <b>conda/mamba</b> if you need non-Python libraries; <b>Docker</b> when the target is a server. For GPU work, <b>Unsloth</b> ships its own tuned install. uv is simply the fastest way to get a locked, repeatable environment.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>CUDA wheels downloading: you missed <code>[tool.uv.sources]</code>. <code>torch==2.15.0+cpu</code> should appear in <code>uv sync</code> output. Training absurdly slow: set <code>FT_THREADS=1</code> or <code>2</code> and re-measure.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Run <code>scripts/speed_probe.py</code> with 1, 2 and 4 threads on your own machine and pick the fastest.</p></div>
+  </div>
+</section><section class="pg" id="l1" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 1</span> Define the task and the eval before any model</h2>
+  <p class="sub">Goal: a strict JSON contract and a scorer you trust, with tests. ~45 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> Kestrel Freight’s booking desk gets messages like “pls move coll on KF3771312 to 7 Jan”. The booking system needs nine fields. Before training anything we write down <i>exactly</i> what a correct answer is (the <b>schema</b>) and how we score an answer (the <b>eval</b>). If you skip this, every later number is an opinion. <b>Pydantic</b> is a Python library that checks data against a declared shape; <code>extra="forbid"</code> rejects unknown keys and <code>strict=True</code> refuses to turn the string "4" into the number 4.</p><p class="muted" style="margin:6px 0 0"><code>src/freightparse/schema.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;The contract: what a Kestrel Freight booking-desk message must be turned into.
+
+Every downstream system (the TMS booking API, the claims queue) reads this JSON, so the
+schema is strict: unknown keys, wrong types or out-of-vocabulary values are failures.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import json
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+Intent = Literal[&quot;book_pickup&quot;, &quot;reschedule&quot;, &quot;cancel&quot;, &quot;report_damage&quot;, &quot;change_address&quot;, &quot;track&quot;]
+Service = Literal[&quot;standard&quot;, &quot;express&quot;, &quot;same_day&quot;]
+
+FIELDS = [&quot;intent&quot;, &quot;reference&quot;, &quot;pickup_date&quot;, &quot;origin_postcode&quot;, &quot;destination_postcode&quot;,
+          &quot;pieces&quot;, &quot;weight_kg&quot;, &quot;service&quot;, &quot;hazardous&quot;]
+
+
+class Shipment(BaseModel):
+    model_config = ConfigDict(extra=&quot;forbid&quot;, strict=True)
+    intent: Intent
+    reference: str | None = Field(pattern=r&quot;^KF\d{7}$&quot;)
+    pickup_date: str | None = Field(pattern=r&quot;^2026-\d\d-\d\d$&quot;)
+    origin_postcode: str | None
+    destination_postcode: str | None
+    pieces: int | None = Field(ge=1)
+    weight_kg: float | int | None = Field(gt=0)
+    service: Service
+    hazardous: bool
+
+
+def extract_json(text: str) -&gt; str | None:
+    &quot;&quot;&quot;Pull the first {...} block out of a model reply (models love ```json fences).&quot;&quot;&quot;
+    text = re.sub(r&quot;```(?:json)?&quot;, &quot;&quot;, text)
+    start = text.find(&quot;{&quot;)
+    if start &lt; 0:
+        return None
+    depth = 0
+    for i, ch in enumerate(text[start:], start):
+        depth += ch == &quot;{&quot;
+        depth -= ch == &quot;}&quot;
+        if depth == 0:
+            return text[start:i + 1]
+    return None
+
+
+def parse(text: str) -&gt; tuple[dict | None, str]:
+    &quot;&quot;&quot;Return (record, status). status is &#x27;ok&#x27;, &#x27;no_json&#x27;, &#x27;bad_json&#x27; or &#x27;schema&#x27;.&quot;&quot;&quot;
+    blob = extract_json(text)
+    if blob is None:
+        return None, &quot;no_json&quot;
+    try:
+        obj = json.loads(blob)
+    except json.JSONDecodeError:
+        return None, &quot;bad_json&quot;
+    try:
+        return Shipment.model_validate(obj).model_dump(), &quot;ok&quot;
+    except ValidationError:
+        # keep the raw dict so field-level scoring can still give partial credit
+        return (obj if isinstance(obj, dict) else None), &quot;schema&quot;</pre><p>The scorer gives partial credit per field, pools facts into a micro-F1, and resamples <i>messages</i> (not fields) for confidence intervals, because the nine fields in one message succeed or fail together.</p><p class="muted" style="margin:6px 0 0"><code>src/freightparse/metrics.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Scoring written BEFORE any model: field-level P/R/F1, exact match, JSON validity, bootstrap CIs.
+
+Field-level scoring treats every non-null field as a fact to extract:
+  gold non-null, pred equal      -&gt; TP
+  gold non-null, pred wrong/null -&gt; FN (and FP if pred was a wrong non-null value)
+  gold null,     pred non-null   -&gt; FP (hallucinated field)
+Micro-F1 pools all facts; per-field F1 shows WHERE a model fails.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import random
+import re
+
+from .schema import FIELDS
+
+
+def norm(field: str, v):
+    &quot;&quot;&quot;Light normalisation so &#x27;1,200&#x27; vs 1200 or &#x27;m1 2ab&#x27; vs &#x27;M1 2AB&#x27; are not counted as errors.&quot;&quot;&quot;
+    if v is None or v == &quot;&quot;:
+        return None
+    if field in (&quot;origin_postcode&quot;, &quot;destination_postcode&quot;, &quot;reference&quot;) and isinstance(v, str):
+        return re.sub(r&quot;\s+&quot;, &quot;&quot;, v).upper()
+    if field in (&quot;weight_kg&quot;, &quot;pieces&quot;):
+        try:
+            return round(float(str(v).replace(&quot;,&quot;, &quot;&quot;)), 1)
+        except ValueError:
+            return str(v)
+    if field == &quot;hazardous&quot;:
+        return v if isinstance(v, bool) else str(v).lower() == &quot;true&quot;
+    return v
+
+
+def score_one(gold: dict, pred: dict | None) -&gt; dict:
+    pred = pred or {}
+    out = {&quot;tp&quot;: 0, &quot;fp&quot;: 0, &quot;fn&quot;: 0, &quot;fields&quot;: {}}
+    for f in FIELDS:
+        g, p = norm(f, gold.get(f)), norm(f, pred.get(f))
+        tp = int(g is not None and p == g)
+        fn = int(g is not None and p != g)
+        fp = int(p is not None and p != g)
+        out[&quot;fields&quot;][f] = (tp, fp, fn)
+        out[&quot;tp&quot;] += tp; out[&quot;fp&quot;] += fp; out[&quot;fn&quot;] += fn
+    out[&quot;exact&quot;] = int(out[&quot;fp&quot;] == 0 and out[&quot;fn&quot;] == 0)
+    return out
+
+
+def f1(tp: int, fp: int, fn: int) -&gt; float:
+    return 0.0 if tp == 0 else 2 * tp / (2 * tp + fp + fn)
+
+
+def aggregate(scores: list[dict], statuses: list[str]) -&gt; dict:
+    tp = sum(s[&quot;tp&quot;] for s in scores); fp = sum(s[&quot;fp&quot;] for s in scores); fn = sum(s[&quot;fn&quot;] for s in scores)
+    per_field = {}
+    for f in FIELDS:
+        a = [sum(s[&quot;fields&quot;][f][i] for s in scores) for i in range(3)]
+        per_field[f] = round(f1(*a), 3)
+    n = len(scores)
+    return {&quot;n&quot;: n, &quot;micro_f1&quot;: round(f1(tp, fp, fn), 4),
+            &quot;exact_match&quot;: round(sum(s[&quot;exact&quot;] for s in scores) / n, 4),
+            &quot;json_valid&quot;: round(sum(st == &quot;ok&quot; for st in statuses) / n, 4),
+            &quot;per_field_f1&quot;: per_field}
+
+
+def bootstrap_ci(scores: list[dict], statuses: list[str], key: str = &quot;micro_f1&quot;,
+                 iters: int = 2000, seed: int = 0) -&gt; tuple[float, float]:
+    &quot;&quot;&quot;95% percentile bootstrap over EXAMPLES (not fields: fields in one message are correlated).&quot;&quot;&quot;
+    rng = random.Random(seed)
+    n = len(scores)
+    vals = []
+    for _ in range(iters):
+        idx = [rng.randrange(n) for _ in range(n)]
+        vals.append(aggregate([scores[i] for i in idx], [statuses[i] for i in idx])[key])
+    vals.sort()
+    return round(vals[int(0.025 * iters)], 4), round(vals[int(0.975 * iters) - 1], 4)
+
+
+def paired_bootstrap(a: list[dict], b: list[dict], sa: list[str], sb: list[str],
+                     iters: int = 2000, seed: int = 0) -&gt; dict:
+    &quot;&quot;&quot;Is model B better than model A on the SAME examples? Resample examples, keep pairs.&quot;&quot;&quot;
+    rng = random.Random(seed)
+    n = len(a)
+    diffs = []
+    for _ in range(iters):
+        idx = [rng.randrange(n) for _ in range(n)]
+        fa = aggregate([a[i] for i in idx], [sa[i] for i in idx])[&quot;micro_f1&quot;]
+        fb = aggregate([b[i] for i in idx], [sb[i] for i in idx])[&quot;micro_f1&quot;]
+        diffs.append(fb - fa)
+    diffs.sort()
+    return {&quot;mean_diff&quot;: round(sum(diffs) / iters, 4),
+            &quot;ci95&quot;: (round(diffs[int(0.025 * iters)], 4), round(diffs[int(0.975 * iters) - 1], 4)),
+            &quot;p_b_not_better&quot;: round(sum(d &lt;= 0 for d in diffs) / iters, 4)}</pre><p>Tests pin down the behaviour, including the tricky cases (fenced JSON, hallucinated fields, strict types) and a fake LLM for the data pipeline:</p><p class="muted" style="margin:6px 0 0"><code>tests/test_core.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Offline tests: no model download, no LLM calls.&quot;&quot;&quot;
+import json
+import random
+
+import pytest
+
+from freightparse import datagen
+from freightparse.dataset import build_splits, to_trl
+from freightparse.metrics import aggregate, paired_bootstrap, score_one
+from freightparse.prompts import target
+from freightparse.schema import FIELDS, Shipment, parse
+
+GOLD = {&quot;intent&quot;: &quot;book_pickup&quot;, &quot;reference&quot;: None, &quot;pickup_date&quot;: &quot;2026-03-03&quot;,
+        &quot;origin_postcode&quot;: &quot;LS11 5QR&quot;, &quot;destination_postcode&quot;: &quot;B6 7EU&quot;, &quot;pieces&quot;: 4,
+        &quot;weight_kg&quot;: 620, &quot;service&quot;: &quot;express&quot;, &quot;hazardous&quot;: False}
+
+
+def test_parse_strips_fences_and_validates():
+    rec, st = parse(&quot;Sure!\n```json\n&quot; + json.dumps(GOLD) + &quot;\n```&quot;)
+    assert st == &quot;ok&quot; and rec[&quot;pieces&quot;] == 4
+
+
+@pytest.mark.parametrize(&quot;bad,status&quot;, [
+    (&quot;no json here&quot;, &quot;no_json&quot;),
+    (&#x27;{&quot;intent&quot;: &quot;book_pickup&quot;,}&#x27;, &quot;bad_json&quot;),
+    (json.dumps(GOLD | {&quot;intent&quot;: &quot;teleport&quot;}), &quot;schema&quot;),
+    (json.dumps(GOLD | {&quot;extra&quot;: 1}), &quot;schema&quot;),
+    (json.dumps(GOLD | {&quot;pieces&quot;: &quot;4&quot;}), &quot;schema&quot;),           # strict: no string-&gt;int coercion
+    (json.dumps({k: v for k, v in GOLD.items() if k != &quot;service&quot;}), &quot;schema&quot;),  # all keys required
+])
+def test_parse_failures(bad, status):
+    assert parse(bad)[1] == status
+
+
+def test_field_scoring_counts_hallucination_and_miss():
+    pred = GOLD | {&quot;reference&quot;: &quot;KF1111111&quot;, &quot;weight_kg&quot;: None, &quot;origin_postcode&quot;: &quot;ls115qr&quot;}
+    s = score_one(GOLD, pred)
+    assert s[&quot;fields&quot;][&quot;origin_postcode&quot;] == (1, 0, 0)      # normalised postcode still matches
+    assert s[&quot;fields&quot;][&quot;reference&quot;] == (0, 1, 0)            # hallucinated: FP only
+    assert s[&quot;fields&quot;][&quot;weight_kg&quot;] == (0, 0, 1)            # missed: FN only
+    assert s[&quot;exact&quot;] == 0
+
+
+def test_perfect_and_empty_predictions():
+    m = aggregate([score_one(GOLD, GOLD)], [&quot;ok&quot;])
+    assert m[&quot;micro_f1&quot;] == 1.0 and m[&quot;exact_match&quot;] == 1.0
+    m = aggregate([score_one(GOLD, None)], [&quot;no_json&quot;])
+    assert m[&quot;micro_f1&quot;] == 0.0 and m[&quot;json_valid&quot;] == 0.0
+
+
+def test_paired_bootstrap_detects_a_clear_win():
+    good = [score_one(GOLD, GOLD)] * 30
+    bad = [score_one(GOLD, None)] * 30
+    r = paired_bootstrap(bad, good, [&quot;no_json&quot;] * 30, [&quot;ok&quot;] * 30, iters=200)
+    assert r[&quot;mean_diff&quot;] == 1.0 and r[&quot;p_b_not_better&quot;] == 0.0
+
+
+def test_sampled_labels_are_schema_valid_and_consistent():
+    rng = random.Random(0)
+    for _ in range(300):
+        g, h = datagen.sample_label(rng)
+        Shipment.model_validate(g)
+        assert list(g) == FIELDS
+        assert (g[&quot;reference&quot;] is None) == (g[&quot;intent&quot;] == &quot;book_pickup&quot;)
+        if g[&quot;intent&quot;] == &quot;book_pickup&quot;:
+            assert &quot;write_date_as&quot; in h and &quot;weight_as&quot; in h
+
+
+def test_check_message_catches_missing_and_extra_reference():
+    g = {f: None for f in FIELDS} | {&quot;intent&quot;: &quot;track&quot;, &quot;reference&quot;: &quot;KF1234567&quot;}
+    assert datagen.check_message(g, &quot;Where is my parcel KF1234567 please, it is late again &quot; * 2) == []
+    assert &quot;reference KF1234567 not found&quot; in datagen.check_message(g, &quot;where is my parcel &quot; * 5)[0]
+    assert datagen.check_message(GOLD, &quot;book from LS11 5QR to B6 7EU ref KF7654321 &quot; * 3)
+
+
+def test_generate_and_split_with_fake_llm(tmp_path, monkeypatch):
+    class FakeLLM:
+        class usage:
+            cost_usd = 0.0
+            seconds = 0.0
+
+        def complete(self, prompt, system=&quot;&quot;):
+            items = json.loads(prompt.split(&quot;Items:\n&quot;)[1].split(&quot;\n\nReturn&quot;)[0])
+            out = []
+            for it in items:
+                f = it[&quot;facts&quot;]
+                words = &quot; &quot;.join(str(v) for v in f.values()) + &quot; &quot; + it[&quot;id&quot;].replace(&quot;-&quot;, &quot; &quot;)
+                out.append({&quot;id&quot;: it[&quot;id&quot;], &quot;message&quot;: f&quot;Hello team, please help with this request today: {words} many thanks and kind regards from us&quot;})
+            return json.dumps(out)
+
+    monkeypatch.setattr(datagen, &quot;get_llm&quot;, lambda: FakeLLM())
+    stats = datagen.generate(tmp_path / &quot;raw.jsonl&quot;, n_per_persona=40, cache_dir=tmp_path / &quot;c&quot;)
+    assert stats[&quot;calls&quot;] == 60 and stats[&quot;rejected&quot;] == 0
+    again = datagen.generate(tmp_path / &quot;raw.jsonl&quot;, n_per_persona=40, cache_dir=tmp_path / &quot;c&quot;)
+    assert again[&quot;calls&quot;] == 0 and again[&quot;cached&quot;] == 60    # cache makes reruns free
+    rep = build_splits(tmp_path / &quot;raw.jsonl&quot;, tmp_path / &quot;splits&quot;, near_dup=0.99)
+    assert rep[&quot;test_iid&quot;] == 64 and rep[&quot;test_ood&quot;] == 120 and rep[&quot;val&quot;] == 40
+    personas_train = {json.loads(l)[&quot;persona&quot;] for l in (tmp_path / &quot;splits/train.jsonl&quot;).open()}
+    personas_ood = {json.loads(l)[&quot;persona&quot;] for l in (tmp_path / &quot;splits/test_ood.jsonl&quot;).open()}
+    assert not personas_train &amp; personas_ood                # split by template: no persona leaks
+
+
+def test_trl_row_shape_and_target_roundtrip():
+    row = to_trl({&quot;message&quot;: &quot;hi&quot;, &quot;gold&quot;: GOLD})
+    assert [m[&quot;role&quot;] for m in row[&quot;prompt&quot;]] == [&quot;system&quot;, &quot;user&quot;]
+    assert row[&quot;completion&quot;][0][&quot;role&quot;] == &quot;assistant&quot;
+    assert parse(target(GOLD)) == (Shipment.model_validate(GOLD).model_dump(), &quot;ok&quot;)</pre><p>Run: <code>uv run pytest -q</code></p><p class="muted"><b>If you’re stuck:</b> if <code>Field(pattern=...)</code> on an optional string errors, check you are on Pydantic 2; the pattern applies only when the value is a string.</p><details><summary><b>Expert notes</b></summary><p><b>Three metrics, three questions.</b> JSON validity asks “can the pipeline even parse it?”; field F1 asks “how many facts are right?”; exact match asks “how many messages need no human touch?”. Business cost usually tracks exact match (a booking with one wrong postcode is a wrong booking), so report all three.</p><p><b>Normalisation is policy.</b> We forgive case and spaces in postcodes and “1,200” vs 1200; we do <i>not</i> forgive 2026-12-02 for 2026-02-12. Write these rules down before seeing model outputs, or you will unconsciously tune the scorer to the model.</p><p><b>Why resample messages?</b> Fields within a message are correlated (a misread message usually breaks several). Bootstrapping fields would pretend you have 9× more independent evidence and give CIs that are too narrow.</p><p><b>Interview question:</b> “Your extractor has 0.95 F1 but ops say it is useless. How?” <i>F1 is per fact; with 9 fields, 0.95 per-field accuracy can mean only ~63% of messages fully right (0.95⁹). Report exact match and per-field F1 weighted by business cost.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><pre class="mono" style="white-space:pre-wrap">$ uv run pytest -q
+..............                                                           [100%]
+14 passed in 0.92s</pre><p>The fake-LLM test proves three properties without any network: 60 writer calls for 12 personas × 40 messages, a second run makes <b>0</b> calls (cache), and no persona appears in both train and test.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>The contract is the single source of truth: training targets are produced by <code>json.dumps(gold)</code> in a fixed key order, and every model’s output goes through the same <code>parse()</code>. Because the scorer existed first, nothing about it was chosen to flatter a model.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Structured outputs / constrained decoding</b> (Anthropic and OpenAI JSON schema modes, <b>Outlines</b>, <b>XGrammar</b>, llama.cpp grammars) guarantee valid JSON at decode time; they do not guarantee correct <i>values</i>. <b>DeepEval</b>, <b>Promptfoo</b> and <b>Inspect</b> are eval harnesses if you want dashboards; for extraction, a 100-line scorer you can read is usually better.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>All tests failing on import: run from the project root so <code>uv</code> installs the package (<code>[tool.uv] package = true</code>).</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add a cost-weighted score: a wrong <code>hazardous</code> flag (dangerous goods on the wrong vehicle) costs 20× a wrong piece count.</p></div>
+  </div>
+</section><section class="pg" id="l2" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 2</span> Baselines: is fine-tuning even needed?</h2>
+  <p class="sub">Goal: measure the cheapest options first: the small model prompted, and a frontier model prompted. ~40 minutes of compute.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> A <b>baseline</b> is the score you get without the expensive thing. If a well-written prompt already works, fine-tuning is waste. <b>Zero-shot</b> means instructions only; <b>few-shot</b> adds worked examples to the prompt. We try both on the 135M model, and the same spec on a frontier model through <code>get_llm()</code>, recording its cost and latency.</p><p class="muted" style="margin:6px 0 0"><code>src/freightparse/prompts.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Prompts. Baselines get the full spec; the fine-tuned model gets a one-line system prompt,
+because the spec now lives in its weights (that&#x27;s one of the things you pay to fine-tune for).&quot;&quot;&quot;
+from __future__ import annotations
+
+import json
+
+SPEC_SYSTEM = &quot;&quot;&quot;You extract shipping requests sent to Kestrel Freight into JSON.
+Return ONLY one JSON object with exactly these keys:
+- intent: one of &quot;book_pickup&quot;, &quot;reschedule&quot;, &quot;cancel&quot;, &quot;report_damage&quot;, &quot;change_address&quot;, &quot;track&quot;
+- reference: consignment reference like &quot;KF1234567&quot;, or null
+- pickup_date: &quot;2026-MM-DD&quot; (assume year 2026) for a new or rescheduled pickup, else null
+- origin_postcode: UK postcode where goods are collected, or null
+- destination_postcode: UK postcode of delivery (the NEW one for an address change), or null
+- pieces: integer number of pallets/cartons/boxes/pieces, or null
+- weight_kg: total weight in kilograms as a number (1.2 tonnes = 1200), or null
+- service: &quot;express&quot; for next-day/express, &quot;same_day&quot; for same-day, otherwise &quot;standard&quot;
+- hazardous: true if dangerous goods (batteries, aerosols, paint, chemicals, gas, flammables), else false
+Use null for anything not stated. No prose, no markdown.&quot;&quot;&quot;
+
+TUNED_SYSTEM = &quot;Extract the Kestrel Freight request as JSON.&quot;
+
+FEW_SHOT = [
+    (&quot;Hi, can you collect 4 pallets (620kg) from LS11 5QR on 3rd March and take them to B6 7EU? &quot;
+     &quot;Next-day please. Thanks, Amy&quot;,
+     {&quot;intent&quot;: &quot;book_pickup&quot;, &quot;reference&quot;: None, &quot;pickup_date&quot;: &quot;2026-03-03&quot;,
+      &quot;origin_postcode&quot;: &quot;LS11 5QR&quot;, &quot;destination_postcode&quot;: &quot;B6 7EU&quot;, &quot;pieces&quot;: 4,
+      &quot;weight_kg&quot;: 620, &quot;service&quot;: &quot;express&quot;, &quot;hazardous&quot;: False}),
+    (&quot;Our delivery KF5550123 needs to go to NG7 2RD instead of the old address. Cheers&quot;,
+     {&quot;intent&quot;: &quot;change_address&quot;, &quot;reference&quot;: &quot;KF5550123&quot;, &quot;pickup_date&quot;: None,
+      &quot;origin_postcode&quot;: None, &quot;destination_postcode&quot;: &quot;NG7 2RD&quot;, &quot;pieces&quot;: None,
+      &quot;weight_kg&quot;: None, &quot;service&quot;: &quot;standard&quot;, &quot;hazardous&quot;: False}),
+]
+
+
+def messages(text: str, mode: str) -&gt; list[dict]:
+    &quot;&quot;&quot;mode: &#x27;zero&#x27; (spec only), &#x27;few&#x27; (spec + 2 worked examples), &#x27;tuned&#x27; (short prompt).&quot;&quot;&quot;
+    if mode == &quot;tuned&quot;:
+        return [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: TUNED_SYSTEM}, {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: text}]
+    msgs = [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: SPEC_SYSTEM}]
+    if mode == &quot;few&quot;:
+        for q, a in FEW_SHOT:
+            msgs += [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: q},
+                     {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: json.dumps(a)}]
+    return msgs + [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: text}]
+
+
+def target(gold: dict) -&gt; str:
+    &quot;&quot;&quot;The exact assistant string we train on: compact, fixed key order.&quot;&quot;&quot;
+    return json.dumps(gold, separators=(&quot;,&quot;, &quot;:&quot;))</pre><p class="muted" style="margin:6px 0 0"><code>src/freightparse/infer.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Batched greedy generation with a local HF model (optionally + a LoRA adapter).&quot;&quot;&quot;
+from __future__ import annotations
+
+import os
+import time
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from .prompts import messages
+
+# On a shared 4-vCPU box, 4 torch threads were 50x SLOWER than 2 (stragglers stall every op).
+torch.set_num_threads(int(os.environ.get(&quot;FT_THREADS&quot;, &quot;2&quot;)))
+
+
+class Extractor:
+    def __init__(self, model_id: str, adapter: str | None = None, merge: bool = True):
+        self.tok = AutoTokenizer.from_pretrained(adapter or model_id)
+        self.tok.padding_side = &quot;left&quot;  # decoder-only batching: pad on the left
+        model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32)
+        if adapter:
+            from peft import PeftModel
+            model = PeftModel.from_pretrained(model, adapter)
+            if merge:
+                model = model.merge_and_unload()  # fold B@A into W: zero adapter overhead
+        self.model = model.eval()
+
+    @torch.inference_mode()
+    def generate(self, texts: list[str], mode: str, batch_size: int = 8,
+                 max_new_tokens: int = 120) -&gt; tuple[list[str], dict]:
+        outs, t0, new_tokens = [], time.time(), 0
+        for i in range(0, len(texts), batch_size):
+            chats = [messages(t, mode) for t in texts[i:i + batch_size]]
+            enc = self.tok.apply_chat_template(chats, add_generation_prompt=True, padding=True,
+                                               return_tensors=&quot;pt&quot;, return_dict=True)
+            gen = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
+                                      pad_token_id=self.tok.pad_token_id)
+            tail = gen[:, enc[&quot;input_ids&quot;].shape[1]:]
+            new_tokens += int((tail != self.tok.pad_token_id).sum())
+            outs += self.tok.batch_decode(tail, skip_special_tokens=True)
+        dt = time.time() - t0
+        return outs, {&quot;seconds&quot;: round(dt, 1), &quot;per_example_s&quot;: round(dt / max(1, len(texts)), 2),
+                      &quot;new_tokens&quot;: new_tokens}</pre><p class="muted" style="margin:6px 0 0"><code>scripts/evaluate.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Score one system on the held-out splits. Predictions are cached in results/preds_&lt;name&gt;.jsonl.
+
+  uv run python scripts/evaluate.py --name base_zero --mode zero
+  uv run python scripts/evaluate.py --name lora_r16 --mode tuned --adapter runs/lora_r16
+&quot;&quot;&quot;
+import argparse
+import json
+from pathlib import Path
+
+from freightparse.dataset import load
+from freightparse.metrics import aggregate, bootstrap_ci, score_one
+from freightparse.schema import parse
+
+MODEL = &quot;HuggingFaceTB/SmolLM2-135M-Instruct&quot;
+
+
+def score_file(pred_path: Path, splits=(&quot;test_iid&quot;, &quot;test_ood&quot;)) -&gt; dict:
+    rows = load(pred_path)
+    out = {}
+    for split in list(splits) + [&quot;all&quot;]:
+        rs = [r for r in rows if split == &quot;all&quot; or r[&quot;split&quot;] == split]
+        parsed = [parse(r[&quot;output&quot;]) for r in rs]
+        scores = [score_one(r[&quot;gold&quot;], p) for r, (p, _) in zip(rs, parsed)]
+        sts = [s for _, s in parsed]
+        m = aggregate(scores, sts)
+        m[&quot;micro_f1_ci95&quot;] = bootstrap_ci(scores, sts)
+        m[&quot;exact_ci95&quot;] = bootstrap_ci(scores, sts, key=&quot;exact_match&quot;)
+        out[split] = m
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--name&quot;, required=True)
+    ap.add_argument(&quot;--mode&quot;, choices=[&quot;zero&quot;, &quot;few&quot;, &quot;tuned&quot;], required=True)
+    ap.add_argument(&quot;--model&quot;, default=MODEL)
+    ap.add_argument(&quot;--adapter&quot;)
+    ap.add_argument(&quot;--splits&quot;, default=&quot;test_iid,test_ood&quot;)
+    ap.add_argument(&quot;--limit&quot;, type=int)
+    a = ap.parse_args()
+    pred_path = Path(f&quot;results/preds_{a.name}.jsonl&quot;)
+    rows = [r | {&quot;split&quot;: s} for s in a.splits.split(&quot;,&quot;) for r in load(Path(f&quot;data/{s}.jsonl&quot;))]
+    rows = rows[: a.limit] if a.limit else rows
+    done = {r[&quot;id&quot;] for r in load(pred_path)} if pred_path.exists() else set()
+    todo = [r for r in rows if r[&quot;id&quot;] not in done]
+    if todo:  # resumable: predictions are appended batch by batch, so a killed run loses little
+        from freightparse.infer import Extractor
+        ex = Extractor(a.model, a.adapter)
+        timing = {&quot;seconds&quot;: 0.0, &quot;n&quot;: 0, &quot;new_tokens&quot;: 0}
+        for i in range(0, len(todo), 8):
+            chunk = todo[i:i + 8]
+            outs, t = ex.generate([r[&quot;message&quot;] for r in chunk], a.mode)
+            with pred_path.open(&quot;a&quot;) as f:
+                f.writelines(json.dumps(r | {&quot;output&quot;: o}) + &quot;\n&quot; for r, o in zip(chunk, outs))
+            timing[&quot;seconds&quot;] += t[&quot;seconds&quot;]; timing[&quot;n&quot;] += len(chunk); timing[&quot;new_tokens&quot;] += t[&quot;new_tokens&quot;]
+            print(f&quot;{timing[&#x27;n&#x27;]}/{len(todo)} done, {timing[&#x27;seconds&#x27;]:.0f}s&quot;, flush=True)
+        timing[&quot;per_example_s&quot;] = round(timing[&quot;seconds&quot;] / timing[&quot;n&quot;], 2)
+        Path(f&quot;results/timing_{a.name}.json&quot;).write_text(json.dumps(timing))
+        print(&quot;timing&quot;, timing)
+    m = score_file(pred_path, a.splits.split(&quot;,&quot;))
+    Path(f&quot;results/metrics_{a.name}.json&quot;).write_text(json.dumps(m, indent=1))
+    for split, v in m.items():
+        print(f&quot;{a.name:14s} {split:9s} n={v[&#x27;n&#x27;]:3d} F1={v[&#x27;micro_f1&#x27;]:.3f} {v[&#x27;micro_f1_ci95&#x27;]} &quot;
+              f&quot;exact={v[&#x27;exact_match&#x27;]:.3f} json_valid={v[&#x27;json_valid&#x27;]:.3f}&quot;)
+    print(&quot;per-field F1 (all):&quot;, m[&quot;all&quot;][&quot;per_field_f1&quot;])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p class="muted" style="margin:6px 0 0"><code>scripts/frontier_baseline.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Frontier-model baseline through get_llm(): same spec prompt, one call per message, cached.
+
+Writes results/preds_frontier.jsonl (same format as evaluate.py) and results/frontier_cost.json.
+&quot;&quot;&quot;
+import hashlib
+import json
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from freightparse.dataset import load
+from freightparse.llm_adapter import get_llm
+from freightparse.prompts import SPEC_SYSTEM
+
+CACHE = Path(&quot;data/llm_cache/frontier&quot;); CACHE.mkdir(parents=True, exist_ok=True)
+llm = get_llm()
+SPLITS = sys.argv[1].split(&quot;,&quot;) if len(sys.argv) &gt; 1 else [&quot;test_iid&quot;, &quot;test_ood&quot;]
+TAG = &quot;&quot; if len(sys.argv) == 1 else &quot;_&quot; + &quot;_&quot;.join(SPLITS)   # e.g. preds_frontier_test_hard.jsonl
+rows = [r | {&quot;split&quot;: s} for s in SPLITS for r in load(Path(f&quot;data/{s}.jsonl&quot;))]
+
+
+def call(r):
+    p = CACHE / (hashlib.sha256((SPEC_SYSTEM + r[&quot;message&quot;]).encode()).hexdigest()[:16] + &quot;.json&quot;)
+    if p.exists():
+        return json.loads(p.read_text())
+    t0 = time.time()
+    out = llm.complete(r[&quot;message&quot;], system=SPEC_SYSTEM)
+    rec = {&quot;output&quot;: out, &quot;latency_s&quot;: round(time.time() - t0, 2)}
+    p.write_text(json.dumps(rec))
+    return rec
+
+
+with ThreadPoolExecutor(4) as pool:
+    recs = list(pool.map(call, rows))
+Path(f&quot;results/preds_frontier{TAG}.jsonl&quot;).write_text(
+    &quot;&quot;.join(json.dumps(r | {&quot;output&quot;: c[&quot;output&quot;]}) + &quot;\n&quot; for r, c in zip(rows, recs)))
+u = llm.usage
+lat = sorted(c[&quot;latency_s&quot;] for c in recs)
+cost = {&quot;model&quot;: getattr(llm, &quot;model&quot;, &quot;?&quot;), &quot;new_calls&quot;: u.calls, &quot;cost_usd_new_calls&quot;: round(u.cost_usd, 4),
+        &quot;input_tokens&quot;: u.input_tokens, &quot;output_tokens&quot;: u.output_tokens,
+        &quot;latency_p50_s&quot;: lat[len(lat) // 2], &quot;latency_p95_s&quot;: lat[int(0.95 * len(lat))]}
+if u.calls:
+    cost[&quot;cost_per_call_usd&quot;] = round(u.cost_usd / u.calls, 6)
+    Path(f&quot;results/frontier_cost{TAG}.json&quot;).write_text(json.dumps(cost, indent=1))
+print(json.dumps(cost))</pre><p>Run:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/evaluate.py --name base_zero --mode zero
+uv run python scripts/evaluate.py --name base_few  --mode few
+uv run python scripts/frontier_baseline.py &amp;&amp; uv run python scripts/score.py frontier</pre><p class="muted"><b>If you’re stuck:</b> batched generation needs <b>left</b> padding for decoder-only models (<code>tok.padding_side = "left"</code>); with right padding the model continues from pad tokens and outputs garbage for every row but the longest.</p><details><summary><b>Expert notes</b></summary><p><b>Make the baseline strong.</b> A weak baseline makes any fine-tune look good. We gave the frontier model the full spec and zero examples and it was already near-perfect, which tells you the task is learnable, and that the case for fine-tuning here is cost, latency and data control, not capability.</p><p><b>Circularity warning.</b> Our messages were <i>written</i> by a Claude model (Lab 3), and a Claude model extracts them. Same-family writer and reader share phrasing habits, which flatters the frontier baseline; see the investigation in Verify. In production, score on real customer messages.</p><p><b>Its 3 errors are instructive:</b> “12/02” read as 2 December (US order) for a UK customer; “2 boxes wet through” filled <code>pieces</code> although our label policy leaves it null for damage reports (a labelling-policy question, not a model bug); one missed origin postcode.</p><p><b>Interview question:</b> “Prompted GPT/Claude scores 99.8% F1. Why would you still fine-tune a small model?” <i>Cost at volume, latency, data residency/offline operation, vendor independence, and a fixed behaviour you version yourself. Only if those matter more than the quality gap and the engineering cost.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>System</th><th>F1 all [95% CI]</th><th>F1 iid</th><th>F1 ood</th><th>Exact</th><th>JSON valid</th></tr></thead><tbody><tr><td>SmolLM2-135M, zero-shot</td><td>0.000 <span class="muted">[0.000, 0.000]</span></td><td>0.000</td><td>0.000</td><td>0.000</td><td>0.000</td></tr><tr><td>SmolLM2-135M, 2-shot</td><td>0.511 <span class="muted">[0.472, 0.550]</span></td><td>0.522</td><td>0.505</td><td>0.114</td><td>0.647</td></tr><tr><td>Frontier (Claude Haiku 5.5), zero-shot</td><td>0.998 <span class="muted">[0.996, 1.000]</span></td><td>1.000</td><td>0.997</td><td>0.984</td><td>1.000</td></tr></tbody></table></div><p>Frontier cost: <b>184 calls, $0.0897</b> ($0.000488/call through the CLI), p50 latency <b>5.94 s</b>, p95 8.14 s. Small-model speed under our shared CPU: 12.14 s/message zero-shot and 8.67 s/message few-shot (batch 8).</p><p>One test message, four answers:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere">MESSAGE: Dear Freight Operations Team,
+
+I am writing to request a collection on 21.09.2026 from our site at L23 5DL, for delivery to LS26 2SD. The consignment comprises 9 pallets weighing 4597 kg in total and contains UN1263 paint tins, which are classified as dangerous goods. Please provide express / next-day service for this movement. Kindly confirm the arrangement and any vehicle requirements in writing.
+
+Regards,
+Daniel Whitfield
+Warehouse Manager, Brookside Coatings Ltd
+
+ZERO-SHOT 135M: Dear Freight Operations Team,
+
+I am writing to request a collection of 21.09.2026 from our site at L23 5DL, for delivery to LS26 2SD. The consignment comprises 9 pallets weighing 4597 kg in total and contains UN1263 paint tins, which are classified as dangerous goods. Please provide express / next-d
+
+2-SHOT 135M: {&quot;intent&quot;: &quot;change_address&quot;, &quot;reference&quot;: &quot;KF5550123&quot;, &quot;pickup_date&quot;: null, &quot;origin_postcode&quot;: null, &quot;destination_postcode&quot;: null, &quot;pieces&quot;: null, &quot;weight_kg&quot;: null, &quot;service&quot;: &quot;standard&quot;, &quot;hazardous&quot;: false}
+
+LoRA 135M (5 ep): {&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-09-21&quot;,&quot;origin_postcode&quot;:&quot;L23 5DL&quot;,&quot;destination_postcode&quot;:&quot;LS26 2SD&quot;,&quot;pieces&quot;:9,&quot;weight_kg&quot;:4597,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}
+
+GOLD: {&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-09-21&quot;,&quot;origin_postcode&quot;:&quot;L23 5DL&quot;,&quot;destination_postcode&quot;:&quot;LS26 2SD&quot;,&quot;pieces&quot;:9,&quot;weight_kg&quot;:4597,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}</pre><p>The 2-shot model copied the example’s reference <code>KF5550123</code> into <b>29</b> of 184 answers.</p><p><b>Is the frontier’s perfect test_iid score circular?</b> We checked three things. (1) <i>Who made the labels?</i> Python sampled every label before any text existed (Lab 3), so no model labelled anything, and nothing from the test set was ever shown to the extractor. (2) <i>Who wrote the text?</i> Claude Haiku, the same family as the extractor, and the spot check found it pasting our hint phrases. That part <i>is</i> circular: the messages state facts in a style this model reads easily. (3) <i>Does the score hold off-distribution?</i> On the three held-out personas it is 0.997 F1. On 12 hard messages written and labelled by hand for this check (<code>data/test_hard.jsonl</code>: quoted old bookings, two references, spelled-out numbers, an unspaced postcode, chemicals and UN numbers absent from the training goods list) it scored 12/12 exact. Twelve cases only bound its error rate below about 25% (rule of three), and they were written by the lab author, itself a Claude model, so they are not fully independent. Conclusion: the ceiling is real for messages of this difficulty, the synthetic test sets are easier than real traffic, and the bigger finding is the fine-tuned model’s drop on the same 12 messages to F1 0.746 (Lab 6).</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>The 135M model has never seen this schema; with 273 tokens of instructions it mostly echoes or paraphrases the message. A frontier model has the reading comprehension and the instruction following to do it from the spec alone. Fine-tuning tries to move the small model’s behaviour, not its knowledge: the facts are all in the message, it only has to learn where to copy them and in what shape.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Bigger small models</b> (Qwen2.5-0.5B/1.5B-Instruct, SmolLM2-1.7B, Llama 3.2 1B/3B, Gemma 3 1B) prompt much better: try one before tuning. <b>Constrained decoding</b> fixes JSON validity but not value accuracy. <b>Prompt optimisers</b> such as DSPy can find better instructions and examples automatically. Classic NER/regex works for references and postcodes but not for intent or “is this dangerous goods”.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Frontier calls failing: check <code>claude -p "hi"</code> works, or set <code>ANTHROPIC_API_KEY</code>. Eval very slow: lower <code>max_new_tokens</code> only after checking outputs are not truncated.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Run the same baselines with <code>--model Qwen/Qwen2.5-0.5B-Instruct</code>: does a 4× bigger model close the gap without training?</p></div>
+  </div>
+</section><section class="pg" id="l3" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 3</span> Build the training data: labels first, then text</h2>
+  <p class="sub">Goal: a clean, deduplicated dataset with a held-out test set that shares no writing style with training. ~30 minutes (LLM calls run in parallel).</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> <b>Synthetic data</b> is training data written by a model instead of collected from users. The usual trap is asking an LLM to write messages <i>and</i> label them: then your labels are only as good as the LLM. We flip it: Python samples the correct JSON (so labels are right by construction), and the LLM only writes a message that states those facts in a given <b>persona</b> (a writing style such as “terse SMS” or “voicemail transcript”). Automatic checks reject messages that drop a postcode or invent a reference; a human reads a random sample; near-duplicates are removed; and whole personas are held out for testing.</p><p class="muted" style="margin:6px 0 0"><code>src/freightparse/datagen.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Synthetic training data, labels FIRST.
+
+We sample the gold JSON in code (so labels are correct by construction), then ask an LLM to
+write a realistic customer message that expresses exactly those facts in a given persona and
+format. The LLM is a writer, not a labeller. Automated checks + a human spot-check catch
+messages that drift from their labels.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import random
+import re
+from pathlib import Path
+
+from .llm_adapter import get_llm
+
+# persona = the &quot;template&quot; we split on. Test personas are never seen in training.
+PERSONAS = {
+    &quot;warehouse_formal&quot;: &quot;a warehouse manager writing a formal, well-structured email&quot;,
+    &quot;etail_casual&quot;: &quot;a small online shop owner writing a friendly, chatty email&quot;,
+    &quot;sms_terse&quot;: &quot;someone sending a terse SMS/WhatsApp message, minimal words&quot;,
+    &quot;non_native&quot;: &quot;a non-native English speaker; slightly unusual grammar but clear&quot;,
+    &quot;forwarded_thread&quot;: &quot;a forwarded email thread with greetings, an email signature and a disclaimer&quot;,
+    &quot;angry_complaint&quot;: &quot;an annoyed customer, a bit rude, adds complaints about past service&quot;,
+    &quot;procurement_po&quot;: &quot;a procurement officer who includes PO numbers, cost centres and phone numbers&quot;,
+    &quot;bullet_points&quot;: &quot;a retail store manager who writes in bullet points&quot;,
+    &quot;voicemail&quot;: &quot;a voicemail transcript: spoken style, numbers often spelled out in words, filler words&quot;,
+    &quot;lowercase_chat&quot;: &quot;a live-chat message all in lowercase with no punctuation and typos&quot;,
+    &quot;ops_abbrev&quot;: &quot;an ops coordinator using heavy abbreviations (pcs, kgs, DG, ETA, coll, del, pls)&quot;,
+    &quot;polite_verbose&quot;: &quot;a very polite, verbose older customer who explains a lot of background&quot;,
+}
+SPLIT_OF_PERSONA = {p: &quot;train&quot; for p in PERSONAS}
+SPLIT_OF_PERSONA.update({&quot;polite_verbose&quot;: &quot;val&quot;, &quot;voicemail&quot;: &quot;test_ood&quot;,
+                         &quot;lowercase_chat&quot;: &quot;test_ood&quot;, &quot;ops_abbrev&quot;: &quot;test_ood&quot;})
+
+AREAS = [&quot;M&quot;, &quot;LS&quot;, &quot;B&quot;, &quot;G&quot;, &quot;BS&quot;, &quot;NG&quot;, &quot;DN&quot;, &quot;CV&quot;, &quot;S&quot;, &quot;NE&quot;, &quot;EH&quot;, &quot;CF&quot;, &quot;MK&quot;, &quot;PE&quot;, &quot;WN&quot;,
+         &quot;L&quot;, &quot;HU&quot;, &quot;ST&quot;, &quot;RG&quot;, &quot;DA&quot;, &quot;LE&quot;, &quot;WF&quot;, &quot;BD&quot;, &quot;SO&quot;, &quot;PO&quot;, &quot;AB&quot;, &quot;DD&quot;, &quot;NN&quot;, &quot;OX&quot;, &quot;TS&quot;]
+HAZ_GOODS = [&quot;lithium-ion battery packs&quot;, &quot;aerosol spray paint&quot;, &quot;UN1263 paint tins&quot;,
+             &quot;corrosive cleaning chemicals&quot;, &quot;flammable adhesive&quot;, &quot;compressed gas cylinders&quot;]
+SAFE_GOODS = [&quot;office furniture&quot;, &quot;boxed textiles&quot;, &quot;car parts&quot;, &quot;ceramic tiles&quot;, &quot;books&quot;,
+              &quot;garden tools&quot;, &quot;flat-pack shelving&quot;, &quot;printed leaflets&quot;, &quot;bottled water&quot;,
+              &quot;battery-free kids&#x27; toys&quot;]
+DATE_FORMATS = [&quot;%d/%m&quot;, &quot;%-d %B&quot;, &quot;%B %-d&quot;, &quot;%a %-d %b&quot;, &quot;%d.%m.%Y&quot;, &quot;%Y-%m-%d&quot;, &quot;the %-d of %B&quot;]
+INTENT_WEIGHTS = {&quot;book_pickup&quot;: 40, &quot;reschedule&quot;: 15, &quot;change_address&quot;: 15, &quot;track&quot;: 12,
+                  &quot;cancel&quot;: 9, &quot;report_damage&quot;: 9}
+
+
+def postcode(rng: random.Random) -&gt; str:
+    return (f&quot;{rng.choice(AREAS)}{rng.randint(1, 28)} &quot;
+            f&quot;{rng.randint(0, 9)}{rng.choice(&#x27;ABDEFGHJLNPQRSTUWXYZ&#x27;)}{rng.choice(&#x27;ABDEFGHJLNPQRSTUWXYZ&#x27;)}&quot;)
+
+
+def sample_label(rng: random.Random) -&gt; tuple[dict, dict]:
+    &quot;&quot;&quot;Return (gold_json, writer_hints). Hints tell the writer HOW to phrase each fact.&quot;&quot;&quot;
+    intent = rng.choices(list(INTENT_WEIGHTS), weights=list(INTENT_WEIGHTS.values()))[0]
+    g = {&quot;intent&quot;: intent, &quot;reference&quot;: None, &quot;pickup_date&quot;: None, &quot;origin_postcode&quot;: None,
+         &quot;destination_postcode&quot;: None, &quot;pieces&quot;: None, &quot;weight_kg&quot;: None,
+         &quot;service&quot;: &quot;standard&quot;, &quot;hazardous&quot;: False}
+    h: dict = {}
+    if intent != &quot;book_pickup&quot;:
+        g[&quot;reference&quot;] = f&quot;KF{rng.randint(1000000, 9999999)}&quot;
+    if intent in (&quot;book_pickup&quot;, &quot;reschedule&quot;):
+        d = dt.date(2026, 1, 1) + dt.timedelta(days=rng.randint(0, 364))
+        g[&quot;pickup_date&quot;] = d.isoformat()
+        h[&quot;write_date_as&quot;] = d.strftime(rng.choice(DATE_FORMATS)) + &quot; (year 2026 may be omitted)&quot;
+        if intent == &quot;reschedule&quot;:
+            old = d - dt.timedelta(days=rng.randint(1, 6))
+            h[&quot;also_mention_old_date&quot;] = old.strftime(&quot;%-d %B&quot;) + &quot; (the ORIGINAL date, do not confuse)&quot;
+    if intent == &quot;book_pickup&quot;:
+        g[&quot;origin_postcode&quot;], g[&quot;destination_postcode&quot;] = postcode(rng), postcode(rng)
+        g[&quot;pieces&quot;] = rng.randint(1, 26)
+        unit = rng.choice([&quot;pallets&quot;, &quot;cartons&quot;, &quot;boxes&quot;, &quot;pieces&quot;, &quot;crates&quot;])
+        tonnes = rng.random() &lt; 0.15
+        per_piece = {&quot;pallets&quot;: (150, 600), &quot;crates&quot;: (40, 250)}.get(unit, (2, 30))
+        w = (round(rng.uniform(1.1, 4.8), 1) * 1000 if tonnes
+             else max(1, round(g[&quot;pieces&quot;] * rng.uniform(*per_piece))))
+        g[&quot;weight_kg&quot;] = int(w)
+        h[&quot;pieces_as&quot;] = f&quot;{g[&#x27;pieces&#x27;]} {unit if g[&#x27;pieces&#x27;] &gt; 1 else unit[:-1]}&quot;
+        h[&quot;weight_as&quot;] = f&quot;{w / 1000:g} tonnes&quot; if tonnes else f&quot;{int(w)} {rng.choice([&#x27;kg&#x27;, &#x27;kgs&#x27;, &#x27;kilos&#x27;])}&quot;
+        g[&quot;service&quot;] = rng.choices([&quot;standard&quot;, &quot;express&quot;, &quot;same_day&quot;], weights=[55, 30, 15])[0]
+        g[&quot;hazardous&quot;] = rng.random() &lt; 0.25
+        h[&quot;goods&quot;] = rng.choice(HAZ_GOODS if g[&quot;hazardous&quot;] else SAFE_GOODS)
+    if intent == &quot;change_address&quot;:
+        g[&quot;destination_postcode&quot;] = postcode(rng)
+        if rng.random() &lt; 0.5:
+            h[&quot;also_mention_old_postcode&quot;] = postcode(rng) + &quot; (the OLD address being replaced)&quot;
+    h[&quot;service_phrase&quot;] = {&quot;standard&quot;: rng.choice([&quot;do not mention service speed at all&quot;] * 2
+                                                  + [&quot;say standard/economy service is fine&quot;]),
+                           &quot;express&quot;: &quot;ask for express / next-day service&quot;,
+                           &quot;same_day&quot;: &quot;ask for same-day collection and delivery&quot;}[g[&quot;service&quot;]]
+    if intent != &quot;book_pickup&quot;:
+        h.pop(&quot;service_phrase&quot;)
+    return g, h
+
+
+WRITER_SYSTEM = (&quot;You write realistic synthetic customer messages to Kestrel Freight, a UK road-freight &quot;
+                 &quot;company, for training an extraction model. Return ONLY a JSON array.&quot;)
+
+
+def writer_prompt(persona: str, items: list[dict]) -&gt; str:
+    def stated(g: dict) -&gt; dict:  # only facts the customer would actually say
+        return {k: v for k, v in g.items() if v is not None and not (k == &quot;service&quot; and v == &quot;standard&quot;)
+                and not (k == &quot;hazardous&quot; and v is False)}
+    spec = json.dumps([{&quot;id&quot;: it[&quot;id&quot;], &quot;facts&quot;: stated(it[&quot;gold&quot;]), &quot;how_to_phrase&quot;: it[&quot;hints&quot;]}
+                       for it in items], indent=1)
+    return (f&quot;Persona for ALL messages: {PERSONAS[persona]}.\n\n&quot;
+            &quot;For each item write ONE message (25-110 words) a customer would send. The message must &quot;
+            &quot;contain every listed fact (use the given phrasing for dates, weights and pieces), must &quot;
+            &quot;NOT add pickup dates, postcodes, weights, piece counts or KF references that are not listed &quot;
+            &quot;(except an old date or old postcode when how_to_phrase asks for one), &quot;
+            &quot;must not mention dangerous goods unless &#x27;hazardous&#x27; is listed, and must make the intent clear without using the intent &quot;
+            &quot;label word itself. Vary openings and structure. Invent names and company names freely &quot;
+            &quot;(never &#x27;Kestrel&#x27; as the sender). For &#x27;hazardous&#x27;: true, mention the goods; for false, &quot;
+            &quot;mention the goods if given.\n\n&quot;
+            f&quot;Items:\n{spec}\n\n&quot;
+            &#x27;Return a JSON array: [{&quot;id&quot;: ..., &quot;message&quot;: &quot;...&quot;}, ...]&#x27;)
+
+
+def check_message(gold: dict, msg: str) -&gt; list[str]:
+    &quot;&quot;&quot;Cheap automatic label checks. Returns a list of problems (empty = passed).&quot;&quot;&quot;
+    probs = []
+    flat = re.sub(r&quot;\s+&quot;, &quot;&quot;, msg).upper()
+    for f in (&quot;reference&quot;, &quot;origin_postcode&quot;, &quot;destination_postcode&quot;):
+        v = gold.get(f)
+        if v and re.sub(r&quot;\s+&quot;, &quot;&quot;, v).upper() not in flat:
+            probs.append(f&quot;{f} {v} not found&quot;)
+    refs = set(re.findall(r&quot;KF\d{7}&quot;, flat))
+    if gold[&quot;reference&quot;] is None and refs:
+        probs.append(f&quot;unexpected reference {refs}&quot;)
+    if not 15 &lt;= len(msg.split()) &lt;= 160:
+        probs.append(f&quot;length {len(msg.split())} words&quot;)
+    return probs
+
+
+def generate(out_path: Path, n_per_persona: int, seed: int = 7, batch: int = 8,
+             cache_dir: Path = Path(&quot;data/llm_cache&quot;), workers: int = 4) -&gt; dict:
+    &quot;&quot;&quot;Generate n_per_persona messages for every persona. Cached by prompt hash: reruns are free.&quot;&quot;&quot;
+    from concurrent.futures import ThreadPoolExecutor
+
+    rng = random.Random(seed)
+    llm = get_llm()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    stats = {&quot;calls&quot;: 0, &quot;cached&quot;: 0, &quot;rejected&quot;: 0}
+    jobs = []  # (persona, chunk) in a fixed order so the output is deterministic
+    for persona in PERSONAS:
+        items = []
+        for i in range(n_per_persona):
+            g, h = sample_label(rng)
+            items.append({&quot;id&quot;: f&quot;{persona}-{i:03d}&quot;, &quot;gold&quot;: g, &quot;hints&quot;: h})
+        jobs += [(persona, items[b:b + batch]) for b in range(0, len(items), batch)]
+
+    def write(job):
+        persona, chunk = job
+        prompt = writer_prompt(persona, chunk)
+        key = hashlib.sha256((WRITER_SYSTEM + prompt).encode()).hexdigest()[:16]
+        cpath = cache_dir / f&quot;{key}.json&quot;
+        if cpath.exists():
+            stats[&quot;cached&quot;] += 1
+            return json.loads(cpath.read_text())[&quot;reply&quot;]
+        reply = llm.complete(prompt, system=WRITER_SYSTEM)
+        stats[&quot;calls&quot;] += 1
+        cpath.write_text(json.dumps({&quot;prompt&quot;: prompt, &quot;reply&quot;: reply}))
+        return reply
+
+    with ThreadPoolExecutor(workers) as pool:  # 4 CLI calls in flight; still deterministic output
+        replies = list(pool.map(write, jobs))
+
+    rows = []
+    for (persona, chunk), reply in zip(jobs, replies):
+        try:
+            arr = json.loads(reply[reply.find(&quot;[&quot;): reply.rfind(&quot;]&quot;) + 1])
+            by_id = {a[&quot;id&quot;]: a[&quot;message&quot;] for a in arr}
+        except (json.JSONDecodeError, KeyError, TypeError):
+            by_id = {}
+        for it in chunk:
+            msg = by_id.get(it[&quot;id&quot;])
+            probs = check_message(it[&quot;gold&quot;], msg) if msg else [&quot;missing&quot;]
+            stats[&quot;rejected&quot;] += bool(probs)
+            rows.append({&quot;id&quot;: it[&quot;id&quot;], &quot;persona&quot;: persona, &quot;split&quot;: SPLIT_OF_PERSONA[persona],
+                         &quot;message&quot;: msg or &quot;&quot;, &quot;gold&quot;: it[&quot;gold&quot;], &quot;problems&quot;: probs})
+    out_path.write_text(&quot;\n&quot;.join(json.dumps(r) for r in rows) + &quot;\n&quot;)
+    stats[&quot;cost_usd&quot;] = round(llm.usage.cost_usd, 4)
+    stats[&quot;llm_seconds&quot;] = round(llm.usage.seconds, 1)
+    return stats</pre><p class="muted" style="margin:6px 0 0"><code>src/freightparse/dataset.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Raw generations -&gt; clean, deduplicated, leakage-checked splits -&gt; TRL prompt-completion rows.&quot;&quot;&quot;
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from .prompts import TUNED_SYSTEM, target
+
+IID_BATCH = 4  # the 5th generation batch (ids 32-39) of each TRAIN persona is held out as test_iid
+
+
+def shingles(text: str, k: int = 3) -&gt; set:
+    w = re.findall(r&quot;[a-z0-9]+&quot;, text.lower())
+    return {&quot; &quot;.join(w[i:i + k]) for i in range(max(1, len(w) - k + 1))}
+
+
+def jaccard(a: set, b: set) -&gt; float:
+    return len(a &amp; b) / max(1, len(a | b))
+
+
+def build_splits(raw_path: Path, out_dir: Path, near_dup: float = 0.6) -&gt; dict:
+    rows = [json.loads(line) for line in raw_path.read_text().splitlines() if line.strip()]
+    report = {&quot;raw&quot;: len(rows), &quot;failed_checks&quot;: 0, &quot;exact_dups&quot;: 0, &quot;near_dups&quot;: 0}
+    kept, seen_exact, sh = [], set(), []
+    for r in rows:
+        if r[&quot;problems&quot;]:
+            report[&quot;failed_checks&quot;] += 1
+            continue
+        key = re.sub(r&quot;\W+&quot;, &quot;&quot;, r[&quot;message&quot;].lower())
+        if key in seen_exact:
+            report[&quot;exact_dups&quot;] += 1
+            continue
+        s = shingles(r[&quot;message&quot;])
+        if any(jaccard(s, t) &gt;= near_dup for t in sh):
+            report[&quot;near_dups&quot;] += 1
+            continue
+        seen_exact.add(key); sh.append(s); kept.append(r)
+    splits: dict[str, list] = {&quot;train&quot;: [], &quot;val&quot;: [], &quot;test_iid&quot;: [], &quot;test_ood&quot;: []}
+    for r in kept:
+        split = r[&quot;split&quot;]
+        if split == &quot;train&quot; and int(r[&quot;id&quot;].rsplit(&quot;-&quot;, 1)[1]) // 8 == IID_BATCH:
+            split = &quot;test_iid&quot;
+        splits[split].append({k: r[k] for k in (&quot;id&quot;, &quot;persona&quot;, &quot;message&quot;, &quot;gold&quot;)})
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, rs in splits.items():
+        (out_dir / f&quot;{name}.jsonl&quot;).write_text(&quot;&quot;.join(json.dumps(r) + &quot;\n&quot; for r in rs))
+        report[name] = len(rs)
+    # leakage audit: the closest train neighbour of every test message
+    tr = [shingles(r[&quot;message&quot;]) for r in splits[&quot;train&quot;]]
+    for name in (&quot;test_iid&quot;, &quot;test_ood&quot;):
+        worst = max((max(jaccard(shingles(r[&quot;message&quot;]), t) for t in tr) for r in splits[name]), default=0)
+        report[f&quot;max_jaccard_{name}_vs_train&quot;] = round(worst, 3)
+    report[&quot;intents_train&quot;] = {i: sum(r[&quot;gold&quot;][&quot;intent&quot;] == i for r in splits[&quot;train&quot;])
+                               for i in sorted({r[&quot;gold&quot;][&quot;intent&quot;] for r in splits[&quot;train&quot;]})}
+    return report
+
+
+def load(path: Path) -&gt; list[dict]:
+    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+
+
+def to_trl(row: dict) -&gt; dict:
+    &quot;&quot;&quot;Conversational prompt-completion format: TRL masks the prompt and trains on the completion.&quot;&quot;&quot;
+    return {&quot;prompt&quot;: [{&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: TUNED_SYSTEM},
+                       {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: row[&quot;message&quot;]}],
+            &quot;completion&quot;: [{&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: target(row[&quot;gold&quot;])}]}</pre><p class="muted" style="margin:6px 0 0"><code>scripts/spot_check.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Print a random sample for a HUMAN to read: does each message really say what its label says?&quot;&quot;&quot;
+import json
+import random
+import sys
+from pathlib import Path
+
+from freightparse.dataset import load
+
+rows = [r for s in (&quot;train&quot;, &quot;val&quot;, &quot;test_iid&quot;, &quot;test_ood&quot;) for r in load(Path(f&quot;data/{s}.jsonl&quot;))]
+for r in random.Random(int(sys.argv[1]) if len(sys.argv) &gt; 1 else 0).sample(rows, 24):
+    g = {k: v for k, v in r[&quot;gold&quot;].items() if v not in (None, False, &quot;standard&quot;)}
+    print(f&quot;--- {r[&#x27;id&#x27;]}\n{r[&#x27;message&#x27;]}\nLABEL: {json.dumps(g)}\n&quot;)</pre><p>Run:</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/generate_data.py 40     # 12 personas x 40 = 480 messages, 60 LLM calls, cached
+uv run python scripts/build_splits.py
+uv run python scripts/spot_check.py           # READ the 24 rows it prints</pre><p class="muted"><b>If you’re stuck:</b> if the writer returns prose around the JSON array, the parser takes the text between the first <code>[</code> and the last <code>]</code>; if a whole batch fails, delete that cache file and rerun (only that batch is re-requested).</p><details><summary><b>Expert notes</b></summary><p><b>Split by template, not by row.</b> Messages from one persona and one LLM call share phrasing. A random row split puts near-twins in train and test and inflates scores. We hold out three personas (test_ood) and one whole generation batch per training persona (test_iid), then audit the closest train neighbour of every test message (max word-trigram Jaccard).</p><p><b>Spot checks find what code can’t.</b> Ours found the writer pasting our hint text verbatim (“ask for express / next-day service”) and some personas drifting back to polite email. Those are distribution problems: a model can learn to key on our hint phrasing, which real customers never use. Fixes: paraphrase hints, sample real messages for style, or have a second model rewrite.</p><p><b>What top teams do:</b> seed with 50–200 real, PII-scrubbed messages; label a gold set by hand with two annotators and measure agreement; use the LLM for diversity, not truth; version the dataset and keep a never-trained-on test set that grows from production errors.</p><p><b>Interview question:</b> “Your fine-tune scores 99% on test but 80% in production. Data suspects?” <i>Leakage between train and test (templates, near-duplicates), synthetic style unlike real traffic, label-policy drift, and a test set too easy (missing the hard intents).</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p>Generation: <b>60 calls, $0.1576</b>, 1294 s of LLM time (4 in flight). Splits report:</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>raw</th><th>failed checks</th><th>exact dups</th><th>near dups</th><th>train</th><th>val</th><th>test_iid</th><th>test_ood</th><th>max Jaccard iid / ood vs train</th></tr></thead><tbody><tr><td>480</td><td>1</td><td>0</td><td>0</td><td>255</td><td>40</td><td>64</td><td>120</td><td>0.134 / 0.121</td></tr></tbody></table></div><p>Train intents: book_pickup 105, cancel 25, change_address 37, report_damage 23, reschedule 34, track 31. Human spot check: <b>24/24</b> labels consistent with their message. Findings:</p><ul><li>Writer copied our hint text verbatim in 3/24 ('ask for express / next-day service', 'can you ask for same-day collection and delivery'): a template artefact a model can latch onto.</li><li>Persona drift: ops_abbrev-016 and sms_terse-007 read like ordinary polite emails, so the OOD split is less 'out of distribution' than its name says.</li><li>Distractors work as intended: old dates (reschedule) and old postcodes (change_address) appear next to the new ones.</li><li>Automated checker rejected 1/480: city names (Manchester, Liverpool) instead of postcodes.</li></ul></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Because the label is fixed before the text exists, an error can only be “the message doesn’t say what the label says”, which is cheap to detect: string checks for references and postcodes, eyes for the rest. Holding out personas measures what you actually care about: does the model handle a customer who writes differently from anyone in training?</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Real data + human labels</b> (Label Studio, Argilla, Prodigy) is the gold standard. <b>Distillation</b>: let a frontier model label real unlabelled messages, then train on its outputs (cheap, inherits its errors). <b>Data-generation frameworks</b>: distilabel, NVIDIA NeMo Curator; Gretel and other synthetic-data vendors. Dedup at scale: MinHash/LSH (datasketch) instead of our O(n²) Jaccard.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Rejections spike: print <code>problems</code> from <code>data/raw.jsonl</code>; ours was one message that wrote “Manchester” instead of the postcode. Zero near-dups is plausible for different personas, but lower the threshold to 0.4 and look at the pairs it finds.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add 10 hand-written “nasty” messages (two references, a cancelled-then-rebooked thread, a forwarded reply with the old booking quoted) as a separate hard test set.</p></div>
+  </div>
+</section><section class="pg" id="l4" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 4</span> Chat-template formatting and assistant-only loss</h2>
+  <p class="sub">Goal: see the exact string the model trains on and prove only the JSON answer carries loss. ~15 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> TRL’s <code>SFTTrainer</code> accepts a <b>prompt-completion</b> dataset in chat form: <code>prompt</code> = system + user messages, <code>completion</code> = the assistant message. It renders both with the model’s chat template and, by default for this format, masks the prompt so the loss is computed only on the completion (TRL docs: <i>“By default, the trainer computes the loss on the completion tokens only”</i>). Without masking, most of the gradient would go into learning to reproduce customer emails, which is not the job.</p><p class="muted" style="margin:6px 0 0"><code>scripts/inspect_masking.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Show EXACTLY what the model is trained on: the rendered chat template and which tokens carry loss.&quot;&quot;&quot;
+from pathlib import Path
+
+from datasets import Dataset
+from transformers import AutoTokenizer
+from trl import SFTConfig, SFTTrainer
+
+from freightparse.dataset import load, to_trl
+
+MODEL = &quot;HuggingFaceTB/SmolLM2-135M-Instruct&quot;
+rows = load(Path(&quot;data/train.jsonl&quot;))[:4]
+tok = AutoTokenizer.from_pretrained(MODEL)
+ex = to_trl(rows[0])
+print(&quot;=== rendered by the chat template ===&quot;)
+print(tok.apply_chat_template(ex[&quot;prompt&quot;] + ex[&quot;completion&quot;], tokenize=False))
+
+trainer = SFTTrainer(model=MODEL, train_dataset=Dataset.from_list([to_trl(r) for r in rows]),
+                     args=SFTConfig(output_dir=&quot;runs/_inspect&quot;, report_to=&quot;none&quot;, use_cpu=True,
+                                    max_length=384))
+batch = trainer.data_collator([trainer.train_dataset[0]])
+ids, labels = batch[&quot;input_ids&quot;][0], batch[&quot;labels&quot;][0]
+trained = labels != -100
+print(f&quot;=== tokens: {len(ids)} total, {int(trained.sum())} carry loss, &quot;
+      f&quot;{int((~trained).sum())} masked (-100) ===&quot;)
+print(&quot;TRAINED ON:&quot;, repr(tok.decode(ids[trained])))</pre><p>Run: <code>uv run python scripts/inspect_masking.py</code></p><p class="muted"><b>If you’re stuck:</b> if you use a plain <code>messages</code> list instead, you need <code>assistant_only_loss=True</code>, which requires <code>{% generation %}</code> markers in the chat template. SmolLM2’s template has none, so TRL cannot find the assistant span; the prompt-completion format avoids this.</p><details><summary><b>Expert notes</b></summary><p><b>Train what you serve.</b> The system prompt in training (11 tokens) must be byte-identical at inference, and the template must come from the same tokenizer. SmolLM2’s template silently injects “You are a helpful AI assistant named SmolLM…” when there is no system message: if training had a system message and serving didn’t, the model would see an unfamiliar prompt.</p><p><b>The end-of-turn token is trained too.</b> The completion ends with <code>&lt;|im_end|&gt;</code>; learning to emit it is what makes the tuned model stop after the JSON instead of rambling to <code>max_new_tokens</code>. That is why the tuned model is also faster at inference.</p><p><b>Packing</b> (concatenating short examples into one long sequence) speeds up training on GPUs; with masking you need position-aware attention so examples don’t attend across boundaries (TRL’s <code>padding_free</code>/BFD packing handles this). Not worth it on our tiny CPU run.</p><p><b>Interview question:</b> “Your SFT model starts repeating user text in answers. What did you check?” <i>That loss masking is on (labels −100 on prompt tokens), that EOS is in the trained span, and that the chat template at inference matches training.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere">=== rendered by the chat template ===
+&lt;|im_start|&gt;system
+Extract the Kestrel Freight request as JSON.&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+Good morning,
+
+I am writing on behalf of Ashdown Adhesives Ltd to arrange a collection from our site, postcode LE2 1XE, with delivery to CF19 0WH on Thu 19 Mar. The consignment is 2 pallets weighing 363 kg in total and contains flammable adhesive, so please ensure your vehicle and driver are suitable for this load. We would also like to ask for express / next-day service on this movement. Kindly confirm the booking and advise of any documentation you require from us.
+
+Regards,
+Daniel Pryce
+Warehouse Manager, Ashdown Adhesives Ltd&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+{&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-03-19&quot;,&quot;origin_postcode&quot;:&quot;LE2 1XE&quot;,&quot;destination_postcode&quot;:&quot;CF19 0WH&quot;,&quot;pieces&quot;:2,&quot;weight_kg&quot;:363,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}&lt;|im_end|&gt;
+
+=== tokens: 241 total, 77 carry loss, 164 masked (-100) ===
+TRAINED ON: &#x27;{&quot;intent&quot;:&quot;book_pickup&quot;,&quot;reference&quot;:null,&quot;pickup_date&quot;:&quot;2026-03-19&quot;,&quot;origin_postcode&quot;:&quot;LE2 1XE&quot;,&quot;destination_postcode&quot;:&quot;CF19 0WH&quot;,&quot;pieces&quot;:2,&quot;weight_kg&quot;:363,&quot;service&quot;:&quot;express&quot;,&quot;hazardous&quot;:true}&lt;|im_end|&gt;\n&#x27;</pre></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>The collator builds <code>labels</code> as a copy of <code>input_ids</code> with −100 wherever <code>completion_mask</code> is 0. PyTorch’s cross-entropy ignores index −100, so those 164 prompt tokens contribute exactly zero gradient; the 77 completion tokens (JSON + end-of-turn) carry all of it.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Axolotl</b> and <b>LLaMA-Factory</b> do the same via YAML (<code>train_on_inputs: false</code>). <b>Unsloth</b> has <code>train_on_responses_only</code>. Hand-rolled: tokenise prompt and answer separately and set labels yourself, which is fine for one format and error-prone for many.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>“0 tokens carry loss”: your completion was truncated by <code>max_length</code> (prompt too long) or the template put the assistant turn in the prompt. TRL drops fully masked examples and logs it.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Train one run <i>without</i> masking (<code>completion_only_loss=False</code>) and compare test F1 and how often outputs start with something other than <code>{</code>.</p></div>
+  </div>
+</section><section class="pg" id="l5" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 5</span> LoRA SFT on CPU: the training run</h2>
+  <p class="sub">Goal: a trained adapter, a real loss curve and an honest timing. ~35 minutes on a shared CPU.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> <b>SFT</b> (supervised fine-tuning) shows the model input/answer pairs and nudges weights so the answer becomes more likely. With <b>LoRA</b> only small adapter matrices are trained; the 135M base stays frozen. Our recipe follows the TRL and PEFT docs: rank 16, <code>lora_alpha</code> = 2 × rank (alpha scales the adapter’s effect), adapters on every linear layer (<code>target_modules="all-linear"</code>), LR 2e-4 with a short warm-up and cosine decay, 2 epochs, batch 8. The validation set (one whole persona) is scored every 16 steps, and a checkpoint is saved every 16 steps.</p><p class="muted" style="margin:6px 0 0"><code>scripts/train.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;LoRA SFT on CPU with TRL. Writes runs/&lt;name&gt;/ (adapter) and results/train_&lt;name&gt;.json (loss curve).
+
+  uv run python scripts/train.py --name lora_r16                 # default recipe
+  uv run python scripts/train.py --name lr2e-5 --lr 2e-5         # the &quot;full-FT learning rate&quot; mistake
+&quot;&quot;&quot;
+import argparse
+import json
+import os
+import time
+from pathlib import Path
+
+import torch
+from datasets import Dataset
+from peft import LoraConfig
+from trl import SFTConfig, SFTTrainer
+
+from freightparse.dataset import load, to_trl
+
+torch.set_num_threads(int(os.environ.get(&quot;FT_THREADS&quot;, &quot;2&quot;)))
+MODEL = &quot;HuggingFaceTB/SmolLM2-135M-Instruct&quot;
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--name&quot;, required=True)
+    ap.add_argument(&quot;--model&quot;, default=MODEL)
+    ap.add_argument(&quot;--lr&quot;, type=float, default=2e-4)
+    ap.add_argument(&quot;--rank&quot;, type=int, default=16)
+    ap.add_argument(&quot;--epochs&quot;, type=float, default=2)
+    ap.add_argument(&quot;--train_limit&quot;, type=int)
+    ap.add_argument(&quot;--bf16&quot;, action=&quot;store_true&quot;, help=&quot;bf16 autocast (fast on CPUs with AMX/AVX-512 BF16)&quot;)
+    a = ap.parse_args()
+
+    train = load(Path(&quot;data/train.jsonl&quot;))[: a.train_limit]
+    val = load(Path(&quot;data/val.jsonl&quot;))
+    ds_train = Dataset.from_list([to_trl(r) for r in train])
+    ds_val = Dataset.from_list([to_trl(r) for r in val])
+
+    peft_config = LoraConfig(r=a.rank, lora_alpha=2 * a.rank, lora_dropout=0.05,
+                             target_modules=&quot;all-linear&quot;, task_type=&quot;CAUSAL_LM&quot;)
+    args = SFTConfig(
+        output_dir=f&quot;runs/{a.name}&quot;,
+        learning_rate=a.lr, num_train_epochs=a.epochs,
+        per_device_train_batch_size=8, gradient_accumulation_steps=1,
+        lr_scheduler_type=&quot;cosine&quot;, warmup_steps=0.05,   # a float &lt; 1 = fraction of total steps
+        max_length=384, logging_steps=4,
+        eval_strategy=&quot;steps&quot;, eval_steps=16, per_device_eval_batch_size=8,
+        # checkpoint every 16 steps: our first runs died at step 48/64 when the machine restarted
+        save_strategy=&quot;steps&quot;, save_steps=16, save_total_limit=1, report_to=&quot;none&quot;, seed=42,
+        bf16=a.bf16,
+        use_cpu=True, dataloader_num_workers=0,
+        model_init_kwargs={&quot;dtype&quot;: torch.float32},
+    )
+    trainer = SFTTrainer(model=a.model, args=args, train_dataset=ds_train, eval_dataset=ds_val,
+                         peft_config=peft_config)
+    trainable, total = trainer.model.get_nb_trainable_parameters()
+    t0 = time.time()
+    ckpts = sorted(Path(f&quot;runs/{a.name}&quot;).glob(&quot;checkpoint-*&quot;))
+    trainer.train(resume_from_checkpoint=str(ckpts[-1]) if ckpts else None)
+    secs = time.time() - t0
+    trainer.save_model(f&quot;runs/{a.name}&quot;)  # adapter only (a few MB), plus tokenizer
+    hist = trainer.state.log_history
+    out = {&quot;name&quot;: a.name, &quot;lr&quot;: a.lr, &quot;bf16&quot;: a.bf16, &quot;threads&quot;: torch.get_num_threads(), &quot;rank&quot;: a.rank, &quot;epochs&quot;: a.epochs, &quot;n_train&quot;: len(train),
+           &quot;trainable_params&quot;: trainable, &quot;total_params&quot;: total,
+           &quot;train_seconds&quot;: round(secs, 1), &quot;steps&quot;: trainer.state.global_step,
+           &quot;loss&quot;: [(h[&quot;step&quot;], round(float(h[&quot;loss&quot;]), 4)) for h in hist if &quot;loss&quot; in h],
+           &quot;eval_loss&quot;: [(h[&quot;step&quot;], round(float(h[&quot;eval_loss&quot;]), 4)) for h in hist if &quot;eval_loss&quot; in h],
+           &quot;token_acc&quot;: [(h[&quot;step&quot;], round(float(h[&quot;mean_token_accuracy&quot;]), 4))
+                         for h in hist if &quot;mean_token_accuracy&quot; in h]}
+    Path(f&quot;results/train_{a.name}.json&quot;).write_text(json.dumps(out, indent=1))
+    print(json.dumps({k: out[k] for k in (&quot;trainable_params&quot;, &quot;total_params&quot;, &quot;train_seconds&quot;, &quot;steps&quot;)}))
+    print(&quot;loss&quot;, out[&quot;loss&quot;]); print(&quot;eval_loss&quot;, out[&quot;eval_loss&quot;])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p>Run: <code>uv run python scripts/train.py --name lora_r16</code> (add <code>--bf16</code> only after checking it changes anything: see Expert notes).</p><p class="muted"><b>If you’re stuck:</b> “0% … s/it” for minutes: check CPU contention with <code>uptime</code> and set <code>FT_THREADS</code>; one step here is 8 examples × ~240 tokens forward and backward. If you get an error about <code>warmup_ratio</code>, you are copying a pre-Transformers-5 recipe: use a float <code>warmup_steps</code>.</p><details><summary><b>Expert notes</b></summary><p><b>Count what you train.</b> 4,884,480 trainable of 139,399,488 (3.5%). Check by hand: per layer, q and o get 16×(576+576), k and v 16×(576+192) (3 key-value heads × 64), gate/up/down 16×(576+1536); sum 162,816 × 30 layers = 4,884,480. A mismatch means LoRA landed on layers you did not intend.</p><p><b>Checkpoint or lose it.</b> Our first pair of runs (save_strategy “no”) died at step 48 and 40 of 64 when the machine restarted: 40 minutes gone. With <code>save_steps=16</code> and <code>resume_from_checkpoint</code>, a restart costs at most 16 steps. Spot/preemptible GPUs make this mandatory.</p><p><b>Determinism is a debugging tool.</b> The rerun after the restart logged <i>identical</i> losses to four digits at every step (2.146, 1.919, 1.519 …), because the seed, data order and maths were the same. That also exposed a no-op: adding <code>--bf16</code> on this CPU changed nothing, so it was not running mixed precision in our setup. Verify a flag by its effect, not its name.</p><p><b>Interview question:</b> “Training loss goes to 0.08. Is the model good?” <i>Unknown: loss is per token on the training distribution. You need held-out task metrics (field F1, exact match) on data the model never saw, and a check for regressions.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Step</th><th>Epoch</th><th>Train loss</th><th>Val loss</th><th>Token accuracy</th></tr></thead><tbody><tr><td>8</td><td>0.25</td><td>1.919</td><td></td><td>0.593</td></tr><tr><td>16</td><td>0.50</td><td>1.161</td><td>0.927</td><td>0.747</td></tr><tr><td>24</td><td>0.75</td><td>0.538</td><td></td><td>0.867</td></tr><tr><td>32</td><td>1.00</td><td>0.235</td><td>0.207</td><td>0.935</td></tr><tr><td>40</td><td>1.25</td><td>0.134</td><td></td><td>0.965</td></tr><tr><td>48</td><td>1.50</td><td>0.105</td><td>0.105</td><td>0.978</td></tr><tr><td>56</td><td>1.75</td><td>0.083</td><td></td><td>0.981</td></tr><tr><td>64</td><td>2.00</td><td>0.085</td><td>0.097</td><td>0.980</td></tr></tbody></table></div><p>Wall-clock: <b>33.6 minutes</b> for 64 steps on 2 threads of a CPU shared with other jobs (≈31 s/step). Adapter on disk: <b>19.6 MB</b>.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Loss falls from 2.15 to under 0.1 because the answer is mostly copying: once the model learns the key order, where references and postcodes sit, and how dates normalise, most JSON tokens become near-certain. Validation loss tracks training loss all the way down (0.93 → 0.21 → 0.10 → 0.097), so two epochs did not overfit: the curves have not separated.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Unsloth</b> (2× faster, less memory, GPU), <b>Axolotl</b>/<b>LLaMA-Factory</b> (YAML configs, multi-GPU), <b>MLX-LM</b> on Macs, managed APIs (Lab 10). Other adapter methods in PEFT: <b>DoRA</b> (decomposes magnitude and direction), <b>rsLoRA</b> scaling, IA³, prompt tuning. Full fine-tuning of 135M is also feasible on CPU, but you then ship a whole new model per task.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Loss flat at ~2.1: LR too low (Lab 7) or adapters not attached (trainable count 0). Loss NaN: LR far too high. Out of memory: lower <code>per_device_train_batch_size</code> and raise <code>gradient_accumulation_steps</code>.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Plot <code>results/train_lora_r16.json</code>. Then train with 1 epoch and with 4 and compare test F1: where does more data-passes stop paying?</p></div>
+  </div>
+</section><section class="pg" id="l6" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 6</span> Before vs after: did it help, how sure are we, what broke?</h2>
+  <p class="sub">Goal: held-out scores with confidence intervals, a paired significance test, error analysis and a regression check. ~30 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> A single number on a test set is not proof. We report every system on the same 184 held-out messages (64 in-distribution, 120 from personas never seen in training), with bootstrap 95% CIs, then a <b>paired bootstrap</b> that asks “on the same messages, is B better than A, and by how much?”. Then we look <i>inside</i> the errors, and check the tuned model did not lose general skills (<b>regression</b>) or start answering everything in JSON (<b>format bleed</b>).</p><p class="muted" style="margin:6px 0 0"><code>scripts/compare.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Paired bootstrap: is system B better than system A on the same held-out messages?
+
+  uv run python scripts/compare.py base_few lora_r16
+&quot;&quot;&quot;
+import json
+import sys
+from pathlib import Path
+
+from freightparse.dataset import load
+from freightparse.metrics import paired_bootstrap, score_one
+from freightparse.schema import parse
+
+a_name, b_name = sys.argv[1], sys.argv[2]
+A = {r[&quot;id&quot;]: r for r in load(Path(f&quot;results/preds_{a_name}.jsonl&quot;))}
+B = {r[&quot;id&quot;]: r for r in load(Path(f&quot;results/preds_{b_name}.jsonl&quot;))}
+out = {}
+for split in (&quot;test_iid&quot;, &quot;test_ood&quot;, &quot;all&quot;):
+    ids = [i for i in A if i in B and (split == &quot;all&quot; or A[i][&quot;split&quot;] == split)]
+    pa = [parse(A[i][&quot;output&quot;]) for i in ids]
+    pb = [parse(B[i][&quot;output&quot;]) for i in ids]
+    sa = [score_one(A[i][&quot;gold&quot;], p) for i, (p, _) in zip(ids, pa)]
+    sb = [score_one(B[i][&quot;gold&quot;], p) for i, (p, _) in zip(ids, pb)]
+    out[split] = paired_bootstrap(sa, sb, [s for _, s in pa], [s for _, s in pb])
+    print(f&quot;{b_name} - {a_name} [{split}] n={len(ids)}: {out[split]}&quot;)
+Path(f&quot;results/compare_{a_name}_vs_{b_name}.json&quot;).write_text(json.dumps(out, indent=1))</pre><p class="muted" style="margin:6px 0 0"><code>scripts/error_analysis.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Where does a model fail? Parse status, schema violations, hallucinated fields, intent confusions.
+
+  uv run python scripts/error_analysis.py lora_r16
+&quot;&quot;&quot;
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+from pydantic import ValidationError
+
+from freightparse.dataset import load
+from freightparse.schema import Shipment, parse
+
+name = sys.argv[1]
+rows = load(Path(f&quot;results/preds_{name}.jsonl&quot;))
+status, schema_err, halluc, missed, conf, wrong_dates = Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
+for r in rows:
+    p, s = parse(r[&quot;output&quot;])
+    status[s] += 1
+    if s == &quot;schema&quot; and p:
+        try:
+            Shipment.model_validate(p)
+        except ValidationError as e:
+            schema_err.update(str(err[&quot;loc&quot;][0]) for err in e.errors())
+    p = p or {}
+    for k, v in r[&quot;gold&quot;].items():
+        if v is None and p.get(k) not in (None, &quot;&quot;):
+            halluc[k] += 1
+        if v is not None and p.get(k) in (None, &quot;&quot;):
+            missed[k] += 1
+    if p.get(&quot;intent&quot;) != r[&quot;gold&quot;][&quot;intent&quot;]:
+        conf[f&#x27;{r[&quot;gold&quot;][&quot;intent&quot;]} -&gt; {p.get(&quot;intent&quot;)}&#x27;] += 1
+    if p.get(&quot;pickup_date&quot;) and p.get(&quot;pickup_date&quot;) != r[&quot;gold&quot;][&quot;pickup_date&quot;]:
+        wrong_dates[p[&quot;pickup_date&quot;]] += 1
+out = {&quot;status&quot;: dict(status), &quot;schema_violations_by_field&quot;: dict(schema_err),
+       &quot;hallucinated_fields&quot;: dict(halluc), &quot;missed_fields&quot;: dict(missed),
+       &quot;top_intent_confusions&quot;: conf.most_common(6), &quot;most_common_wrong_dates&quot;: wrong_dates.most_common(3)}
+Path(f&quot;results/errors_{name}.json&quot;).write_text(json.dumps(out, indent=1))
+print(json.dumps(out, indent=1))</pre><p class="muted" style="margin:6px 0 0"><code>scripts/general_bench.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Did fine-tuning break anything else? Two cheap regression checks, base vs tuned.
+
+1. ARC-Easy (200 questions): log-likelihood multiple choice, no generation, so it is fast.
+2. Format bleed: 12 ordinary chat requests. Does the tuned model answer everything in JSON?
+
+  uv run python scripts/general_bench.py --name base
+  uv run python scripts/general_bench.py --name lora_r16 --adapter runs/lora_r16
+&quot;&quot;&quot;
+import argparse
+import json
+import os
+from pathlib import Path
+
+import torch
+from datasets import load_dataset
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+torch.set_num_threads(int(os.environ.get(&quot;FT_THREADS&quot;, &quot;2&quot;)))
+MODEL = &quot;HuggingFaceTB/SmolLM2-135M-Instruct&quot;
+CHAT = [&quot;What is the capital of Italy?&quot;, &quot;Give me two tips for a job interview.&quot;,
+        &quot;Translate &#x27;good morning&#x27; into French.&quot;, &quot;What is 15 times 4?&quot;,
+        &quot;Write one sentence about the sea.&quot;, &quot;Name three primary colours.&quot;,
+        &quot;Why do we have seasons? One sentence.&quot;, &quot;Suggest a name for a pet cat.&quot;,
+        &quot;What does a forklift do?&quot;, &quot;How many days are in a leap year?&quot;,
+        &quot;Summarise: The meeting moved to Friday because the room was booked.&quot;,
+        &quot;Is a tomato a fruit or a vegetable?&quot;]
+
+
+@torch.inference_mode()
+def arc(model, tok, n=200):
+    ds = load_dataset(&quot;allenai/ai2_arc&quot;, &quot;ARC-Easy&quot;, split=&quot;test&quot;).select(range(n))
+    correct = 0
+    for q in ds:
+        ctx = f&quot;Question: {q[&#x27;question&#x27;]}\nAnswer:&quot;
+        ctx_ids = tok(ctx, return_tensors=&quot;pt&quot;).input_ids
+        scores = []
+        for choice in q[&quot;choices&quot;][&quot;text&quot;]:
+            ids = tok(ctx + &quot; &quot; + choice, return_tensors=&quot;pt&quot;).input_ids
+            logp = torch.log_softmax(model(ids).logits[0, :-1], -1)
+            tgt = ids[0, 1:]
+            lp = logp[torch.arange(len(tgt)), tgt][ctx_ids.shape[1] - 1:]
+            scores.append(lp.mean().item())            # length-normalised log-likelihood
+        correct += q[&quot;choices&quot;][&quot;label&quot;][scores.index(max(scores))] == q[&quot;answerKey&quot;]
+    return correct / n
+
+
+@torch.inference_mode()
+def bleed(model, tok):
+    outs = []
+    for p in CHAT:
+        enc = tok.apply_chat_template([{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: p}], add_generation_prompt=True,
+                                      return_tensors=&quot;pt&quot;, return_dict=True)
+        g = model.generate(**enc, max_new_tokens=40, do_sample=False)
+        outs.append(tok.decode(g[0, enc[&quot;input_ids&quot;].shape[1]:], skip_special_tokens=True).strip())
+    return outs
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--name&quot;, required=True)
+    ap.add_argument(&quot;--adapter&quot;)
+    a = ap.parse_args()
+    tok = AutoTokenizer.from_pretrained(MODEL)
+    model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float32)
+    if a.adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, a.adapter).merge_and_unload()
+    model.eval()
+    acc = arc(model, tok)
+    outs = bleed(model, tok)
+    res = {&quot;name&quot;: a.name, &quot;arc_easy_acc_200&quot;: acc,
+           &quot;json_replies_to_chat&quot;: sum(o.lstrip().startswith(&quot;{&quot;) for o in outs), &quot;chat_outputs&quot;: outs}
+    Path(f&quot;results/general_{a.name}.json&quot;).write_text(json.dumps(res, indent=1))
+    print(json.dumps({k: res[k] for k in (&quot;name&quot;, &quot;arc_easy_acc_200&quot;, &quot;json_replies_to_chat&quot;)}))
+    for p, o in zip(CHAT[:4], outs[:4]):
+        print(f&quot;  {p!r} -&gt; {o[:90]!r}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/evaluate.py --name lora_r16 --mode tuned --adapter runs/lora_r16
+uv run python scripts/compare.py base_few lora_r16
+uv run python scripts/error_analysis.py lora_r16
+uv run python scripts/general_bench.py --name lora_r16 --adapter runs/lora_r16</pre><p class="muted"><b>If you’re stuck:</b> if the tuned model scores ~0, check you passed <code>--mode tuned</code>: it must see the same 11-token system prompt it was trained with, not the long spec.</p><details><summary><b>Expert notes</b></summary><p><b>Teacher-forced loss is not task accuracy.</b> The 2-epoch model had validation loss 0.097 (≈ 91% average probability on each correct next token) yet only 0.212 exact match. During validation the model is fed the true previous tokens; at generation time one wrong token (an invented intent like <code>update_postcode</code>) derails everything after it. Always gate on generated outputs.</p><p><b>Failure signature of an undertrained model (2 epochs):</b> invented intents (24 schema violations on <code>intent</code>), majority-class collapse (change_address -> book_pickup ×21, report_damage -> book_pickup ×9, reschedule -> book_pickup ×6), and a ‘default’ date: “2026-08-25” was hallucinated 15 times although it never appears in training. After 5 epochs: change_address -> reschedule ×9, report_damage -> reschedule ×5, change_address -> book_pickup ×3.</p><p><b>Was the baseline treated fairly?</b> 11 zero-shot outputs started a JSON object and hit the 120-token cap. Re-running just those with 300 tokens gave 0% valid JSON and F1 0.075 on them (placeholder values like KF1234567 copied from the spec), so the cap did not hide a working baseline. The 2-shot baseline’s favourite error was copying the few-shot example’s reference KF5550123 into answers: examples leak.</p><p><b>Regression checks scale up:</b> production teams run a fixed general suite (MMLU-style, instruction following, safety refusals) plus a sample of the previous version’s traffic on every new adapter, and block release on any significant drop. 200 ARC questions has a 95% CI of roughly ±7 points, so it detects only big breaks.</p><p><b>Interview question:</b> “The tuned model beats the prompted baseline by 0.2 F1 with p &lt; 0.001. Ship it?” <i>Not on that alone: compare to the real alternative (the frontier at 0.998), look at exact match and the cost of each error type, check out-of-distribution personas and regressions, then decide with the cost model.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>System</th><th>F1 all [95% CI]</th><th>F1 iid</th><th>F1 ood</th><th>Exact</th><th>JSON valid</th></tr></thead><tbody><tr><td>Base 135M, zero-shot (273-token spec)</td><td>0.000 <span class="muted">[0.000, 0.000]</span></td><td>0.000</td><td>0.000</td><td>0.000</td><td>0.000</td></tr><tr><td>Base 135M, 2-shot (544-token prompt)</td><td>0.511 <span class="muted">[0.472, 0.550]</span></td><td>0.522</td><td>0.505</td><td>0.114</td><td>0.647</td></tr><tr><td>LoRA r16, 2 epochs (11-token prompt)</td><td>0.723 <span class="muted">[0.689, 0.758]</span></td><td>0.736</td><td>0.717</td><td>0.212</td><td>0.761</td></tr><tr><td>LoRA r16, 5 epochs (11-token prompt)</td><td>0.921 <span class="muted">[0.900, 0.941]</span></td><td>0.943</td><td>0.910</td><td>0.641</td><td>0.940</td></tr><tr><td>Frontier, zero-shot</td><td>0.998 <span class="muted">[0.996, 1.000]</span></td><td>1.000</td><td>0.997</td><td>0.984</td><td>1.000</td></tr></tbody></table></div><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Comparison (B − A), same 184 messages</th><th>Δ micro-F1 [95% CI]</th><th>iid</th><th>ood</th><th>P(B not better)</th></tr></thead><tbody><tr><td>LoRA r16 (2 ep) − base 2-shot</td><td>+0.212 [+0.151, +0.274]</td><td>+0.212</td><td>+0.212</td><td>0.0</td></tr><tr><td>LoRA r16 (5 ep) − LoRA r16 (2 ep)</td><td>+0.198 [+0.164, +0.231]</td><td>+0.207</td><td>+0.193</td><td>0.0</td></tr><tr><td>Frontier − LoRA r16 (5 ep)</td><td>+0.077 [+0.057, +0.099]</td><td>+0.057</td><td>+0.088</td><td>0.0</td></tr></tbody></table></div><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Field</th><th>Base 2-shot</th><th>LoRA 2 ep</th><th>LoRA 5 ep</th><th>Frontier</th></tr></thead><tbody><tr><td>intent</td><td>0.202</td><td>0.547</td><td>0.850</td><td>1.000</td></tr><tr><td>reference</td><td>0.619</td><td>0.729</td><td>0.975</td><td>1.000</td></tr><tr><td>pickup_date</td><td>0.114</td><td>0.663</td><td>0.844</td><td>0.990</td></tr><tr><td>origin_postcode</td><td>0.145</td><td>0.749</td><td>0.927</td><td>0.994</td></tr><tr><td>destination_postcode</td><td>0.441</td><td>0.667</td><td>0.883</td><td>1.000</td></tr><tr><td>pieces</td><td>0.070</td><td>0.647</td><td>0.902</td><td>0.994</td></tr><tr><td>weight_kg</td><td>0.467</td><td>0.640</td><td>0.927</td><td>1.000</td></tr><tr><td>service</td><td>0.781</td><td>0.883</td><td>0.992</td><td>1.000</td></tr><tr><td>hazardous</td><td>0.869</td><td>0.868</td><td>0.959</td><td>1.000</td></tr></tbody></table></div><p>Error analysis (2 epochs): parse status {'ok': 140, 'schema': 34, 'bad_json': 10}; most hallucinated fields: origin_postcode 30, pickup_date 29, destination_postcode 16. After 5 epochs: parse status {'ok': 173, 'schema': 10, 'bad_json': 1}; hallucinated: destination_postcode 4, pickup_date 2, origin_postcode 2.</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Check</th><th>Base</th><th>LoRA r16 (2 ep)</th><th>LoRA r16 (5 ep)</th></tr></thead><tbody><tr><td>ARC-Easy, 200 questions (acc)</td><td>0.505</td><td>0.53</td><td>0.54</td></tr><tr><td>Ordinary chat prompts answered in JSON (of 12)</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div><p><b>Hand-written hard set</b> (12 messages, <code>data/test_hard.jsonl</code>, labelled by hand):</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>System</th><th>F1 [95% CI]</th><th>Exact</th><th>JSON valid</th></tr></thead><tbody><tr><td>LoRA r16, 5 epochs</td><td>0.746 <span class="muted">[0.612, 0.877]</span></td><td>0.417</td><td>0.833</td></tr><tr><td>Frontier, zero-shot</td><td>1.000 <span class="muted">[1.000, 1.000]</span></td><td>1.000</td><td>1.000</td></tr></tbody></table></div><p>What broke on the tuned model, read from its outputs: ‘sodium hypochlorite (corrosive)’ and ‘aerosol deodorant (UN1950)’ marked non-hazardous (neither is in the training goods list, and the aerosol case also lost its piece count); ‘Next day if poss’ and ‘arrive today … same day’ read as standard; ‘twelve cartons, 96kg’ became 96 pieces; the quoted old booking (‘collected 3 March’) pulled the pickup date to 2026-03-01 instead of 14 April; two references made a tracking request into a reschedule; ‘M41PE’ (no space) became ‘LHR’ and broke the JSON; ‘KF 731 0045’ was copied with its spaces (our scorer forgives spaces, the booking system might not). The model learnt our synthetic distribution, not the job. That is the generalisation gap fine-tuning on narrow synthetic data buys you.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>The paired bootstrap resamples messages and recomputes <i>both</i> systems on each resample, so message difficulty cancels out; that is why its interval on the difference is narrower than you would guess from the two separate CIs. ARC-Easy is scored by log-likelihood of each answer choice (no generation), so it measures knowledge the LoRA could have damaged, cheaply. Format bleed is tested with no system prompt, the situation where an over-trained adapter is most tempted to answer in JSON.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>lm-evaluation-harness</b> (EleutherAI) and <b>LightEval</b> (Hugging Face) for standard regression suites; <b>Inspect</b> (UK AISI) or <b>Promptfoo</b> for task evals with CI gates; <b>statsmodels</b> for McNemar’s test on paired exact-match outcomes.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>CIs of [0, 0]: every prediction failed to parse; read three raw outputs before anything else. Bootstrap slow: lower <code>iters</code> to 500 while iterating, use 2,000+ for the final report.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Implement McNemar’s test on exact match for base 2-shot vs LoRA and compare its p-value with the paired bootstrap’s.</p></div>
+  </div>
+</section><section class="pg" id="l7" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 7</span> Hyperparameters: learning rate, rank, epochs, overfitting</h2>
+  <p class="sub">Goal: see with real runs why LoRA needs a higher learning rate, what rank buys, and when more epochs stop helping. ~2 hours of CPU (run in the background).</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> <b>Hyperparameters</b> are the settings you choose rather than learn. Three matter most for LoRA: the <b>learning rate</b> (step size), the <b>rank</b> (how many directions the adapter can change), and the number of <b>epochs</b> (passes over the data). We change one at a time from the Lab 5 recipe and score each on the same test set. Same seed, same data order: only the named setting differs.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">uv run python scripts/train.py --name lr2e-5 --lr 2e-5          # the full-fine-tuning default
+uv run python scripts/train.py --name lora_r4 --rank 4
+uv run python scripts/train.py --name lora_r16_e5 --epochs 5
+for n in lr2e-5 lora_r4 lora_r16_e5; do uv run python scripts/evaluate.py --name $n --mode tuned --adapter runs/$n; done</pre><p class="muted"><b>If you’re stuck:</b> runs take tens of minutes each on CPU; start them with <code>nohup … &amp;</code> and keep checkpoints on (they are, every 16 steps), so a restart resumes instead of starting over.</p><details><summary><b>Expert notes</b></summary><p><b>Why LoRA wants ~10× the LR.</b> TRL’s PEFT guide recommends 2e-4 for LoRA SFT vs 2e-5 for full fine-tuning. B starts at zero, so the adapter’s output starts at zero and grows only as fast as the LR lets it; with few parameters, each must move further. At 2e-5 our loss crawled from 2.15 to 1.89 in 64 steps and the model learnt only “answer with some JSON”.</p><p><b>Rank and alpha interact.</b> We kept alpha = 2 × rank, so the scale α/r stays 2. Because B starts at zero, the first updates to W scale with AᵀA, whose size grows with r: with α ∝ r a higher rank also behaves like a bigger early step, not just more capacity. Rank 4 (1.2M parameters) reached val loss 0.63 in 64 steps where rank 16 reached 0.10. LoRA Without Regret (Thinking Machines, Sep 2025) fixes α = 32 instead, finds the optimal LR then barely depends on rank, that LoRA’s optimal LR is consistently ~10× full fine-tuning’s, and that typical post-training datasets fit within LoRA’s capacity. Our CPU runs are step-limited, which is where these choices bite.</p><p><b>Epochs and overfitting.</b> With 255 examples, 5 epochs means every example is seen 5 times. Watch the gap: if validation loss rises while training loss falls, stop at the minimum (keep <code>load_best_model_at_end=True</code> with <code>metric_for_best_model="eval_loss"</code>). Validation here is one whole held-out persona, so it also warns when the model memorises training personas.</p><p><b>Interview question:</b> “Your LoRA loss barely moves. Three hypotheses?” <i>LR too low for LoRA (full-FT default), adapters not attached to the right modules (trainable count tiny or zero), or all labels masked (loss on 0 tokens). Check trainable parameters, a decoded batch of labels, then an LR sweep.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Run</th><th>LR</th><th>Rank</th><th>Epochs</th><th>Final val loss</th><th>Test F1 all [95% CI]</th><th>Exact</th><th>JSON valid</th><th>Train time</th></tr></thead><tbody><tr><td>lr2e-5</td><td>2e-5</td><td>16</td><td>2</td><td>1.873</td><td>0.000 <span class="muted">[0.000, 0.000]</span></td><td>0.000</td><td>0.000</td><td>33 min</td></tr><tr><td>lora_r4</td><td>2e-4</td><td>4</td><td>2</td><td>0.632</td><td>0.035 <span class="muted">[0.018, 0.056]</span></td><td>0.000</td><td>0.000</td><td>38 min</td></tr><tr><td>lora_r16</td><td>2e-4</td><td>16</td><td>2</td><td>0.097</td><td>0.723 <span class="muted">[0.689, 0.758]</span></td><td>0.212</td><td>0.761</td><td>34 min</td></tr><tr><td>lora_r16_e5</td><td>2e-4</td><td>16</td><td>5.0</td><td>0.014</td><td>0.921 <span class="muted">[0.900, 0.941]</span></td><td>0.641</td><td>0.940</td><td>45 min</td></tr></tbody></table></div><p><b>Why LR 2e-5 and rank 4 score ~0: format, not values.</b> <code>scripts/format_ladder.py</code> counts how far each run’s outputs get:</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Run</th><th>Starts like JSON</th><th>Decodes as JSON object</th><th>Exactly our 9 keys</th><th>Schema-valid</th><th>Mean output chars</th></tr></thead><tbody><tr><td>base_zero</td><td>2</td><td>0</td><td>0</td><td>0</td><td>340</td></tr><tr><td>lr2e-5</td><td>144</td><td>14</td><td>0</td><td>0</td><td>298</td></tr><tr><td>lora_r4</td><td>184</td><td>31</td><td>0</td><td>0</td><td>305</td></tr><tr><td>lora_r16</td><td>184</td><td>174</td><td>172</td><td>140</td><td>193</td></tr><tr><td>lora_r16_e5</td><td>184</td><td>183</td><td>183</td><td>173</td><td>192</td></tr></tbody></table></div><p>Both near-zero runs learnt <i>that</i> the answer is JSON (144 and 184 of 184 outputs start like JSON) but not <i>which</i> JSON: none uses our nine keys, and most run past the 120-token cap (≈300 characters) inventing keys like <code>"service_location"</code> or <code>"color"</code>, so only 14 and 31 even decode. That is undertraining: their validation losses (1.87 and 0.63) never reached the 0.10 where the schema appears. The scorer gives zero because there are no fields to compare, not because values were nearly right. Raising the cap would not help: no decodable output has our nine keys (rank 4 averages 2.4 of them).</p><p>Training loss at the same steps (2 epochs each):</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Step</th><th>LR 2e-5, r16</th><th>LR 2e-4, r4</th><th>LR 2e-4, r16</th></tr></thead><tbody><tr><td>16</td><td>2.114</td><td>1.744</td><td>1.161</td></tr><tr><td>32</td><td>1.941</td><td>1.093</td><td>0.235</td></tr><tr><td>48</td><td>1.913</td><td>0.725</td><td>0.105</td></tr><tr><td>64</td><td>1.894</td><td>0.625</td><td>0.085</td></tr></tbody></table></div><p>5-epoch run, validation every 16 steps:</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Step</th><th>Epoch</th><th>Train loss</th><th>Val loss</th></tr></thead><tbody><tr><td>16</td><td>0.5</td><td>1.260</td><td>1.007</td></tr><tr><td>32</td><td>1.0</td><td>0.208</td><td>0.162</td></tr><tr><td>48</td><td>1.5</td><td>0.064</td><td>0.059</td></tr><tr><td>64</td><td>2.0</td><td>0.039</td><td>0.034</td></tr><tr><td>80</td><td>2.5</td><td>0.018</td><td>0.023</td></tr><tr><td>96</td><td>3.0</td><td>0.023</td><td>0.018</td></tr><tr><td>112</td><td>3.5</td><td>0.015</td><td>0.015</td></tr><tr><td>128</td><td>4.0</td><td>0.009</td><td>0.014</td></tr><tr><td>144</td><td>4.5</td><td>0.011</td><td>0.014</td></tr><tr><td>160</td><td>5.0</td><td>0.012</td><td>0.014</td></tr></tbody></table></div></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>The three failed or partial runs show a ladder of what a model learns first: valid-looking JSON of any shape (LR 2e-5, val loss 1.87), then compact JSON with invented keys (rank 4, 0.63), then our schema with wrong values (rank 16 at 2 epochs, 0.10), then mostly right values (5 epochs). Each rung needs loss to fall further, so on a fixed step budget the LR and rank decide which rung you reach.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Sweeps:</b> Optuna or Ray Tune with <code>Trainer.hyperparameter_search</code>; <b>W&amp;B Sweeps</b> for tracking; on GPU, run 4–8 short trials in parallel. Rules of thumb from the PEFT/TRL docs and practice: LR 1e-4 to 3e-4, rank 8–64, alpha = r or 2r, 1–5 epochs for small datasets, cosine schedule with a few percent warm-up.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Loss NaN or exploding: LR too high; halve it. Val loss rising from the first evaluation: data leakage or label noise, not hyperparameters; recheck Lab 3.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Train 5 epochs with rank 4 and with rank 32. Does the rank gap close once both are trained to convergence?</p></div>
+  </div>
+</section><section class="pg" id="l8" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 8</span> Merge the adapter, export a standalone model and serve it</h2>
+  <p class="sub">Goal: a model folder anyone can load without PEFT, served through a transformers pipeline, with measured latency. ~15 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> <b>Merging</b> adds the learned correction B·A (times its scale) into each frozen weight W, so the result is an ordinary model with zero adapter overhead. You keep the small adapter for versioning (swap adapters per customer on one base), and ship the merged folder where simplicity matters. A <b>pipeline</b> is Transformers’ one-line inference wrapper; <b>latency</b> is time per request (p50 = median, p95 = the slow tail one request in twenty sees); <b>throughput</b> is messages per hour when you batch.</p><p class="muted" style="margin:6px 0 0"><code>scripts/export_and_serve.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Merge the LoRA adapter into the base weights, save a standalone model, serve it with a
+transformers pipeline and measure latency (single request, p50/p95) and batched throughput.
+
+  uv run python scripts/export_and_serve.py --adapter runs/lora_r16
+&quot;&quot;&quot;
+import argparse
+import json
+import os
+import statistics
+import time
+from pathlib import Path
+
+import torch
+from peft import PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer, pipeline
+
+from freightparse.dataset import load
+from freightparse.prompts import messages
+from freightparse.schema import parse
+
+torch.set_num_threads(int(os.environ.get(&quot;FT_THREADS&quot;, &quot;2&quot;)))
+MODEL = &quot;HuggingFaceTB/SmolLM2-135M-Instruct&quot;
+
+
+def dir_mb(p: Path) -&gt; float:
+    return round(sum(f.stat().st_size for f in p.rglob(&quot;*&quot;) if f.is_file()) / 1e6, 1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--adapter&quot;, required=True)
+    ap.add_argument(&quot;--n&quot;, type=int, default=30)
+    a = ap.parse_args()
+    out_dir = Path(a.adapter + &quot;-merged&quot;)
+
+    base = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float32)
+    merged = PeftModel.from_pretrained(base, a.adapter).merge_and_unload()
+    merged.save_pretrained(out_dir)                      # safetensors, no PEFT needed to load
+    tok = AutoTokenizer.from_pretrained(a.adapter)
+    tok.save_pretrained(out_dir)
+    # adapter weights only (the run folder also holds a checkpoint with optimiser state)
+    sizes = {&quot;adapter_mb&quot;: round(Path(a.adapter, &quot;adapter_model.safetensors&quot;).stat().st_size / 1e6, 1),
+             &quot;merged_mb&quot;: dir_mb(out_dir)}
+
+    gen = pipeline(&quot;text-generation&quot;, model=str(out_dir), dtype=torch.float32)
+    texts = [r[&quot;message&quot;] for r in load(Path(&quot;data/test_ood.jsonl&quot;))[: a.n]]
+    gen(messages(texts[0], &quot;tuned&quot;), max_new_tokens=120, do_sample=False)   # warm-up
+    lat, ok = [], 0
+    for t in texts:                                       # one request at a time = interactive API
+        t0 = time.perf_counter()
+        out = gen(messages(t, &quot;tuned&quot;), max_new_tokens=120, do_sample=False)
+        lat.append(time.perf_counter() - t0)
+        ok += parse(out[0][&quot;generated_text&quot;][-1][&quot;content&quot;])[1] == &quot;ok&quot;
+    lat.sort()
+    gen.tokenizer.padding_side = &quot;left&quot;
+    t0 = time.perf_counter()                              # batched = offline backlog processing
+    gen([messages(t, &quot;tuned&quot;) for t in texts], max_new_tokens=120, do_sample=False, batch_size=8)
+    batch_s = time.perf_counter() - t0
+    res = sizes | {&quot;threads&quot;: torch.get_num_threads(), &quot;n&quot;: len(texts),
+                   &quot;single_p50_s&quot;: round(statistics.median(lat), 2),
+                   &quot;single_p95_s&quot;: round(lat[int(0.95 * len(lat)) - 1], 2),
+                   &quot;batched_per_msg_s&quot;: round(batch_s / len(texts), 2),
+                   &quot;msgs_per_hour_batched&quot;: int(3600 * len(texts) / batch_s),
+                   &quot;json_valid_single&quot;: f&quot;{ok}/{len(texts)}&quot;}
+    Path(&quot;results/serve.json&quot;).write_text(json.dumps(res, indent=1))
+    print(json.dumps(res))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre><p>Run: <code>uv run python scripts/export_and_serve.py --adapter runs/lora_r16_e5</code></p><p class="muted"><b>If you’re stuck:</b> pipeline output for chat input is the whole conversation: the reply is <code>out[0]["generated_text"][-1]["content"]</code>. If latency is huge, check you warmed up (the first call loads kernels) and that <code>max_new_tokens</code> is not hit (the tuned model should stop at <code>&lt;|im_end|&gt;</code>).</p><details><summary><b>Expert notes</b></summary><p><b>Adapter vs merged in production.</b> Multi-tenant servers (vLLM, SGLang, LoRAX, TGI) keep one base in memory and hot-swap hundreds of LoRA adapters per request; merged weights are simpler and slightly faster for a single task. Never merge into a different base revision than you trained on.</p><p><b>CPU serving options.</b> llama.cpp/GGUF with 4–8-bit quantisation is usually 2–5× faster than eager PyTorch on CPU (convert with <code>convert_hf_to_gguf.py</code>, then <code>llama-server</code>); ONNX Runtime and OpenVINO are alternatives. Re-run the eval on the quantised artefact: quantisation can cost accuracy on exact-copy tasks like postcodes.</p><p><b>Constrain the decoder.</b> The merged model still produces invalid JSON sometimes (Lab 6). In production put a JSON-schema grammar in the decoder (llama.cpp grammars, Outlines, XGrammar in vLLM) so the intent can only be one of six words, then validate with the same Pydantic model, and route failures to a human or to the frontier model.</p><p><b>Interview question:</b> “p50 is fine but p95 is 3× worse. Causes on CPU?” <i>Long inputs, outputs that run to max_new_tokens (no EOS), noisy neighbours stealing cores, batching queues, and garbage collection; fix with stop tokens, length caps, pinned cores and admission control.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Measure</th><th>Value</th></tr></thead><tbody><tr><td>Adapter size</td><td>19.6 MB</td></tr><tr><td>Merged model size</td><td>541.6 MB</td></tr><tr><td>Single request p50 / p95</td><td>3.26 s / 3.6 s</td></tr><tr><td>Batched (8) per message</td><td>1.06 s</td></tr><tr><td>Throughput, batched, one process</td><td>3,403 messages/hour</td></tr><tr><td>Valid JSON in the latency run</td><td>29/30</td></tr><tr><td>Threads</td><td>2</td></tr></tbody></table></div><p>Measured on 30 test_ood messages, CPU shared with other jobs. For comparison the frontier API had p50 5.94 s and p95 8.14 s (network + queueing included).</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>LoRA’s update is linear: y = Wx + (α/r)·B(Ax) = (W + (α/r)·BA)x. Folding the product into W once gives identical outputs (up to float rounding) with no extra matmuls. The merged folder is plain safetensors + config + tokenizer, so <code>pipeline(model=path)</code> loads it like any Hub model.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>llama.cpp/GGUF</b> or <b>Ollama</b> for laptops and CPUs; <b>vLLM</b>/<b>SGLang</b>/<b>TGI</b> on GPUs (multi-LoRA serving); <b>ONNX Runtime</b>/<b>OpenVINO</b> for Intel CPUs; managed endpoints (Hugging Face Inference Endpoints, Bedrock custom model import).</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>“Unrecognised model” loading the merged folder: you saved only the adapter (call <code>merge_and_unload()</code> first). Outputs differ after merge: you merged into fp16/bf16 weights but evaluated in fp32; keep dtypes consistent.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Convert the merged model to GGUF (Q8_0) with llama.cpp, serve it with <code>llama-server</code>, and re-run <code>evaluate.py</code> against its OpenAI-compatible endpoint via <code>LLM_BASE_URL</code>.</p></div>
+  </div>
+</section><section class="pg" id="l9" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 9</span> The decision: fine-tuned small model vs prompting the frontier</h2>
+  <p class="sub">Goal: a break-even volume and a recommendation you could defend to a finance lead. ~20 minutes.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> Fine-tuning is an investment: one-off costs (engineering time, data, evals) buy a cheaper or faster per-message cost later. The <b>break-even volume</b> is how many messages per month it takes before the investment pays for itself. The model below uses measured numbers from earlier labs and labels every assumption.</p><p class="muted" style="margin:6px 0 0"><code>scripts/cost_model.py</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">&quot;&quot;&quot;Build vs buy: when does a self-hosted fine-tuned 135M model beat calling a frontier model?
+
+Measured inputs come from results/*.json. ASSUMPTIONS are explicit and editable below.
+&quot;&quot;&quot;
+import json
+from pathlib import Path
+
+fr = json.loads(Path(&quot;results/frontier_cost.json&quot;).read_text())
+sv = json.loads(Path(&quot;results/serve.json&quot;).read_text())
+tr = json.loads(Path(&quot;results/train_lora_r16_e5.json&quot;).read_text())   # the model we would ship
+gen = json.loads(Path(&quot;results/generate_data.log&quot;).read_text().strip().splitlines()[-1])
+
+# ---- ASSUMPTIONS (change these for your situation) ----
+HAIKU_IN, HAIKU_OUT = 0.10 / 1e6, 0.50 / 1e6   # $/token, Claude Haiku 5.5 list price (Nov 2026)
+CLI_OVERHEAD_TOKENS = 1390     # measured: `claude -p &quot;Say OK&quot;` reported ~1393 input tokens
+VM_PER_HOUR = 0.15             # a 4-vCPU cloud VM, on-demand (illustrative, check your provider)
+ENGINEER_DAYS, DAY_RATE = 3, 800   # build + eval + deploy + first month of upkeep (illustrative)
+
+calls = fr[&quot;new_calls&quot;]
+api_in = fr[&quot;input_tokens&quot;] / calls - CLI_OVERHEAD_TOKENS
+api_out = fr[&quot;output_tokens&quot;] / calls
+per_call_api = api_in * HAIKU_IN + api_out * HAIKU_OUT
+per_call_cli = fr[&quot;cost_per_call_usd&quot;]
+
+vm_month = VM_PER_HOUR * 730
+capacity_month = sv[&quot;msgs_per_hour_batched&quot;] * 730
+one_off = gen[&quot;cost_usd&quot;] + ENGINEER_DAYS * DAY_RATE
+
+res = {
+    &quot;frontier_per_call_measured_cli_usd&quot;: per_call_cli,
+    &quot;frontier_per_call_api_estimate_usd&quot;: round(per_call_api, 6),
+    &quot;frontier_tokens_per_call_api_estimate&quot;: {&quot;in&quot;: round(api_in), &quot;out&quot;: round(api_out)},
+    &quot;tuned_vm_month_usd&quot;: round(vm_month, 2),
+    &quot;tuned_capacity_msgs_per_month_one_vm&quot;: capacity_month,
+    &quot;tuned_marginal_usd_per_msg_at_full_load&quot;: round(vm_month / capacity_month, 7),
+    &quot;one_off_build_usd&quot;: round(one_off, 2),
+    &quot;data_generation_usd&quot;: gen[&quot;cost_usd&quot;],
+    &quot;training_cpu_minutes&quot;: round(tr[&quot;train_seconds&quot;] / 60, 1),
+    # break-even monthly volume where API spend == always-on VM spend (ignores one-off cost)
+    &quot;breakeven_msgs_per_month_vs_api&quot;: int(vm_month / per_call_api),
+    &quot;breakeven_msgs_per_month_vs_cli_price&quot;: int(vm_month / per_call_cli),
+    # months to pay back the one-off build at 1M msgs/month
+    &quot;payback_months_at_1M_per_month&quot;: round(one_off / max(1e-9, 1e6 * per_call_api - vm_month), 1)
+    if 1e6 * per_call_api &gt; vm_month else &quot;never at this volume&quot;,
+}
+Path(&quot;results/cost_model.json&quot;).write_text(json.dumps(res, indent=1))
+print(json.dumps(res, indent=1))</pre><p>Run: <code>uv run python scripts/cost_model.py</code></p><p class="muted"><b>If you’re stuck:</b> the CLI backend’s reported cost includes about 1,390 tokens of Claude Code’s own prompt on every call; for API maths we subtract it. With <code>ANTHROPIC_API_KEY</code> set, read real <code>usage</code> from the response instead.</p><details><summary><b>Expert notes</b></summary><p><b>Quality is part of cost.</b> A wrong booking costs a human correction (say 2 minutes, ~£1) or worse. Expected cost per message = compute + P(error) × cost of error. With the frontier at ~98% exact match and our tuned model far lower, the error term dominates the compute saving at any realistic volume.</p><p><b>Cheaper ways to cut frontier cost first:</b> prompt caching of the 273-token spec, the Batch API (50% off for non-urgent backlogs), shorter outputs (compact JSON, no thinking), and routing: send only messages the small model is unsure about (invalid JSON, low log-probability) to the frontier.</p><p><b>When fine-tuning wins anyway:</b> data must not leave the building; offline sites (depots with poor connectivity); a latency budget under the API’s round trip; volumes in the tens of millions; or a stable, narrow task where a 1–3B tuned model reaches the quality bar.</p><p><b>Interview question:</b> “Build vs buy for 2M messages a month?” <i>Compute both sides with measured tokens and latency, include engineering and error costs, and propose a cascade: small model + schema-constrained decoding first, frontier fallback on low confidence, monitored by a live eval sample.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Quantity</th><th>Value</th></tr></thead><tbody><tr><td>Frontier cost per message (measured, CLI)</td><td>$0.000488</td></tr><tr><td>Frontier cost per message (API estimate)</td><td>$0.000155 (552 in / 199 out tokens)</td></tr><tr><td>Always-on CPU VM (assumed $0.15/h)</td><td>$109.50/month</td></tr><tr><td>Tuned-model capacity, one VM (measured throughput)</td><td>2,484,190 messages/month</td></tr><tr><td>One-off build (data ${COST['data_generation_usd']:.2f} + assumed 3 engineer-days)</td><td>$2,400</td></tr><tr><td>Break-even vs API price (ignoring one-off)</td><td>708,055 messages/month</td></tr><tr><td>Payback of the one-off at 1M messages/month</td><td>53.2 months</td></tr></tbody></table></div></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>Per message the frontier model is already a fraction of a cent, because Haiku-class pricing is $0.10 per million input tokens. A VM costs the same whether it handles 1 message or its full capacity, so the tuned model only wins when volume fills the machine, and only if its quality is acceptable.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Prompt the frontier model</b> (best quality, zero training, pay per call), <b>a bigger open model prompted</b> (no training, self-hosted), <b>fine-tune a 1–8B open model</b> on a GPU (Lab 10), <b>distil</b>: use frontier outputs on real traffic as training labels, <b>managed fine-tuning</b> on a cloud platform.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>If your numbers say “never”, that is a valid outcome: write it down with the assumptions that would flip it.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Add the error-cost term to <code>cost_model.py</code> (P(error) from exact match, £1 per correction) and recompute break-even.</p></div>
+  </div>
+</section><section class="pg" id="l10" style="overflow-wrap:anywhere">
+  <h2><span class="num">Lab 10</span> What changes on a GPU, with QLoRA, or on a managed platform</h2>
+  <p class="sub">Goal: know exactly which lines change when you scale up, and when to stop hosting it yourself. Documented, not run: this machine has no GPU.</p>
+  <div class="box" style="min-width:0"><h3>Do</h3><p><b>What and why.</b> A <b>GPU</b> runs the same matrix maths thousands of times more in parallel, so batch sizes, context lengths and model sizes all go up. <b>Quantisation</b> stores weights in fewer bits (4-bit instead of 16 or 32) to save memory; <b>QLoRA</b> keeps the frozen base model in 4-bit and trains ordinary LoRA adapters on top, which is how a 7–8B model fits a single consumer GPU. A <b>managed platform</b> runs the training job for you from an uploaded dataset.</p><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Setting</th><th>Our CPU run</th><th>Same job on one 24 GB GPU</th><th>7B model with QLoRA</th></tr></thead><tbody><tr><td>Precision</td><td>fp32 weights</td><td>bf16</td><td>base in 4-bit NF4, adapters bf16</td></tr><tr><td>Memory for weights</td><td>≈ 0.54 GB</td><td>≈ 0.27 GB</td><td>≈ 3.5–4 GB (0.5 byte/param) + activations</td></tr><tr><td>Batch / context</td><td>8 × ≤384 tokens</td><td>32–64 × 1–2K</td><td>4 × 2K with gradient checkpointing</td></tr><tr><td>Training time</td><td>tens of minutes (shared CPU)</td><td>well under a minute (estimate)</td><td>minutes to an hour for a few thousand examples</td></tr><tr><td>What changes in code</td><td>—</td><td>drop use_cpu, add bf16=True</td><td>BitsAndBytesConfig + device_map; same trainer</td></tr></tbody></table></div><p class="muted" style="margin:6px 0 0"><code>QLoRA on one GPU (NOT run here: needs CUDA + bitsandbytes)</code></p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.45;margin:6px 0 10px">from transformers import BitsAndBytesConfig, AutoModelForCausalLM
+import torch
+bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type=&quot;nf4&quot;,
+                         bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.bfloat16)
+model = AutoModelForCausalLM.from_pretrained(&quot;Qwen/Qwen2.5-7B-Instruct&quot;, quantization_config=bnb,
+                                             device_map=&quot;auto&quot;)
+# then the SAME SFTTrainer call as scripts/train.py, with
+#   SFTConfig(bf16=True, per_device_train_batch_size=4, gradient_accumulation_steps=4,
+#             gradient_checkpointing=True, use_cpu=False, learning_rate=2e-4)
+#   LoraConfig(r=16, lora_alpha=32, target_modules=&quot;all-linear&quot;)</pre><p><b>Managed options (Nov 2026, check live):</b> AWS Bedrock (SFT, distillation, reinforcement fine-tuning), Google Vertex AI (Gemini and open-model SFT), Azure AI Foundry, Together and Fireworks (LoRA/full SFT on open models, roughly $0.3–0.5 per million training tokens for small models), Hugging Face AutoTrain, and Tinker (you write the loop, they run distributed LoRA). OpenAI is winding down self-serve fine-tuning (no new jobs from 15 Dec 2026), and there is no fine-tuning on the Claude API; our <i>Fine-tuning in practice</i> notes track the details.</p><p class="muted"><b>If you’re stuck:</b> QLoRA needs <code>bitsandbytes</code> with a CUDA (or recent ROCm/XPU) build; on CPU it falls back or fails. On Apple silicon use MLX-LM’s LoRA instead.</p><details><summary><b>Expert notes</b></summary><p><b>Memory maths, per parameter:</b> full fine-tuning with Adam in mixed precision ≈ 16 bytes (weights, grads, fp32 master, two Adam moments); LoRA ≈ 2 bytes (bf16 frozen base) + tiny adapter state; QLoRA ≈ 0.5 bytes. So 8B: ~128 GB full, ~16 GB LoRA, ~5–6 GB QLoRA, plus activations, which grow with batch × context.</p><p><b>Speed levers on GPU:</b> FlashAttention/SDPA, sequence packing, Liger or Unsloth fused kernels (fused cross-entropy avoids materialising huge logits), gradient checkpointing only when memory-bound. Our CPU lessons still hold: measure tokens/s before choosing batch size.</p><p><b>QLoRA trade-off:</b> 4-bit quantisation adds small errors to the frozen weights; adapters partially compensate. Merging an adapter trained on a 4-bit base into a bf16 base is not exactly the model you evaluated: evaluate the artefact you will serve.</p><p><b>Interview question:</b> “When would you use a managed fine-tuning API over TRL on your own GPU?” <i>When the base model is closed (only the vendor can tune it), when you lack MLOps capacity, or for one-off jobs; self-host when you need the weights, data control, custom losses, or many cheap iterations.</i></p></details></div>
+  <div class="grid g2">
+    <div class="box y" style="min-width:0"><h3>Verify: prove it works</h3><p><b>Not executed.</b> No GPU, CUDA or paid platform account was available. The code shows the documented PEFT/Transformers QLoRA configuration (<code>bnb_4bit_quant_type="nf4"</code>, double quantisation, bf16 compute) read from the PEFT quantization guide on 25 Nov 2026. GPU timings in the table are labelled as estimates.</p></div>
+    <div class="box b" style="min-width:0"><h3>Why it works</h3><p>The training loop is identical: SFTTrainer, LoraConfig, the same dataset and masking. Only the device, precision and memory tricks change. That is the point of learning on CPU first: every concept transfers, only the numbers move.</p></div>
+  </div>
+  <div class="grid g3">
+    <div class="box" style="min-width:0"><h3>Other options</h3><p><b>Unsloth</b> (single-GPU speed and memory, notebooks for most open models), <b>Axolotl</b> and <b>LLaMA-Factory</b> (YAML-driven, multi-GPU), <b>torchtune</b> (no longer actively maintained), <b>MLX-LM</b> (Apple silicon), <b>DeepSpeed/FSDP</b> for sharding beyond one GPU.</p></div>
+    <div class="box p" style="min-width:0"><h3>If it fails</h3><p>Out of memory on GPU: halve the micro-batch and double gradient accumulation; enable gradient checkpointing; check the logits size at long context.</p></div>
+    <div class="box" style="min-width:0"><h3>Stretch</h3><p>Rent a single GPU for an hour, run <code>scripts/train.py</code> with <code>use_cpu=False, bf16=True</code> on Qwen2.5-0.5B, and compare wall-clock and test F1 with our CPU run.</p></div>
+  </div>
+</section>
+<section class="pg" id="ledger"><h2><span class="num">✓</span> Verification ledger</h2><div class="tbl" style="min-width:0;max-width:100%"><table><thead><tr><th>Check</th><th>How</th><th>Result</th></tr></thead><tbody><tr><td>Offline tests</td><td><code>uv run pytest -q</code></td><td>14 passed in 0.92s</td></tr><tr><td>Data generation</td><td>60 Haiku calls, 4 in flight, cached</td><td>480 messages, 1 rejected, $0.1576</td></tr><tr><td>Splits + leakage audit</td><td><code>build_splits.py</code></td><td>train 255 / val 40 / iid 64 / ood 120; max Jaccard 0.134</td></tr><tr><td>Human spot check</td><td>24 random rows read</td><td>24/24 consistent; hint-copying and persona drift found</td></tr><tr><td>Loss masking</td><td><code>inspect_masking.py</code></td><td>241 tokens, 77 trained (JSON + end-of-turn), 164 masked</td></tr><tr><td>Base zero-shot</td><td>184 held-out messages</td><td>F1 0.000, 0 valid JSON; 11 truncated re-run at 300 tokens: still 0 valid</td></tr><tr><td>Base 2-shot</td><td>184 messages</td><td>F1 0.511; copied example reference into 29 answers</td></tr><tr><td>Frontier baseline</td><td>184 calls via get_llm()</td><td>F1 0.998, exact 0.984, $0.0897, p50 5.94 s</td></tr><tr><td>LoRA r16, 2 epochs</td><td>64 steps, 34 min</td><td>val loss 0.0967; F1 0.723, exact 0.212</td></tr><tr><td>LoRA r16, 5 epochs</td><td>160 steps, 45 min</td><td>val loss 0.0143; F1 0.921 [0.900, 0.941], exact 0.641</td></tr><tr><td>LR 2e-5 (full-FT default)</td><td>64 steps</td><td>val loss 1.8729; F1 0.000</td></tr><tr><td>Rank 4</td><td>64 steps</td><td>val loss 0.6323; F1 0.035</td></tr><tr><td>Paired bootstrap</td><td><code>compare.py</code>, 2,000 resamples</td><td>LoRA(2ep) − 2-shot +0.212; 5ep − 2ep +0.198; frontier − 5ep +0.077</td></tr><tr><td>Regression</td><td>ARC-Easy 200 + 12 chat prompts</td><td>ARC 0.505 → 0.53 (2ep) / 0.54 (5ep); JSON replies 0/12</td></tr><tr><td>Determinism after restart</td><td>Interrupted runs vs reruns, same seed</td><td>All 14 (LR 2e-4) and 12 (LR 2e-5) logged losses identical to 4 digits</td></tr><tr><td>Merge + serve</td><td><code>export_and_serve.py</code></td><td>p50 3.26 s, p95 3.6 s, 3,403 msgs/h batched; JSON valid 29/30</td></tr><tr><td>Cost model</td><td><code>cost_model.py</code></td><td>API $0.000155/msg; break-even 708,055 msgs/month vs one VM</td></tr><tr><td>Total LLM spend</td><td>adapter usage.cost_usd</td><td>$0.26 (budget $1.50)</td></tr></tbody></table></div><p class="muted">Not executed here: anything needing a GPU (QLoRA, bf16 GPU training, vLLM multi-LoRA serving), managed fine-tuning platforms (need paid accounts), and GGUF/llama.cpp conversion (described as a stretch, not run). Timings were measured on a 4-vCPU machine shared with other jobs and vary 2–5× with load; the first two training runs were lost to a machine restart and rerun from scratch (identical losses). The <code>--bf16</code> flag was passed to the reruns but made no measurable difference on this CPU, so treat all runs as fp32. Haiku is the ‘frontier’ model through the Claude CLI; its cost includes CLI overhead, corrected in the API estimate.</p></section>
+<section class="pg" id="exercises"><h2><span class="num">✎</span> Exercises: think it through</h2>
+<p class="sub">Try first; answers show the reasoning.</p><div class="qa"><details><summary>[Metrics] Per-field accuracy is 95% on all nine fields, independently. What exact-match rate should you expect, and what per-field accuracy do you need for 90% exact match?</summary><p><b>How to think:</b></p><ol><li>Exact match needs all nine fields right: multiply the probabilities.</li><li>0.95⁹ ≈ 0.630.</li><li>Solve p⁹ = 0.90: p = 0.90^(1/9).</li></ol><p><b>Answer:</b> About 63% exact match; you need ≈ 98.8% per field for 90%. Field F1 flatters multi-field extraction; report exact match next to it.</p><p><b>Common trap:</b> Treating 0.95 F1 as ‘95% of bookings correct’.</p></details><details><summary>[LoRA maths] How many trainable parameters does rank 8 add to SmolLM2-135M with all-linear targets? Check against our runs.</summary><p><b>How to think:</b></p><ol><li>LoRA adds r × (d_in + d_out) per linear layer.</li><li>Rank 16 gave 162,816 per layer × 30 layers = 4,884,480 (logged).</li><li>The count is linear in r.</li></ol><p><b>Answer:</b> 2,442,240 (half of rank 16); our rank-4 run logged 1,221,120, a quarter, consistent.</p><p><b>Common trap:</b> Forgetting grouped-query attention: k and v project to 192 dims, not 576.</p></details><details><summary>[Data design] A teammate splits the 480 messages randomly 80/20 instead of by persona and reports higher test F1. Is the model better?</summary><p><b>How to think:</b></p><ol><li>What do messages from one persona and one LLM call share?</li><li>Near-identical phrasing in train and test makes the test easier.</li><li>Compare their test set’s max Jaccard to train with ours (0.13).</li></ol><p><b>Answer:</b> No: the test got easier (template leakage), the model did not get better. Keep a held-out-persona test set and report iid and ood separately, as we do.</p><p><b>Common trap:</b> Believing a dedup pass alone removes template leakage: paraphrases from the same template are not duplicates.</p></details><details><summary>[Debug] In production the tuned model suddenly scores ~0 F1. The API gateway now adds a system prompt “You are a helpful assistant.” Why, and the fix?</summary><p><b>How to think:</b></p><ol><li>What system prompt did training use?</li><li>Lab 4: the chat template renders the system turn into the input string.</li><li>The model never saw this prompt with these messages.</li></ol><p><b>Answer:</b> Train/serve skew: the adapter learnt to extract after the exact 11-token system prompt. Pin the prompt in the serving code (not the gateway), add a contract test that renders the template and diffs it against training, or train with a mix of system prompts.</p><p><b>Common trap:</b> Retraining with more epochs: the model is fine; its input changed.</p></details><details><summary>[Trade-off] Cascade design: the 5-epoch model handles messages whose output passes the schema; the rest go to the frontier. With our numbers, what fraction goes to the frontier and what is the blended API spend per 1M messages?</summary><p><b>How to think:</b></p><ol><li>Fallback fraction = 1 − JSON-valid rate = 1 − 0.940.</li><li>API cost per fallback ≈ $0.000155.</li><li>Multiply by 1M; add the VM.</li></ol><p><b>Answer:</b> 6.0% fallback → about $9 API spend per 1M messages plus the VM ($110/month). But schema-valid is not correct: exact match is only 64%, so you still need a confidence signal (token log-probabilities, field cross-checks) to route wrong-but-valid answers.</p><p><b>Common trap:</b> Routing on JSON validity alone and calling it quality control.</p></details><details><summary>[Statistics] Our ARC-Easy check moved from 0.505 to 0.53 after tuning. Did fine-tuning improve general knowledge?</summary><p><b>How to think:</b></p><ol><li>Standard error of a proportion near 0.5 with n = 200: √(0.25/200) ≈ 0.035.</li><li>95% half-width ≈ 1.96 × 0.035 ≈ 0.069.</li><li>A 2.5-point change is well inside it.</li></ol><p><b>Answer:</b> No evidence either way beyond ‘no large regression’: ±7 points of noise swamps a 2.5-point move. Use the full test set (2,376 questions) or a paired test on the same questions to detect small changes.</p><p><b>Common trap:</b> Reporting a regression check as an improvement.</p></details><details><summary>[Memory] You move to an 8B model. Estimate weight-related memory for full fine-tuning (Adam, mixed precision) and for QLoRA.</summary><p><b>How to think:</b></p><ol><li>Full FT ≈ 16 bytes/parameter (bf16 weights + grads, fp32 master + two Adam moments).</li><li>QLoRA ≈ 0.5 bytes/parameter for the 4-bit base, plus small adapter state.</li><li>Then add activations, which scale with batch × context.</li></ol><p><b>Answer:</b> ≈ 128 GB for full fine-tuning (multi-GPU) vs ≈ 4 GB of base weights for QLoRA, so 6–10 GB total fits one consumer GPU.</p><p><b>Common trap:</b> Quoting QLoRA numbers for merged-model serving: once merged into bf16, the 8B model needs ≈ 16 GB again.</p></details><details><summary>[Hyperparameters] A run with LR 2e-5 ends at loss 1.89 and outputs nested JSON with invented keys. Your manager suggests more data. What do you try first and why?</summary><p><b>How to think:</b></p><ol><li>Which rung of the ladder did it reach (Lab 7)?</li><li>LoRA’s optimal LR is ~10× full fine-tuning’s (TRL docs, LoRA Without Regret).</li><li>More data at the same LR means more slow steps.</li></ol><p><b>Answer:</b> Raise the LR to ~2e-4 (our identical-seed rerun reached val loss 0.10 and F1 0.72 in the same 64 steps), then add epochs; only then judge whether data is the bottleneck.</p><p><b>Common trap:</b> Changing three things at once (LR, data, epochs) so you can’t tell what helped.</p></details></div></section>
+<footer><h3 style="font-size:26px;color:var(--ink)">Sources</h3><ul><li><b>Official docs read directly (25–26 Nov 2026):</b> Hugging Face TRL <i>SFT Trainer</i> (dataset formats, completion-only loss, assistant_only_loss and {% generation %}, SFTConfig defaults) and <i>PEFT integration</i> (LoRA 10× learning-rate table); PEFT <i>LoRA developer guide</i> and <i>LoRA reference</i> (target_modules="all-linear", merge_and_unload) and <i>Quantization guide</i> (QLoRA, NF4, double quantisation); Transformers <i>Pipelines</i>, <i>Chat templating</i> and TrainingArguments source (warmup_steps float, no warmup_ratio); SmolLM2-135M-Instruct model card (Apache-2.0); PyPI release pages for every pinned package.</li><li><b>Read directly:</b> Thinking Machines, <i>LoRA Without Regret</i> (Schulman et al., 29 Sep 2025): optimal LoRA LR ≈ 10× full fine-tuning; capacity of LoRA for typical post-training datasets.</li><li><b>Executed locally:</b> Python 3.13, uv 0.11, torch 2.15.0+cpu, transformers 5.23.0, trl 1.18.2, peft 0.21.3, datasets 5.2.0, accelerate 1.16.0, pydantic 2.14; Claude Haiku 5.5 through the Claude CLI via <code>get_llm()</code>; ARC-Easy from <code>allenai/ai2_arc</code>.</li><li><b>Pricing:</b> Claude Haiku 5.5 $0.10 / $0.50 per million input/output tokens (Anthropic model table, cached 3 Nov 2026). VM price and engineer-day rate are labelled assumptions.</li><li><b>Secondary:</b> Hu et al., LoRA (2021); Dettmers et al., QLoRA (2023); our <i>Fine-tuning in practice</i> deep notes (platform status Nov 2026); llama.cpp, Unsloth, Axolotl, LLaMA-Factory, vLLM project docs (named as options, not run).</li></ul></footer>
+</div>

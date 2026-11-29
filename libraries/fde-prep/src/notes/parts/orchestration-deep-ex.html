@@ -1,0 +1,83 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Media/streaming · Warm-up] A streaming company’s team argues over “which framework” and lists: OpenAI Agents SDK, Temporal, Claude Agent SDK, LangGraph with a Postgres checkpointer, n8n. Sort each into framework/SDK, runtime, harness or low-code.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask what job each does: building blocks, keeping runs alive, or a ready agent you customise.</li><li>Notice some span two layers; name the main one.</li></ol>
+      <p><b>Answer:</b> OpenAI Agents SDK: framework/SDK (agents, tools, handoffs, guardrails). Temporal: runtime (durable execution). Claude Agent SDK: harness (a ready agent with file, bash and search tools, compaction, permissions). LangGraph + Postgres checkpointer: graph runtime with persistence, interrupts and time travel. n8n: low-code, for business teams. The argument dissolves once you see they are not competitors; a real stack might use an SDK for the loop on top of Temporal.</p>
+      <p><b>Common trap:</b> comparing Temporal and the Agents SDK feature by feature as if one replaces the other.</p>
+    </details>
+
+    <details><summary>[Agriculture · Warm-up] A farm co-operative wants a crop-disease helper: a farmer uploads a leaf photo; the system identifies the likely disease; if confidence is low it asks an agronomist; otherwise it drafts treatment advice and sends it. Draw it as nodes and edges, and name the conditional edge and the interrupt.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>List each distinct step as a node.</li><li>Draw arrows for “what runs next”.</li><li>Find where the path splits on state, and where a human must act.</li></ol>
+      <p><b>Answer:</b> Nodes: <code>receive_photo → classify → [route] → draft_advice → send</code>, plus <code>ask_agronomist</code>. Conditional edge: after <code>classify</code>, if <code>confidence &lt; threshold</code> go to <code>ask_agronomist</code>, else <code>draft_advice</code>. Interrupt: <code>ask_agronomist</code> pauses the run with state saved until the agronomist replies (maybe tomorrow), then resumes at <code>draft_advice</code> with their diagnosis. State holds the photo reference, label, confidence and agronomist note. This is a workflow, not an agent: every path is known.</p>
+      <p><b>Common trap:</b> keeping the paused run in memory. It must be checkpointed, or a restart overnight loses it.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Warm-up] Pick router, supervisor or handoff for each: (a) incoming HR questions go to one of payroll, benefits or leave assistants; (b) a hiring agent builds a shortlist by asking a CV-screening agent, a calendar agent and a salary-benchmark agent, then combines their answers; (c) a candidate chatting with a general bot is passed to an interview-scheduling bot that talks to them directly.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Router: classify once, dispatch, done.</li><li>Supervisor: loops, delegates repeatedly, combines results, keeps control.</li><li>Handoff: the specialist takes over the conversation.</li></ol>
+      <p><b>Answer:</b> (a) Router: a cheap classifier, one decision. (b) Supervisor with agents-as-tools: the hiring agent keeps control and merges three answers. (c) Handoff: the scheduler owns the conversation from that point. For (c), set a maximum hand-off count so the two bots cannot ping-pong the candidate.</p>
+      <p><b>Common trap:</b> using a supervisor for (a). It adds a loop and cost where one classification would do.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A customs-clearance pipeline runs 8 steps, each costing $0.05 and 40 seconds. It runs 10,000 times a day; 10% of runs fail at step 7 because a government API times out. Without checkpoints, a failed run restarts from step 1. How much is wasted per day, and what else goes wrong?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Count failures per day, then the work repeated per failure (steps 1–6).</li><li>Convert to money and time.</li><li>Ask what those repeated steps did to the outside world.</li></ol>
+      <p><b>Answer:</b> 10,000 × 10% = 1,000 failures. Each repeats 6 steps: 1,000 × 6 × $0.05 = $300 a day and 1,000 × 6 × 40 s = 240,000 s ≈ 66.7 hours of compute. Worse, if any of steps 1–6 had side effects (filing a declaration, emailing a broker), they happen twice. Fix: checkpoint after every step, retry step 7 with backoff, and give every write an idempotency key.</p>
+      <p><b>Common trap:</b> counting only the money. Duplicate filings with a customs authority are the expensive part.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A prior-authorisation agent prepares requests and then waits for a clinician to approve. It receives 2,000 requests a day and approvals take 6 hours on average. A developer proposes keeping each run alive in a Python process until the approval arrives. How many runs are waiting at any moment, and what do you propose?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use Little’s law: items in the system = arrival rate × average time in the system.</li><li>Ask what happens to those waiting runs during a deploy or crash.</li><li>Choose a mechanism that persists state while waiting.</li></ol>
+      <p><b>Answer:</b> 2,000 per day ÷ 24 ≈ 83.3 per hour × 6 hours = 500 runs waiting at any moment. Every deploy or crash would lose all 500. Use an interrupt: save state to a checkpointer (or a durable workflow’s timer), release the process, and resume the exact run when the clinician clicks approve, edit or reject. Add a reminder after, say, 12 hours, and make the submission step idempotent so a resume cannot submit twice.</p>
+      <p><b>Common trap:</b> testing with three requests on a laptop, where in-memory waiting looks fine.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Applied] A shopping assistant answers “Is this jacket in stock near me, and is there a cheaper similar one?” with 5 independent lookups (stock, two price checks, similar items, delivery), each taking 2 seconds, then a 1.5-second LLM call to write the answer. Compare sequential and parallel latency.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check the lookups really are independent (none needs another’s result).</li><li>Sequential time adds up; parallel time is the slowest one.</li><li>Add the final step either way.</li></ol>
+      <p><b>Answer:</b> Sequential: 5 × 2 + 1.5 = 11.5 s. Parallel fan-out then fan-in: 2 + 1.5 = 3.5 s, about 3.3× faster. Use native parallel tool calls or a fan-out node; only reads are parallelised, so there is nothing to conflict. In practice the slowest lookup sets the pace, so set a timeout and answer with what you have.</p>
+      <p><b>Common trap:</b> parallelising steps that write (e.g. reserve stock and apply discount), which can conflict.</p>
+    </details>
+
+    <details><summary>[Gaming · Applied] A games studio’s single agent writes quest dialogue and checks it against the lore wiki, using 40K tokens per quest. A proposed multi-agent version (writer, lore checker, tone checker, lead) is expected to use about 3.75× the tokens. At $5 per million tokens (illustrative) and 50,000 quests a month, what is the extra cost, and how do you decide?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute tokens and cost for both.</li><li>Ask what the extra spend must buy: fewer lore errors, less editor time?</li><li>Check the architecture against the notebook’s rule: writes single-threaded.</li></ol>
+      <p><b>Answer:</b> Single: 40K × $5/M = $0.20 per quest, $10,000 a month. Multi: 150K tokens = $0.75, $37,500 a month. Extra: $27,500 a month. Run both on an eval set of, say, 50 quests with known lore traps. If editors spend 10 minutes fixing each lore error, and the multi-agent version cuts errors enough to save more than $27,500 of editor time, go ahead. Better design to test first: one writer plus one clean-context lore reviewer (adds intelligence, not a second writer), which costs far less than four agents.</p>
+      <p><b>Common trap:</b> several agents editing the same script in parallel, making conflicting choices about a character.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Applied] An outage-analysis agent starts with 5K tokens of context and adds about 2K per turn. It runs 30 turns. How many input tokens does it consume in total? If you compact back to 10K whenever context exceeds 40K, what is the saving? Input is $3 per million tokens (illustrative).</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Each turn re-sends the whole context, so sum the context size over turns.</li><li>Turn i has 5K + 2K × i tokens.</li><li>Simulate compaction turn by turn.</li></ol>
+      <p><b>Answer:</b> Without compaction: 30 × 5K + 2K × (1 + … + 30) = 150K + 2K × 465 = 1.08M tokens, ≈ $3.24. With compaction (reset to 10K when over 40K): about 677K tokens, ≈ $2.03, a 37% saving. Also set a turn budget, detect repeated identical tool calls (step repetition is MAST’s largest failure mode) and note that caching the stable prefix lowers the per-token price further.</p>
+      <p><b>Common trap:</b> estimating cost as turns × starting context (30 × 5K = 150K), which is seven times too low.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom client’s architect has a slide with six agents in a swarm (greeter, billing, technical, retention, sales, escalation) all handing off to each other. Early tests show customers bounced between agents and repeating themselves. What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Diagnose with the notebook’s categories: hand-off ping-pong, lost context, scattered guardrails.</li><li>Ask which specialists genuinely need to talk to the customer.</li><li>Simplify, then add structure where the evidence says so.</li></ol>
+      <p><b>Answer:</b> Replace the greeter with a cheap router that classifies once. Keep one customer-facing agent per journey; expose billing and technical lookups to it as tools (agents-as-tools) so it keeps the conversation and one set of guardrails. Allow a handoff only where a specialist must own the dialogue (retention offers), with a maximum hand-off count and the conversation summary passed along. Measure: repeats per conversation, hand-offs per conversation, pass^k on 30 real transcripts, and cost per resolved contact.</p>
+      <p><b>Common trap:</b> fixing ping-pong with more prompt instructions (“don’t hand back”) instead of structural limits.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A council wants to automate planning-permission applications. Each one waits weeks for documents and neighbour consultations, has legally fixed stages, and needs an officer’s sign-off. The team is Python, on AWS. Framework, runtime or plain code?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate the long business process from the reasoning inside steps.</li><li>Waits of weeks with legal stages point to durable execution.</li><li>Check the AI part: summarising documents, flagging policy conflicts; small, known steps.</li></ol>
+      <p><b>Answer:</b> The process is a workflow with fixed stages, so model it in a durable runtime (Temporal, or a similar engine) that handles timers, retries and versioning over weeks. Inside, each AI step (summarise consultation responses, check against local policy with citations) is a plain API call or a small LLM workflow in your own module. The officer’s sign-off is an interrupt with an audit trail. AgentCore is an option for hosting if the agency wants a managed runtime on AWS. No multi-agent system is needed.</p>
+      <p><b>Common trap:</b> choosing an agent framework first and then trying to make it wait three weeks reliably.</p>
+    </details>
+
+    <details><summary>[Education · Interview] A two-person ed-tech team wants to adopt a big agent framework for a feature that reads a student essay, scores it against a rubric, and writes three pieces of feedback. Should they?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask whether the steps are known: yes, read, score, write.</li><li>Ask whether any runtime guarantees are needed: no long waits, no approvals, short runs.</li><li>Weigh the upgrade treadmill for a small team.</li></ol>
+      <p><b>Answer:</b> No framework yet. Write it as two or three direct API calls with structured output (scores as JSON), in their own code, with an eval set of 30 teacher-marked essays to check score agreement. They keep full sight of the prompts and can switch providers easily. Revisit if they later need teacher approvals that wait days, long multi-step tutoring sessions, or resumable runs; then add a runtime, keeping prompts and rubric logic in their own modules.</p>
+      <p><b>Common trap:</b> “we’ll need it eventually”. A framework adopted early is code you must keep upgrading before it earns its keep.</p>
+    </details>
+  </div>
+</section>

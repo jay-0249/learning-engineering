@@ -1,0 +1,15 @@
+<section id="e-graders">
+<div class="head">
+<p class="eyebrow">EVALS · BIRD’S-EYE VIEW OF GRADERS</p>
+<h2>Use the cheapest grader that can tell good from bad</h2>
+</div>
+<div class="g4" style="gap:22px">
+<div class="card pop" style="--i:1"><p class="tag def">★ DEFAULT</p><h3>Code checks</h3><p class="sm">Exact match, regex, JSON schema, the right tool called, the final database state.</p><p class="so">fast, cheap, deterministic</p><p class="sm"><b>Pitfall:</b> brittle with valid paraphrases.</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">★ DEFAULT</p><h3>One domain expert</h3><p class="sm">A trusted expert labels pass/fail with a short critique. This becomes your ground truth.</p><p class="so">“one is better than many”</p><p class="sm"><b>Pitfall:</b> a developer standing in for the expert.</p></div>
+<div class="card pop" style="--i:3"><p class="tag com">◐ COMMON</p><h3>LLM-as-judge</h3><p class="sm">A model grades against a rubric: tone, faithfulness, policy. Ask for reasoning, then a verdict.</p><p class="so">binary pass/fail, not 1–5</p><p class="sm"><b>Pitfall:</b> never trust it until it agrees with your expert.</p></div>
+<div class="card pop" style="--i:4"><p class="tag adv">○ LATER</p><h3>Pairwise</h3><p class="sm">“Is A or B better?” More reliable for subjective qualities when comparing versions.</p><p class="so">swap the order, run twice</p><p class="sm"><b>Pitfall:</b> position bias.</p></div>
+</div>
+<div class="band y fade" style="--i:5"><x-icon name="Warning" class="ic"></x-icon><p class="sm ink">Judges are weakest exactly where it matters: one study found LLM judges agreed with experts only 68% of the time in dietetics and 64% in mental health.</p></div>
+<p class="src">Sources: Hamel Husain (evals levels, critique shadowing, FAQ); Eugene Yan on LLM evaluators; Anthropic eval docs; Szymanski et al. 2024; arXiv 2406.07791 on position bias.</p>
+<aside>Husain’s levels: level 1 is code assertions, which you should never skip; level 2 is human and model review; level 3 is A/B testing with real users. His “critique shadowing” method: the expert writes pass/fail plus a critique on each trace; those critiques become few-shot examples for the judge, and you iterate until judge and expert agree. Binary verdicts are preferred because they force a decision and make agreement easy to measure.</aside>
+</section>

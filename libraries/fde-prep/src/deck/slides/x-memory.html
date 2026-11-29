@@ -1,0 +1,16 @@
+<section id="x-memory">
+<div class="head">
+<p class="eyebrow">CONTEXT, RAG &amp; GROUNDING · IN THE WILD</p>
+<h2>You own what the bot says</h2>
+</div>
+<table>
+<tr class="th"><th style="width:22%">Case</th><th style="width:44%">What happened</th><th style="width:34%">Lesson</th></tr>
+<tr><td>Air Canada (Feb 2024)</td><td>The chatbot invented a retroactive bereavement refund. The tribunal held the airline liable and rejected “the bot is a separate entity”.</td><td>Ground policy answers in the policy text, and cite it.</td></tr>
+<tr class="alt"><td>Cursor “Sam” (Apr 2025)</td><td>A support bot explained a logout bug as a new “one device” policy that didn’t exist. Users cancelled.</td><td>No grounding → invented policy. Label AI and escalate.</td></tr>
+<tr><td>Google AI Overviews (May 2024)</td><td>Suggested glue on pizza, retrieved from a decade-old joke post (“data voids”).</td><td>Retrieval quality is answer quality.</td></tr>
+<tr class="alt"><td>Legal RAG tools (Stanford, 2024)</td><td>Commercial legal research tools still hallucinated on more than 1 in 6 queries despite “hallucination-free” claims.</td><td>RAG reduces fabrication; it doesn’t remove it.</td></tr>
+</table>
+<div class="band y fade" style="--i:3"><x-icon name="Warning" class="ic"></x-icon><p class="sm ink"><b>The citation wave:</b> since Mata v. Avianca (2023), trackers count 1,000+ court cases with AI-fabricated citations, and Deloitte repaid part of a A$440K government report with invented references (2025).</p></div>
+<p class="src">Sources: BC Civil Resolution Tribunal (Moffatt v. Air Canada); The Register; Google “About last week”; Stanford RegLab/HAI; Damien Charlotin’s database via UNC and NPR; Fortune.</p>
+<aside>The fix pattern is the same across all of them: retrieve from an authoritative source, cite it, verify identifiers mechanically, and abstain or hand off when retrieval is thin. A German court (2026) also held a company liable for its website bot’s false claims, while a Chinese court ruled the other way, so legal exposure varies by jurisdiction.</aside>
+</section>

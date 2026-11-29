@@ -1,0 +1,91 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Twelve problems, from concept checks to client-style interview questions, each in a different industry. Try each one on paper first, then open it. The answer shows the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative; a 30-day month (43,200 minutes) is assumed throughout.</p>
+  <div class="qa">
+
+    <details><summary>[Healthcare · Warm-up] A discharge-summary assistant reports “99.95% uptime” to the hospital board. Nurses say about 1 summary in 12 lists a wrong medication dose. Is the system reliable? What SLIs would you report instead?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate “it responded” from “the response was right”.</li><li>Ask which failure actually harms patients.</li><li>Pick measurable indicators for each dimension: available, fast, correct, consistent.</li></ol>
+      <p><b>Answer:</b> No. 1 in 12 is about 8.3% wrong, so useful success is at most about 91.7%, however good the uptime. Report: availability (share of requests without system error), latency (p95 time to a finished summary), a quality SLI (share of sampled summaries where every dose matches the medication record, checked by code against the record plus clinician audits), and consistency (the same chart summarised several times gives the same doses: pass^k). Set a strict SLO on the dose check and block releases on it.</p>
+      <p><b>Common trap:</b> treating uptime as the reliability story. For probabilistic systems, “success” must include checking the content.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] Your product-search assistant gets these errors from the LLM API. Which do you retry? (a) 429 rate_limit_error with retry-after: 3 (b) 400 invalid_request_error (c) 529 overloaded_error (d) 429 enforced_spend_limit_reached (e) a refusal with HTTP 200 (f) 504 timeout (g) 401 authentication error</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: is the failure temporary, so the same call could succeed later?</li><li>Or is it about the request, the account or the content, so repeating is pointless?</li><li>Check for retry-after hints.</li></ol>
+      <p><b>Answer:</b> Retry: (a) after at least 3 s (the larger of retry-after and your backoff), (c) with exponential backoff and full jitter, (f) with backoff, possibly with streaming or a smaller request. Don’t retry: (b) the request itself is malformed, so fix it; (d) the spend cap: the notebook quotes that retrying “fails until access resumes”; (e) a refusal is billed and will likely repeat, so treat it as a content failure (fallback or repair path); (g) a credentials problem, so alert a human.</p>
+      <p><b>Common trap:</b> “retry all 429s”. A spend-cap 429 looks like a rate limit but retrying only adds load and log noise.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A university’s course-advice bot has an SLO of 99.9% successful requests per 30 days and serves 2,000,000 requests a month. How much downtime and how many failed requests does the budget allow? A 25-minute outage happened on day 3. How much budget is left, and what should the team do?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Error budget = 1 − SLO = 0.1%.</li><li>Convert to minutes and to requests.</li><li>Use the remaining budget to decide on risk.</li></ol>
+      <p><b>Answer:</b> Time: 43,200 × 0.001 = 43.2 minutes. Requests: 2,000,000 × 0.001 = 2,000 failures. The 25-minute outage used 25 ÷ 43.2 ≈ 58% of the month’s budget on day 3, leaving about 18 minutes. A sensible budget policy: slow down risky launches (for example, delay the model upgrade until next month or put it behind a small canary), and spend effort on the outage’s action items first.</p>
+      <p><b>Common trap:</b> treating the SLO as a goal to beat by as much as possible. The budget exists to be spent on change; being far above target can mean you are shipping too cautiously.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A route-planning service calls an LLM through an SDK (3 attempts), a gateway (3 attempts) and an agent loop that retries a failed step (3 attempts). During a provider brownout, how many calls can one user request generate? Then: with one retry layer, base 0.5 s, cap 8 s, full jitter and up to 5 retries, what are the per-retry wait limits, the worst-case total wait and the expected total wait?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Nested retries multiply.</li><li>Backoff limit for retry n = min(cap, base × 2ⁿ), n = 0, 1, 2…</li><li>Full jitter sleeps uniformly between 0 and that limit, so the average is half of it.</li></ol>
+      <p><b>Answer:</b> 3 × 3 × 3 = 27 calls for one request, hitting a provider that is already overloaded. Fix: retry at one layer only (e.g. the gateway, with the SDK’s <span class="mono">max_retries=0</span>) plus a retry budget of about 10% of traffic. Backoff limits: 0.5, 1, 2, 4, 8 s. Worst-case total wait = 15.5 s. Expected total with full jitter = 15.5 ÷ 2 = 7.75 s (checked by simulation). For an interactive route request that already exceeds a sensible deadline, so cap retries at 2 or 3 for the user path and allow more only for background jobs.</p>
+      <p><b>Common trap:</b> thinking each layer’s retries are harmless on their own. The notebook’s OpenAI Sep 2026 incident shows retry amplification inside one company’s own fleet.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A telecom’s billing-query bot needs, in series: a gateway (99.95%), an LLM provider (99.5%), a vector database (99.9%) and an auth service (99.99%). What is the combined availability and monthly downtime? If you add a second, independent LLM provider at 99.5% as failover, what does the maths say, and why might reality be worse?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>All required in series: multiply.</li><li>Two redundant providers: the pair fails only if both fail.</li><li>Question the independence assumption.</li></ol>
+      <p><b>Answer:</b> Series: 0.9995 × 0.995 × 0.999 × 0.9999 ≈ 0.99341, about 99.34%. Downtime ≈ 0.00659 × 43,200 ≈ 285 minutes, about 4.7 hours a month, dominated by the provider. Pair of providers: 1 − 0.005² = 0.999975. Combined system: 0.9995 × 0.999975 × 0.999 × 0.9999 ≈ 0.99838, about 70 minutes a month. Reality is usually worse: shared dependencies (the same cloud region or CDN, as in the notebook’s Cloudflare and AWS outages), correlated overload when everyone fails over at once, and a failover model whose behaviour was never evaluated. Exercise the failover continuously and include it in the eval suite.</p>
+      <p><b>Common trap:</b> multiplying away the provider while forgetting that the gateway is now a single point of failure, and a security chokepoint (the LiteLLM compromises).</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] A maintenance-planning agent runs 8 steps per work order, each succeeding 97% of the time independently. What share of work orders complete cleanly? A new version needs 20 steps. What per-step success rate keeps the task success at 95%?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>All steps must succeed: multiply.</li><li>Invert p²⁰ = 0.95.</li><li>Think about what reduces the number of fragile steps.</li></ol>
+      <p><b>Answer:</b> 0.97⁸ ≈ 0.784, so about 78% succeed and 22% fail somewhere. At 20 steps with the same 97%: 0.97²⁰ ≈ 0.544. To get 95% over 20 steps: p = 0.95^(1/20) ≈ 0.9974, about 99.74% per step, which is very hard for LLM steps. Levers: fewer model-driven steps (move fixed logic into code or a workflow), validate and repair each step (bounded 1–2 tries), checkpoints so a failure resumes rather than restarts, idempotent tools, and human approval before irreversible actions such as ordering parts.</p>
+      <p><b>Common trap:</b> judging the agent by per-step accuracy. The user experiences the product of all steps, and repeated runs (pass^k) are lower still.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Applied] An outage-reporting assistant peaks at 40 requests/s with 7 s average latency. Each request: 20,000-token prompt (18,000 cached), 500 output tokens. Limits: 10,000 RPM, 5M ITPM, 1M OTPM (cached reads don’t count toward ITPM). How many requests are in flight at peak? Which limit binds, and is it enough?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Little’s law for concurrency.</li><li>Convert peak traffic to per minute and divide each limit by per-request usage.</li><li>The smallest result is the binding limit.</li></ol>
+      <p><b>Answer:</b> In flight ≈ 40 × 7 = 280 concurrent requests; size connection pools and bulkheads from that. Demand = 40 × 60 = 2,400 requests/min. RPM allows 10,000. Input: 2,000 uncached tokens each → 5,000,000 ÷ 2,000 = 2,500/min. Output: 1,000,000 ÷ 500 = 2,000/min, the binding limit, below the 2,400 needed. Options: cut average output to at most 1,000,000 ÷ 2,400 ≈ 416 tokens; move about 400 requests/min of non-urgent work (status summaries) to the Batch API or a queue; or buy more capacity. Also watch the cache: a cold cache sends input back to 20,000 tokens and capacity to 250/min.</p>
+      <p><b>Common trap:</b> counting requests only. Here RPM looks fine while output tokens run out, which is exactly when a storm doubles traffic.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A payments agent makes 1,000,000 transfers a month. In 0.3% of calls the transfer succeeds but the response times out, and the agent retries. How many duplicate transfers happen without protection? Design the fix.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Count the “succeeded but looked failed” cases.</li><li>Assume at-least-once delivery: any write can run twice.</li><li>Make the second execution harmless.</li></ol>
+      <p><b>Answer:</b> 1,000,000 × 0.003 = 3,000 duplicate transfers a month. Fix: an idempotency key on every write tool, derived from (run_id, step_id), stored atomically with the transfer; on a repeated key, return the original result; reject a reused key with different parameters (a bug). One retry layer only. Durable execution so a resumed run doesn’t repeat completed steps. Sagas for multi-step operations (transfer + fee + notification) with a compensating action per step. Reconcile daily against the ledger.</p>
+      <p><b>Common trap:</b> trusting a vendor’s “exactly-once” claim, or generating a fresh key on every retry, which defeats the purpose.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A subtitle-translation service depends on one LLM provider. During a 529 storm, 55 of the last 100 calls failed and many others took over 60 s. Workers are stuck and the backlog grows. Design the circuit breaker and degradation behaviour.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Decide when to stop calling and how to probe for recovery.</li><li>Scope the breaker correctly.</li><li>Decide what users get while it’s open.</li></ol>
+      <p><b>Answer:</b> With Resilience4j-like defaults (50% failure rate over a 100-call window, minimum 100 calls), 55% failures opens the breaker: fail fast for 60 s, then half-open with 10 trial calls. Count very slow calls as failures (slow-call threshold), since they tie up workers too. Scope: one breaker per provider + model + region, and don’t trip it on your own quota 429s. While open: serve cached subtitles for popular titles; route new titles to an evaluated, continuously exercised alternate model if you have one; otherwise queue the job and show “subtitles coming soon” for that language; shed batch back-catalogue work first. Label machine-fallback subtitles so they can be re-done.</p>
+      <p><b>Common trap:</b> one global breaker that cuts all languages and models when only one deployment is sick.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Interview] A support platform (200,000 conversations a day) is changing its prompt and model together. The client wants to ship to everyone on Friday. Propose a rollout plan. Is a 1% canary big enough to notice thumbs-down rising from 4% to 6% within a day?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Treat the bundle (prompt + model snapshot + parameters) as one release.</li><li>Check statistical power at the canary size.</li><li>Define automatic stop conditions and the rollback.</li></ol>
+      <p><b>Answer:</b> 1% = 2,000 conversations a day. At a 4% thumbs-down rate, SE ≈ √(0.04 × 0.96 ÷ 2,000) ≈ 0.0044 (0.44 points), so 2 SE ≈ 0.9 points: a 2-point rise is clearly detectable in a day. Plan: eval gate in CI (golden set run several times, paired deltas against main, per-slice floors) → shadow traffic for risky slices → canary 1% → 5% → 25% → 100% with automated analysis on judge score, thumbs-down, refusals, tool errors, cost per conversation, p95 TTFT and 5xx → automatic rollback by flipping the flag. Pin the dated model snapshot and API version. Avoid Friday: you want people watching the next 24 hours.</p>
+      <p><b>Common trap:</b> shipping prompt and model changes separately “because each is small”. The notebook’s Claude Code incident combined three small changes that each passed review.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] During a 40-minute provider outage, a hotel-booking agent double-booked 312 rooms: bookings succeeded but timed out, the agent retried, and a fallback model then booked again with different room IDs. Customers were charged twice. Write the outline of the postmortem and the top action items.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Blameless: focus on how the system allowed this, not who did it.</li><li>Separate trigger (the outage) from root causes (why one outage became double charges).</li><li>Ask why detection was slow, and make each action item testable with an owner.</li></ol>
+      <p><b>Answer:</b> Outline: summary; impact (312 duplicate bookings, refunds, customer contacts); timeline with detection, mitigation and recovery times; trigger: provider outage. Root causes: no idempotency key on <span class="mono">book_room</span>; retries at several layers; the fallback model was unevaluated and didn’t share state, so it rebooked with new IDs; no saga to cancel duplicates. Why detection was slow: alerts watched provider errors, not “bookings per session &gt; 1”. Actions: idempotency keys from (run_id, step_id) on all write tools; one retry layer with a budget; failover only to an evaluated, continuously exercised path that reads the same run state; compensating cancel for duplicates; an outcome alert on duplicate bookings; an eval case replaying this outage. Mitigation first: pause the agent’s write tools, refund, notify customers.</p>
+      <p><b>Common trap:</b> making “the provider outage” the root cause. Outages will happen again; the design turned one into a billing incident.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A benefits department asks for 99.99% availability for its new assistant, built on a single standard-tier LLM provider. What does 99.99% allow per month, what is realistic, and what do you propose?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Convert nines to minutes.</li><li>Compare with what a single dependency can deliver.</li><li>Clarify what users actually need: maybe a degraded but always-available service.</li></ol>
+      <p><b>Answer:</b> 99.99% allows 43,200 × 0.0001 ≈ 4.3 minutes of failure a month. The notebook suggests designing for about 99.5% on standard tiers, which is 216 minutes (3.6 hours), so the full LLM answer path can’t promise 99.99% on that dependency. Propose: (1) different SLOs per capability, e.g. 99.99% for “the service responds usefully” (with degraded modes) and 99.5% for “full AI answer”; (2) graceful degradation: cached answers to the top questions, a plain search over official guidance, a callback queue and human handoff; (3) reserved capacity with an SLA for the baseline; (4) an evaluated, exercised failover; (5) a quality SLO so “available” never means “confidently wrong” about someone’s benefits. Agree an error-budget policy with the department.</p>
+      <p><b>Common trap:</b> agreeing to 99.99% to win the deal. You would be signing up for 4 minutes a month on top of a dependency that alone typically fails for hours.</p>
+    </details>
+
+  </div>
+</section>

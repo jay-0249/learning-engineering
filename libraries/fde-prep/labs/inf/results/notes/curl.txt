@@ -1,0 +1,27 @@
+$ curl -s localhost:8088/health
+{"status":"ok"}
+$ curl -s localhost:8088/v1/models | jq -c ".data[].id"
+"0.5b-q4"
+$ curl -s localhost:8088/v1/chat/completions ... | jq ...
+{
+  "text": "Hello, how are you?",
+  "usage": {
+    "completion_tokens": 7,
+    "prompt_tokens": 35,
+    "total_tokens": 42,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 35,
+    "prompt_ms": 377.487,
+    "prompt_per_token_ms": 10.785342857142858,
+    "prompt_per_second": 92.71842474045462,
+    "predicted_n": 7,
+    "predicted_ms": 435.448,
+    "predicted_per_token_ms": 72.57466666666666,
+    "predicted_per_second": 13.778912751924455
+  }
+}

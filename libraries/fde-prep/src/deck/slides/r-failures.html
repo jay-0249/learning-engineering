@@ -1,0 +1,19 @@
+<section id="r-failures">
+<div class="head">
+<p class="eyebrow">RELIABILITY · BIRD’S-EYE VIEW</p>
+<h2>Seven failures you will meet, and the standard fix</h2>
+</div>
+<table>
+<tr class="th"><th style="width:30%">Failure</th><th style="width:58%">Standard fix</th><th style="width:12%">Tag</th></tr>
+<tr><td>Rate limit (429)</td><td>Honour retry-after; otherwise exponential backoff with jitter</td><td>★</td></tr>
+<tr class="alt"><td>Overload or 5xx (500, 529)</td><td>Retry with backoff; fall back to another model; queue</td><td>★</td></tr>
+<tr><td>Hung or very slow call</td><td>Set your own timeouts; stream long outputs; cap max tokens</td><td>★</td></tr>
+<tr class="alt"><td>Malformed output</td><td>Structured outputs; parse and validate; check the stop reason</td><td>★</td></tr>
+<tr><td>Runaway agent</td><td>Step, token and dollar caps; alert on steps per task</td><td>★</td></tr>
+<tr class="alt"><td>Duplicate side effects</td><td>Idempotency keys on every write tool</td><td>◐</td></tr>
+<tr><td>Silent model or prompt drift</td><td>Pin exact model IDs; version prompts; eval gate in CI</td><td>★</td></tr>
+</table>
+<p class="note no fade" style="--i:3">check the stop reason before you trust the content</p>
+<p class="src">Sources: Anthropic and OpenAI API error and rate-limit docs; AWS Builders’ Library; Chip Huyen, “Building LLM applications for production.”</p>
+<aside>Two subtle points. First, a 429 can mean you hit your spend cap rather than a temporary limit; retrying won’t fix that. Second, SDK defaults can surprise you: Anthropic’s SDKs default to a 10-minute timeout and 2 retries, so one call can block for a very long time unless you set your own timeout. Chip Huyen also notes small prompt changes can cause very different results, which is why prompts get versioned like code.</aside>
+</section>

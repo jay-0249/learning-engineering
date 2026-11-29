@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inside a Transformer Block · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>Model internals</span></nav>
+  <h1 style="margin-top:14px">Inside a transformer block</h1>
+  <p class="lede">Every modern language model is one small recipe repeated dozens of times. Follow three tokens along the conveyor belt through a single block, then see how the stack ends in a score for every possible next word.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of a transformer block and the residual stream"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>The <b>residual stream</b> is a running vector per token. Blocks read from it and <b>add</b> to it; they never overwrite it.</li>
+      <li>One block = <b>norm → attention → add</b>, then <b>norm → MLP → add</b>.</li>
+      <li><b>Attention</b> moves information between tokens. The <b>MLP</b> processes each token alone and holds about two thirds of a block’s parameters.</li>
+      <li>A model is N identical-shaped blocks with different learned numbers: 12 in GPT-2 small, 32 in Llama 3 8B.</li>
+      <li>A final norm and the <b>unembedding</b> turn the last position’s vector into one <b>logit</b> per vocabulary token.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>GPT-2 small: width <span class="num">768</span>, <span class="num">12</span> blocks, <span class="num">12</span> heads, MLP hidden width <span class="num">3,072</span> (4×)</li>
+      <li>Per block: attention <span class="num">2,362,368</span> + MLP <span class="num">4,722,432</span> + norms <span class="num">3,072</span> = <span class="num">7,087,872</span> parameters</li>
+      <li>MLP share of a block: <span class="num">66.6%</span></li>
+      <li>12 blocks = <span class="num">85.1M</span> of GPT-2 small’s <span class="num">124.4M</span> parameters; the token table is another 38.6M</li>
+      <li>Logits per position: <span class="num">50,257</span> (GPT-2), <span class="num">128,256</span> (Llama 3)</li>
+      <li>Llama 3 8B: width <span class="num">4,096</span>, <span class="num">32</span> blocks, MLP hidden width <span class="num">14,336</span></li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>Exact form and cost.</b> Pre-norm block: x ← x + Attn(Norm(x)); x ← x + MLP(Norm(x)), with MLP(x) = W₂·φ(W₁x). With hidden width 4d, attention has 4d² weights and the MLP 8d². Per layer, attention costs O(n²·d) and the MLP O(n·d²); for typical prompt lengths (n smaller than d) the MLP dominates the FLOPs as well as the parameters.</li>
+    <li><b>Pre-norm versus post-norm.</b> The original Transformer (Vaswani et al., 2017) normalised <i>after</i> the add; GPT-2 and nearly everything since normalises <i>before</i> the sublayer, leaving an unnormalised identity path that trains stably without long warm-up (Xiong et al., 2020). That is also why a final norm is needed before the unembedding.</li>
+    <li><b>What current models change (2025–26).</b> RMSNorm instead of LayerNorm; SwiGLU MLPs with three matrices and a hidden width near 8d/3 (Llama 3 8B: 14,336 for d = 4,096); rotary position embeddings applied inside attention rather than added at the input; grouped-query attention; no biases. The block skeleton is unchanged since 2017.</li>
+    <li><b>Subtle misconception: “layers are a pipeline”.</b> Because every block only adds to the stream, the output is a sum over many paths, and blocks behave partly like an ensemble (Veit et al., 2016): single middle layers can often be removed or swapped with modest damage. The logit lens (unembedding intermediate streams) shows the prediction forming gradually, not appearing at the last layer.</li>
+    <li><b>The stream is a bottleneck.</b> It has only d dimensions but must carry far more features than that, so features are stored in superposition as non-orthogonal directions (Elhage et al., 2022, “Toy Models of Superposition”). This is why individual neurons are rarely interpretable and why sparse autoencoders are used to pull features apart.</li>
+    <li><b>MLPs as memory.</b> An MLP layer can be read as a key–value store: W₁ rows detect patterns, W₂ columns write the associated update (Geva et al., 2021). Model-editing methods such as ROME (Meng et al., 2022) change single facts by editing one MLP matrix.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “Why does pre-norm train more stably than post-norm in deep transformers, and what does it cost?”<br><b>Answer:</b> In pre-norm the skip path is a pure identity, so gradients reach every layer unscaled and each block starts as a small perturbation; post-norm puts a normalisation on the main path, which needs careful warm-up at depth. The cost: stream magnitude can grow with depth and later blocks contribute relatively less, so a final norm is required and some post-norm models reach slightly better quality when they do train.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is the residual stream?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The per-token vector that runs through the whole model. Each block reads it and adds its output back, so information accumulates layer by layer.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Write one pre-norm block in two lines.</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">x ← x + Attention(Norm(x)); then x ← x + MLP(Norm(x)).</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Which part lets tokens exchange information?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Only attention. The MLP is applied to every position independently.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why add instead of replace?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The skip path gives gradients a direct route to early layers and lets each block learn a small correction. Without it, deep stacks are very hard to train.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Where are most of a block’s parameters?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">In the MLP: about two thirds (8d² against 4d² for attention when the hidden width is 4d).</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does the unembedding produce?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">A logit (raw score) for every token in the vocabulary, from the final-position vector. Softmax and sampling then choose the next token.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="https://claude.ai/artifact/Ghh5VQVFdTbfKffmQJPU3t" target="_blank" rel="noopener">Transformers notes</a> · <a href="https://claude.ai/artifact/8LB1ab31D6LRUv2U56NswZ" target="_blank" rel="noopener">ML → AI notes</a> · <a href="https://claude.ai/artifact/L8SSZTjkTCQk5YixZYy5FH" target="_blank" rel="noopener">LLM inference notes</a></span><span>Parameter counts computed from the GPT-2 small and Llama 3 8B configs (Hugging Face)</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+const M=Motion, svg=document.querySelector('#stage svg');
+const cv=n=>n==='none'?'none':'var(--'+n+')';
+function base(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');return {w,W:w?1000:360,H:w?562:480,f:w?18:14.5,fs:w?15:12.5};}
+function txt(p,x,y,s,size,cls,anchor,weight,mono){const a={x,y,'text-anchor':anchor||'middle','font-size':size,'font-weight':weight||500,text:s};
+  cls=cls||'t-ink';let st='';if(cls[0]==='t'&&cls[1]==='-')a.class=cls;else st='fill:var(--'+cls+');';if(mono)st+='font-family:var(--mono);';if(st)a.style=st;return M.el('text',a,p);}
+function lines(p,x,y,arr,size,lh,cls,anchor,weight){arr.forEach((s,k)=>txt(p,x,y+k*lh,s,size,cls,anchor,weight));}
+function box(p,x,y,w,h,fill,stroke,r,sw,dash){return M.el('rect',{x,y,width:Math.max(0,w),height:Math.max(0,h),rx:r===undefined?10:r,style:'fill:'+cv(fill)+';stroke:'+cv(stroke||'none')+';stroke-width:'+(sw||1.5)+(dash?';stroke-dasharray:'+dash:'')},p);}
+function chip(p,x,y,w,h,label,fill,stroke,size,cls,weight,mono){box(p,x,y,w,h,fill,stroke,Math.min(10,h/3));return txt(p,x+w/2,y+h/2+size*.35,label,size,cls,'middle',weight,mono);}
+function ln(p,x1,y1,x2,y2,col,sw,op,dash){return M.el('line',{x1,y1,x2,y2,opacity:op===undefined?1:op,style:'stroke:'+cv(col)+';stroke-width:'+(sw||2)+';stroke-linecap:round'+(dash?';stroke-dasharray:'+dash:'')},p);}
+function arrow(p,x1,y1,x2,y2,col,sw,prog,op){prog=prog===undefined?1:prog;if(prog<=0.02)return;sw=sw||2;const ex=M.lerp(x1,x2,prog),ey=M.lerp(y1,y2,prog),a=Math.atan2(y2-y1,x2-x1),h=4+sw*2.5;
+  const g=M.el('g',{opacity:op===undefined?1:op},p);ln(g,x1,y1,ex-Math.cos(a)*h*.6,ey-Math.sin(a)*h*.6,col,sw);
+  const pt=(d,o)=>(ex-Math.cos(a)*d+Math.sin(a)*o)+','+(ey-Math.sin(a)*d-Math.cos(a)*o);M.el('polygon',{points:ex+','+ey+' '+pt(h,h*.55)+' '+pt(h,-h*.55),style:'fill:'+cv(col)},g);}
+function G(op,p){return M.el('g',{opacity:op===undefined?1:op},p||svg);}
+function heading(L,s,sp){txt(svg,L.W/2,L.w?38:26,L.w?s:(sp||s),L.w?22:16,'t-ink','middle',600);}
+const TK=['The','cat','sat'];
+function geo(L){return L.w?{P:[100,520,915],tap:[210,650],plus:[390,830],norm:[[160,228,100,34],[600,228,100,34]],bx:[[150,70,290,120],[590,70,290,120]]}
+ :{P:[75,258,442],tap:[120,304],plus:[214,398],norm:[[112,104,60,32],[112,288,60,32]],bx:[[186,60,162,136],[186,236,162,136]]};}
+function curve(p,x1,y1,cx,cy,x2,y2,col,sw,prog){if(prog<=0)return;M.el('path',{d:'M'+x1+' '+y1+' Q'+cx+' '+cy+' '+x2+' '+y2,pathLength:1,style:'fill:none;stroke:'+cv(col)+';stroke-width:'+sw+';stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:'+(1-prog)},p);}
+function parcel(L,pos,a1,a2,p){p=p||svg;TK.forEach((s,k)=>{const x=L.w?pos-36:34,y=L.w?311+k*27:pos-27+k*19,w=L.w?72:52,h=L.w?24:16;box(p,x,y,w,h,'surface','mid',5);
+  if(a1>0)M.el('rect',{x:x+w-(L.w?20:14),y:y+3,width:L.w?7:5,height:h-6,rx:2,opacity:a1,style:'fill:var(--clay)'},p);if(a2>0)M.el('rect',{x:x+w-(L.w?11:8),y:y+3,width:L.w?7:5,height:h-6,rx:2,opacity:a2,style:'fill:var(--olive)'},p);
+  txt(p,x+(w-(L.w?20:14))/2+2,y+h/2+(L.w?15:12.5)*.35,s,L.w?15:12.5,'t-ink','middle',500);});}
+function along(pts,p){let tot=0;const ls=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);ls.push(l);tot+=l;}let d=p*tot;for(let i=0;i<ls.length;i++){if(d<=ls[i]||i===ls.length-1){const f=Math.min(1,d/ls[i]);return [M.lerp(pts[i][0],pts[i+1][0],f),M.lerp(pts[i][1],pts[i+1][1],f)];}d-=ls[i];}}
+function dot(L,pts,p,col){if(p<=0||p>=1)return;const q=along(pts,p);M.el('circle',{cx:q[0],cy:q[1],r:L.w?8:6,style:'fill:'+cv(col)+';stroke:var(--surface);stroke-width:2'},svg);}
+/* the block: belt + two stations. oa/om = opacity of the attention / MLP station, pa/pm = activity inside them */
+function scene(L,oa,om,pa,pm){const g=geo(L);
+ if(L.w){box(svg,40,304,920,92,'line','none',14);for(let x=70;x<950;x+=44)txt(svg,x,403+8,'›',15,'t-muted');txt(svg,44,296,'residual stream',15,'t-muted','start');}
+ else{box(svg,28,46,64,428,'line','none',12);}
+ [0,1].forEach(i=>{const G1=G(i?om:oa),b=g.bx[i],n=g.norm[i],col=i?'olive':'sky',tp=g.tap[i],pl=g.plus[i],act=i?pm:pa;
+  if(L.w){arrow(G1,tp,304,tp,n[1]+n[3]+3,'mid',2);arrow(G1,tp,n[1],tp,b[1]+b[3]+3,'mid',2);arrow(G1,pl,b[1]+b[3],pl,334,'mid',2);}
+  else{arrow(G1,92,tp,n[0]-2,tp,'mid',2);arrow(G1,n[0]+n[2],tp,b[0]-2,tp,'mid',2);ln(G1,220,b[1]+b[3],220,pl,'mid',2);arrow(G1,220,pl,74,pl,'mid',2);}
+  chip(G1,n[0],n[1],n[2],n[3],'Norm','surface','mid',L.w?15:12.5);box(G1,b[0],b[1],b[2],b[3],col+'-soft',col,14,2);
+  txt(G1,b[0]+(L.w?16:12),b[1]+(L.w?28:22),i?'MLP':'Attention',L.w?18:14.5,'t-ink','start',600);
+  if(L.w)txt(G1,b[0]+b[2]-16,b[1]+28,i?'each token thinks alone':'tokens talk',15,'t-muted','end',400);else txt(G1,b[0]+12,b[1]+40,i?'each token alone':'tokens talk',12.5,'t-muted','start',400);
+  const cx=L.w?[b[0]+55,b[0]+145,b[0]+235]:[b[0]+30,b[0]+81,b[0]+132],ny=L.w?b[1]+80:b[1]+(i?70:98);
+  if(!i){TK.forEach((s,k)=>chip(G1,cx[k]-(L.w?35:22),ny,L.w?70:44,L.w?28:24,s,'surface','sky',L.w?15:12.5));
+   const cy=ny-(L.w?50:44);curve(G1,cx[2],ny-2,(cx[2]+cx[1])/2,cy+(L.w?22:16),cx[1],ny-2,'clay',L.w?5:4,M.seg(act,0,.5));curve(G1,cx[1],ny-2,(cx[1]+cx[0])/2,cy+(L.w?22:16),cx[0],ny-2,'clay',L.w?3:2.5,M.seg(act,.2,.7));curve(G1,cx[2],ny-2,cx[1],cy-(L.w?4:6),cx[0],ny-2,'clay',2,M.seg(act,.4,.9));}
+  else{const hw=L.w?32:20,a=L.w?6:5,bb=L.w?22:17,cy=ny-(L.w?8:0)+(L.w?0:6);TK.forEach((s,k)=>{const P=[[cx[k]-hw,cy-a],[cx[k],cy-bb],[cx[k]+hw,cy-a],[cx[k]+hw,cy+a],[cx[k],cy+bb],[cx[k]-hw,cy+a]].map(q=>q.join(',')).join(' ');
+    M.el('polygon',{points:P,style:'fill:var(--surface);stroke:var(--olive);stroke-width:1.5'},G1);M.el('polygon',{points:P,opacity:M.seg(act,k*.2,k*.2+.4)*.8,style:'fill:var(--olive)'},G1);
+    txt(G1,cx[k],cy+bb+(L.w?17:16),s,L.w?15:12.5,'t-ink','middle',500);});}
+  const px=L.w?pl:60,py=L.w?350:pl,r=L.w?15:11;M.el('circle',{cx:px,cy:py,r,style:'fill:var(--surface);stroke:var(--ink);stroke-width:2'},G1);txt(G1,px,py+(L.w?7:5.5),'+',L.w?22:16,'t-ink','middle',600);});
+ return g;}
+function note(L,p,a,b){const g=G(p);if(L.w){txt(g,500,462,a,20,'t-ink','middle',600);if(b)txt(g,500,500,b,16,'t-muted','middle',400);}}
+const steps=[
+{title:'The residual stream: a conveyor belt of vectors',body:'Picture a conveyor belt running through the whole model. Each token rides it as a parcel: a list of numbers (768 of them in GPT-2 small) that holds everything the model knows about that token so far. Engineers call this belt the <b>residual stream</b>. Each block reads from it and adds to it.',
+ draw(svg,t){const L=base();heading(L,'Every token rides a conveyor belt','Each token rides a conveyor belt');const g=scene(L,.3,.3,0,0);parcel(L,M.lerp(L.w?-40:20,g.P[0],M.seg(t,0,.6)),0,0);
+  if(L.w){const n=G(M.seg(t,.6,.9));txt(n,500,462,'One parcel per token, 768 numbers each, carried through every block',20,'t-ink','middle',600);txt(n,500,500,'Two work stations sit beside the belt: attention, then a small network called an MLP.',16,'t-muted','middle',400);}
+  else{lines(G(M.seg(t,.6,.9)),108,424,['One parcel per token, 768 numbers','each. Two stations sit beside the','belt: attention, then an MLP.'],12.5,18,'t-muted','start',400);}}},
+{title:'Station 1: tidy up, then let tokens talk',body:'A copy of every parcel is taken off the belt. First a <b>norm</b> step rescales the numbers to a steady size, like setting a sensible volume. Then <b>attention</b> lets the tokens exchange information: “sat” can pull in what it needs from “cat”.',
+ draw(svg,t){const L=base();heading(L,'Norm → attention: tokens share information','Norm → attention: tokens talk');const g=scene(L,1,.3,M.seg(t,.45,1),0);parcel(L,g.P[0],0,0);
+  dot(L,L.w?[[210,304],[210,190]]:[[92,120],[186,120]],M.seg(t,0,.45),'sky');
+  if(L.w)note(L,M.seg(t,.6,.9),'A copy leaves the belt; the original stays where it is','Attention is the only place in the block where tokens see one another.');
+  else lines(G(M.seg(t,.6,.9)),108,424,['A copy leaves the belt; the original','stays. Attention is the only place','where tokens see one another.'],12.5,18,'t-muted','start',400);}},
+{title:'Add the result back onto the belt',body:'Attention’s output is <b>added</b> to the parcel rather than replacing it, like writing a note in the margin instead of rewriting the page. Nothing already known is lost, and this add-don’t-replace design is what lets very deep models train at all.',
+ draw(svg,t){const L=base();heading(L,'Add, don’t replace');const g=scene(L,1,.3,1,0),pp=M.seg(t,.3,.85);parcel(L,M.lerp(g.P[0],g.P[1],pp),M.seg(t,.4,.6),0);
+  dot(L,L.w?[[390,190],[390,336]]:[[220,196],[220,214],[74,214]],M.seg(t,0,.4),'clay');
+  if(L.w)note(L,M.seg(t,.6,.9),'x  ←  x + Attention(Norm(x))','The clay stripe is what attention wrote. The original vector is still underneath.');
+  else{const n=G(M.seg(t,.6,.9));txt(n,108,424,'x ← x + Attention(Norm(x))',13,'t-ink','start',600,true);lines(n,108,444,['The clay stripe is what attention','added. The original is still there.'],12.5,18,'t-muted','start',400);}}},
+{title:'Station 2: each token thinks on its own',body:'Next comes the <b>MLP</b> (multi-layer perceptron), a small ordinary neural network. It handles each token separately: no talking this time. It stretches the vector to 4 times its width, applies a simple bend to the numbers, and squeezes it back. This is where much of the model’s stored knowledge is used.',
+ draw(svg,t){const L=base();heading(L,'Norm → MLP: every token processed alone','Norm → MLP: tokens think alone');const g=scene(L,.3,1,1,M.seg(t,.45,1));parcel(L,g.P[1],1,0);
+  dot(L,L.w?[[650,304],[650,190]]:[[92,304],[186,304]],M.seg(t,0,.45),'olive');
+  if(L.w)note(L,M.seg(t,.6,.9),'768 numbers  →  3,072  →  768','Widen, bend, narrow: the same small network is applied to every token independently.');
+  else{const n=G(M.seg(t,.6,.9));txt(n,108,424,'768 → 3,072 → 768',13.5,'t-ink','start',600,true);lines(n,108,444,['Widen, bend, narrow: the same small','network runs on every token.'],12.5,18,'t-muted','start',400);}}},
+{title:'Add again: one block complete',body:'The MLP’s output is added to the belt too. That is one whole <b>transformer block</b>: tidy, talk, add; tidy, think, add. The parcel leaves carrying its original contents plus two rounds of notes.',
+ draw(svg,t){const L=base();heading(L,'One block = talk, add, think, add');const g=scene(L,1,1,1,1),pp=M.seg(t,.3,.85);parcel(L,M.lerp(g.P[1],g.P[2],pp),1,M.seg(t,.4,.6));
+  dot(L,L.w?[[830,190],[830,336]]:[[220,372],[220,398],[74,398]],M.seg(t,0,.4),'olive');
+  if(L.w)note(L,M.seg(t,.6,.9),'x  ←  x + MLP(Norm(x))','Attention moves information between tokens; the MLP works on each token where it stands.');
+  else{const n=G(M.seg(t,.6,.9));txt(n,108,424,'x ← x + MLP(Norm(x))',13,'t-ink','start',600,true);lines(n,108,444,['Attention moves information; the','MLP works on each token in place.'],12.5,18,'t-muted','start',400);}}},
+{title:'Stack the same block many times',body:'A model is this block repeated: 12 times in GPT-2 small, 32 times in Llama 3 8B. Each copy has its own learned numbers. Early blocks tend to sort out grammar and nearby words; later ones handle meaning and the prediction itself. In each block the MLP holds about <b>two thirds</b> of the numbers.',
+ draw(svg,t){const L=base();heading(L,'A model is the same block, stacked');const p=M.seg(t,0,.7),n=Math.min(12,Math.floor(p*12)+1),bp=M.seg(t,.6,.9);
+  if(L.w){ln(svg,40,150,960,150,'mid',3);for(let k=0;k<12;k++){const x=58+k*74,on=p*12>=k+.5||p>=1;box(svg,x,100,62,50,on?'sky-soft':'surface',on?'sky':'mid',6);box(svg,x,150,62,50,on?'olive-soft':'surface',on?'olive':'mid',6);txt(svg,x+31,131,'A',16,'t-ink','middle',600);txt(svg,x+31,181,'M',16,'t-ink','middle',600);txt(svg,x+31,224,String(k+1),15,'t-muted','middle',500,true);}
+   M.el('circle',{cx:40+p*920,cy:150,r:9,style:'fill:var(--clay);stroke:var(--surface);stroke-width:2'},svg);txt(svg,500,270,'Block '+n+' of 12   ·   A = attention, M = MLP',18,'t-ink','middle',600);
+   const g=G(M.seg(t,.55,.7));txt(g,120,318,'Learned numbers inside one GPT-2 small block: 7.09 million',15,'t-muted','start');box(g,120,330,760/3*bp,44,'sky','none',8);box(g,120+760/3+4,330,(760*2/3-4)*bp,44,'olive','none',8);
+   txt(g,120,402,'Attention 2.36M (one third)',16,'sky','start',600);txt(g,880,402,'MLP 4.72M (two thirds)',16,'olive','end',600);
+   const g2=G(M.seg(t,.85,1));txt(g2,500,462,'GPT-2 small: 12 blocks hold 85 million of its 124 million numbers.',17,'t-ink','middle',500);txt(g2,500,496,'Llama 3 8B: 32 blocks. Bigger models are mostly more, and wider, blocks.',17,'t-muted','middle',400);}
+  else{for(let k=0;k<12;k++){const x=20+(k%4)*82,y=46+Math.floor(k/4)*64,on=p*12>=k+.5||p>=1;box(svg,x,y,37,50,on?'sky-soft':'surface',on?'sky':'mid',6);box(svg,x+37,y,37,50,on?'olive-soft':'surface',on?'olive':'mid',6);txt(svg,x+18.5,y+30,'A',13.5,'t-ink','middle',600);txt(svg,x+55.5,y+30,'M',13.5,'t-ink','middle',600);}
+   txt(svg,180,258,'Block '+n+' of 12 · A = attention, M = MLP',13.5,'t-ink','middle',600);
+   const g=G(M.seg(t,.55,.7));txt(g,20,292,'Numbers in one GPT-2 small block: 7.09 million',12.5,'t-muted','start');box(g,20,302,320/3*bp,28,'sky','none',6);box(g,20+320/3+3,302,(320*2/3-3)*bp,28,'olive','none',6);
+   txt(g,20,350,'Attention 2.36M',13,'sky','start',600);txt(g,340,350,'MLP 4.72M (two thirds)',13,'olive','end',600);
+   const g2=G(M.seg(t,.85,1));lines(g2,180,396,['GPT-2 small: 12 blocks hold 85 million','of its 124 million numbers.'],13,20,'t-ink','middle',500);txt(g2,180,452,'Llama 3 8B: 32 blocks.',12.5,'t-muted','middle',400);}}},
+{title:'The exit: turn the final vector into scores',body:'After the last block, the vector at the <b>final position</b> holds the model’s best guess about what comes next. One more norm, then the <b>unembedding</b> compares it with every token in the vocabulary and gives each a raw score, called a <b>logit</b>: 50,257 scores in GPT-2. Choosing from them is the next topic.',
+ draw(svg,t){const L=base();heading(L,'From the final vector to a score for every token','Final vector → a score per token');
+  const C=[['on',6.1],['down',4.9],['there',3.2],['up',2.5],['by',1.8]],a1=M.seg(t,.1,.2),a2=M.seg(t,.25,.35),a3=M.seg(t,.4,.5);
+  if(L.w){txt(svg,95,162,'after the last block',15,'t-muted');TK.forEach((s,k)=>chip(svg,50,176+k*40,90,34,s,k===2?'clay-soft':'surface',k===2?'clay':'mid',16,'t-ink',k===2?600:500));
+   lines(svg,50,326,['the last position','predicts what','comes next'],15,22,'t-muted','start',400);arrow(svg,144,273,186,273,'clay',2,a1);chip(G(a1),190,250,80,46,'Norm','surface','mid',16);arrow(svg,274,273,310,273,'mid',2,a2);
+   const g=G(a2);box(g,314,196,220,154,'sky-soft','sky',14,2);txt(g,424,236,'Unembedding',18,'t-ink','middle',600);lines(g,424,268,['compares the vector','with every token in','the vocabulary'],15,22,'t-muted','middle',400);
+   arrow(svg,538,273,584,273,'mid',2,a3);txt(G(a3),600,78,'logits: one raw score per token',15,'t-muted','start');
+   C.forEach((c,k)=>{const y=92+k*58,p=M.seg(t,.45+k*.06,.7+k*.06);txt(G(a3),660,y+17+17*.35,c[0],17,'t-ink','end',600);box(svg,674,y,c[1]*30*p,34,k===0?'clay':'mid','none',7);txt(G(p),674+c[1]*30*p+10,y+17+17*.35,(c[1]*p).toFixed(1),17,'t-ink','start',600,true);});
+   txt(G(M.seg(t,.8,.9)),674,406,'⋮  and 50,252 more',16,'t-muted','start',400);
+   const g2=G(M.seg(t,.88,1));txt(g2,500,472,'Logits are raw scores, not probabilities yet. Turning them into one chosen word comes next.',17,'t-ink','middle',500);txt(g2,500,504,'Scores shown are illustrative.',15,'t-muted','middle',400);}
+  else{chip(svg,60,42,240,34,'final vector for “sat”','clay-soft','clay',14,'t-ink',600);arrow(svg,180,78,180,92,'mid',2,a1);chip(G(a1),130,94,100,30,'Norm','surface','mid',13.5);arrow(svg,180,126,180,140,'mid',2,a2);
+   chip(G(a2),40,142,280,36,'Unembedding: score every token','sky-soft','sky',13.5,'t-ink',600);arrow(svg,180,180,180,196,'mid',2,a3);
+   C.forEach((c,k)=>{const y=204+k*36,p=M.seg(t,.45+k*.06,.7+k*.06);txt(G(a3),92,y+12+14.5*.35,c[0],14.5,'t-ink','end',600);box(svg,100,y,c[1]*30*p,24,k===0?'clay':'mid','none',5);txt(G(p),100+c[1]*30*p+8,y+12+14*.35,(c[1]*p).toFixed(1),14,'t-ink','start',600,true);});
+   txt(G(M.seg(t,.8,.9)),100,400,'⋮  and 50,252 more tokens',12.5,'t-muted','start',400);
+   const g2=G(M.seg(t,.88,1));txt(g2,180,436,'Logits are raw scores, not probabilities yet.',12.5,'t-ink','middle',500);txt(g2,180,458,'Scores shown are illustrative.',12.5,'t-muted','middle',400);}}}
+];
+
+M.player({svg,steps,stepMs:3200});M.flips();
+})();
+</script>
+</body></html>

@@ -1,0 +1,112 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who has called an LLM API but never used LangChain. Read the boxes in order; each builds on the one before. Then the expert sections below become a reference you can navigate.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Why a framework at all?</h3><p>Calling one model is easy. Real apps need more: switching providers (each has its own SDK and message format), tools the model can call, retries when the API fails, a fallback model, limits so a loop can’t run forever, memory between turns, typed answers, privacy filters, tracing. Written by hand, that plumbing dwarfs your actual logic.</p><p><b>LangChain</b> is a box of standard parts that work with any provider, plus one ready-made agent loop, <code>create_agent</code>. Since v1, that agent compiles to a <b>LangGraph</b> graph (the lower-level runtime), so it inherits saving, pausing and streaming for free. Example: moving from one provider to another becomes a change to one model string.</p></div>
+
+    <div class="box y"><h3>2 · The one picture: a request pipeline</h3><p>Think of an agent turn as a parcel going through a sorting depot. The <b>model</b> decides; <b>tools</b> do things; <b>middleware</b> are checkpoints on the conveyor belt that can inspect, change, block or retry the parcel.</p><p>One turn: user message → <i>before_agent</i> → [<i>before_model</i> → <i>wrap_model_call</i>(model) → <i>after_model</i> → <i>wrap_tool_call</i>(tool)] repeated until the model stops asking for tools → <i>after_agent</i> → answer. Example: a PII middleware masks a card number before the model ever sees it; a call-limit middleware stops the loop at 5 tool calls. Your business rules live in middleware; the loop itself stays standard.</p></div>
+
+    <div class="box"><h3>3 · Chat models and messages</h3><p><code>init_chat_model("provider:model")</code> builds a model for any provider through one interface. A conversation is a list of typed <b>messages</b>: <code>SystemMessage</code> (instructions), <code>HumanMessage</code> (user), <code>AIMessage</code> (model reply, may carry tool calls), <code>ToolMessage</code> (a tool’s result, linked by <code>tool_call_id</code>).</p><p>Every <code>AIMessage</code> has <code>usage_metadata</code>: token counts. <b>Tokens</b> are the word-pieces models read and write; you pay per token. Example (illustrative prices $3 per million input, $15 per million output): 1,200 in + 300 out = $0.0036 + $0.0045 = $0.0081 per call; 10,000 calls a day ≈ $81. <b>Trap:</b> every tool call must be answered by a ToolMessage with the same ID, or the next call fails.</p></div>
+
+    <div class="box y"><h3>4 · Tools: giving the model hands</h3><p>A <b>tool</b> is a function the model may ask you to run. <code>@tool</code> turns a typed Python function into one: its name, docstring and type hints become the <b>schema</b> (the description of inputs) the model reads.</p><p>Example: <code>def track_parcel(parcel_id: str)</code> with docstring “Get delivery status for a parcel ID.” The model replies with a tool call <code>{"parcel_id": "P-55"}</code>; the agent runs it and feeds the result back. <b>Identity rule:</b> never let the model supply whose data to read. Use <code>ToolRuntime</code>, a parameter the model never sees, and read <code>runtime.context.customer_id</code> instead. <b>Trap:</b> a vague docstring causes wrong tool choices; it is the model’s instruction manual.</p></div>
+
+    <div class="box"><h3>5 · create_agent: the loop in one call</h3><p><code>create_agent(model, tools=[...], system_prompt="...")</code> builds the <b>ReAct</b> loop (reason, act, observe, repeat): a “model” node calls the model; a tools node runs any requested tools; repeat until the model answers without a tool call.</p><p>Example trace for “Where is my parcel?”: model asks for <code>track_parcel</code> → tool returns “out for delivery” → model writes “It arrives today.” That is 2 model calls and 1 tool call. Other arguments: <code>middleware</code>, <code>response_format</code>, <code>state_schema</code> (must be a <code>TypedDict</code> extending <code>AgentState</code>), <code>context_schema</code>, <code>checkpointer</code>, <code>store</code>. <b>Trap:</b> the streamed node is called <code>"model"</code> in v1, not <code>"agent"</code>.</p></div>
+
+    <div class="box y"><h3>6 · Middleware hooks and their order</h3><p><b>Middleware</b> is code that runs at fixed points in the loop. Six hooks: <code>before_agent</code>, <code>before_model</code>, <code>wrap_model_call</code>, <code>after_model</code>, <code>wrap_tool_call</code>, <code>after_agent</code>. A “wrap” hook receives a <code>handler</code>; calling it runs the real model or tool, not calling it blocks.</p><p>Order with <code>middleware=[A, B]</code>: before hooks run A then B; wrap hooks nest like Russian dolls, A outermost (A’s code runs first on the way in and last on the way out); after hooks run in reverse, B then A. Example: put a retry wrapper outside a logging wrapper and each retry gets logged. <b>Trap:</b> hook parameters are injected by name: write <code>(self, state, runtime)</code> exactly.</p></div>
+
+    <div class="box"><h3>7 · Built-in middleware: production for free</h3><p>LangChain ships 20+ ready-made middlewares. The ones you will use first:</p><ul><li><b>Reliability:</b> <code>ModelRetryMiddleware</code>, <code>ToolRetryMiddleware</code> (backoff), <code>ModelFallbackMiddleware</code> (another model if the first errors), <code>ToolErrorMiddleware</code> (errors become messages the model can fix).</li><li><b>Limits:</b> <code>ModelCallLimitMiddleware</code>, <code>ToolCallLimitMiddleware(run_limit=5)</code> to stop runaway loops and bills.</li><li><b>Context:</b> <code>SummarizationMiddleware(trigger=("tokens", 4000), keep=("messages", 20))</code>.</li><li><b>Safety:</b> <code>PIIMiddleware</code> (redact, mask, hash, block), <code>HumanInTheLoopMiddleware</code>.</li></ul></div>
+
+    <div class="box y"><h3>8 · Structured output: typed answers</h3><p>Often you need data, not prose: <code>{"approved": true, "amount": 120}</code>. Pass a <b>schema</b> (e.g. a Pydantic class, a Python class that validates field types) as <code>response_format</code>; the result appears in <code>result["structured_response"]</code>.</p><p>Two strategies. <b>ProviderStrategy</b> uses the provider’s native JSON-schema mode: strict where supported. <b>ToolStrategy</b> disguises the schema as a fake tool call: works with any tool-calling model and retries on validation errors. A bare schema picks automatically from the model’s profile. <b>Watch:</b> each retry is an extra model call; 8% failures on 1,000 requests means about 80 extra calls.</p></div>
+
+    <div class="box"><h3>9 · Context, state and memory</h3><p>Four places data can live, each with a job:</p><ul><li><b>Context</b> (<code>context_schema</code> + <code>invoke(..., context=...)</code>): fixed per-run facts such as user ID or tenant; readable by tools and middleware; not stored in state.</li><li><b>State</b> (<code>AgentState</code>): messages plus <code>structured_response</code>, changing as the loop runs.</li><li><b>Checkpointer</b> + <code>thread_id</code>: remembers this conversation across turns.</li><li><b>Store</b>: long-term memory across conversations, with namespaces.</li></ul><p>Example: a learner’s ID is context; today’s chat is the thread; “prefers video lessons” goes in the Store.</p></div>
+
+    <div class="box"><h3>10 · Human approval</h3><p><code>HumanInTheLoopMiddleware(interrupt_on={"issue_refund": True})</code> pauses the run before that tool executes. The result contains <code>__interrupt__</code> describing the pending call. A person then decides: <b>approve</b>, <b>edit</b> (change the arguments), <b>reject</b>, or <b>respond</b>. You resume with <code>agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)</code>.</p><p>Example: a £900 refund waits overnight; the manager edits it to £450 and approves. It needs a checkpointer and the same <code>thread_id</code>, because the paused state must be saved somewhere. Since 1.4.6, per-call review (<code>interrupt_mode="per_call"</code>) is available.</p></div>
+
+    <div class="box"><h3>11 · RAG building blocks</h3><p><b>RAG</b> (retrieval-augmented generation) means finding relevant passages and giving them to the model. The chain: <b>loader</b> (file → Documents) → <b>splitter</b> (Documents → chunks) → <b>embeddings</b> (chunk → a list of numbers capturing meaning) → <b>vector store</b> (save and search those vectors) → <b>retriever</b> (question → top-k chunks).</p><p>Example: a 10,000-character handbook, <code>chunk_size=800</code>, <code>chunk_overlap=100</code>: each new chunk advances ~700 characters, so roughly ⌈9,900 / 700⌉ = 15 chunks. With k = 4, about 3,200 characters (≈800 tokens at ~4 characters per token) go into each prompt. <b>Trap:</b> index and query with the same embedding model.</p></div>
+
+    <div class="box"><h3>12 · Streaming and the older “glue”</h3><p><code>agent.stream(input, stream_mode="messages")</code> yields tokens as they are written; <code>"updates"</code> yields each step’s changes; <code>"custom"</code> your own progress events. Clients and servers must agree on the event version (v1, v2, v3).</p><p>You will also meet older code using <b>LCEL</b>: Runnables joined with a pipe, e.g. <code>prompt | model | StrOutputParser()</code>, plus <code>ChatPromptTemplate</code> (messages with <code>{variables}</code>) and output parsers. It is fine for fixed pipelines. For loops, branches or persistence, use <code>create_agent</code> or LangGraph. Legacy chains now live in <code>langchain-classic</code>.</p></div>
+
+    <div class="box"><h3>13 · Seeing what happened: LangSmith</h3><p><b>Tracing</b> records every step of every run: prompts, tool calls, outputs, timings, tokens. Set <code>LANGSMITH_TRACING=true</code> and an API key and LangChain sends traces to <b>LangSmith</b> (commercial), or export through OpenTelemetry.</p><p><b>Evals</b> are tests for non-deterministic systems: a dataset of inputs and expected behaviour, scored by code or by an LLM judge. Example: 200 refund questions; check the final answer and the <b>trajectory</b> (the sequence of tool calls) with <code>agentevals</code> matchers (strict, unordered, subset, superset). <b>Why it matters:</b> without traces and evals, a prompt tweak that breaks 15% of cases ships unnoticed.</p></div>
+
+    <div class="box"><h3>14 · When you would NOT use LangChain</h3><ul><li>One provider and a simple loop: the native SDK is clearer and has fewer moving parts.</li><li>Tight latency or dependency budgets: abstraction layers and community packages add weight.</li><li>You need full control of every prompt token.</li><li>Complex custom control flow (branches, parallel workers, sub-workflows): use LangGraph directly.</li></ul><p>Also weigh the history: frequent API churn (0.1 → 0.3 → 1.0, classic split, streaming changes in minor releases) means you must pin versions. The widely cited complaint is that abstractions made code harder to change and debug; v1 is slimmer, but test the debugging story before committing.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Model</b>init_chat_model, messages, tokens</div><span class="ar">→</span>
+    <div class="st"><b>Tools</b>@tool, docstrings, ToolRuntime</div><span class="ar">→</span>
+    <div class="st"><b>Agent</b>create_agent: the ReAct loop</div><span class="ar">→</span>
+    <div class="st"><b>Middleware</b>limits, retries, PII, approval</div><span class="ar">→</span>
+    <div class="st"><b>Output &amp; memory</b>response_format, checkpointer, store</div><span class="ar">→</span>
+    <div class="st k"><b>Observe &amp; ship</b>LangSmith traces, evals, Agent Server</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A2A</b> Agent-to-Agent protocol for agents from different systems to discover and call each other.</p>
+    <p><b>Agent</b> An LLM in a loop that calls tools and decides the next step until it can answer.</p>
+    <p><b>Agent Server</b> LangSmith’s deployment runtime: assistants, threads, runs, crons, webhooks.</p>
+    <p><b>agentevals / openevals</b> Libraries for trajectory checks and LLM-as-judge evaluators.</p>
+    <p><b>AgentExecutor</b> The pre-v1 agent class, now deprecated and kept in langchain-classic.</p>
+    <p><b>AgentMiddleware</b> Base class for writing your own middleware hooks.</p>
+    <p><b>AgentState</b> The agent’s TypedDict state: messages plus structured_response.</p>
+    <p><b>bind_tools</b> Tells a bare model which tools exist; create_agent does this for you.</p>
+    <p><b>Callbacks</b> Event hooks (start, end, token, error) on Runnables; how tracers observe runs.</p>
+    <p><b>ChatPromptTemplate</b> A list of messages with {variables} filled at run time.</p>
+    <p><b>Checkpointer</b> LangGraph component that saves conversation state per thread.</p>
+    <p><b>Chunk</b> A piece of a document produced by a text splitter, sized for embedding and retrieval.</p>
+    <p><b>Content blocks</b> Provider-neutral parts of a message: text, reasoning, image, audio, file, tool call, citation.</p>
+    <p><b>Context (context_schema)</b> Typed, fixed per-run data such as user or tenant, not stored in state.</p>
+    <p><b>create_agent</b> The v1 agent factory; returns a compiled LangGraph graph.</p>
+    <p><b>Decisions API</b> Typed judgements, new in 1.5.</p>
+    <p><b>Deep Agents</b> A harness on LangGraph with planning, subagents, filesystem and summarisation.</p>
+    <p><b>Document</b> page_content plus metadata (source, page, tenant); the unit RAG works with.</p>
+    <p><b>Document loader</b> An integration that reads a source (PDF, web, SQL) into Documents.</p>
+    <p><b>dynamic_prompt</b> Middleware decorator that builds the system prompt per request.</p>
+    <p><b>Embeddings</b> Models that turn text into number vectors so similar meanings sit close together.</p>
+    <p><b>Eval</b> A repeatable test of model or agent behaviour over a dataset.</p>
+    <p><b>Fallback</b> A second model used when the first one errors.</p>
+    <p><b>HITL</b> Human-in-the-loop: a person approves, edits, rejects or responds before a step runs.</p>
+    <p><b>init_chat_model</b> Universal factory that builds a chat model from a "provider:model" string.</p>
+    <p><b>langchain-classic</b> Package holding legacy chains, memory classes and retrievers.</p>
+    <p><b>langchain-core</b> Base interfaces: messages, prompts, Runnables, documents, retrievers, parsers.</p>
+    <p><b>LangGraph</b> The low-level durable runtime create_agent compiles to.</p>
+    <p><b>LangServe</b> Deprecated FastAPI deployment library.</p>
+    <p><b>LangSmith</b> Commercial tracing, evals, prompt hub and deployment platform.</p>
+    <p><b>LCEL</b> LangChain Expression Language: chaining Runnables with the | pipe.</p>
+    <p><b>LLM</b> Large language model: a model that reads and writes text.</p>
+    <p><b>LLM judge</b> Using a model to grade another model’s output against a rubric.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for exposing tools and data to LLM apps.</p>
+    <p><b>Message</b> One typed turn: SystemMessage, HumanMessage, AIMessage or ToolMessage.</p>
+    <p><b>Middleware</b> Hooks around the agent loop that can inspect, change, block, retry or pause it.</p>
+    <p><b>Model profile</b> Capability metadata per model, e.g. tool-calling and structured-output support.</p>
+    <p><b>Output parser</b> Turns a model message into a string or object; mostly replaced by structured output.</p>
+    <p><b>Partner package</b> A provider integration package such as langchain-anthropic.</p>
+    <p><b>PII</b> Personally identifiable information: names, emails, card numbers and similar.</p>
+    <p><b>ProviderStrategy</b> Structured output via the provider’s native JSON-schema mode.</p>
+    <p><b>Pydantic</b> A Python library for classes that validate field types; common for schemas.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant passages, then let the model answer from them.</p>
+    <p><b>Rate limiter</b> Client-side throttle (InMemoryRateLimiter) that keeps calls under provider limits.</p>
+    <p><b>ReAct</b> Reason + act: the model thinks, calls a tool, reads the result and repeats.</p>
+    <p><b>response_format</b> create_agent argument giving the schema for the typed final answer.</p>
+    <p><b>Retriever</b> Anything that maps a query to a list of relevant Documents.</p>
+    <p><b>Runnable</b> The core interface with invoke, batch and stream.</p>
+    <p><b>Schema</b> A formal description of fields and types that inputs or outputs must follow.</p>
+    <p><b>Store</b> Cross-thread long-term memory with namespaces and optional semantic search.</p>
+    <p><b>Structured output</b> A model answer returned as a validated typed object rather than free text.</p>
+    <p><b>System prompt</b> Instructions that set the agent’s role and rules for every turn.</p>
+    <p><b>Text splitter</b> Breaks Documents into chunks, e.g. RecursiveCharacterTextSplitter.</p>
+    <p><b>Thread</b> One conversation, identified by thread_id, whose state the checkpointer saves.</p>
+    <p><b>Token</b> A word-piece the model reads or writes; the unit of cost and context limits.</p>
+    <p><b>Tool / tool call</b> A function the model may ask to run / the request it emits to run it.</p>
+    <p><b>ToolMessage</b> A tool’s result sent back to the model, linked by tool_call_id.</p>
+    <p><b>ToolRuntime</b> A hidden tool parameter giving access to context, state, store and stream writer.</p>
+    <p><b>ToolStrategy</b> Structured output disguised as a tool call; works with any tool-calling model.</p>
+    <p><b>Tracing</b> Recording every step of a run for debugging, cost and evaluation.</p>
+    <p><b>Trajectory</b> The ordered sequence of tool calls an agent made during a run.</p>
+    <p><b>TypedDict</b> A Python dictionary type with declared keys; required for custom agent state.</p>
+    <p><b>usage_metadata</b> Token counts on each AIMessage: input, output, cache reads, reasoning.</p>
+    <p><b>Vector store</b> A database for embedding vectors with similarity search and metadata filters.</p>
+  </div>
+</section>

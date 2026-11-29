@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The forward pass · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>How models learn</span></nav>
+  <h1 style="margin-top:14px">The forward pass</h1>
+  <p class="lede">How a neural network turns inputs into a prediction: multiply, add, bend, repeat. We follow real numbers through a network small enough to check by hand.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of numbers flowing through a tiny neural network"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>A neuron computes <b>weighted sum + bias</b>, then an <b>activation</b> (here ReLU: negatives become 0).</li>
+      <li>A layer’s outputs are the next layer’s inputs. Running this left to right is the <b>forward pass</b>.</li>
+      <li>The <b>loss</b> is one number for how wrong the prediction is. Squared error = (prediction − target)².</li>
+      <li>The weights and biases are the <b>parameters</b>. Learning means changing them to make the loss smaller.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>h₁ = ReLU(0.5×2 + (−1.0)×1 + 0.5) = <span class="num">0.5</span></li>
+      <li>h₂ = ReLU(1.0×2 + 0.5×1 − 0.5) = <span class="num">2.0</span></li>
+      <li>ŷ = 2.0×0.5 + (−0.5)×2.0 + 0.5 = <span class="num">0.5</span></li>
+      <li>loss = (0.5 − 1.5)² = <span class="num">1.0</span></li>
+      <li>This network: <span class="num">9</span> parameters. Llama 3 8B: about <span class="num">8 billion</span>.</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>The exact form.</b> A layer computes h = φ(Wx + b): a matrix multiply, a vector add and an element-wise non-linearity φ. A d-in, d-out layer costs O(d²) multiply-adds per example; a forward pass is roughly 2 FLOPs per parameter per token for a dense network.</li>
+    <li><b>Why non-linearity is essential.</b> Without φ, W₂(W₁x + b₁) + b₂ collapses to a single affine map, whatever the depth. With it, one wide hidden layer is already a universal approximator (Cybenko 1989; Hornik 1991), but depth gets there with far fewer units.</li>
+    <li><b>Activations in practice.</b> ReLU is cheap but can “die” (stuck at 0, so no gradient). Transformers mostly use smooth variants: GELU (BERT, GPT-2) or SiLU inside a gated SwiGLU feed-forward block (Llama, and most 2024–26 open models).</li>
+    <li><b>The loss is chosen to match the output.</b> Squared error fits real-valued targets. LLMs output a probability for every token via softmax and use cross-entropy, −log p(correct token), which is the negative log-likelihood; perplexity is exp of its mean.</li>
+    <li><b>Subtle point.</b> “Forward pass” at inference and in training differ: training keeps every intermediate activation for the backward pass (memory grows with depth × batch × sequence), and layers such as dropout behave differently. Inference can discard activations and run under no-grad, often in lower precision.</li>
+    <li><b>What makes it fast.</b> Examples are stacked into a batch so the whole pass is a few large matrix multiplies on a GPU. Mixed precision (BF16) halves memory traffic with little accuracy cost.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “Why can’t you build a deep network from linear layers alone, and what breaks if you initialise every weight to the same value?”<br><b>Answer:</b> Stacked linear layers compose into one linear map, so depth adds no expressive power. With identical weights every neuron in a layer computes the same output and receives the same gradient, so they stay identical forever (symmetry is never broken): hence random initialisation such as He or Xavier.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does one neuron compute?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Each input times its weight, added up, plus a bias; then an activation function such as ReLU is applied to that sum.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does ReLU do, and why have it?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">ReLU(x) = max(0, x): negatives become 0. Without a non-linear activation, any stack of layers would behave like a single straight-line layer.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is a loss function?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">A formula that scores how wrong a prediction is as one number. 0 is perfect; training tries to make it small. Example: squared error (ŷ − target)².</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Inputs 2 and 1, weights 0.5 and −1.0, bias 0.5. Neuron output with ReLU?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">0.5×2 + (−1.0)×1 + 0.5 = 0.5, and ReLU(0.5) = 0.5.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Does the forward pass change the weights?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">No. It only computes the prediction and the loss. Backpropagation and gradient descent change the weights afterwards.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="../../notes/ml-deep.html" target="_blank" rel="noopener">ML → AI notes</a> · <a href="../../notes/tf-deep.html" target="_blank" rel="noopener">Transformers notes</a></span><span>Numbers: worked example, checked in Python</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). */
+const M=Motion, svg=document.querySelector('#stage svg');
+function base(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');return {w,W:w?1000:360,H:w?562:480,f:w?18:14,fs:w?15:12.5,hs:w?22:16,head:w?38:26};}
+function txt(p,x,y,s,size,o={}){const c=o.c||'t-ink';const a={x,y,'text-anchor':o.a||'middle','font-size':size,'font-weight':o.w||500};let st='';
+ if(c.startsWith('var'))st+='fill:'+c+';';else a.class=c;if(o.mono)st+='font-family:var(--mono);';if(st)a.style=st;if(o.op!==undefined)a.opacity=o.op;
+ const e=M.el('text',a,p);if(Array.isArray(s)){s.forEach(q=>{const ts=M.el('tspan',{text:q[0].replace(/ {2,}/g,m=>'\u00a0'.repeat(m.length))},e);if(q[1])ts.setAttribute('style','fill:'+q[1]);if(q[2])ts.setAttribute('font-weight',q[2]);});}else e.textContent=s;return e;}
+function box(p,x,y,w,h,fill,stroke,r=10,sw=1.5){return M.el('rect',{x,y,width:w,height:h,rx:r,style:`fill:${fill};stroke:${stroke};stroke-width:${sw}`},p);}
+function line(p,x1,y1,x2,y2,col,sw=2,dash){const a={x1,y1,x2,y2,style:`stroke:${col};stroke-width:${sw};stroke-linecap:round`};if(dash)a['stroke-dasharray']=dash;return M.el('line',a,p);}
+function arrow(p,x1,y1,x2,y2,col,sw=2,pr=1){const ex=M.lerp(x1,x2,pr),ey=M.lerp(y1,y2,pr);line(p,x1,y1,ex,ey,col,sw);const an=Math.atan2(y2-y1,x2-x1),h=5+sw*2;
+ if(pr>.05)M.el('polygon',{points:[[ex+Math.cos(an)*h*.6,ey+Math.sin(an)*h*.6],[ex-Math.cos(an-.5)*h,ey-Math.sin(an-.5)*h],[ex-Math.cos(an+.5)*h,ey-Math.sin(an+.5)*h]].map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '),style:`fill:${col}`},p);}
+function G(op=1,p=svg){return M.el('g',{opacity:op},p);}
+function heading(L,s){txt(svg,L.W/2,L.head,s,L.hs,{w:600});}
+function num(v,d=1){const s=Math.abs(v).toFixed(d);return (v<0&&+s!==0?'−':'')+s;}
+function sg(v,d=1){return (v>0?'+':'')+num(v,d);}
+function path(p,pts,col,sw=2.5,fill='none',extra=''){return M.el('path',{d:pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(''),style:`fill:${fill};stroke:${col};stroke-width:${sw};stroke-linejoin:round;stroke-linecap:round;${extra}`},p);}
+/* The shared tiny network: 2 inputs → 2 hidden (ReLU) → 1 output. Verified in python. */
+const NAMES=['w₁','w₂','w₃','w₄','w₅','w₆'];
+function geo(L){return L.w?{r:36,inn:[[105,165],[105,365]],hid:[[400,165],[400,365]],out:[680,265],fr:.3,fo:.42,eq:[482,524],lw:92,lh:26}
+ :{r:25,inn:[[36,96],[36,236]],hid:[[168,96],[168,236]],out:[296,166],fr:.38,fo:.64,eq:[322,352,382,412,442,470],lw:50,lh:20};}
+function edges(g){return [[g.inn[0],g.hid[0]],[g.inn[1],g.hid[0]],[g.inn[0],g.hid[1]],[g.inn[1],g.hid[1]],[g.hid[0],g.out],[g.hid[1],g.out]];}
+/* o: vals{x1,x2,h1,h2,y}, hi:[edge idx], el(i)->rich text, bias:[rich,rich,rich], badge:{h1,h2,y}, nodeHi:[names], eop: edge opacity */
+function net(L,o={}){const g=geo(L),E=edges(g),hi=o.hi||[],v=o.vals||{},p=o.parent||svg;
+ E.forEach((e,i)=>{const on=hi.includes(i);line(p,e[0][0],e[0][1],e[1][0],e[1][1],on?'var(--clay)':'var(--mid)',on?3:1.6);});
+ E.forEach((e,i)=>{const f=i<4?(o.fr||g.fr):g.fo,x=M.lerp(e[0][0],e[1][0],f),y=M.lerp(e[0][1],e[1][1],f);const lab=o.el?o.el(i):[[NAMES[i]+' ','var(--muted)'],[num(W0[i]),null,600]];
+  const w=o.lw||g.lw;M.el('rect',{x:x-w/2,y:y-g.lh/2,width:w,height:g.lh,rx:6,style:'fill:var(--surface)'},p);txt(p,x,y+L.fs*.36,lab,L.fs);});
+ const nodes=[['x1','x₁',g.inn[0],'sky'],['x2','x₂',g.inn[1],'sky'],['h1','h₁',g.hid[0],'amber'],['h2','h₂',g.hid[1],'amber'],['y','ŷ',g.out,'olive']];
+ nodes.forEach(n=>{const [k,nm,c,col]=n,on=(o.nodeHi||[]).includes(k);
+  M.el('circle',{cx:c[0],cy:c[1],r:g.r,style:`fill:var(--${col}-soft);stroke:var(--${on?'clay':col});stroke-width:${on?3.5:2}`},p);
+  txt(p,c[0],c[1]-g.r-(L.w?10:7),nm,L.fs,{c:'t-muted'});
+  const val=v[k];txt(p,c[0],c[1]+(L.f+2)*.36,val===undefined?'?':val,L.f+2,{w:600,c:val===undefined?'t-muted':'t-ink'});});
+ const bl=o.bias||[[['b₁ ','var(--muted)'],[sg(B0[0]),null,600]],[['b₂ ','var(--muted)'],[sg(B0[1]),null,600]],[['b₃ ','var(--muted)'],[sg(B0[2]),null,600]]];
+ [g.hid[0],g.hid[1],g.out].forEach((c,i)=>txt(p,c[0]+(i===2&&!L.w?14:0),c[1]+g.r+(L.w?22:17),bl[i],L.fs));
+ if(o.badge)for(const k in o.badge){const n=nodes.find(q=>q[0]===k),c=n[2],b=o.badge[k],bw=L.w?64:38,bh=L.w?28:22,bx=c[0]+g.r*.55,by=c[1]-g.r-bh*.55;
+  const gg=G(b.op===undefined?1:b.op,p);box(gg,bx,by,bw,bh,'var(--clay)','var(--clay)',bh/2);txt(gg,bx+bw/2,by+bh/2+L.fs*.36,b.t,L.fs,{c:'var(--surface)',w:600});}
+ return g;}
+function dots(L,idx,pr,rev,col='var(--clay)'){const g=geo(L),E=edges(g);if(pr<=0||pr>=1)return;idx.forEach(i=>{const e=E[i],a=rev?e[1]:e[0],b=rev?e[0]:e[1];
+ M.el('circle',{cx:M.lerp(a[0],b[0],pr),cy:M.lerp(a[1],b[1],pr),r:L.w?8:6,style:`fill:${col}`},svg);});}
+function eqs(L,lines,t,from=0,to=1){const g=geo(L);lines.forEach((s,k)=>{const n=lines.length,op=M.seg(t,from+(to-from)*k/n,from+(to-from)*(k+1)/n);
+ txt(svg,L.W/2,g.eq[k],s.t||s,s.size||(L.w?(k?19:21):(14)),{op,w:s.w||500,c:s.c});});}
+
+function side(L,title,lines,op=1){if(!L.w)return;const x=795,w=185,y=120,h=58+lines.length*32,g=G(op);box(g,x,y,w,h,'var(--bg)','var(--line)');txt(g,x+16,y+30,title,L.fs,{a:'start',c:'t-muted',w:600});
+ lines.forEach((s,k)=>{const yy=y+62+k*32;if(s.dot){M.el('circle',{cx:x+24,cy:yy-5,r:8,style:`fill:var(--${s.dot}-soft);stroke:var(--${s.dot});stroke-width:2`},g);txt(g,x+42,yy,s.t,L.fs+1,{a:'start'});}else txt(g,x+16,yy,s.t||s,L.fs+1,{a:'start',c:s.c});});}
+const W0=[0.5,-1.0,1.0,0.5,2.0,-0.5], B0=[0.5,-0.5,0.5];
+const C={x:'var(--sky)',b:'var(--amber)',r:'var(--clay)',h:'var(--amber)',o:'var(--olive)'};
+function relu(L,t){ // mini plot of ReLU with the point z=0.5
+ const b=L.w?{x:790,y:120,w:180,h:180}:{x:22,y:322,w:130,h:120},cx=b.x+b.w*.45,cy=b.y+b.h*.72,u=b.w*.2;
+ txt(svg,b.x+b.w/2,b.y-(L.w?12:8),'ReLU',L.f,{w:600});
+ line(svg,b.x,cy,b.x+b.w,cy,'var(--mid)',1.2);line(svg,cx,b.y,cx,b.y+b.h,'var(--mid)',1.2);
+ path(svg,[[b.x,cy],[cx,cy],[cx+u*2.6,cy-u*2.6]],'var(--ink)',3);
+ txt(svg,b.x+b.w-2,cy+L.fs+4,'sum in',L.fs,{c:'t-muted',a:'end'});txt(svg,cx-6,b.y+L.fs,'out',L.fs,{c:'t-muted',a:'end'});
+ const p=M.seg(t,.2,.6);const px=cx+u*1.0,py=cy-u*1.0*p; // z=0.5 drawn at 1 unit for visibility
+ line(svg,px,cy,px,py,'var(--clay)',2,'4 4');M.el('circle',{cx:px,cy:py,r:L.w?8:6,style:'fill:var(--clay)'},svg);
+ const q=M.seg(t,.6,.9);M.el('circle',{cx:cx-u*1.6,cy,r:L.w?7:5.5,style:'fill:var(--mid)',opacity:q},svg);
+ return b;}
+const steps=[
+{title:'A network is a pile of numbers',body:'Two inputs feed two <b>hidden neurons</b>, which feed one output. Every line carries a <b>weight</b> and every neuron has a <b>bias</b>. These nine numbers are the model’s <b>parameters</b>: everything it “knows”.',
+ draw(svg,t){const L=base();heading(L,L.w?'A tiny neural network: 6 weights + 3 biases':'6 weights + 3 biases');const p=G(M.seg(t,0,.5));net(L,{parent:p,vals:{x1:'2',x2:'1'}});side(L,'What is what',[{dot:'sky',t:'inputs'},{dot:'amber',t:'hidden neurons'},{dot:'olive',t:'output'},{t:'w = weight',c:'t-muted'},{t:'b = bias',c:'t-muted'}],M.seg(t,.3,.7));
+  eqs(L,L.w?['Inputs x₁ = 2 and x₂ = 1 go in on the left. What number comes out on the right?',{t:'Weights sit on the lines · biases sit under the neurons',c:'t-muted'}]
+   :['Inputs: x₁ = 2, x₂ = 1',{t:'Weights sit on the lines,',c:'t-muted'},{t:'biases sit under the neurons.',c:'t-muted'},{t:'What comes out on the right?',w:600}],t,.4,1);}},
+{title:'A neuron: weighted sum plus bias',body:'Neuron h₁ multiplies each input by the weight on its line, adds the results, then adds its bias: <b>0.5×2 + (−1.0)×1 + 0.5 = 0.5</b>. A big weight means “this input matters a lot”; a negative one means “this input pushes me down”.',
+ draw(svg,t){const L=base();heading(L,L.w?'Neuron h₁: multiply, add, add the bias':'h₁: multiply, add, add bias');net(L,{vals:{x1:'2',x2:'1'},hi:[0,1],nodeHi:['h1']});dots(L,[0,1],M.seg(t,0,.5));side(L,'Neuron recipe',[[['1 ','var(--clay)',600],['multiply']],[['2 ','var(--clay)',600],['add up']],[['3 ','var(--clay)',600],['add the bias']],{t:'4 activation (next)',c:'t-muted'}],M.seg(t,.2,.6));
+  const r=[['sum = '],['0.5','',600],['×'],['2',C.x,600],[' + '],['(−1.0)','',600],['×'],['1',C.x,600],[' + '],['0.5',C.b,600],[' = '],['0.5',C.r,600]];
+  eqs(L,L.w?[r,{t:'weight × input, for each line, plus the bias',c:'t-muted'}]:[{t:'sum = w₁×x₁ + w₂×x₂ + b₁',c:'t-muted'},{t:r,size:15},{t:'weight × input for each line,',c:'t-muted'},{t:'then add the bias',c:'t-muted'}],t,.45,1);}},
+{title:'Activation: ReLU',body:'The sum then passes through an <b>activation function</b>. The most common is <b>ReLU</b>: keep positive numbers, turn negatives into 0. Here ReLU(0.5) = <b>0.5</b>. Without this bend, stacked layers would collapse into one straight-line formula.',
+ draw(svg,t){const L=base();heading(L,L.w?'ReLU: positives pass, negatives become 0':'ReLU: negatives become 0');net(L,{vals:{x1:'2',x2:'1',h1:t>.55?'0.5':undefined},hi:[0,1],nodeHi:['h1']});const b=relu(L,t);
+  if(L.w){txt(svg,b.x+b.w/2,b.y+b.h+44,[['ReLU(0.5) = '],['0.5',C.r,600]],19,{op:M.seg(t,.5,.8)});txt(svg,b.x+b.w/2,b.y+b.h+74,'ReLU(−1) would be 0',L.fs,{c:'t-muted',op:M.seg(t,.7,1)});
+   eqs(L,[[['h₁ = ReLU(sum) = ReLU(0.5) = '],['0.5',C.r,600]],{t:'h₁ is “on”: its value is passed to the next layer',c:'t-muted'}],t,.5,1);}
+  else{const x=256;txt(svg,x,350,'h₁ = ReLU(0.5)',14,{op:M.seg(t,.4,.7)});txt(svg,x,380,[['= '],['0.5',C.r,600]],18,{op:M.seg(t,.5,.8)});txt(svg,x,416,'ReLU(−1)',12.5,{c:'t-muted',op:M.seg(t,.7,1)});txt(svg,x,434,'would be 0',12.5,{c:'t-muted',op:M.seg(t,.7,1)});}}},
+{title:'The second hidden neuron',body:'h₂ does the same with its own weights: <b>1.0×2 + 0.5×1 − 0.5 = 2.0</b>, and ReLU(2.0) = <b>2.0</b>. Both neurons see the same inputs but, because their weights differ, each responds to a different pattern.',
+ draw(svg,t){const L=base();heading(L,L.w?'Neuron h₂: same recipe, different weights':'h₂: same recipe, new weights');net(L,{vals:{x1:'2',x2:'1',h1:'0.5',h2:t>.6?'2.0':undefined},hi:[2,3],nodeHi:['h2']});dots(L,[2,3],M.seg(t,0,.5));side(L,'Values so far',[[['h₁ = '],['0.5','',600]],[['h₂ = '],[t>.6?'2.0':'?',t>.6?C.r:'',600]],[['ŷ = ?','var(--muted)']]]);
+  const r=[['1.0','',600],['×'],['2',C.x,600],[' + '],['0.5','',600],['×'],['1',C.x,600],[' + '],['(−0.5)',C.b,600],[' = '],['2.0',C.r,600]];
+  eqs(L,L.w?[[['sum = ']].concat(r),[['h₂ = ReLU(2.0) = '],['2.0',C.r,600]]]:[{t:'sum = w₃×x₁ + w₄×x₂ + b₂',c:'t-muted'},{t:[['= ']].concat(r),size:15},{t:[['h₂ = ReLU(2.0) = '],['2.0',C.r,600]],size:15}],t,.45,1);}},
+{title:'The output neuron',body:'The output neuron treats h₁ and h₂ as <em>its</em> inputs: <b>2.0×0.5 + (−0.5)×2.0 + 0.5 = 0.5</b>. That number is the network’s <b>prediction</b>, written ŷ (“y-hat”). Layers simply repeat: the outputs of one are the inputs of the next.',
+ draw(svg,t){const L=base();heading(L,L.w?'Output: the hidden values become inputs':'Output: hidden values feed in');net(L,{vals:{x1:'2',x2:'1',h1:'0.5',h2:'2.0',y:t>.6?'0.5':undefined},hi:[4,5],nodeHi:['y']});dots(L,[4,5],M.seg(t,0,.5));side(L,'Values so far',[[['h₁ = '],['0.5','',600]],[['h₂ = '],['2.0','',600]],[['ŷ = '],[t>.6?'0.5':'?',t>.6?C.r:'',600]]]);
+  const r=[['2.0','',600],['×'],['0.5',C.h,600],[' + '],['(−0.5)','',600],['×'],['2.0',C.h,600],[' + '],['0.5',C.b,600],[' = '],['0.5',C.r,600]];
+  eqs(L,L.w?[[['ŷ = ']].concat(r),{t:'1.0 − 1.0 + 0.5 = 0.5 · this is the prediction',c:'t-muted'}]:[{t:'ŷ = w₅×h₁ + w₆×h₂ + b₃',c:'t-muted'},{t:[['= ']].concat(r),size:15},{t:'1.0 − 1.0 + 0.5 = 0.5',c:'t-muted'},{t:'This is the prediction.',w:600}],t,.45,1);}},
+{title:'How wrong is it? The loss',body:'Training data comes with the right answer, the <b>target</b>: here 1.5. A <b>loss function</b> turns “how wrong” into one number. Squared error: (0.5 − 1.5)² = <b>1.0</b>. Zero would be perfect; bigger is worse. Training means making this number small.',
+ draw(svg,t){const L=base();heading(L,L.w?'Loss: one number for “how wrong”':'Loss: how wrong, as one number');const g=net(L,{vals:{x1:'2',x2:'1',h1:'0.5',h2:'2.0',y:'0.5'},nodeHi:['y']});
+  if(L.w){const x=800,w=175;arrow(svg,g.out[0]+g.r+4,g.out[1],x-6,g.out[1],'var(--clay)',2.5,M.seg(t,0,.3));
+   const a=G(M.seg(t,.2,.5));box(a,x,130,w,70,'var(--olive-soft)','var(--olive)');txt(a,x+w/2,158,'target',L.fs,{c:'t-muted'});txt(a,x+w/2,186,'1.5',22,{w:600});
+   const b=G(M.seg(t,.4,.7));box(b,x,225,w,80,'var(--clay-soft)','var(--clay)');txt(b,x+w/2,255,'loss',L.fs,{c:'t-muted'});txt(b,x+w/2,288,num(M.lerp(0,1,M.seg(t,.4,.8))),26,{w:600,c:C.r});
+   txt(svg,x+w/2,340,'0 = perfect',L.fs,{c:'t-muted',op:M.seg(t,.7,1)});
+   eqs(L,[[['loss = (prediction − target)² = (0.5 − 1.5)² = (−1.0)² = '],['1.0',C.r,600]],{t:'squaring makes every error positive and punishes big misses most',c:'t-muted'}],t,.5,1);}
+  else eqs(L,[{t:[['prediction '],['0.5','',600],['   ·   target '],['1.5',C.o,600]],size:15},{t:'loss = (prediction − target)²',c:'t-muted'},{t:[['= (0.5 − 1.5)² = '],['1.0',C.r,600]],size:17},{t:'0 = perfect · bigger = worse',c:'t-muted'}],t,.2,1);}},
+{title:'That is a forward pass',body:'Inputs in, sums and activations layer by layer, prediction out, loss measured. An LLM does exactly this with <b>billions</b> of weights and many layers. The forward pass only <em>measures</em> the error; fixing the weights is the job of <b>backpropagation</b>.',
+ draw(svg,t){const L=base();heading(L,L.w?'Forward pass: left to right, one layer at a time':'Forward pass: left to right');const g=net(L,{vals:{x1:'2',x2:'1',h1:'0.5',h2:'2.0',y:'0.5'}});
+  dots(L,[0,1,2,3],M.seg(t,0,.45));dots(L,[4,5],M.seg(t,.45,.9));
+  if(L.w){const x=800,w=175;arrow(svg,g.out[0]+g.r+4,g.out[1],x-6,g.out[1],'var(--clay)',2.5);box(svg,x,225,w,80,'var(--clay-soft)','var(--clay)');txt(svg,x+w/2,255,'loss',L.fs,{c:'t-muted'});txt(svg,x+w/2,288,'1.0',26,{w:600,c:C.r});
+   eqs(L,['inputs → weighted sums → ReLU → prediction 0.5 → loss 1.0',{t:'Next: which way should each weight move to shrink the loss? See “Backpropagation”.',c:'t-muted'}],t,.3,1);}
+  else eqs(L,[{t:'inputs → sums → ReLU',size:15},{t:[['→ prediction 0.5 → loss '],['1.0',C.r,600]],size:15},{t:'An LLM: same steps,',c:'t-muted'},{t:'billions of weights.',c:'t-muted'},{t:'Next: backpropagation',w:600}],t,.3,1);}}
+];
+M.player({svg,steps,stepMs:3400});M.flips();
+})();
+</script>
+</body></html>

@@ -1,0 +1,109 @@
+{
+ "retrieval": [
+  {
+   "name": "hybrid+rerank",
+   "R@1": 0.88,
+   "R@5": 0.981,
+   "MRR": 0.948,
+   "stale_above_gold": "3/10",
+   "distinct_docs_top5": 3.58,
+   "q15_top5_docs": [
+    "kb-shift-swaps",
+    "shift-swaps",
+    "kb-shift-swaps",
+    "shift-swaps",
+    "shift-swaps"
+   ],
+   "misses": [
+    "q45",
+    "q50"
+   ]
+  },
+  {
+   "name": "+ dedup",
+   "R@1": 0.88,
+   "R@5": 0.981,
+   "MRR": 0.948,
+   "stale_above_gold": "3/10",
+   "distinct_docs_top5": 3.64,
+   "q15_top5_docs": [
+    "shift-swaps",
+    "shift-swaps",
+    "shift-swaps",
+    "mobile-app",
+    "api-v2-shifts"
+   ],
+   "misses": [
+    "q45",
+    "q50"
+   ]
+  },
+  {
+   "name": "+ dedup + freshness",
+   "R@1": 0.898,
+   "R@5": 0.991,
+   "MRR": 0.963,
+   "stale_above_gold": "0/10",
+   "distinct_docs_top5": 3.58,
+   "q15_top5_docs": [
+    "shift-swaps",
+    "shift-swaps",
+    "shift-swaps",
+    "mobile-app",
+    "api-v2-shifts"
+   ],
+   "misses": [
+    "q50"
+   ]
+  }
+ ],
+ "dropped": [
+  "kb-shift-swaps",
+  "kb-two-factor"
+ ],
+ "incremental": [
+  [
+   "first build",
+   {
+    "added": 47,
+    "updated": 0,
+    "deleted": 0,
+    "unchanged": 0,
+    "chunks_embedded": 122,
+    "points": 122,
+    "seconds": 1.97
+   }
+  ],
+  [
+   "re-sync, nothing changed",
+   {
+    "added": 0,
+    "updated": 0,
+    "deleted": 0,
+    "unchanged": 47,
+    "chunks_embedded": 0,
+    "points": 122,
+    "seconds": 0.0
+   }
+  ],
+  [
+   "price edit + stale page retired",
+   {
+    "added": 0,
+    "updated": 1,
+    "deleted": 1,
+    "unchanged": 45,
+    "chunks_embedded": 3,
+    "points": 121,
+    "seconds": 1.17
+   }
+  ],
+  [
+   "top hit after edit",
+   {
+    "chunk": "plans-pricing#00",
+    "has_new_price": true
+   }
+  ]
+ ]
+}

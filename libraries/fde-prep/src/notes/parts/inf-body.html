@@ -1,0 +1,491 @@
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>LLM inference <span class="pen">deep notes</span></h1>
+    <p class="lede">What happens between a prompt and a streamed answer, and how to make it fast and cheap: prefill vs decode, the roofline, sampling and why temperature 0 isn’t deterministic, the KV cache with worked sizes, batching and scheduling, kernels, speculative decoding, quantization, parallelism, hardware, metrics, engines, long context, and a full GPU sizing exercise for Harbor Mutual.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 0c<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#phases">1 · Prefill &amp; decode</a><a href="#sampling">2 · Sampling</a><a href="#kv">3 · KV cache</a><a href="#batch">4 · Batching</a><a href="#kernels">5 · Kernels</a><a href="#spec">6 · Speculative</a><a href="#quant">7 · Quantization</a><a href="#par">8 · Parallelism</a><a href="#hw">9 · Hardware</a><a href="#metrics">10 · Metrics</a><a href="#engines">11 · Engines</a><a href="#long">12 · Long context</a><a href="#harbor">13 · Harbor sizing</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>Two phases.</b> Prefill processes the prompt in parallel (compute-bound); decode emits one token per pass (memory-bandwidth-bound: re-read all weights and this request’s KV cache every step).</li>
+    <li><b>Arithmetic intensity decides the limit.</b> An H100 needs ~295 FLOPs per byte to be compute-bound; batch-1 decode delivers ~1.</li>
+    <li><b>Batching is the cost lever.</b> Bigger batches amortise weight reads and raise throughput per GPU but slow each user: every decision sits on a latency–throughput curve.</li>
+    <li><b>At scale, KV cache memory caps concurrency,</b> not weights: Llama 3 70B uses 320 KiB per token in BF16.</li>
+    <li><b>PagedAttention + continuous batching</b> are the baseline; chunked prefill and prefill/decode disaggregation manage phase interference.</li>
+    <li><b>Prefix caching is the cheapest win:</b> shared system prompts skip prefill; cache-aware routing makes it work across a fleet.</li>
+    <li><b>Kernels decide how much hardware you use:</b> FlashAttention, fused ops, CUDA graphs.</li>
+    <li><b>Speculative decoding</b> trades idle compute for fewer sequential steps: big at low batch, fades at high batch.</li>
+    <li><b>Quantization cuts bytes per token:</b> FP8 ~lossless at 7B+; INT4 weight-only for memory-bound decode; FP4 native on Blackwell. Eval on your task.</li>
+    <li><b>Decode upper bound:</b> tokens/s per stream ≤ bandwidth ÷ bytes read per token. SRAM chips (Groq, Cerebras) dodge it.</li>
+    <li><b>Temperature 0 isn’t deterministic on shared servers</b> because kernels aren’t batch-invariant.</li>
+    <li><b>Measure TTFT, TPOT, p99 and goodput,</b> and read vendor speedups at matched interactivity.</li>
+  </ol>
+  <div class="flow" aria-label="Request path">
+    <div class="st"><b>Route</b>prefix-aware</div><span class="ar">→</span>
+    <div class="st"><b>Queue</b>scheduler</div><span class="ar">→</span>
+    <div class="st"><b>Prefill</b>compute-bound → TTFT</div><span class="ar">→</span>
+    <div class="st"><b>Decode loop</b>bandwidth-bound → TPOT</div><span class="ar">→</span>
+    <div class="st"><b>Sample</b>temp, top-p, grammar</div><span class="ar">→</span>
+    <div class="st k"><b>Stream</b>tokens to user</div>
+  </div>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who knows what a model is but has never served one. Read the boxes in order (each builds on the last), then the deep notes make sense; the glossary at the end defines every acronym used below and in the notes.</p>
+
+  <h3 class="lh">From prompt to answer</h3>
+  <div class="grid g2">
+    <div class="box y">
+      <h3>1 · What happens when you send a prompt</h3>
+      <p>Two phases. <b>Prefill</b> is “reading the question”: the model processes all your prompt’s tokens at once, in parallel, and builds its memory of them. <b>Decode</b> is “writing the answer word by word”: it produces one token, appends it, and runs again for the next.</p>
+      <p>Example: a 2,000-token prompt and a 200-token answer means one big prefill pass over 2,000 tokens, then 200 small decode passes in a row. Each decode pass depends on the previous token, so they can’t be done in parallel.</p>
+      <p>Why it matters: the two phases have different bottlenecks. Prefill is limited by raw arithmetic; decode is limited by how fast memory can be read. Most speed tricks target one or the other.</p>
+    </div>
+    <div class="box">
+      <h3>2 · GPU memory vs compute: the kitchen</h3>
+      <p>Picture a kitchen. <b>Compute</b> (FLOP/s) is how fast the oven and chefs cook. <b>Memory</b> (HBM, the GPU’s own RAM) is the pantry, and <b>bandwidth</b> is how fast ingredients can be carried from pantry to counter.</p>
+      <p>An H100 can do ~989 trillion operations per second but move only 3.35 TB per second. So it needs ~295 operations on every byte it fetches to keep the chefs busy. Prefill uses each fetched weight on thousands of tokens: chefs are busy (compute-bound). Decode for one user uses each weight once: chefs wait for the porter (<b>memory-bound</b>).</p>
+      <p>What goes wrong if you ignore it: buying more FLOPs does nothing for slow decode.</p>
+    </div>
+    <div class="box y">
+      <h3>3 · Memory bandwidth sets the speed limit</h3>
+      <p>For every decode step the GPU must read <i>all</i> the model’s weights from memory. So the fastest possible speed for one user is bandwidth ÷ bytes of weights.</p>
+      <p>Worked: Llama 3 8B in BF16 = 16 GB. H100 bandwidth = 3.35 TB/s. 16 ÷ 3,350 = 4.8 ms per token → at most <b>~209 tokens/s</b> for one user. Real systems reach ~60–80% of this. A 70B model in FP8 (70 GB) on an H200 (4.8 TB/s): 70 ÷ 4,800 = 14.6 ms → ≤ 69 tokens/s.</p>
+      <p>Analogy: if one meal needs the porter to carry every jar in the pantry, the porter’s speed caps how many meals per second you serve. Fewer jars (smaller or quantised model) or a faster porter (more bandwidth) are the only fixes.</p>
+    </div>
+    <div class="box">
+      <h3>4 · Batching: cheaper per user, slower for each</h3>
+      <p><b>Batching</b> runs many users’ decode steps together, so one read of the weights serves everyone. Analogy: a bus vs a taxi. The bus costs far less per passenger, but each trip takes a bit longer and stops more.</p>
+      <p>Illustrative: batch 1, a step takes ~5 ms → 200 tokens/s total, all for one user. Batch 32, a step takes ~10 ms (weights still read once, plus each user’s own cache) → 3,200 tokens/s total, 100 tokens/s each. Cost per token fell 16×; each user got 2× slower.</p>
+      <p>Why it matters: every serving decision sits on this latency–throughput curve. <b>Continuous batching</b> lets requests join and leave the bus at every step instead of waiting for a full bus.</p>
+    </div>
+    <div class="box y">
+      <h3>5 · The KV cache: the model’s notes on your conversation</h3>
+      <p>During attention each token produces a <b>key</b> and a <b>value</b> vector per layer. The <b>KV cache</b> stores them, so the next decode step reuses them instead of recomputing the prompt. Analogy: margin notes, so you don’t re-read the book for every sentence you write.</p>
+      <p>Size per token = 2 (K and V) × layers × KV heads × head size × bytes. Llama 3 8B: 2 × 32 × 8 × 128 × 2 = 131,072 bytes = <b>128 KiB</b>. A 1,000-token chat ≈ 131 MB; 8K tokens = 1 GiB; 128K tokens = 16 GiB.</p>
+      <p>It grows with every token of every user: 52 users at 8K fill the ~56 GB left on an H100 after the 8B weights. At scale the cache, not the weights, caps how many users fit.</p>
+    </div>
+    <div class="box">
+      <h3>6 · Prefix caching: don’t re-read the same instructions</h3>
+      <p>If many requests start with the same system prompt or document, the engine can keep that part’s KV cache and skip its prefill next time. Analogy: a waiter who already knows the regulars’ usual order.</p>
+      <p>Example: a 1,500-token shared instruction block in front of a 3,500-token unique part. With a cache hit, prefill handles 3,500 tokens instead of 5,000: 30% less prefill work and a faster first token. Hosted APIs discount cached input for the same reason.</p>
+      <p>How to get it: put static content first and variable content last. Changing one character near the start (a timestamp at the top!) breaks the match for everything after it.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">Measuring speed and cost</h3>
+  <div class="grid g2">
+    <div class="box y">
+      <h3>7 · TTFT and TPOT: two kinds of “fast”</h3>
+      <p><b>TTFT</b> (time to first token) is how long until the first word appears: queueing + prefill + network. <b>TPOT</b> (time per output token) is the gap between later words. Analogy: how long before a speaker starts talking, and how fast they talk once going.</p>
+      <p>Timeline example: TTFT = 0.5 s, TPOT = 30 ms, 200 output tokens. The first token lands at 0.5 s; the remaining 199 take 199 × 0.03 = 5.97 s; finished at <b>6.47 s</b> (E2E ≈ TTFT + TPOT × (N − 1)). 30 ms per token ≈ 33 tokens/s, faster than people read.</p>
+      <p>Report percentiles: p50 is the typical user; <b>p99</b> is the unlucky 1 in 100, and that is who complains.</p>
+    </div>
+    <div class="box">
+      <h3>8 · Throughput and goodput</h3>
+      <p><b>Throughput</b> is total work per second: output tokens/s per GPU, or requests/s. It is what sets cost. <b>Goodput</b> counts only requests that met both the TTFT and the TPOT targets; it is the number worth optimising.</p>
+      <p>Worked: a GPU at $3/hour producing 1,600 tokens/s makes 1,600 × 3,600 = 5.76M tokens/hour → $3 ÷ 5.76 = <b>$0.52 per 1M tokens</b>. The same GPU at 480 tokens/s (small batch, snappier per user) costs $1.74 per 1M.</p>
+      <p>Trap: a vendor’s huge tokens/s figure measured at a batch so large each user waits 100 ms per token. Always compare at the same per-user speed.</p>
+    </div>
+    <div class="box y">
+      <h3>9 · Quantization: storing numbers with fewer digits</h3>
+      <p><b>Quantization</b> stores weights (and sometimes the KV cache) with fewer bits. Analogy: writing 0.123456 as 0.12. Slightly less exact, much less to carry.</p>
+      <p>Llama 3 8B: BF16 (16 bits) = 16 GB; FP8 (8 bits) = 8 GB; INT4 (4 bits) = 4 GB. Since decode is limited by bytes read, halving the bytes roughly doubles the speed limit: 8 GB ÷ 3.35 TB/s = 2.4 ms → ≤ ~419 tokens/s instead of 209. It also frees memory for more KV cache, so more users fit.</p>
+      <p>Risk: FP8 is near-lossless for 7B+ models; 4-bit and small models lose more, especially on reasoning, long context and non-English. Always test on your own task.</p>
+    </div>
+    <div class="box">
+      <h3>10 · Temperature and sampling</h3>
+      <p>The model outputs scores (<b>logits</b>); softmax turns them into probabilities; a <b>sampler</b> picks one. <b>Temperature</b> T divides the logits first: low T sharpens, high T flattens.</p>
+      <p>Worked: logits A 2, B 1, C 0. At T = 1: probabilities 0.67, 0.24, 0.09. At T = 0.5 (logits become 4, 2, 0): 0.87, 0.12, 0.02. At T = 2 (1, 0.5, 0): 0.51, 0.31, 0.19. T = 0 means “always take A” (greedy). <b>Top-p</b> keeps only the most likely tokens up to a total probability p, cutting off the weird tail.</p>
+      <p>Use low T for extraction and JSON, higher T for brainstorming. Surprise: even T = 0 isn’t fully repeatable on a busy server (section 2).</p>
+    </div>
+    <div class="box">
+      <h3>11 · Speculative decoding: junior drafts, senior checks</h3>
+      <p>A small, cheap <b>drafter</b> guesses the next few tokens; the big model checks them all in one pass and keeps the ones it agrees with. Analogy: a junior writes the next sentence, the senior reads it in one glance and crosses out from the first wrong word.</p>
+      <p>Why it’s nearly free: a decode pass is memory-bound, so checking 5 tokens costs about the same as producing 1. With acceptance rate α = 0.8 and 4 drafted tokens, you get (1 − 0.8⁵)/(1 − 0.8) = 3.36 tokens per pass. The output distribution is unchanged.</p>
+      <p>When it fails: large batches (no idle compute left), creative or high-temperature text (drafts get rejected). Typical gain 1.5–2.5×.</p>
+    </div>
+    <div class="box y">
+      <h3>12 · Self-host vs API: renting a van vs paying per parcel</h3>
+      <p>An <b>API</b> charges per token: you pay only for what you use. <b>Self-hosting</b> rents GPUs by the hour whether busy or idle, plus the people to run them. Analogy: paying a courier per parcel vs leasing your own van and driver.</p>
+      <p>Worked: one H100 at $3/hour = $72/day. If it could produce 1,600 tokens/s flat out, that is 138M tokens/day → $0.52 per 1M tokens. At a realistic 25% average use: $2.08 per 1M. Then add on-call engineers, evals and redundancy (a second GPU).</p>
+      <p>Rule from the notes: self-hosting rarely beats hosted open-model APIs at modest volume; it can beat frontier APIs. Good reasons to self-host are data residency, a pinned model version and fine-tuning, not just price.</p>
+    </div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Queue</b>request waits for a batch slot</div><span class="ar">→</span>
+    <div class="st"><b>Prefill</b>read the prompt, fill the KV cache (sets TTFT)</div><span class="ar">→</span>
+    <div class="st"><b>Decode</b>one token per pass, memory-bound (sets TPOT)</div><span class="ar">→</span>
+    <div class="st"><b>Sample</b>temperature, top-p, grammar</div><span class="ar">→</span>
+    <div class="st k"><b>Stream</b>tokens to the user; free the cache</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Acceptance rate (α)</b> In speculative decoding, the chance the big model accepts each drafted token.</p>
+    <p><b>All-reduce</b> A step where GPUs combine their partial results so each has the total; the main cost of tensor parallelism.</p>
+    <p><b>Arithmetic intensity</b> Operations done per byte read from memory; decides whether work is compute- or memory-bound.</p>
+    <p><b>AWQ</b> A 4-bit weight quantization method that protects the ~1% most important weights.</p>
+    <p><b>Bandwidth</b> How many bytes per second memory can deliver to the chip (H100: 3.35 TB/s).</p>
+    <p><b>Batch</b> A group of requests processed together in one pass.</p>
+    <p><b>Batch invariance</b> Getting identical results whatever the batch size; ordinary kernels lack it, so T = 0 can vary.</p>
+    <p><b>Beam search</b> Keeping several candidate continuations and picking the best overall; good for translation, bland for chat.</p>
+    <p><b>BF16</b> A 16-bit (2-byte) number format, the standard for model weights.</p>
+    <p><b>Blackwell / Hopper</b> NVIDIA GPU generations: Hopper (H100, H200) and Blackwell (B200, B300).</p>
+    <p><b>Chunked prefill</b> Splitting a long prompt’s prefill into chunks that run alongside other users’ decodes, avoiding stalls.</p>
+    <p><b>Compute-bound</b> Limited by how fast the chip can calculate; extra bandwidth wouldn’t help.</p>
+    <p><b>Constrained decoding</b> Blocking tokens that would break a grammar or JSON schema at each step, so output is always valid.</p>
+    <p><b>Continuous batching</b> Adding and removing requests from the batch at every decode step.</p>
+    <p><b>CUDA graph</b> A recorded sequence of GPU operations replayed with one launch, cutting CPU overhead.</p>
+    <p><b>Data parallel</b> Running separate full copies (replicas) of the model, each serving different requests.</p>
+    <p><b>Decode</b> The generation phase: one new token per forward pass.</p>
+    <p><b>Disaggregation</b> Running prefill and decode on separate GPU pools and shipping the KV cache between them.</p>
+    <p><b>Drafter</b> The small model (or heuristic) proposing tokens in speculative decoding.</p>
+    <p><b>E2E latency</b> End-to-end time from sending a request to receiving the last token.</p>
+    <p><b>EAGLE / Medusa / MTP</b> Speculative-decoding variants that draft with lightweight heads attached to the main model.</p>
+    <p><b>Engine</b> Serving software that runs the model and schedules requests (vLLM, SGLang, TensorRT-LLM, llama.cpp).</p>
+    <p><b>Expert parallel</b> Placing an MoE model’s experts on different GPUs.</p>
+    <p><b>FlashAttention / FlashDecoding</b> Fast attention kernels that avoid writing big intermediate matrices to memory.</p>
+    <p><b>FLOP</b> One floating-point operation; FLOP/s measures compute speed.</p>
+    <p><b>FP8 / INT8 / INT4</b> 8-bit floating point, 8-bit integer and 4-bit integer number formats used for quantization.</p>
+    <p><b>FTE</b> Full-time equivalent: one person’s working time, used to cost operations staff.</p>
+    <p><b>GEMM</b> General matrix multiply: the core operation of a model’s layers.</p>
+    <p><b>GGUF</b> The model file format used by llama.cpp for local and CPU inference.</p>
+    <p><b>Goodput</b> Requests per second that meet both TTFT and TPOT targets.</p>
+    <p><b>GPTQ</b> A 4-bit weight quantization method using a small calibration set.</p>
+    <p><b>GQA</b> Grouped-query attention: query heads share key/value heads, shrinking the KV cache.</p>
+    <p><b>Greedy decoding</b> Always picking the most likely token (temperature 0).</p>
+    <p><b>HBM</b> High-bandwidth memory: the GPU’s main memory where weights and KV cache live.</p>
+    <p><b>ITL</b> Inter-token latency: the distribution of gaps between streamed tokens; shows stalls.</p>
+    <p><b>Kernel</b> One function that runs on the GPU, such as a matrix multiply or attention.</p>
+    <p><b>KV cache</b> Stored keys and values for every past token, reused at each decode step.</p>
+    <p><b>Latency</b> How long something takes for one user.</p>
+    <p><b>Little’s law</b> Items in a system = arrival rate × time each spends there; gives concurrency.</p>
+    <p><b>Logit / logprob</b> A raw score before softmax / the log of a token’s probability, useful for confidence.</p>
+    <p><b>Memory-bound</b> Limited by how fast data can be read from memory, not by calculation.</p>
+    <p><b>Min-p</b> Sampler keeping tokens whose probability is at least min_p × the top token’s.</p>
+    <p><b>MLA</b> DeepSeek’s attention variant that caches a small compressed vector per token.</p>
+    <p><b>MoE</b> Mixture of Experts: only a few expert sub-networks run per token.</p>
+    <p><b>MXFP4 / NVFP4</b> 4-bit floating-point formats with a shared scale per small block of numbers.</p>
+    <p><b>N-gram / prompt lookup</b> Speculative decoding that drafts by copying text from the prompt; no drafter model needed.</p>
+    <p><b>NVLink</b> NVIDIA’s fast GPU-to-GPU link (900 GB/s on H100).</p>
+    <p><b>p50 / p99</b> Percentiles: the time under which 50% or 99% of requests finish.</p>
+    <p><b>PagedAttention</b> vLLM’s method of storing the KV cache in fixed-size blocks, like virtual memory, to avoid waste.</p>
+    <p><b>Penalties</b> Repetition, frequency and presence penalties: lower the scores of tokens already used.</p>
+    <p><b>Pipeline parallel</b> Splitting the model’s layers across GPUs in stages.</p>
+    <p><b>Preemption</b> Pausing a request (swapping or discarding its KV cache) when memory runs out; drives p99 spikes.</p>
+    <p><b>Prefill</b> Processing the whole prompt in one parallel pass and filling the KV cache.</p>
+    <p><b>Prefix caching</b> Reusing the KV cache of a shared prompt beginning across requests.</p>
+    <p><b>Quantization</b> Storing numbers with fewer bits to save memory and bandwidth.</p>
+    <p><b>RadixAttention</b> SGLang’s prefix cache, organised as a tree of shared prefixes.</p>
+    <p><b>Roofline</b> Model of attainable speed: min(peak compute, bandwidth × arithmetic intensity).</p>
+    <p><b>Seed</b> A starting value for the random number generator; fixes randomness, not floating-point order.</p>
+    <p><b>SLO</b> Service-level objective: a target such as “p95 TTFT under 2 s”.</p>
+    <p><b>Sliding window</b> Attention that only looks back a fixed number of tokens, capping KV cache size.</p>
+    <p><b>Softmax</b> Turns logits into probabilities that sum to 1.</p>
+    <p><b>Speculative decoding</b> Draft several tokens cheaply, verify them in one big-model pass.</p>
+    <p><b>SRAM</b> Small, very fast on-chip memory; chips like Groq and Cerebras hold weights there.</p>
+    <p><b>StreamingLLM</b> Keeps a few “attention sink” tokens plus a recent window for endless streams; old content is dropped.</p>
+    <p><b>TCO</b> Total cost of ownership: hardware, power, people and overhead, not just the hourly GPU price.</p>
+    <p><b>Temperature</b> Divides logits before softmax: below 1 sharpens choices, above 1 flattens them.</p>
+    <p><b>Tensor parallel (TP)</b> Splitting each matrix multiply across GPUs; lowers latency, needs fast links. TP2 = two GPUs.</p>
+    <p><b>Throughput</b> Total work per second, e.g. output tokens/s per GPU.</p>
+    <p><b>Token</b> A chunk of text the model reads or writes as one unit (~0.75 English words).</p>
+    <p><b>Top-k / top-p</b> Samplers keeping only the k most likely tokens, or the smallest set whose probabilities sum to p.</p>
+    <p><b>TPOT</b> Time per output token after the first one.</p>
+    <p><b>TTFT</b> Time to first token: queue + prefill + first step + network.</p>
+    <p><b>vLLM / SGLang / TensorRT-LLM</b> Leading open serving engines; vLLM is the default, SGLang strong on MoE and prefixes, TRT-LLM NVIDIA-tuned.</p>
+    <p><b>W8A8 / W4A16</b> Notation for weight and activation bits: 8-bit both, or 4-bit weights with 16-bit activations.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="phases">
+  <h2><span class="num">1</span> Prefill, decode and the roofline</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>The roofline</h3><p class="mono">attainable FLOP/s = min(peak FLOP/s, bandwidth × intensity)</p><ul><li>H100 SXM: ~989 TFLOP/s dense BF16, 3.35 TB/s → ridge ≈ 295 FLOP/byte (≈ 590 in FP8)</li><li>Decode GEMM at batch B in BF16: ~B FLOP/byte, so you need B ≈ 300 to be compute-bound</li><li>Decode attention reads each sequence’s own KV: intensity ≈ GQA group size (~8) regardless of batch, so long-context decode stays memory-bound</li><li>Prefill chunks of a few hundred tokens saturate compute</li></ul></div>
+    <div class="box"><h3>Why decode is slow</h3><p>Steps are sequential; each pays the full weight read; tensor cores idle; fixed per-step overhead (kernel launches, scheduling, sampling, tensor-parallel collectives).</p><p><b>Worked bound:</b> Llama 3 8B BF16 = 16 GB ÷ 3.35 TB/s = 4.8 ms → ≤ 209 tokens/s at batch 1 on an H100; real systems get ~60–80%.</p><p>FLOPs per token ≈ 2 × params, plus attention ≈ 4·L·context·d.</p></div>
+  </div>
+  <div class="qa"><details><summary>“Why does TTFT track prompt length while TPOT tracks model size?”</summary><p>TTFT is mostly prefill (compute, grows with prompt tokens and quadratically at long context) plus queueing. TPOT is one decode step: bandwidth-bound, so it scales with bytes of weights plus KV read, and rises with batch size and context. Misconception: decode is slow for lack of FLOPs. It lacks bytes per second; fixes are bandwidth, quantization, batching and speculation.</p></details></div>
+</section>
+
+<section class="pg" id="sampling">
+  <h2><span class="num">2</span> Sampling, determinism and structured output</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Samplers</h3><ul><li><b>Greedy:</b> argmax (temperature 0 in most engines)</li><li><b>Temperature:</b> softmax(z/T)</li><li><b>Top-k</b>, <b>top-p</b> (nucleus, Holtzman 2019), <b>min-p</b> (keep p ≥ min_p × p_max; robust at high T)</li><li><b>Penalties:</b> repetition (CTRL), frequency, presence; order matters by engine</li><li><b>Beam search:</b> fine for translation and speech; bland for chat</li><li><b>Seeds</b> fix the RNG, not the arithmetic</li></ul></div>
+    <div class="box y"><h3>Temperature 0 isn’t deterministic</h3><p>Thinking Machines (Sep 2025), read directly: Qwen3-235B, 1,000 completions of “Tell me about Richard Feynman” at T=0 gave <b>80 unique outputs</b>; all agreed for 102 tokens, then 992 said “Queens, New York” and 8 “New York City”. Cause: server load changes batch size, kernels change reduction order, floating-point addition isn’t associative. Not atomics. Batch-invariant kernels made all 1,000 identical; cost on Qwen3-8B: 26 s default → 55 s naive → 42 s optimised.</p></div>
+    <div class="box"><h3>Constrained decoding</h3><p>Mask tokens that would break a grammar each step. Outlines compiles regex/JSON Schema to a state machine; XGrammar handles full grammars with near-zero overhead (vLLM, SGLang backends). Caveats: token and grammar boundaries don’t align; forced field order can hurt quality (put a reasoning field first); whether format constraints hurt reasoning is debated.</p><p><b>Logprobs:</b> confidence, abstention, cheap classification; check whether they’re pre- or post-sampling.</p></div>
+  </div>
+  <div class="qa"><details><summary>“Same prompt at T=0 gives different JSON. Why, and what do you do?”</summary><p>Explain batch invariance and other drift sources (prefix-cache hits vs misses, chunk boundaries, parallelism degree, GPU type, quantization). Fixes: the engine’s batch-invariant mode (accept the slowdown); pin engine version, hardware and parallelism; constrained decoding so the schema always holds; tolerant downstream logic; cache responses by prompt hash where repeatability is required.</p></details></div>
+</section>
+
+<section class="pg" id="kv">
+  <h2><span class="num">3</span> The KV cache</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Size formula and worked numbers</h3><p class="mono">bytes/token = 2 × L × kv_heads × head_dim × bytes</p><div class="tbl"><table><thead><tr><th>Model (BF16)</th><th>per token</th><th>8K</th><th>128K</th></tr></thead><tbody><tr><td>Llama 3 8B (32 L, 8 KV)</td><td>128 KiB</td><td>1 GiB</td><td>16 GiB</td></tr><tr><td>Llama 3 70B (80 L, 8 KV)</td><td>320 KiB</td><td>2.5 GiB</td><td>40 GiB</td></tr><tr><td>70B without GQA (64 KV)</td><td>2.5 MiB</td><td>20 GiB</td><td>320 GiB</td></tr></tbody></table></div><p>FP8 KV halves these. DeepSeek’s MLA caches a 512 + 64-dim latent per layer: ~69 KB per token for a 671B model.</p></div>
+    <div class="box"><h3>Managing it</h3><ul><li><b>PagedAttention</b> (vLLM, SOSP 2023): fixed-size blocks like OS virtual memory; near-zero waste; copy-on-write sharing; <b>2–4× throughput</b> at equal latency vs FasterTransformer and Orca (abstract)</li><li><b>Prefix caching:</b> vLLM block hashes; SGLang RadixAttention. Put static content first, variable content last. Hosted APIs discount cached input (see Foundations &amp; cost)</li><li><b>Offload and tiering:</b> HBM → CPU → SSD → remote (LMCache, Dynamo KV manager, Mooncake); worth it when re-prefill costs more than transfer, e.g. long agent sessions</li><li><b>KV quantization</b> (FP8 common; INT4/2-bit riskier) and <b>eviction</b> (H2O, SnapKV, sinks) are lossy</li></ul></div>
+  </div>
+  <div class="qa"><details><summary>“How many concurrent 8K-token users fit on one H100 with Llama 3 8B?”</summary><p>80 GB − 16 GB weights − ~6–8 GB runtime ≈ 56 GB for KV; at 1 GiB per user ≈ 52 users. FP8 KV ≈ 105. At 32K context, divide by 4. Misconception: “memory is the weights”. At scale the KV cache usually dominates.</p></details></div>
+</section>
+
+<section class="pg" id="batch">
+  <h2><span class="num">4</span> Batching and scheduling</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Technique</th><th>What it does</th><th>Reported result (abstract, read directly)</th></tr></thead>
+    <tbody>
+      <tr><td>Static batching</td><td>Wait for the whole batch</td><td>Short requests stuck behind long ones</td></tr>
+      <tr><td>Continuous batching (Orca, OSDI 2022)</td><td>Admit and evict requests every decode step</td><td>The modern baseline</td></tr>
+      <tr><td>Chunked prefill (Sarathi-Serve, OSDI 2024)</td><td>Split long prefills into chunks that ride along with decodes; no TPOT spikes</td><td>2.6× capacity vs vLLM (Mistral-7B, 1×A100); up to 3.7× (Yi-34B)</td></tr>
+      <tr><td>Disaggregated prefill/decode (DistServe, OSDI 2024)</td><td>Separate GPU pools per phase, ship KV between them</td><td>7.4× more requests or 12.6× tighter SLO</td></tr>
+      <tr><td>Splitwise (ISCA 2024)</td><td>Phase splitting across machine types</td><td>1.4× throughput at 20% lower cost, or 2.35× at the same cost and power</td></tr>
+      <tr><td>Cache/load-aware routing</td><td>Send requests to the replica holding the longest prefix</td><td>llm-d claims 3× throughput vs round-robin (vendor)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box b"><h3>In production</h3><p>NVIDIA Dynamo, llm-d and KServe sit above engines. vLLM’s own docs: disaggregation doesn’t raise throughput by itself; it lets you tune TTFT and ITL separately. Worth it for big models, long prompts and strict SLOs; not for a small model with short prompts.</p></div>
+    <div class="box"><h3>Tail latency</h3><p>When KV runs out, engines preempt (swap or recompute). Watch preemption counters: they drive p99. “TPOT spikes when big documents arrive” → enable or shrink chunked prefill, cap prefill tokens per step, isolate long-prompt traffic, check prefix-cache hit rate.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="kernels">
+  <h2><span class="num">5</span> Kernels</h2>
+  <div class="grid g3">
+    <div class="box"><h3>FlashAttention family</h3><ul><li><b>FA1</b> (2022): exact, tiled, online softmax; 3× on GPT-2, 15% on BERT-large</li><li><b>FA2</b> (2023): better partitioning; earlier version reached only 25–40% of peak</li><li><b>FA3</b> (2024, Hopper): 1.5–2.0×, up to 740 TFLOP/s BF16 (75%)</li><li><b>FA4</b> (Mar 2026, Blackwell): redesigned for tensor cores that doubled while exp units didn’t</li></ul></div>
+    <div class="box"><h3>Decode-side and fusion</h3><p>FlashDecoding (split-KV), FlashInfer, FlashMLA, paged kernels. Fused QKV, RMSNorm + residual, RoPE, SwiGLU, dequantise-in-GEMM (Marlin), grouped GEMM for MoE: fewer memory round-trips and launches.</p></div>
+    <div class="box y"><h3>CUDA graphs</h3><p>Capture the decode step for fixed batch sizes and replay with one launch. For small models at small batch, launch and CPU overhead can be a big share of step time (Horace He: compute vs bandwidth vs overhead).</p><p><b>Does FlashAttention speed decode?</b> Much less than prefill: decode attention is bound by KV reads.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="spec">
+  <h2><span class="num">6</span> Speculative decoding</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Idea and maths</h3><p>A cheap drafter proposes γ tokens; the target verifies them in one pass (≈ cost of one decode step because decode is memory-bound); rejection sampling keeps the target’s distribution exactly (Leviathan et al. 2023: 2–3× on T5-XXL, “identical outputs”).</p><p class="mono">tokens per pass = (1 − α^(γ+1)) / (1 − α)</p><p>α = 0.8, γ = 4 → 3.36 tokens per pass; with draft cost 0.05 per step → 3.36 / 1.2 ≈ <b>2.8×</b>.</p></div>
+    <div class="box"><h3>Variants and limits</h3><ul><li><b>Medusa:</b> extra heads + tree attention</li><li><b>EAGLE-1/2/3:</b> EAGLE-3 up to 6.5×, ~1.4× over EAGLE-2, and <b>1.38× at batch 64</b> in SGLang (abstract)</li><li><b>MTP:</b> DeepSeek-V3’s multi-token head reused as drafter</li><li><b>N-gram / prompt lookup:</b> no drafter; great when output copies input (extraction, RAG, code edits)</li></ul><p><b>Fails when:</b> batch is high (compute no longer idle), acceptance is low (high temperature, creative text, mismatched drafter), long context. Typical production gain 1.5–2.5× at low to moderate batch.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="quant">
+  <h2><span class="num">7</span> Quantization for inference</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Format</th><th>What</th><th>Evidence</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td>FP8 W8A8</td><td>Hopper/Blackwell/MI300 native</td><td>~lossless at 7B+ (Red Hat’s ~500K evals)</td><td>Default for serving</td></tr>
+      <tr><td>INT8 W8A8 (SmoothQuant)</td><td>Needs outlier handling</td><td>~1–3% loss</td><td>Older GPUs</td></tr>
+      <tr><td>INT4 W4A16: GPTQ, AWQ</td><td>Weight-only 4-bit</td><td>GPTQ quantises 175B in ~4 GPU-hours; AWQ protects ~1% salient weights, >3× over HF FP16 (abstracts)</td><td>Memory-bound, low-batch decode</td></tr>
+      <tr><td>MXFP4 / NVFP4</td><td>4-bit with block scales (32 / 16 elements)</td><td>gpt-oss ships MXFP4 experts; NVIDIA claims ≤1% loss on R1 (vendor)</td><td>Blackwell, MI355X</td></tr>
+      <tr><td>GGUF k-quants</td><td>llama.cpp formats</td><td>Community evals</td><td>Local, CPU, Apple</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Small models (&lt;3B) and reasoning, long-context and multilingual tasks degrade more than MMLU shows. Measure on your task (for extraction: field-level F1), and test KV quantization at your longest contexts.</p>
+</section>
+
+<section class="pg" id="par">
+  <h2><span class="num">8</span> Parallelism for serving</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Options</h3><ul><li><b>Tensor parallel:</b> split every matmul; two all-reduces per layer; lowers latency; needs NVLink (900 GB/s per H100, 1.8 TB/s Blackwell)</li><li><b>Pipeline parallel:</b> split layers; little communication, adds per-stage latency</li><li><b>Data parallel:</b> replicas; the simplest throughput scaling</li><li><b>Expert parallel</b> (MoE): experts on different GPUs, all-to-all; “wide EP + attention DP” is the 2025–26 pattern; NVL72 keeps it in one NVLink domain</li></ul></div>
+    <div class="box y"><h3>Rule of thumb</h3><p>Use the smallest tensor-parallel degree that fits weights plus enough KV, then scale with replicas. Go multi-node only for models that don’t fit or for wide-EP MoE economics.</p><p><b>TP8 or 4 × TP2 for a 70B on 8 H100s?</b> TP8 gives the lowest TPOT but more communication and lower throughput per GPU; four TP2 replicas give better total throughput and fault isolation. Choose by the latency SLO.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="hw">
+  <h2><span class="num">9</span> Hardware</h2>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Chip</th><th>Memory</th><th>Bandwidth</th><th>Dense compute</th></tr></thead>
+      <tbody>
+        <tr><td>H100 SXM</td><td>80 GB</td><td>3.35 TB/s</td><td>989 BF16 / 1,979 FP8 TFLOP/s</td></tr>
+        <tr><td>H200</td><td>141 GB</td><td>4.8 TB/s</td><td>As H100</td></tr>
+        <tr><td>B200</td><td>~180 GB</td><td>8 TB/s</td><td>~4.5 PF FP8, ~9 PF FP4</td></tr>
+        <tr><td>B300</td><td>~268–288 GB</td><td>8 TB/s</td><td>~13.5 PF FP4</td></tr>
+        <tr><td>MI300X / MI355X</td><td>192 / 288 GB</td><td>5.3 / 8 TB/s</td><td>MI355X ~10 PF FP4</td></tr>
+        <tr><td>TPU v7 Ironwood</td><td>192 GB</td><td>~7.4 TB/s</td><td>—</td></tr>
+        <tr><td>Groq LPU / Cerebras WSE-3</td><td>~230 MB / 44 GB SRAM</td><td>On-chip SRAM</td><td>Breaks the HBM bound</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box y"><h3>Decode bound per stream (batch 1)</h3><ul><li>8B BF16 on H100: 16 / 3.35 → ≤ 209 tokens/s</li><li>70B FP8 on one H200: 70 / 4.8 → ≤ 69</li><li>70B BF16 on 4× H100 (TP4): 140 / 13.4 → ≤ 96, minus all-reduce cost</li><li>70B NVFP4 on B200: ~37 / 8 → ≤ 216</li></ul><p>Real systems reach ~60–80% of the bound. Artificial Analysis measured Groq at ~320 tokens/s on Llama 3.3 70B. Specs are vendor figures; NVIDIA–Groq (Dec 2025) is a licence plus hires, which NVIDIA says is not an acquisition.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="metrics">
+  <h2><span class="num">10</span> Metrics</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Definitions</h3><ul><li><b>TTFT</b> = queue + prefill + first step + network</li><li><b>TPOT</b> = (E2E − TTFT) / (output tokens − 1)</li><li><b>ITL:</b> distribution of gaps between tokens (shows stalls)</li><li><b>E2E</b> ≈ TTFT + TPOT × (N − 1)</li><li><b>Throughput:</b> output tokens/s per GPU, requests/s</li><li><b>Goodput</b> (DistServe): requests/s meeting both TTFT and TPOT SLOs: the one to optimise</li><li>Report p50, p90, p99</li></ul></div>
+    <div class="box y"><h3>Reading other people’s numbers</h3><p>Plot tokens/s per GPU against tokens/s per user: SemiAnalysis InferenceX does exactly this, so compare claims at matched interactivity. Artificial Analysis counts reasoning tokens in output speed and, since Nov 2026, headlines time per task. A fast model that emits 10× more tokens is slower per task.</p></div>
+  </div>
+</section>
+
+<section class="pg" id="engines">
+  <h2><span class="num">11</span> Engines (Nov 2026)</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Engine</th><th>Strengths</th><th>Choose when</th></tr></thead>
+    <tbody>
+      <tr><td>vLLM</td><td>PagedAttention origin; V1 scheduler; prefix caching on by default; broadest model and hardware support</td><td>The default</td></tr>
+      <tr><td>SGLang</td><td>RadixAttention; fast structured output; strong DeepSeek/MoE, disaggregation, wide EP</td><td>MoE, heavy prefix reuse, structured output</td></tr>
+      <tr><td>TensorRT-LLM (+ Dynamo)</td><td>Often fastest on NVIDIA; leads InferenceX on B200</td><td>NVIDIA-only, max performance</td></tr>
+      <tr><td>llama.cpp / Ollama</td><td>GGUF on CPU, Apple, consumer GPUs</td><td>Local and dev, not high concurrency</td></tr>
+      <tr><td>TGI</td><td>Maintenance mode; Hugging Face recommends vLLM or SGLang</td><td>Legacy only</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Benchmarks: InferenceX (open, continuous, vendor co-maintained); MLPerf Inference (audited but vendor-tuned: GB300 went 2,907 → 8,064 tokens/s per GPU on DeepSeek-R1 in one round from software); engine teams’ own benchmarks favour themselves, so reproduce on your workload.</p>
+</section>
+
+<section class="pg" id="long">
+  <h2><span class="num">12</span> Long context</h2>
+  <div class="grid g2">
+    <div class="box"><h3>The cost at 128K (Llama 3 70B)</h3><p>Prefill: weights 2 × 70e9 × 131K ≈ 1.8×10¹⁶ FLOPs plus attention 2 × 80 × (1.31×10⁵)² × 8,192 ≈ 2.3×10¹⁶ → ~4×10¹⁶ total: ~40 s at 1 PFLOP/s effective, ~5–6 s on 8 GPUs. Decode then reads 40 GiB of BF16 KV per step, more than the FP8 weights.</p></div>
+    <div class="box y"><h3>Mitigations</h3><ul><li>Sliding windows (Mistral 7B 4K; Gemma 3 5:1 local:global; gpt-oss 128-token bands alternating with dense layers)</li><li><b>StreamingLLM</b> (ICLR 2024): keep a few “attention sink” tokens + a rolling window; stable to 4M+ tokens, up to 22.2× faster than sliding-window recompute. It doesn’t extend memory: evicted content is gone</li><li>Context/ring parallelism for huge prefills</li><li>Often better: retrieve less (see Memory &amp; RAG)</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="harbor">
+  <h2><span class="num">13</span> Harbor Mutual: self-host claims extraction?</h2>
+  <p class="sub">Illustrative assumptions: 60,000 calls/day; 5,000 input tokens (1,500 a shared static prefix) and 400 output tokens; 80% of traffic in a 10-hour day, peak 1.5× average; SLO p95 TTFT &lt; 2 s, TPOT &lt; 50 ms.</p>
+  <div class="grid g3">
+    <div class="box"><h3>Traffic</h3><ul><li>Business-hour rate: 0.8 × 60,000 / 36,000 s = 1.33 req/s; peak 2.0</li><li>Daily tokens: 300M in + 24M out = 324M</li><li>Peak uncached prefill: 2 × 3,500 = 7,000 tokens/s</li><li>Concurrency (Little’s law): 2.0 × (400 × 0.05 s) = 40 sequences</li></ul></div>
+    <div class="box y"><h3>Option A · 70B FP8, TP2 H100 pairs</h3><ul><li>Prefill ≈ 1.0×10¹⁵ FLOP/s ≈ 1.2 GPUs’ worth at peak</li><li>KV: 160 KiB/token FP8 × 5.2K ≈ 0.85 GB per sequence → 34 GB for 40</li><li>Per pair: 160 GB − 71 GB weights − 12 GB runtime ≈ 75 GB KV ≈ 88 sequences</li><li>Step ≈ (70 + 34) GB ÷ (6.7 TB/s × 0.7) ≈ 22 ms → ~45 tokens/s per user</li><li><b>2 pairs (4 GPUs)</b> for peak; 3 pairs for N+1 HA. Or 2–3 single H200s</li><li>Add n-gram speculation, JSON-schema constraints, prefix-affinity routing</li></ul></div>
+    <div class="box"><h3>Option B · fine-tuned 8B FP8</h3><ul><li>Prefill ≈ 12% of one H100</li><li>KV: 40 × 5.2K × 64 KiB ≈ 13.6 GB</li><li>Step ≈ 21.6 GB ÷ 2.35 TB/s ≈ 9 ms → ~110 tokens/s per user</li><li>One GPU suffices; two for HA</li><li>Gate on field-level F1 vs the 70B and human labels</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Option (H100 ≈ $3/h)</th><th>$/day</th><th>$ per 1M tokens</th></tr></thead>
+    <tbody>
+      <tr><td>70B, 4 GPUs 24/7</td><td>$288</td><td>$0.89</td></tr>
+      <tr><td>70B, 6 GPUs 24/7 (HA)</td><td>$432</td><td>$1.33</td></tr>
+      <tr><td>70B, autoscaled (68 GPU-hours)</td><td>$204</td><td>$0.63</td></tr>
+      <tr><td>8B fine-tune, 2 GPUs</td><td>$144</td><td>$0.44</td></tr>
+      <tr><td>Hosted Llama 3.3 70B ($0.23 / $0.40 per 1M)</td><td>~$79</td><td>~$0.24</td></tr>
+      <tr><td>Frontier API at an illustrative $3 / $15</td><td>~$1,260 (~$1,020 with prefix caching)</td><td>~$3.9</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Self-hosting a 70B rarely beats hosted open-model APIs at this volume once you add ~0.5–1 FTE of operations, evals and on-call; it beats frontier APIs 3–5×. Real reasons to self-host: data residency and PII control, a pinned model version, fine-tuning. If latency doesn’t matter, run overnight batches.</p>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open the answer. Answers show the thinking trail (clarify the goal and metric, find the bottleneck, estimate, compare options, decide, name the risk). Prices and loads are illustrative; hardware figures come from the notes above.</p>
+  <div class="qa">
+
+    <details><summary>[SaaS customer support · Warm-up] A support copilot reads a 6,000-token ticket history and writes a 60-token reply suggestion. Agents complain it is “slow to start”. Which phase is the likely culprit, and what is the cheapest fix to try first?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>“Slow to start” is TTFT, not TPOT.</li><li>TTFT is mostly queueing plus prefill, and prefill grows with prompt length.</li><li>Here the prompt is 100× the output, so prefill dominates.</li><li>Look for repeated content that could be cached.</li></ol>
+      <p><b>Answer:</b> Prefill (plus any queueing). The 60-token decode is short. First fix: prefix caching. Put the fixed instructions and the older, unchanging part of the ticket history first, so follow-up suggestions on the same ticket skip re-reading it. Also check queue time in traces before buying hardware, and trim history the model doesn’t need.</p>
+      <p><b>Common trap:</b> quantising or speculating to “speed it up”. Those mainly help decode, which isn’t the problem here.</p>
+    </details>
+
+    <details><summary>[Travel · Warm-up] A booking assistant must output JSON for flight changes. A developer sets temperature to 1.2 “to sound friendlier” and another sets it to 0 “to be deterministic”. Logits for the next field value are 2, 1, 0. What does each setting do, and what would you actually use?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute softmax(z/T) for each temperature.</li><li>Separate “wording” from “structure”: JSON validity should not depend on luck.</li><li>Recall the notes: T = 0 isn’t fully deterministic on shared servers.</li></ol>
+      <p><b>Answer:</b> T = 1.2 → logits 1.67, 0.83, 0 → probabilities ≈ 0.62, 0.27, 0.12: the third option still turns up ~1 time in 9. T = 0 → always the first option (greedy). Use T = 0 (or low) for the JSON fields, plus constrained decoding against the JSON schema so the output is always valid. Don’t promise byte-identical repeats: batch effects can change outputs; if repeatability is required, cache responses by prompt hash. Friendliness belongs in a separate, human-facing message.</p>
+      <p><b>Common trap:</b> believing T = 0 plus a seed guarantees the same output. A seed fixes the random numbers, not the floating-point order.</p>
+    </details>
+
+    <details><summary>[Agriculture · Warm-up] An agritech firm wants an 8B model on a rugged field device with an 8 GB GPU (no internet). Can it run in BF16? In FP8? In INT4? Leave ~2 GB for runtime and cache.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Weights = 8B × bytes per parameter.</li><li>Compare with 8 GB − 2 GB = 6 GB available.</li><li>Then ask about quality.</li></ol>
+      <p><b>Answer:</b> BF16: 8B × 2 = 16 GB → <b>no</b>. FP8: 8 GB → <b>no</b> (nothing left for the cache). INT4: 8B × 0.5 = 4 GB → <b>yes</b>, with ~2 GB for the KV cache (≈ 15K tokens at 128 KiB each). Check quality on real queries in the local languages (pest names, dosages), since 4-bit hurts multilingual and reasoning tasks more; a smaller model in higher precision is the alternative to test.</p>
+      <p><b>Common trap:</b> sizing only the weights and forgetting the KV cache and runtime.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A hospital serves Llama 3 8B (BF16, 128 KiB of KV per token) on one H100 with ~56 GB left for KV cache. Discharge summaries need 16K-token contexts. How many concurrent requests fit? What changes with FP8 KV?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>KV per request = 128 KiB × 16,384 tokens.</li><li>Convert units carefully (KiB/GiB are powers of 2; GB are powers of 10).</li><li>Concurrency = free memory ÷ KV per request.</li></ol>
+      <p><b>Answer:</b> 131,072 bytes × 16,384 = 2 GiB = 2.15 GB per request. 56 ÷ 2.15 = 26.1 → <b>26 concurrent</b>. FP8 KV halves it to 1.07 GB → <b>52</b>. (At 8K context with BF16 KV it would also be 52, matching the notes.) If traffic needs more, add replicas or test FP8 KV quality at the longest notes first.</p>
+      <p><b>Common trap:</b> mixing GiB and GB; here it changes the answer by ~7%, enough to tip a capacity plan.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] An e-commerce site generates 300-token product descriptions with Llama 3 8B on an H100 (3.35 TB/s) at batch 1. Estimate the best-case time per description in BF16 and FP8, assuming real systems reach 70% of the bandwidth bound.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Decode bound: tokens/s ≤ bandwidth ÷ bytes of weights.</li><li>Apply 70% efficiency.</li><li>Time = tokens ÷ tokens/s (ignore the short prompt).</li></ol>
+      <p><b>Answer:</b> BF16: 16 GB ÷ 3.35 TB/s = 4.78 ms → 209 tokens/s bound → 146.6 at 70% → 300 ÷ 146.6 ≈ <b>2.0 s</b>. FP8: 8 GB → 2.39 ms → 419 bound → 293 at 70% → ≈ <b>1.0 s</b>. Batch generation overnight would raise throughput far more than this; batch 1 only makes sense if a merchant is waiting.</p>
+      <p><b>Common trap:</b> using FLOPs to estimate decode speed. 8B needs ~16 GFLOPs per token, trivial for a 989 TFLOP/s chip; bytes are the limit.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] A banking assistant shows TTFT 0.8 s and TPOT 40 ms. A typical answer is 250 tokens. How long until the answer is complete? Does the user wait that long?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>E2E ≈ TTFT + TPOT × (N − 1).</li><li>Distinguish waiting for the whole answer from reading a stream.</li><li>Compare token speed with reading speed.</li></ol>
+      <p><b>Answer:</b> 0.8 + 0.04 × 249 = 0.8 + 9.96 = <b>10.76 s</b>. With streaming, the user starts reading at 0.8 s; 40 ms per token is 25 tokens/s ≈ 19 words/s, much faster than people read, so the stream feels smooth. Without streaming (e.g. a backend that waits for full JSON), the user stares at a spinner for ~11 s. Then fix TTFT and shorten answers, not TPOT.</p>
+      <p><b>Common trap:</b> reporting only the average. Check p99 TTFT: a queue spike at month-end payday can push it far above 0.8 s.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A dispatch assistant peaks at 3 requests/s, each generating 300 output tokens at a 50 ms TPOT target. How many sequences are decoding at once? If each needs ~0.7 GB of KV cache, how much KV memory is that?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Little’s law: concurrency = arrival rate × time in system.</li><li>Decode time per request = 300 × 0.05 s = 15 s.</li><li>Multiply concurrency by KV per sequence.</li></ol>
+      <p><b>Answer:</b> 3 × 15 = <b>45 concurrent sequences</b>. KV ≈ 45 × 0.7 = <b>31.5 GB</b>, which fits beside an 8B model on one H100 but must be planned beside a 70B model. Add headroom (N+1 replicas) for failures and bursts above peak.</p>
+      <p><b>Common trap:</b> sizing by requests per second alone. Long outputs keep sequences resident, so memory is set by concurrency, not arrival rate.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A subtitle-translation service tries speculative decoding: acceptance rate α = 0.7, γ = 3 drafted tokens, each draft step costing 0.05 of a target step. Estimate the speed-up. What if creative “localised” rewrites drop α to 0.4?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tokens per target pass = (1 − α^(γ+1)) ÷ (1 − α).</li><li>Cost per round = 1 target step + γ × draft cost.</li><li>Speed-up = tokens per pass ÷ cost per round.</li></ol>
+      <p><b>Answer:</b> α = 0.7: (1 − 0.7⁴) ÷ 0.3 = (1 − 0.2401) ÷ 0.3 = 2.53 tokens; cost 1 + 3 × 0.05 = 1.15 → <b>≈ 2.2×</b>. α = 0.4: (1 − 0.4⁴) ÷ 0.6 = 1.62 tokens → 1.62 ÷ 1.15 ≈ <b>1.4×</b>. Translation is a good fit; free rewriting is weaker. The gain also shrinks at large batch sizes, so measure at production load.</p>
+      <p><b>Common trap:</b> quoting the paper’s best-case speed-up without measuring your acceptance rate and batch size.</p>
+    </details>
+
+    <details><summary>[Education · Interview] An online tutoring platform runs 50,000 sessions a day, each ~3,000 input and ~500 output tokens. Option A: a hosted open-model API at an illustrative $0.50 / $1.50 per 1M input/output tokens. Option B: self-host on 2 H100s at $3/hour 24/7, plus ~0.5 FTE of operations (illustrative $8,000/month). Which do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute daily tokens, then the API bill.</li><li>Compute the self-host bill including people, not just GPUs.</li><li>Compare monthly; then list non-price factors.</li></ol>
+      <p><b>Answer:</b> Tokens: 150M input + 25M output per day. API: 150 × $0.50 + 25 × $1.50 = $112.50/day ≈ <b>$3,375/month</b>. Self-host: 2 × $3 × 24 = $144/day = $4,320/month + $8,000 ops ≈ <b>$12,320/month</b>, about 3.7× more. Recommend the API, with a data-processing agreement for student data. Revisit self-hosting if volume grows several-fold, if a fine-tuned model is needed, or if a regulator requires in-country hosting.</p>
+      <p><b>Common trap:</b> comparing GPU rent with the API bill and forgetting on-call, evals, upgrades and idle night-time capacity.</p>
+    </details>
+
+    <details><summary>[Legal · Interview] A law firm wants a 70B model (FP8 weights, ~70 GB) to answer questions over whole 128K-token contracts on one 8×H100 server (640 GB). KV is 320 KiB per token in BF16; allow ~64 GB for runtime. How many contracts can be open at once, and what would you propose?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>KV per contract = 320 KiB × 131,072 tokens.</li><li>Free memory = 640 − 70 − 64.</li><li>Compare with alternatives: FP8 KV, retrieval.</li><li>Consider latency too: prefill of 128K tokens is expensive.</li></ol>
+      <p><b>Answer:</b> KV = 40 GiB = 42.9 GB per contract. Free = 506 GB → 506 ÷ 42.9 = <b>11 contracts</b> at once. FP8 KV → <b>23</b>. With retrieval feeding ~8K relevant tokens instead (2.7 GB each), it is ~188. Each full 128K prefill also costs ~4×10¹⁶ FLOPs, seconds of GPU time per question. Propose: retrieve clauses for most questions; keep full-context mode for whole-document tasks (consistency checks), with prefix caching so follow-up questions on the same contract skip re-prefill. Evaluate both on the firm’s real questions.</p>
+      <p><b>Common trap:</b> assuming long context is free once the window allows it. Memory and prefill cost scale with every token, and quality degrades in the middle.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A benefits agency piloting an LLM to draft eligibility letters finds the same case at temperature 0 sometimes gets different wording, and once a different conclusion. Officials ask whether the system is “broken”. How do you explain and fix it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Explain the cause in plain words: server load changes batch sizes, which changes the order of additions; floating-point addition isn’t associative.</li><li>Separate wording drift (tolerable) from decision drift (not tolerable).</li><li>Decide where determinism must live: in the decision logic, not in free text.</li></ol>
+      <p><b>Answer:</b> Not broken, but not fit for decisions as built. On shared servers T = 0 isn’t deterministic (Thinking Machines: 80 unique outputs from 1,000 identical runs). Fixes: make the eligibility decision in rules or a structured, constrained-JSON step that is checked by code; use the LLM only to draft wording around a fixed decision; enable batch-invariant mode if exact repeats are needed (accept the slowdown); pin the engine version, hardware and parallelism; log the prompt, model version and output for audit; and keep human sign-off.</p>
+      <p><b>Common trap:</b> promising “it will always say the same thing”. Promise reproducible <i>decisions</i> and an audit trail instead.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom’s chatbot SLO is TPOT &lt; 50 ms. Load tests on one GPU ($3/hour) show: batch 8 → 60 tokens/s per user; batch 64 → 25 tokens/s per user. Which batch size do you run, and what does it do to cost per 1M tokens?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Convert per-user speed to TPOT and check the SLO.</li><li>Aggregate throughput = batch × per-user speed.</li><li>Cost per 1M tokens = hourly price ÷ millions of tokens per hour.</li><li>Check the tail, not just the average.</li></ol>
+      <p><b>Answer:</b> Batch 8: TPOT 16.7 ms, 480 tokens/s total → 1.73M tokens/hour → <b>$1.74 per 1M</b>. Batch 64: TPOT 40 ms (meets the SLO), 1,600 tokens/s → 5.76M/hour → <b>$0.52 per 1M</b>, 3.3× cheaper. Run near batch 64 with a scheduler cap, but verify p99 TPOT stays under 50 ms when long prompts arrive (enable chunked prefill), and alert on preemptions. Optimise goodput, not raw tokens/s.</p>
+      <p><b>Common trap:</b> picking the fastest per-user setting “for quality of service” when users can’t tell 17 ms from 40 ms, and paying 3× for it.</p>
+    </details>
+
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Temperature 0 is deterministic</td><td>Disputed</td><td>80 unique outputs from 1,000 runs; batch-invariant kernels fix it at a cost</td></tr>
+      <tr><td>vLLM gives 2–4× throughput</td><td>Supported, old baselines</td><td>vs FasterTransformer and Orca at equal latency</td></tr>
+      <tr><td>Disaggregation gives 7.4× more requests</td><td>Supported in paper · Mixed in production</td><td>llm-d reports 10–30% on MI300X; vLLM docs: no throughput gain by itself</td></tr>
+      <tr><td>Prefix-aware routing gives 3× throughput</td><td>Unverified (vendor)</td><td>Mechanism sound; no independent replication found</td></tr>
+      <tr><td>EAGLE-3 gives up to 6.5×</td><td>Supported at low batch · Mixed at high</td><td>1.38× at batch 64; one 2026 study found it slower above batch 32</td></tr>
+      <tr><td>FP8 is near-lossless</td><td>Supported</td><td>Large-scale evals across sizes</td></tr>
+      <tr><td>NVFP4 loses ≤1%</td><td>Unverified (vendor)</td><td>One MMLU comparison</td></tr>
+      <tr><td>MI355X matches B200</td><td>Mixed</td><td>Competitive per TCO on SGLang; B200 + TRT-LLM leads (InferenceX)</td></tr>
+      <tr><td>Speculative decoding is lossless</td><td>Supported in theory · Mixed in floating point</td><td>Rejection-sampling proof; numerics drift</td></tr>
+      <tr><td>Provider tokens/s figures are comparable</td><td>Mixed</td><td>Network, reasoning tokens and methodology changes</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read directly (25 Nov 2026):</b> Thinking Machines, “Defeating Nondeterminism in LLM Inference” · arXiv abstracts: PagedAttention (2309.06180), DistServe (2401.09670), Sarathi-Serve (2403.02310), Splitwise (2311.18677), FlashAttention 1–4 (2205.14135, 2307.08691, 2407.08608, 2603.05451), EAGLE-3 (2503.01840), Leviathan et al. (2211.17192), GPTQ (2210.17323), AWQ (2306.00978), StreamingLLM (2309.17453) · Hugging Face model configs</li>
+    <li><b>Secondary or from the papers:</b> Orca (OSDI 2022); Medusa; EAGLE-1/2; min-p; XGrammar; Outlines; DeepSeek-V3 MLA/MTP; Red Hat “Give Me BF16 or Give Me Death”; NVIDIA NVFP4 and MLPerf blogs; SemiAnalysis InferenceX; NVIDIA Dynamo and llm-d docs; vLLM and TGI docs; Artificial Analysis methodology and provider prices; GPU rental indices; NVIDIA–Groq coverage</li>
+    <li><b>Further reading:</b> BentoML LLM Inference Handbook · Horace He, “Making Deep Learning Go Brrrr” · Chip Huyen, <i>AI Engineering</i>, ch. 9</li>
+  </ul>
+  <p style="margin-top:10px">Hardware specs are vendor figures; prices change weekly. Harbor Mutual numbers are illustrative.</p>
+</footer>
+</div>

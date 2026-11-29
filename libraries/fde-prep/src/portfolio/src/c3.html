@@ -1,0 +1,182 @@
+<section class="pg" id="path">
+  <h2><span class="num">5</span> Growth path: novice → top 0.01%</h2>
+  <p class="sub">Six levels. Times are our rough estimates at about 10–15 hours a week of deliberate practice; people move faster or slower. The top level is measured in years and in output, not in courses finished.</p>
+  <div class="box b"><h3>How to read the levels</h3><p>Each level lists competencies, typical behaviours, what to study in this library, which projects fit, the proof that you are there, and rough time. The level is set by the <b>weakest</b> of your must-haves, not the strongest. The shape of the progression follows published engineering ladders: Dropbox’s MLE track moves from IC2 (works with a manager on focus, “don’t overcomplicate”, follows through) to IC4 (makes “independent technical decisions in the face of open-ended requirements”, notices when results “aren’t moving the needle” and redirects, improves how the team measures customer impact).</p></div>
+  <div class="grid g2">
+    <div class="box"><h3>L0 · Novice</h3>
+      <p><b>Competencies:</b> Python (functions, classes, venvs, packages), HTTP APIs and JSON, git and GitHub, the command line; what an LLM is (predicts the next token; stateless; billed by tokens).</p>
+      <p><b>Behaviours:</b> follows tutorials; copies code; can’t yet say why a call failed.</p>
+      <p><b>Study:</b> {nb:found#tokens|Foundations · tokens, windows, statelessness}; {nb:cr#python|Coding rounds · Python fluency checklist}; {nb:ml#path|ML→AI · learning path}; {cim:tokenization|Watch: tokenisation}; {cim:llm-inference|Watch: LLM inference}.</p>
+      <p><b>Projects:</b> none yet; build toy scripts that call an API and parse JSON.</p>
+      <p><b>Proof:</b> a small repo that calls a model API, handles errors and has a README that runs.</p>
+      <p><b>Time:</b> 1–3 months.</p></div>
+    <div class="box"><h3>L1 · Builder</h3>
+      <p><b>Competencies:</b> prompting, structured output (JSON schemas), simple tool calls, a basic RAG (retrieve documents, then answer from them); runs the labs.</p>
+      <p><b>Behaviours:</b> ships working demos; judges by “looks right”; few numbers.</p>
+      <p><b>Study:</b> {nb:found#structured|Foundations · structured outputs and tool calling}; {nb:found#prompting|prompting}; {nb:memc|Memory &amp; RAG concepts}; {nb:raglab|RAG lab}; {nb:cclab|Claude Code lab}; {nb:lc|LangChain notebook}; {cim:agent-loop|Watch: the agent loop}; {cim:rag|Watch: RAG}; {cim:embeddings|Watch: embeddings}.</p>
+      <p><b>Projects:</b> the MVP rung of a light card: <a href="#p3">p3</a>, <a href="#p7">p7</a>, <a href="#p4">p4</a>.</p>
+      <p><b>Proof:</b> one MVP end to end on 20–50 cases with a baseline number.</p>
+      <p><b>Time:</b> 2–4 months.</p></div>
+    <div class="box y"><h3>L2 · Engineer</h3>
+      <p><b>Competencies:</b> evals with real statistics (intervals, paired comparison, held-out splits), tracing, cost per task; reliable agents with retries, caps and human approval; a first credible portfolio project.</p>
+      <p><b>Behaviours:</b> baseline first; reads traces weekly; keeps a failure taxonomy; reports pass^k.</p>
+      <p><b>Study:</b> {nb:evals|Evals notebook}; {nb:evlab|Evals lab}; {nb:st#llm|Statistics · LLM evals}; {nb:obs|Observability notebook}; {nb:obslab|Observability lab}; {nb:rel#agents|Reliability · for agents}; {nb:agents#evals|Agents · evaluating agents}; {nb:lg|LangGraph notebook}; {nb:lglab|LangGraph agent lab}; {cim:pass-k|Watch: pass^k}; {cim:llm-judge|Watch: LLM-as-judge}.</p>
+      <p><b>Projects:</b> any L2 card to Credible: <a href="#p3">p3</a>, <a href="#p4">p4</a>, <a href="#p7">p7</a>, <a href="#p8">p8</a>, <a href="#p9">p9</a>, <a href="#p10">p10</a>, <a href="#p12">p12</a>.</p>
+      <p><b>Proof:</b> rubric ≥ 3 on evals, reliability and cost for one project; a README with the eval table above the fold.</p>
+      <p><b>Time:</b> 4–8 months.</p></div>
+    <div class="box y"><h3>L3 · Senior</h3>
+      <p><b>Competencies:</b> system design for agents at scale; security (prompt injection and the lethal trifecta: private data + untrusted content + a way to send data out, in one session); inference economics; when to fine-tune; leading a customer engagement (FDE).</p>
+      <p><b>Behaviours:</b> designs the approval and rollback before the happy path; argues cost-quality frontiers; scopes with stakeholders; knows when not to use an agent.</p>
+      <p><b>Study:</b> {nb:orch|Orchestration}; {nb:sec|Security notebook}; {nb:seclab|AI security lab}; {nb:inf|Inference}; {nb:ft#when|Fine-tuning · when to fine-tune}; {nb:fde#sysdesign|FDE · system design}; {nb:fde#playbook|FDE · deployment playbook}; {nb:soft|Soft skills}; {nb:ux#hitl|AI product &amp; UX · HITL and autonomy}; {nb:de|Data engineering}; {cim:prompt-injection|Watch: prompt injection}; {cim:kv-cache|Watch: KV cache}; {cim:prompt-caching|Watch: prompt caching}; {cim:lora|Watch: LoRA}.</p>
+      <p><b>Projects:</b> two deep projects with real users or real benchmarks, at least one at the production rung: <a href="#p1">p1</a>, <a href="#p2">p2</a>, <a href="#p5">p5</a>, <a href="#p6">p6</a>, <a href="#p11">p11</a>.</p>
+      <p><b>Proof:</b> a design doc with rollout, HITL and threat model that a senior engineer accepts; a mock system-design round passed; real users or a public benchmark result with error analysis.</p>
+      <p><b>Time:</b> another 1–2 years of shipping, typically including paid work.</p></div>
+    <div class="box"><h3>L4 · Staff</h3>
+      <p><b>Competencies:</b> sets eval strategy and architecture for a team; writes publicly; reads papers weekly and reproduces results; contributes to open source.</p>
+      <p><b>Behaviours:</b> changes how a team measures (Dropbox IC4: improves how the team measures customer impact, removes root causes); picks problems others hadn’t framed; Larson’s archetypes (Tech Lead, Architect, Solver, Right Hand) start to describe you.</p>
+      <p><b>Study:</b> {nb:cases#core|Case curriculum · core reading}; {nb:fg|Field guide}; {nb:tf|Transformers}; {nb:st#power|Statistics · power and sample size}; papers behind the benchmarks you use (τ-bench, SWE-bench-Live, ITBench).</p>
+      <p><b>Projects:</b> <a href="#p13">p13</a> as a reproduction series; a CI eval gate adopted by others; maintainer-level contributions.</p>
+      <p><b>Proof:</b> public write-ups others cite or share; merged OSS contributions; an eval or architecture decision that a team adopted.</p>
+      <p><b>Time:</b> several years after L3.</p></div>
+    <div class="box p"><h3>L5 · Top 0.01%</h3>
+      <p><b>Competencies:</b> original contributions (a benchmark, widely used OSS, published findings); taste and judgement under ambiguity; teaches others; known for shipped impact.</p>
+      <p><b>Behaviours:</b> sees the problem before the field does; is right about what not to build; raises the people around them.</p>
+      <p><b>Study:</b> no course gets you here. Primary sources, your own experiments, and people: {nb:cases#follow|Case curriculum · who to follow}.</p>
+      <p><b>Projects:</b> your own; the portfolio cards are long behind you.</p>
+      <p><b>Proof:</b> others build on your work.</p>
+      <p><b>Time:</b> years, and not guaranteed. It rests on deliberate practice and output, not hours logged.</p></div>
+  </div>
+  <h3 class="lh">Deliberate-practice loops (keep a log)</h3>
+  <div class="grid g2">
+    <div class="box"><h3>Weekly</h3><ul><li><b>Paper reproduction:</b> one result from a benchmark paper or release note, on a small subset, written up in a paragraph. Note the date: release-time numbers age fast.</li><li><b>Trace reading:</b> 30 minutes reading your own traces; add to the taxonomy.</li><li><b>Code reading:</b> one module of a top OSS agent (for example mini-swe-agent, about 100 lines of Python per its README) and a note on one design choice.</li></ul></div>
+    <div class="box"><h3>Per project and monthly</h3><ul><li><b>Public write-up</b> per project.</li><li><b>Mock interview</b> monthly, scored on the rubric.</li><li><b>Teaching:</b> explain one concept to someone a level below; fix the gaps it reveals.</li><li><b>Log:</b> date, hours, what you practised, the number that moved, what you’ll change.</li></ul></div>
+  </div>
+  <details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul>
+    <li><b>What credible practitioners say distinguishes the best.</b> swyx ({x:https://www.latent.space/p/ai-engineer|The Rise of the AI Engineer}): AI engineers own product-specific data and evals; “When it comes to shipping AI products, you want engineers, not researchers”; the trait is turning capabilities into shipped products quickly. Hamel Husain: top practitioners read lots of traces (“You can never stop looking at data”) and build custom review tools; average ones rely on vibe checks and generic frameworks. Chip Huyen: strong engineers start simple, separate “bad product” from “bad AI”, don’t over-index on demos, keep human evaluation alongside LLM judges. Eugene Yan: evaluation and error analysis are core even without training models; ownership, resourcefulness and grit separate candidates.</li>
+    <li><b>What ladders say changes with level.</b> {x:https://dropbox.github.io/dbx-career-framework/ic2_machine_learning_engineer.html|Dropbox IC2} → {x:https://dropbox.github.io/dbx-career-framework/ic4_machine_learning_engineer.html|IC4}: from executing scoped work to owning ambiguous outcomes and measurement, getting work “to a simple place”. {x:https://staffeng.com/guides/staff-archetypes/|Will Larson’s Staff archetypes}: senior growth means owning direction and quality in an area (Architect) or cracking arbitrarily complex problems (Solver). {x:https://progression.fyi/|progression.fyi} indexes published ladders to compare.</li>
+    <li><b>What models change.</b> Anthropic redesigned a take-home after Claude Opus 4.5 matched the strongest candidates under time limits. Our reading, following research A: the distinguishing human skills move to working past what the model does under constraints: deep debugging, optimisation judgement, framing the problem.</li>
+    <li><b>Portfolio behaviours that signal level</b> (research A’s synthesis): baseline-first; measured trade-offs ($, latency, accuracy); reads traces and keeps a failure taxonomy; knows when not to use an agent; designs safe actuation (HITL, rollback); writes for stakeholders; keeps repos runnable.</li>
+    <li><b>Why “top 0.01%” can’t be scheduled.</b> The L5 markers are outputs others adopt (benchmarks, OSS, findings). That depends on problem choice and luck as well as skill. Treat L5 as a direction for practice, not a date. Be wary of anyone selling a timeline to it.</li>
+  </ul></div></details>
+</section>
+
+<section class="pg" id="matrix">
+  <h2><span class="num">6</span> Competency matrix: 14 skills × L1–L5</h2>
+  <p class="sub">Observable behaviours, so a coach can check them in an artefact or a conversation. A cell is met when you do it unprompted, not when you can describe it.</p>
+  <div class="grid g2">
+    <div class="box"><h3>1 · Fundamentals (Python, APIs, systems)</h3><ul><li><b>L1</b> Writes working scripts; uses venvs and git branches.</li><li><b>L2</b> Writes tested, typed modules; handles timeouts, retries and rate limits.</li><li><b>L3</b> Designs services with queues, idempotency and back-pressure.</li><li><b>L4</b> Sets engineering standards others follow.</li><li><b>L5</b> Builds infrastructure the field adopts.</li></ul></div>
+    <div class="box"><h3>2 · Model internals</h3><ul><li><b>L1</b> Explains tokens, context windows and sampling.</li><li><b>L2</b> Explains why temperature 0 isn’t fully deterministic and why long contexts cost more.</li><li><b>L3</b> Reasons about attention, KV cache and quantisation trade-offs in design.</li><li><b>L4</b> Reads architecture papers and predicts their practical impact.</li><li><b>L5</b> Contributes findings about model behaviour.</li></ul></div>
+    <div class="box"><h3>3 · Prompting and context engineering</h3><ul><li><b>L1</b> Writes clear prompts with examples and schemas.</li><li><b>L2</b> Versions prompts and measures each change on an eval.</li><li><b>L3</b> Designs what enters context per step (summaries, retrieval, tool-output trimming).</li><li><b>L4</b> Sets context patterns for a team’s agents.</li><li><b>L5</b> Publishes techniques others adopt.</li></ul></div>
+    <div class="box"><h3>4 · RAG and data</h3><ul><li><b>L1</b> Builds a basic retrieve-then-answer pipeline.</li><li><b>L2</b> Measures retrieval separately from generation; fixes chunking with evidence.</li><li><b>L3</b> Handles permissions, freshness and PII in retrieval; designs data pipelines.</li><li><b>L4</b> Sets the team’s data and retrieval architecture.</li><li><b>L5</b> Creates datasets or methods others use.</li></ul></div>
+    <div class="box"><h3>5 · Agents and orchestration</h3><ul><li><b>L1</b> Builds a tool-calling loop with a step cap.</li><li><b>L2</b> Builds a workflow baseline first; designs narrow tools; adds approval gates.</li><li><b>L3</b> Chooses single vs multi-agent with evidence; designs for long-horizon state and recovery.</li><li><b>L4</b> Sets agent architecture across products.</li><li><b>L5</b> Defines patterns or frameworks the field uses.</li></ul></div>
+    <div class="box"><h3>6 · Evals and statistics</h3><ul><li><b>L1</b> Has a small test set and a score.</li><li><b>L2</b> Baseline vs system on the same cases, with n, intervals, held-out split and pass^k.</li><li><b>L3</b> Validates judges against humans; checks contamination; gates releases in CI.</li><li><b>L4</b> Sets a team’s eval strategy and links eval metrics to business metrics.</li><li><b>L5</b> Builds a benchmark others adopt.</li></ul></div>
+    <div class="box"><h3>7 · Observability and reliability</h3><ul><li><b>L1</b> Logs inputs and outputs.</li><li><b>L2</b> Traces every step with cost and latency; reads traces weekly; keeps a failure taxonomy.</li><li><b>L3</b> Defines SLOs, fallbacks and alerts; runs incident reviews.</li><li><b>L4</b> Sets the reliability practice for a team.</li><li><b>L5</b> Shapes industry practice (standards, widely used tools).</li></ul></div>
+    <div class="box"><h3>8 · Security</h3><ul><li><b>L1</b> Keeps keys out of git; knows what prompt injection is.</li><li><b>L2</b> Sandboxes code execution; tests injection via documents and tool outputs.</li><li><b>L3</b> Writes threat models; breaks the lethal trifecta by design; least-privilege tools.</li><li><b>L4</b> Sets security review for AI features.</li><li><b>L5</b> Publishes attacks or defences others rely on.</li></ul></div>
+    <div class="box"><h3>9 · Inference and cost</h3><ul><li><b>L1</b> Knows token pricing.</li><li><b>L2</b> Reports $ per solved task and p95 latency; uses caching.</li><li><b>L3</b> Builds cost-quality frontiers; routes between models; reasons about self-hosting.</li><li><b>L4</b> Owns a team’s AI spend and capacity plan.</li><li><b>L5</b> Changes how the field thinks about serving economics.</li></ul></div>
+    <div class="box"><h3>10 · Fine-tuning</h3><ul><li><b>L1</b> Knows what fine-tuning is and isn’t for.</li><li><b>L2</b> Can argue prompt vs RAG vs fine-tune for a case.</li><li><b>L3</b> Runs a LoRA fine-tune with a held-out eval and decides on evidence.</li><li><b>L4</b> Sets the data and training strategy for a product.</li><li><b>L5</b> Publishes training methods or results.</li></ul></div>
+    <div class="box"><h3>11 · Product and UX</h3><ul><li><b>L1</b> Builds a usable demo.</li><li><b>L2</b> Designs for wrong answers: citations, confidence, undo.</li><li><b>L3</b> Picks autonomy levels and HITL points with users; measures adoption.</li><li><b>L4</b> Shapes product direction from eval and usage data.</li><li><b>L5</b> Known for products people use.</li></ul></div>
+    <div class="box"><h3>12 · Customer and FDE skills</h3><ul><li><b>L1</b> Explains the project to a non-engineer.</li><li><b>L2</b> Writes a scoping doc with a user, metric and baseline.</li><li><b>L3</b> Runs discovery, manages stakeholders, scopes an engagement, leads a rollout.</li><li><b>L4</b> Shapes accounts and feeds patterns back to product.</li><li><b>L5</b> Defines how a company deploys AI with customers.</li></ul></div>
+    <div class="box"><h3>13 · Communication and writing</h3><ul><li><b>L1</b> README that runs.</li><li><b>L2</b> 60-second pitch; results above the fold; honest failures.</li><li><b>L3</b> Design docs that senior engineers accept; incident-style write-ups.</li><li><b>L4</b> Public writing others share and cite.</li><li><b>L5</b> Writing or teaching that shapes how others work.</li></ul></div>
+    <div class="box"><h3>14 · Research literacy</h3><ul><li><b>L1</b> Reads a benchmark README.</li><li><b>L2</b> Reads a paper’s abstract, method and eval; notes the date and caveats.</li><li><b>L3</b> Reproduces a headline result on a subset; spots weak evals.</li><li><b>L4</b> Reads papers weekly; reproduces results publicly.</li><li><b>L5</b> Publishes original findings.</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="self">
+  <h2><span class="num">7</span> Self-assessment</h2>
+  <p class="sub">Tick what you can show with an artefact today. Your level is the highest one where every box is ticked. Ticks are saved in this browser only (if your browser allows it); print the page for a paper copy.</p>
+  <div class="grid g2" id="selfcheck">
+    <div class="box"><h3>L0 · Novice</h3><ul style="list-style:none;padding-left:0">
+      <li><label><input type="checkbox" data-k="l0a"> I can write and run a Python script with functions and a virtual environment</label></li>
+      <li><label><input type="checkbox" data-k="l0b"> I can call an HTTP API and parse the JSON response</label></li>
+      <li><label><input type="checkbox" data-k="l0c"> I use git branches, commits and pull requests</label></li>
+      <li><label><input type="checkbox" data-k="l0d"> I can explain tokens, context windows and why models are stateless</label></li>
+    </ul></div>
+    <div class="box"><h3>L1 · Builder</h3><ul style="list-style:none;padding-left:0">
+      <li><label><input type="checkbox" data-k="l1a"> I have got structured (schema-valid) output from a model</label></li>
+      <li><label><input type="checkbox" data-k="l1b"> I have built a tool-calling loop with a step cap</label></li>
+      <li><label><input type="checkbox" data-k="l1c"> I have built a basic RAG pipeline</label></li>
+      <li><label><input type="checkbox" data-k="l1d"> I have completed at least two library labs</label></li>
+      <li><label><input type="checkbox" data-k="l1e"> I have one MVP running end to end on 20+ cases</label></li>
+    </ul></div>
+    <div class="box"><h3>L2 · Engineer</h3><ul style="list-style:none;padding-left:0">
+      <li><label><input type="checkbox" data-k="l2a"> I built a workflow baseline and compared my agent on the same cases</label></li>
+      <li><label><input type="checkbox" data-k="l2b"> I report n, a confidence interval and pass^k</label></li>
+      <li><label><input type="checkbox" data-k="l2c"> I trace every step and have read at least 50 of my traces</label></li>
+      <li><label><input type="checkbox" data-k="l2d"> I keep a failure taxonomy with counts</label></li>
+      <li><label><input type="checkbox" data-k="l2e"> I report $ per solved task and p95 latency</label></li>
+      <li><label><input type="checkbox" data-k="l2f"> Risky writes need human approval; actions are idempotent</label></li>
+      <li><label><input type="checkbox" data-k="l2g"> One project scores ≥ 3 on the rubric for evals, reliability and cost</label></li>
+    </ul></div>
+    <div class="box"><h3>L3 · Senior</h3><ul style="list-style:none;padding-left:0">
+      <li><label><input type="checkbox" data-k="l3a"> I have written a threat model and tested prompt injection</label></li>
+      <li><label><input type="checkbox" data-k="l3b"> I have a design doc with rollout, HITL and monitoring that a senior engineer accepted</label></li>
+      <li><label><input type="checkbox" data-k="l3c"> I have a cost-quality frontier across models and a ship recommendation</label></li>
+      <li><label><input type="checkbox" data-k="l3d"> I can argue prompt vs RAG vs fine-tune with evidence</label></li>
+      <li><label><input type="checkbox" data-k="l3e"> I have two deep projects, with real users or public benchmarks and error analysis</label></li>
+      <li><label><input type="checkbox" data-k="l3f"> I have scoped work with a real stakeholder or customer</label></li>
+    </ul></div>
+    <div class="box"><h3>L4 · Staff</h3><ul style="list-style:none;padding-left:0">
+      <li><label><input type="checkbox" data-k="l4a"> A team adopted an eval strategy or architecture I set</label></li>
+      <li><label><input type="checkbox" data-k="l4b"> I publish write-ups that others share or cite</label></li>
+      <li><label><input type="checkbox" data-k="l4c"> I reproduce paper results regularly and publish them</label></li>
+      <li><label><input type="checkbox" data-k="l4d"> I have merged contributions to widely used open source</label></li>
+    </ul></div>
+    <div class="box"><h3>L5 · Top 0.01%</h3><ul style="list-style:none;padding-left:0">
+      <li><label><input type="checkbox" data-k="l5a"> Others build on a benchmark, tool or finding I created</label></li>
+      <li><label><input type="checkbox" data-k="l5b"> I am known for impact that shipped</label></li>
+      <li><label><input type="checkbox" data-k="l5c"> I teach or mentor others who then level up</label></li>
+    </ul></div>
+  </div>
+  <p class="muted" id="selfout" aria-live="polite">Your level: tick the boxes above.</p>
+  <script>
+  (function(){
+    var KEY='portfolio-selfcheck-v1', st={};
+    try{ st=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ st={}; }
+    var boxes=document.querySelectorAll('#selfcheck input[type=checkbox]');
+    function level(){
+      var lv=-1;
+      for(var L=0;L<=5;L++){
+        var all=document.querySelectorAll('#selfcheck input[data-k^="l'+L+'"]'), ok=all.length>0;
+        for(var i=0;i<all.length;i++){ if(!all[i].checked){ ok=false; break; } }
+        if(ok){ lv=L; } else { break; }
+      }
+      var out=document.getElementById('selfout');
+      if(out){ out.textContent = lv<0 ? 'Your level: not yet L0. Start with the L0 checklist.' : 'Your level: L'+lv+'. Next: the unticked boxes at L'+Math.min(lv+1,5)+'.'; }
+    }
+    for(var i=0;i<boxes.length;i++){
+      var b=boxes[i]; if(st[b.getAttribute('data-k')]){ b.checked=true; }
+      b.addEventListener('change',function(ev){
+        st[ev.target.getAttribute('data-k')]=ev.target.checked;
+        try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){}
+        level();
+      });
+    }
+    level();
+  })();
+  </script>
+</section>
+
+<section class="pg" id="diagnose">
+  <h2><span class="num">8</span> How a coach diagnoses level in one session</h2>
+  <p class="sub">Sixty minutes: twenty looking at artefacts, thirty talking, ten agreeing a plan. Judge by what the candidate has done and can explain, not by what they have read.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>Before the session: artefacts to request</h3><ul><li>Their best repo link (you will clone it fresh)</li><li>Any eval table, trace screenshot or cost number they have</li><li>A write-up or README they are proud of</li><li>One target job post</li><li>Hours per week they can truly commit, and their hardware</li></ul></div>
+    <div class="box"><h3>Artefacts to inspect (20 min)</h3><ul><li><b>Does the README run</b> from a fresh clone? (L1 vs L0)</li><li><b>Is there a baseline</b> and a number with n? (L2 marker)</li><li><b>Traces:</b> instrumented? annotated? (L2)</li><li><b>Git history:</b> leaked keys, steady iteration or one big dump?</li><li><b>Design doc / threat model:</b> present at all? (L3 marker)</li><li><b>Public writing or OSS:</b> anything others used? (L4)</li></ul></div>
+    <div class="box"><h3>Questions to ask (30 min)</h3><ol><li>“Walk me through what your agent did on a case it got wrong.” (Can they open a trace?)</li><li>“What was your baseline, and how much better is the agent?” (Do numbers exist?)</li><li>“How do you know that difference isn’t noise?” (Statistics)</li><li>“What does one solved task cost?” (Cost awareness)</li><li>“Which action would you never let it take without a human?” (Safety)</li><li>“Where would plain code have been better?” (Judgement)</li><li>“If a customer gave you this problem tomorrow, what would you ask first?” (FDE)</li><li>“What have you read or reproduced lately?” (Research literacy)</li></ol></div>
+    <div class="box"><h3>Reading the answers</h3><div class="tbl" style="min-width:0;max-width:100%"><table>
+      <thead><tr><th>Signal</th><th>Likely level</th></tr></thead>
+      <tbody>
+        <tr><td>Can’t get the repo to run</td><td>L0</td></tr>
+        <tr><td>Working demo, “it seems accurate”</td><td>L1</td></tr>
+        <tr><td>Baseline, n, a trace opened live, $ per task</td><td>L2</td></tr>
+        <tr><td>Threat model, approval design, cost-quality argument, stakeholder framing</td><td>L3</td></tr>
+        <tr><td>Changed how others measure; public work others use</td><td>L4+</td></tr>
+      </tbody>
+    </table></div></div>
+  </div>
+  <h3 class="lh">Setting the 6-week plan (10 min)</h3>
+  <div class="grid g2">
+    <div class="box"><h3>Rules</h3><ol><li>Target the <b>weakest must-have</b> at the next level, not the shiniest skill.</li><li>One project, one rung, one gate at the end.</li><li>Every week ends with a number in the weekly update.</li><li>Pair the build with study links from <a href="#path">the path</a>.</li><li>Book the gate date now.</li></ol></div>
+    <div class="box b"><h3>Worked example: “Priya”, a fictional candidate</h3><p><b>Profile:</b> two years as a support-operations analyst; 10 h/week; a laptop with 16 GB RAM. Wants an FDE role at an agent-platform startup.</p><p><b>Artefacts:</b> a RAG chatbot over help-centre articles; README runs; no test set; no traces; one demo GIF.</p><p><b>Answers:</b> can explain retrieval; says “it got most questions right”; no cost figure; hadn’t considered refunds needing policy checks.</p><p><b>Diagnosis:</b> solid L1. Missing for L2: baseline, eval with n, traces, cost, approval gates.</p><p><b>Plan:</b> <a href="#p10">p10</a> on τ²-bench retail (her domain; light setup).</p><ul><li><b>Wk 1</b> scoping doc (Gate 1); run a cheap open model as the baseline on retail.</li><li><b>Wk 2</b> add tracing; read 30 failed trajectories; first taxonomy.</li><li><b>Wk 3</b> one intervention: a pre-action policy checker; keep a held-out split.</li><li><b>Wk 4</b> pass^1 → pass^4 for baseline vs intervention; cost per resolved conversation (simulator calls included).</li><li><b>Wk 5</b> write-up, README, demo video (Gate 4).</li><li><b>Wk 6</b> mock interview (Gate 5); study {nb:evals|Evals notebook} and {nb:st#llm|Statistics · LLM evals} alongside.</li></ul><p><b>Next 6 weeks:</b> <a href="#p8">p8</a> as the domain project, aimed at L3 habits (threat model, segregation of duties).</p></div>
+  </div>
+</section>

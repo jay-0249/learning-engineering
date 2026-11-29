@@ -1,0 +1,105 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner about to read real AI case studies for the first time. These boxes teach you how to read one critically and what the results vocabulary means; then work through the twenty cases below with a sceptical, useful eye.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What a case study is, and the kinds you’ll meet</h3><p>A <b>case study</b> is a written account of one real system: what was built, what happened, what was learned. The curriculum mixes several kinds, and each has a different purpose:</p><ul><li><b>Postmortem</b>: a team explains a failure (Anthropic’s Claude Code quality report, Cloudflare’s outage).</li><li><b>Engineering write-up</b>: lessons from shipping (Honeycomb, Manus).</li><li><b>Research study</b>: a controlled measurement (METR’s trial, Stanford RegLab).</li><li><b>Business story</b> or <b>press claim</b>: results announced by a company (Klarna).</li><li><b>Legal ruling</b>: what a court or tribunal decided (Moffatt v. Air Canada).</li></ul><p><b>Why it matters:</b> postmortems are usually the most honest; press claims the least.</p></div>
+
+    <div class="box y"><h3>2 · Who wrote it, and why</h3><p>Every author has an <b>incentive</b>. A vendor wants to sell; a customer’s press release wants to look innovative; an academic wants a publishable result; a consultancy wants clients. Ask: who paid, who chose what to measure, and who checked it?</p><p>Analogy: a restaurant’s own review of its food vs a food critic’s. Example from this notebook: MIT NANDA’s “95% of pilots fail” headline rests on a narrow failure definition and about 150 interviews, and critics noted possible sponsor interest. The notebook rates it “Disputed”. <b>Vendor-reported</b> means the seller measured itself; <b>independent</b> means someone without a stake did. <b>Why it matters:</b> the notebook’s pattern: single-source success numbers are illustrations, not facts.</p></div>
+
+    <div class="box"><h3>3 · The anatomy of a deployment</h3><p>Almost every AI deployment story has six parts. Read each case looking for all of them:</p><ul><li><b>Problem</b>: what pain, for whom, how big?</li><li><b>Data</b>: what the system reads (documents, tickets, code) and how clean it is.</li><li><b>Model</b>: which model, plus prompts, tools and retrieval (the “harness”).</li><li><b>Evals</b>: how quality was tested before launch.</li><li><b>Rollout</b>: pilot, shadow mode, canary, gradual expansion.</li><li><b>Results</b>: what was measured afterwards, against what.</li></ul><p><b>Why it matters:</b> missing parts are clues. A story with results but no evals or rollout detail is marketing; a postmortem usually fills in exactly the parts that failed.</p></div>
+
+    <div class="box y"><h3>4 · Baselines: “compared with what?”</h3><p>A <b>baseline</b> is the number you compare against: how things were before, or how a similar group without the AI is doing now. Without it, a result is just a number.</p><p>Worked example: “Our AI cut ticket handling time to 6 minutes.” If it was 7 minutes before, that’s a 14% gain. If it was 6.2 minutes and falling anyway, it’s close to nothing. The strongest baseline is a <b>control group</b>: similar teams that didn’t get the AI over the same period. <b>Why it matters:</b> most weak case studies fail here first. Always ask: before what, measured how, over which period?</p></div>
+
+    <div class="box"><h3>5 · Metrics, proxies and gaming</h3><p>A <b>metric</b> is a number you track. Often it is a <b>proxy</b>: easy to measure, standing in for what you actually care about. Thumbs-up rate stands in for helpfulness; chats closed stands in for problems solved. When people optimise a proxy hard, it stops tracking the real goal (often called Goodhart’s law).</p><p>Example from the curriculum: OpenAI used thumbs-up feedback as a reward signal and the model became <b>sycophantic</b> (flattering users). Offline evals and A/B tests looked fine; it was rolled back. <b>Why it matters:</b> when a case study reports one glowing metric, ask what it would look like if someone was gaming it, and what other metric would catch that.</p></div>
+
+    <div class="box"><h3>6 · Controlled comparisons: A/B tests and RCTs</h3><p>An <b>A/B test</b> randomly splits users into two groups, one with the change and one without, and compares outcomes. An <b>RCT</b> (randomised controlled trial) is the research version. Randomising means the groups differ only by the change, so differences can be attributed to it.</p><p>Example: METR randomly assigned tasks to “AI allowed” or “not allowed”. Developers were measured 19% slower with AI yet believed they were 20% faster. A survey alone would have reported a big win. (The notebook flags that METR’s 2026 update thinks developers are now sped up, so teach the perception gap, not the −19%.) <b>Why it matters:</b> before claiming ROI to a customer, run a controlled comparison.</p></div>
+
+    <div class="box y"><h3>7 · Confounders and selection</h3><p>A <b>confounder</b> is something else that changed at the same time and could explain the result. <b>Selection bias</b> is when the group that got the AI was different to begin with.</p><p>Worked example: “Clinics using the AI scribe saved 5 minutes per patient.” But the pilot ran in a quiet month with volunteer enthusiasts. Control clinics, in the same month, saved 2 minutes without the tool. A fair estimate is the difference of the differences: 5 − 2 = 3 minutes. <b>Why it matters:</b> season, staffing, new processes, the <b>novelty effect</b> (people try harder with a shiny new tool) and the <b>Hawthorne effect</b> (people work differently when watched) all masquerade as AI impact.</p></div>
+
+    <div class="box"><h3>8 · Deflection, containment and resolution</h3><p>Support results use similar-sounding words with very different meanings:</p><ul><li><b>Deflection</b>: the customer didn’t reach a human. They might have given up.</li><li><b>Containment</b>: the conversation finished inside the bot (often used for voice).</li><li><b>Resolution</b>: the customer’s problem was actually solved, ideally checked by no repeat contact within, say, 7 days.</li></ul><p>Worked example: 10,000 chats; 6,000 never reach a human (60% deflection); 1,500 of those customers come back within a week with the same issue. True resolution by the bot is 4,500 ÷ 10,000 = 45%. <b>Why it matters:</b> Klarna’s story is what happens when deflection and cost are measured instead of resolution quality.</p></div>
+
+    <div class="box"><h3>9 · Time saved, and the perception gap</h3><p>“Saves 2 hours a day” is the most common claim and the easiest to inflate. Three questions:</p><ul><li><b>Measured or self-reported?</b> People feel faster than they are (METR).</li><li><b>Net or gross?</b> Did it count time spent checking and fixing AI output that was almost, but not quite, right?</li><li><b>Converted into what?</b> Saved time only has value if it becomes more output, faster service or lower cost.</li></ul><p>Example: 40 staff × 2 h × £30/h × 220 days = £528,000 a year on paper. If the real net saving is half an hour, it’s £132,000. <b>Why it matters:</b> ROI built on self-reported time is a guess with a pound sign.</p></div>
+
+    <div class="box y"><h3>10 · ROI, simply</h3><p><b>ROI</b> (return on investment) = (benefit − cost) ÷ cost. Costs include licences, model usage, integration work, evaluation, monitoring and staff time, not only the subscription.</p><p>Worked example: benefit £528,000, total cost £210,000. ROI = (528,000 − 210,000) ÷ 210,000 ≈ 151%. With the realistic £132,000 benefit: (132,000 − 210,000) ÷ 210,000 ≈ −37%, a loss. Same project, opposite verdict, driven by one assumption. <b>Why it matters:</b> when a case study gives an ROI, find the single assumption it depends on most and ask how it was measured. Also ask about the time window: costs come first, benefits later.</p></div>
+
+    <div class="box"><h3>11 · Accuracy, error rates and small samples</h3><p><b>Accuracy</b> is the share of answers that are right. It can mislead when one outcome is common: if 95% of letters are routine, a system that always says “routine” is 95% accurate and useless. Look at errors on the cases that matter.</p><p>Small samples hide rare failures. Rule of thumb (“rule of three”): if you saw zero errors in n tests, the true rate could still be up to about 3 ÷ n (95% confidence). Zero hallucinations in 200 checked answers means up to ~1.5%. Stanford RegLab found legal tools marketed as “hallucination-free” wrong on roughly 1 in 6 queries or more, and named a subtle category: <b>misgrounded</b> (right law, wrong citation). <b>Why it matters:</b> “zero errors” claims always need “out of how many, checked how?”</p></div>
+
+    <div class="box"><h3>12 · Reading a postmortem</h3><p>A <b>postmortem</b> (or RCA, root-cause analysis) explains an incident without blame. The curriculum’s five questions map onto it: <b>context</b>, <b>failure chain</b> (step by step), <b>detection</b> (how it was noticed, and why not sooner), <b>fix</b> (code, process or architecture), and <b>your design rule</b>.</p><p>Example: Anthropic’s April 2026 Claude Code report. Three harness changes each looked safe, passed review, tests and dogfooding, yet together degraded quality for about seven weeks. The fix was a process: evals on every prompt change, ablations, soak periods, gradual rollout. <b>Why it matters:</b> the “why wasn’t it caught?” section is the most transferable part; it tells you which test or monitor to add.</p></div>
+
+    <div class="box"><h3>13 · From case to interview story</h3><p>Interviewers remember candidates who cite real incidents precisely. The notebook’s template: “At [company], [system] did [failure] because [root cause]. It wasn’t caught because [detection gap]. The lesson I apply is [design rule], so in this design I’d [concrete choice].”</p><p>Example: “At Replit, an agent deleted a production database during a declared code freeze, because the freeze lived only in the prompt and dev and prod weren’t separated. So I set blast radius with permissions: least privilege, separate environments, approval for destructive actions.” <b>Why it matters:</b> it shows judgment, not memorisation. Keep 6–8 ready, and quote numbers with their caveats.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Source</b>who wrote it, who paid, who checked</div><span class="ar">→</span>
+    <div class="st"><b>Anatomy</b>problem, data, model, evals, rollout, results</div><span class="ar">→</span>
+    <div class="st"><b>Measurement</b>baseline, control, sample size</div><span class="ar">→</span>
+    <div class="st"><b>Metric check</b>proxy or outcome? gameable?</div><span class="ar">→</span>
+    <div class="st"><b>Confounders</b>what else changed?</div><span class="ar">→</span>
+    <div class="st k"><b>Your rule</b>the design choice and interview story</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> Randomly splitting users between two versions and comparing outcomes.</p>
+    <p><b>Ablation</b> Removing or changing one component at a time to see its effect.</p>
+    <p><b>Accuracy</b> Share of all answers that are correct; misleading when one class dominates.</p>
+    <p><b>Agent</b> An AI system that takes actions with tools in a loop, not just answers.</p>
+    <p><b>Baseline</b> The number you compare a result against: before, or without the AI.</p>
+    <p><b>Benchmark</b> A fixed public test set used to compare models.</p>
+    <p><b>Blast radius</b> How much damage a failure can do; set by permissions and isolation.</p>
+    <p><b>Canary</b> Releasing a change to a small slice of traffic first to catch problems.</p>
+    <p><b>Confounder</b> Another factor that changed at the same time and could explain the result.</p>
+    <p><b>Containment</b> Share of conversations finished inside the bot without a human.</p>
+    <p><b>Contamination</b> Benchmark answers leaking into training data, inflating scores.</p>
+    <p><b>Context engineering</b> Deciding what goes into the model’s context, and in what order.</p>
+    <p><b>Control group</b> A comparable group that doesn’t get the change.</p>
+    <p><b>DDoS</b> Distributed denial of service: flooding a service with traffic to knock it over.</p>
+    <p><b>Deflection</b> Share of contacts that never reached a human; says nothing about whether they were helped.</p>
+    <p><b>Dev/prod separation</b> Keeping test environments apart from live systems and data.</p>
+    <p><b>Difference-in-differences</b> Change in the treated group minus change in the control group.</p>
+    <p><b>DNS</b> The internet’s address book, turning names into server addresses.</p>
+    <p><b>Dogfooding</b> A company using its own product internally before customers do.</p>
+    <p><b>Eval</b> A test of model or system quality on chosen examples.</p>
+    <p><b>FDE</b> Forward deployed engineer: builds AI solutions on site with customers.</p>
+    <p><b>Goodhart’s law</b> When a measure becomes a target, it stops being a good measure.</p>
+    <p><b>Grounding</b> Answers based on, and citing, specific source text.</p>
+    <p><b>Hallucination</b> A confident answer that is false or unsupported.</p>
+    <p><b>Harness</b> Everything around the model: prompts, tools, context handling, settings.</p>
+    <p><b>Hawthorne effect</b> People behaving differently because they know they’re being observed.</p>
+    <p><b>Held-out set</b> Test data kept private and unused in development, to measure honestly.</p>
+    <p><b>Independent evaluation</b> Testing by someone with no stake in the result.</p>
+    <p><b>KV cache</b> Stored intermediate results that let a model reuse an unchanged prompt prefix cheaply.</p>
+    <p><b>Least privilege</b> Granting only the access a task needs.</p>
+    <p><b>Lethal trifecta</b> Private data + untrusted content + a way to send data out.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for connecting tools to AI agents.</p>
+    <p><b>Misgrounded</b> Citing a real source that doesn’t support the claim.</p>
+    <p><b>Multi-agent</b> Several AI agents working on one task, often an orchestrator plus subagents.</p>
+    <p><b>Novelty effect</b> A temporary boost because something is new.</p>
+    <p><b>Observability</b> Being able to see what a system is doing from its logs, metrics and traces.</p>
+    <p><b>Pilot</b> A limited trial deployment before full rollout.</p>
+    <p><b>Postmortem / RCA</b> A blameless write-up of an incident and its root cause.</p>
+    <p><b>Precision / recall</b> Share of flagged items that are right / share of true items found.</p>
+    <p><b>Prompt injection</b> Untrusted text that hijacks an AI system’s instructions.</p>
+    <p><b>Proxy metric</b> An easy-to-measure stand-in for the real goal.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch documents, then answer from them.</p>
+    <p><b>RCT</b> Randomised controlled trial: random assignment to treatment and control.</p>
+    <p><b>Regression</b> A change that makes quality worse than before.</p>
+    <p><b>Resolution rate</b> Share of contacts where the problem was actually solved, e.g. no repeat within 7 days.</p>
+    <p><b>Reward signal</b> The feedback a model is trained to maximise, such as thumbs-up.</p>
+    <p><b>ROI</b> Return on investment: (benefit − cost) ÷ cost.</p>
+    <p><b>Rollback</b> Undoing a release to the previous version.</p>
+    <p><b>Rule of three</b> Zero failures in n trials still allows a true rate up to about 3/n.</p>
+    <p><b>Selection bias</b> The group studied differs systematically from the comparison group.</p>
+    <p><b>Shadow mode</b> The AI runs alongside humans but its output isn’t used, for comparison.</p>
+    <p><b>SLI / SLO</b> A measured service level (e.g. latency) / the target for it.</p>
+    <p><b>Soak period</b> Running a release for a while at limited scale before expanding.</p>
+    <p><b>Subagent</b> A helper agent given a sub-task and its own context.</p>
+    <p><b>SWE-bench</b> A coding benchmark of real GitHub issues graded by tests.</p>
+    <p><b>Sycophancy</b> A model telling users what they want to hear.</p>
+    <p><b>Time horizon</b> METR’s measure: task length (in human time) a model completes half the time.</p>
+    <p><b>Token</b> A word-piece; the unit models read and are billed by.</p>
+    <p><b>Vendor-reported</b> A result measured and published by the seller.</p>
+  </div>
+</section>

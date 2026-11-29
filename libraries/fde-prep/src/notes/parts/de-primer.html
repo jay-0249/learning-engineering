@@ -1,0 +1,114 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who can code but has never built a data pipeline. Read the boxes in order; each builds on the one before. Then the expert sections below will read as a checklist you understand.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Structured vs unstructured data</h3><p><b>Structured</b> data fits neat rows and columns with fixed types: a database table of orders (<code>order_id</code>, <code>amount</code>, <code>date</code>). <b>Unstructured</b> data has no fixed fields: PDFs, emails, scanned letters, call recordings, photos. <b>Semi-structured</b> sits between: JSON events, XML, logs, with fields that vary.</p><p>Analogy: a spreadsheet vs a box of letters. Example: “total spend by customer” is one SQL query on structured data; “which letters mention a complaint?” needs parsing and reading first. <b>Why it matters:</b> AI projects are mostly unstructured, and most RAG failures come from bad parsing, stale indexes or missing permissions, not the model.</p></div>
+
+    <div class="box y"><h3>2 · What a pipeline is</h3><p>A <b>pipeline</b> is a chain of automated steps that moves data from where it is created to where it is used, changing it on the way. Analogy: a restaurant kitchen. Deliveries arrive (ingest), go in the store room untouched (land raw), are washed and chopped (clean/parse), checked by the head chef (quality gates), and plated (serve).</p><p>Example: claim PDFs → stored with a hash → parsed to text → PII redacted → checked → chunked into a search index. An <b>orchestrator</b> (Airflow, Dagster, Prefect) runs the steps in order, retries failures and re-runs old dates (<b>backfills</b>). <b>Why it matters:</b> without one, every refresh is a manual, error-prone job.</p></div>
+
+    <div class="box"><h3>3 · Batch vs streaming</h3><p><b>Batch</b> processes data in chunks on a schedule (every hour, every night). <b>Streaming</b> processes each event within seconds as it happens. Analogy: the postman’s daily round vs a phone call.</p><p>Example: nightly payroll is fine as batch. A fraud alert must fire within seconds, so streaming (e.g. Kafka). <b>CDC</b> (change data capture) is a middle path: read a database’s own change log and stream each insert, update or delete. Rule from the notebook: batch by default; stream only when the <b>freshness SLA</b> (the promised maximum staleness) demands it. Streaming clusters run 24/7, so they cost more and fail in more ways.</p></div>
+
+    <div class="box"><h3>4 · ETL vs ELT</h3><p>Both mean Extract, Transform, Load; the order differs. <b>ETL</b> transforms <i>before</i> loading into the destination. <b>ELT</b> loads raw data first, then transforms inside the warehouse (often with dbt, a tool for SQL transformations with tests).</p><p>Analogy: ETL is cooking at home and bringing the finished dish; ELT is bringing raw ingredients to a big shared kitchen and cooking there. ELT is the default because the raw copy lets you replay and fix mistakes. Example where ETL wins: hospital notes must have patient names removed before they cross into a vendor’s cloud, so redaction happens first.</p></div>
+
+    <div class="box"><h3>5 · Warehouse and lakehouse</h3><p>A <b>data warehouse</b> (Snowflake, BigQuery) is a database built for analysing large tables with SQL. A <b>data lake</b> is cheap object storage (files in buckets) holding anything, including PDFs and images. A <b>lakehouse</b> (Databricks with Delta, or files in Iceberg format) puts warehouse features like tables, transactions and history on top of lake storage.</p><p>Analogy: a tidy library (warehouse), a big storage unit (lake), a storage unit with a librarian and catalogue (lakehouse). Example: 60M claim pages live as files in the lake; extracted fields become tables queried with SQL. <b>Why it matters:</b> where data lives decides cost, governance and which tools you can use.</p></div>
+
+    <div class="box y"><h3>6 · Data quality, concretely</h3><p><b>Data quality</b> means data is fit for its use. The notebook lists dimensions; here is a bad example for each:</p><ul><li><b>Completeness:</b> 12% of orders have no postcode.</li><li><b>Validity:</b> date of birth “2031-02-30”.</li><li><b>Accuracy:</b> amount typed as £1,500 instead of £150.0.</li><li><b>Consistency:</b> “UK”, “U.K.” and “United Kingdom”.</li><li><b>Uniqueness:</b> the same invoice loaded twice.</li><li><b>Timeliness:</b> yesterday’s feed arrived three days late.</li><li><b>Referential integrity:</b> an order pointing at a customer that does not exist.</li></ul><p>Test at each boundary (dbt tests are the cheapest start). Bad data compounds: Google’s Data Cascades study found such problems in 92% of practitioners’ projects.</p></div>
+
+    <div class="box"><h3>7 · Lineage: the family tree of data</h3><p><b>Lineage</b> records where each piece of data came from and what it fed into. Analogy: a food-supply label tracing a steak back to the farm, abattoir and lorry.</p><p>Example: an assistant says “repair estimate £4,200”. Lineage lets you trace: answer → chunk 17 → page 3 of <code>estimate.pdf</code> version 2 → parsed by parser v1.4 → index build of 12 Nov. If parser v1.4 turns out to misread tables, lineage tells you every answer affected. It also lets you find every copy of a person’s data when they ask to be forgotten. Tools: OpenLineage, Unity Catalog, DataHub.</p></div>
+
+    <div class="box y"><h3>8 · Parsing a PDF, and why tables are hard</h3><p><b>Parsing</b> turns a document into text and structure a program can use. A PDF does not store “paragraphs” or “tables”; it stores characters at x–y positions. A scanned PDF stores only a picture, so you need <b>OCR</b> (optical character recognition) to read it.</p><p>Tables are hard because the parser must rebuild rows and columns from scattered positions: merged cells, missing borders, tables split across pages. Example: an invoice table read in the wrong order turns “Qty 2, £40” into “Qty 40, £2”. VLM parsers (vision-language models) score best on benchmarks but can silently “correct” numbers. Keep <b>bounding boxes</b> (where on the page text came from) and rules like “line items sum to the total”.</p></div>
+
+    <div class="box"><h3>9 · PII and redaction</h3><p><b>PII</b> (personally identifiable information) is anything that identifies a person: name, email, phone, national ID, account number, address. <b>Redaction</b> removes or masks it; <b>tokenisation</b> swaps it for a placeholder whose real value sits in a locked vault.</p><p>Example: “Call Jane Smith on 07700 900123” → “Call [PERSON_1] on [PHONE_1]”. The search copy and logs keep only placeholders; an authorised extraction step can swap back. <b>Watch:</b> off-the-shelf tools miss a lot; Presidio’s out-of-the-box recall was ~0.45 on direct identifiers in one benchmark, so it caught fewer than half. Add custom recognisers and test on your data.</p></div>
+
+    <div class="box y"><h3>10 · Permissions in retrieval: a leak story</h3><p>A company builds a chat assistant over SharePoint. To keep it simple, the indexer uses one powerful service account that can read everything, and the prompt says “don’t reveal confidential HR files”. An intern asks “what are the salary bands for my team?”. Retrieval finds the HR spreadsheet, the model summarises it, and the leak is done. The prompt was a polite request, not a lock.</p><p><b>The fix:</b> copy each document’s <b>ACL</b> (access control list, who may read it) into the index, and filter at query time using the asking user’s identity, before the model sees anything. Sync revocations fast: a stale ACL is a security incident.</p></div>
+
+    <div class="box"><h3>11 · Labelling and agreement (κ)</h3><p><b>Labelling</b> means attaching the correct answer to examples (“this email is a complaint”) so you can train or evaluate. Humans disagree, so measure <b>inter-annotator agreement</b>. Raw agreement flatters you because some agreement happens by chance; <b>Cohen’s κ</b> (kappa) corrects for that: κ = (p<sub>o</sub> − p<sub>e</sub>) / (1 − p<sub>e</sub>).</p><p>Example: two people label 100 emails and agree on 85, so p<sub>o</sub> = 0.85. A says “complaint” 60% of the time, B 50%. Chance agreement p<sub>e</sub> = 0.6 × 0.5 + 0.4 × 0.5 = 0.50. κ = (0.85 − 0.50) / 0.50 = 0.70. If humans only reach 0.70, do not expect a model to be judged more precisely than that.</p></div>
+
+    <div class="box"><h3>12 · Synthetic data: pros and cons</h3><p><b>Synthetic data</b> is generated (often by an LLM) rather than collected. Analogy: flight-simulator scenarios: great for rehearsing rare emergencies, but not a substitute for real flying.</p><p><b>Pros:</b> covers rare edge cases, privacy-safe test data, quick evals and bootstrapping. <b>Cons:</b> it reflects what the generator already knows, can amplify bias, can leak PII it memorised, and training models repeatedly on generated data in place of real data causes <b>model collapse</b> (outputs narrow and degrade). Keeping real data in the mix avoided collapse in tested setups. Always keep a real-data test set.</p></div>
+
+    <div class="box"><h3>13 · Versioning</h3><p><b>Versioning</b> means you can name and recreate exactly the data used at any point, like git for code. Analogy: dated editions of a textbook, so “page 47” always means the same thing.</p><p>Example: your eval score drops from 91% to 86% overnight. Was it the model or the data? With pinned snapshots (Delta time travel, Iceberg snapshots, lakeFS, DVC) you re-run on last week’s data and know in minutes. Without them you guess. <b>Tension:</b> privacy law may require real deletion, which means purging old versions too, so history and erasure must be designed together.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Sources</b>databases, documents, email, events</div><span class="ar">→</span>
+    <div class="st"><b>Land raw</b>immutable, hashed, versioned</div><span class="ar">→</span>
+    <div class="st"><b>Parse &amp; clean</b>OCR, tables, quality tests</div><span class="ar">→</span>
+    <div class="st"><b>Protect</b>redact PII, attach ACLs</div><span class="ar">→</span>
+    <div class="st"><b>Check</b>gold sets, κ, lineage</div><span class="ar">→</span>
+    <div class="st k"><b>Serve</b>index, features, training and eval sets</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>ACL</b> Access control list: who is allowed to read or edit a resource.</p>
+    <p><b>Airflow</b> A widely used open-source orchestrator for scheduling pipeline steps (DAGs).</p>
+    <p><b>Anomaly detection</b> Automatically flagging data that looks unusual compared with history.</p>
+    <p><b>At-least-once delivery</b> A messaging guarantee that may deliver duplicates, so consumers must handle repeats.</p>
+    <p><b>Backfill</b> Re-running a pipeline over past data, e.g. loading five years of history.</p>
+    <p><b>Batch processing</b> Handling data in scheduled chunks rather than event by event.</p>
+    <p><b>Bounding box (bbox)</b> The rectangle on a page where a piece of text was found; enables citations and re-checks.</p>
+    <p><b>CDC</b> Change data capture: streaming a database’s inserts, updates and deletes from its change log.</p>
+    <p><b>Character error rate</b> Share of characters an OCR system gets wrong; low CER can still hide “corrected” numbers.</p>
+    <p><b>Chunk</b> A small piece of a document stored in a search index for retrieval.</p>
+    <p><b>Cohen’s κ (kappa)</b> Agreement between two labellers after removing agreement expected by chance.</p>
+    <p><b>Connector</b> Code that pulls data from a source system, handling auth, paging, rate limits and deletes.</p>
+    <p><b>Consumer lag</b> How far a stream reader is behind the newest messages.</p>
+    <p><b>Data contract</b> An agreement on a dataset’s schema, meaning, quality, freshness and owner.</p>
+    <p><b>Data lake</b> Cheap object storage holding files of any type.</p>
+    <p><b>Data quality</b> Fitness for use, measured by completeness, validity, accuracy, consistency, uniqueness and timeliness.</p>
+    <p><b>Data residency</b> Rules about which country or region data may be stored or processed in.</p>
+    <p><b>Data warehouse</b> A database optimised for analytical SQL over large tables.</p>
+    <p><b>DAG</b> Directed acyclic graph: a set of steps with dependencies and no loops; how orchestrators describe pipelines.</p>
+    <p><b>dbt</b> A tool for writing tested, versioned SQL transformations inside a warehouse.</p>
+    <p><b>Debezium</b> Open-source CDC tool that reads database change logs into Kafka.</p>
+    <p><b>Delta / Iceberg</b> Open table formats adding transactions, schema and history (snapshots) to files in a lake.</p>
+    <p><b>Egress</b> Data leaving a cloud or region; often billed per GB.</p>
+    <p><b>ELT / ETL</b> Extract-Load-Transform (transform after landing) vs Extract-Transform-Load (transform before landing).</p>
+    <p><b>Embedding</b> A list of numbers representing a text’s meaning, used for similarity search.</p>
+    <p><b>Federated retrieval</b> Querying source systems live with the user’s own token instead of a copied index.</p>
+    <p><b>Flink</b> A stream-processing engine for stateful, event-time computations.</p>
+    <p><b>Freshness SLA</b> A promise about the maximum age of data, e.g. “new documents searchable within 30 minutes”.</p>
+    <p><b>FTE</b> Full-time equivalent: one person’s full working time.</p>
+    <p><b>GDPR</b> EU data-protection law, including the right to have personal data erased.</p>
+    <p><b>Gold set</b> A small, carefully human-checked set of correct answers used to measure accuracy.</p>
+    <p><b>Hash (content hash)</b> A short fingerprint of a file; identical files give identical hashes, revealing duplicates.</p>
+    <p><b>Idempotent</b> Safe to run twice: repeating the step gives the same result, e.g. upsert on key + version.</p>
+    <p><b>Ingestion</b> Bringing data from sources into your platform.</p>
+    <p><b>Kafka</b> A distributed log used to transport streams of events.</p>
+    <p><b>Labelling</b> Attaching correct answers or categories to examples for training or evaluation.</p>
+    <p><b>Lakehouse</b> Lake storage plus warehouse features (tables, transactions, governance).</p>
+    <p><b>Lineage</b> The record of where data came from and what it flows into.</p>
+    <p><b>MinHash</b> A fast method for finding near-duplicate documents.</p>
+    <p><b>Model collapse</b> Degradation when models train repeatedly on generated data instead of real data.</p>
+    <p><b>NER</b> Named-entity recognition: finding names, places, organisations and similar in text.</p>
+    <p><b>Object storage</b> Cloud file storage in buckets (e.g. S3), cheap and durable.</p>
+    <p><b>OCR</b> Optical character recognition: reading text from images or scans.</p>
+    <p><b>OpenLineage</b> An open standard for emitting lineage events from pipelines.</p>
+    <p><b>Orchestrator</b> Software that schedules pipeline steps, handles dependencies, retries and backfills.</p>
+    <p><b>Parsing</b> Converting a document into text and structure (headings, tables, fields).</p>
+    <p><b>PHI</b> Protected health information: health data linked to a person.</p>
+    <p><b>Pipeline</b> An automated chain of steps moving and transforming data from source to use.</p>
+    <p><b>PII</b> Personally identifiable information: data that identifies a person.</p>
+    <p><b>Presidio</b> Microsoft’s open-source PII detection and anonymisation toolkit.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and give them to the model.</p>
+    <p><b>Recall</b> The share of true items you found; recall 0.45 means more than half were missed.</p>
+    <p><b>Redaction</b> Removing or masking sensitive information.</p>
+    <p><b>Schema / schema drift</b> The structure of data (fields and types); drift is when it changes unexpectedly.</p>
+    <p><b>Security trimming</b> Filtering search results to only documents the user may see, before ranking or generation.</p>
+    <p><b>Semi-structured data</b> Data with flexible fields, such as JSON, XML or logs.</p>
+    <p><b>Snapshot</b> A frozen, named version of a dataset you can return to.</p>
+    <p><b>Streaming</b> Processing each event shortly after it happens.</p>
+    <p><b>Structured data</b> Data in fixed rows and typed columns.</p>
+    <p><b>Synthetic data</b> Generated rather than collected data.</p>
+    <p><b>Throughput</b> Work done per unit time, e.g. pages per second.</p>
+    <p><b>Time travel</b> Querying a table as it was at an earlier time or version.</p>
+    <p><b>Tokenisation (PII)</b> Replacing a sensitive value with a placeholder whose real value is kept in a secure vault.</p>
+    <p><b>Unstructured data</b> Data without fixed fields: documents, email, images, audio.</p>
+    <p><b>Upsert</b> Insert a row, or update it if the key already exists.</p>
+    <p><b>Versioning</b> Keeping named, recoverable versions of data, code, parsers and models.</p>
+    <p><b>VLM</b> Vision-language model: reads images and text together; used as a page-to-text parser.</p>
+    <p><b>Weak supervision</b> Labelling many examples with rough rules instead of hand labels (e.g. Snorkel).</p>
+  </div>
+</section>

@@ -1,0 +1,85 @@
+<!-- 5b NUMBERS -->
+<section class="pg" id="numbers">
+  <h2><span class="num">5b</span> Numbers to know: what “good” latency looks like</h2>
+  <p class="sub">Snapshot as of <b>late Nov 2026</b>. Model figures were read directly from Artificial Analysis on 24 Nov 2026 (medians of its endpoint tests); prices are Artificial Analysis list prices, cross-checked with Anthropic’s pricing docs for Claude. <span class="red">These change monthly</span>, so learn the <span class="hl">shape and the ranges</span>, then measure in your own region.</p>
+
+  <h3 class="pen">By model and effort (Artificial Analysis, read 24 Nov 2026)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Effort</th><th>Time to first answer token</th><th>Output speed</th><th>Price per 1M (in / out)</th></tr></thead>
+    <tbody>
+      <tr><td>Claude Sonnet 5.5</td><td>low · medium · high · xhigh · max</td><td><b>3.7 s</b> · 5.2 s · 11 s · 34 s · 248 s</td><td>133–153 t/s</td><td>$2 / $10</td></tr>
+      <tr><td>Claude Opus 5.5</td><td>low · medium · high · xhigh · max</td><td><b>5.4 s</b> · 14 s · 21 s · 74 s · 324 s</td><td>105–117 t/s</td><td>$4 / $20</td></tr>
+      <tr><td>Claude Haiku 5.5</td><td>low · medium · high · xhigh · max</td><td>6.8 s · 9.7 s · 19 s · 43 s · 170 s</td><td><b>219–259 t/s</b></td><td>$0.10 / $0.50</td></tr>
+      <tr><td>GPT-5.5 Instant</td><td>—</td><td><b>1.8 s</b></td><td>118 t/s</td><td>$5 / $30</td></tr>
+      <tr><td>Gemini 3.5 Flash-Lite</td><td>—</td><td>4.8 s</td><td><b>303 t/s</b></td><td>$0.30 / $2.50</td></tr>
+      <tr><td>Gemini 3.1 Pro Preview</td><td>default</td><td>14 s</td><td>115 t/s</td><td>$2 / $12</td></tr>
+      <tr><td>DeepSeek V4.1 Flash</td><td>non-reasoning · high</td><td><b>~1.0 s</b></td><td>170–179 t/s</td><td>low</td></tr>
+      <tr><td>Llama 4 Scout · Maverick</td><td>—</td><td>~1.1 s</td><td>93–94 t/s</td><td>varies by host</td></tr>
+      <tr><td>gpt-oss-120b (median of hosts)</td><td>low · high</td><td>1.7 s · 10.5 s (first token ~1.1–1.3 s)</td><td>179–189 t/s</td><td>~$0.15 / $0.60</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3" style="margin-top:10px">
+    <div class="box"><h3>Pattern 1: effort dominates TTFT</h3><p>The same model goes from ~4 s to 4–5 minutes to first answer as effort rises. Pick effort per route, not per app.</p></div>
+    <div class="box"><h3>Pattern 2: speed tracks size</h3><p>Frontier models stream ~105–150 t/s; small models 220–300 t/s. Special hardware (Cerebras, Groq, SambaNova) is several times faster for open weights; check each host’s page.</p></div>
+    <div class="box"><h3>Pattern 3: non-reasoning ≈ 1–2 s</h3><p>Instant/non-reasoning models give a first token in about 1–2 s, which is what chat and voice need.</p></div>
+  </div>
+  <p class="muted">Artificial Analysis figures are medians from its own endpoint tests and include network time from its servers; your region and prompt length will differ. Reasoning models show “time to first answer token”, which includes thinking.</p>
+  <div class="grid g3">
+    <div class="box y"><h3>The core formula</h3><p><b>Latency ≈ TTFT + output tokens ÷ tokens per second.</b> At 80 t/s, a 500-token answer takes ~6 s after the first token. Shorter output is usually the biggest lever.</p></div>
+    <div class="box"><h3>Fast modes</h3><p>Anthropic and OpenAI “fast mode”: up to <b>2.5×</b> output speed, no TTFT gain, at a premium (Opus 5.5 fast: $8/$40, 2× list). Falling back from fast to standard misses the prompt cache.</p></div>
+    <div class="box"><h3>Tokenizers differ</h3><p>Claude 4.7+ produces about <b>30% more tokens</b> for the same text, so compare tokens/s and $/token per task, not per token.</p></div>
+  </div>
+
+  <h3 class="pen">Product targets (what users tolerate)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Experience</th><th>Target</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Perception limits</td><td>0.1 s feels instant · 1 s keeps flow · 10 s loses attention</td><td>Jakob Nielsen (1993, still the reference)</td></tr>
+      <tr><td>Reading speed</td><td>~200–300 words/min ≈ <b>4–7 tokens/s</b>; streams above ~10 t/s feel the same to a reader</td><td>reading research; arithmetic</td></tr>
+      <tr><td>Chat</td><td>First token in ≲ 1 s for non-reasoning; show “thinking” progress for reasoning models</td><td>derived from Nielsen + tier data</td></tr>
+      <tr><td>Autocomplete</td><td>GitHub Copilot: average response <b>under 200 ms</b>, at hundreds of millions of requests a day</td><td>InfoQ talk (2024)</td></tr>
+      <tr><td>Voice</td><td>~800 ms–1.1 s mouth-to-ear. Twilio budget: STT 350 + LLM 375 + TTS 100 + ~125 ms network. ElevenLabs measured P50 680 ms, P95 ~1.56 s. Tool calls can be 30–80% of the wait.</td><td>Twilio, ElevenLabs, Deepgram</td></tr>
+      <tr><td>Agents</td><td>No standard; past 10 s you need streamed progress or async hand-off. Datadog: 59% of agentic requests make one service call, 18% make three or more.</td><td>Nielsen; Datadog 2026</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="pen">Component latencies</h3>
+  <div class="grid g3">
+    <div class="box"><h3>Retrieval</h3><ul><li>Vector search, ~1M vectors, recall@10 0.95: <b>~8.5 ms p95</b> (Milvus)</li><li>Reranker: Cohere Rerank 3.5 <b>~0.11–0.25 s</b>; Voyage rerank-2.5 at 100 docs ~0.4–0.5 s</li><li>Embedding API: no reliable single-query figure; measure it</li></ul></div>
+    <div class="box"><h3>Guardrails</h3><ul><li>Llama Guard 3 8B: ~500 ms added</li><li>Llama Guard 4: ~459 ms p95</li><li>Small classifiers (Prompt Guard 86M): tens of ms</li></ul></div>
+    <div class="box"><h3>Voice parts</h3><ul><li>Streaming STT: ~200–400 ms</li><li>TTS first audio: 75 ms vendor claim vs <b>~180 ms</b> measured (ElevenLabs Flash); Deepgram Aura-2 p50 186 ms</li><li>Network: ~50 ms per coast-to-coast leg; 100+ ms intercontinental</li></ul></div>
+  </div>
+  <p class="muted">Vendor latency claims often differ from independent measurements by 2–5×. Prefer independent tests, and measure from the customer’s region.</p>
+
+  <h3 class="pen">Levers, with measured effects</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Lever</th><th>Effect</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Prompt caching</td><td>Latency down “up to 85%” on long prompts (100k-token example: 11.5 s → 2.4 s). Reads cost 0.1× input (0.05× on Opus/Sonnet 5.5); writes 1.25× (5 min) or 2× (1 h).</td><td>Pays off after 1–2 reuses, yet only 28% of LLM spans show cache reads (Datadog).</td></tr>
+      <tr><td>Batch APIs</td><td><b>−50%</b> price (Anthropic, OpenAI, Gemini); Anthropic batches mostly finish within an hour, 24 h limit.</td><td>For offline evals, enrichment, backfills.</td></tr>
+      <tr><td>Flex tier (OpenAI)</td><td>Batch-rate pricing for slower, interruptible requests; shortfalls return 429 and aren’t charged.</td><td>Good for non-urgent jobs.</td></tr>
+      <tr><td>Speculative decoding (self-hosted)</td><td>Typically <b>1.5–2.5×</b> faster output at low batch sizes; gain shrinks as batches grow.</td><td>vLLM with EAGLE-3.</td></tr>
+      <tr><td>Shorter output</td><td>Every 100 tokens saved ≈ 1 s at 100 t/s.</td><td>Usually the biggest single lever.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="pen">Self-hosted reference points</h3>
+  <div class="grid g2">
+    <div class="box"><ul>
+      <li>Llama 3.1 8B (NVIDIA NIM): 215 t/s at 1 concurrent request → 4,679 t/s total at 25.</li>
+      <li>Llama 3.1 70B (NIM): 75 t/s at 1 → 1,565 t/s total at 25.</li>
+      <li>Llama 3.1 8B, H100, TensorRT-LLM FP8, max-throughput run: ~22,700 output t/s.</li></ul>
+      <p class="muted">Per-user speed falls as you batch more users; total throughput rises. That trade-off is the core of self-hosting economics.</p></div>
+    <div class="box y"><h3>KV-cache rule of thumb</h3><p>Bytes per token = 2 × layers × KV heads × head dim × bytes per value.</p><p class="mono">Llama 3 70B, BF16: 2×80×8×128×2 = 320 KiB per token → ~40 GiB for one 128k-token sequence</p><p class="muted">Using query heads instead of KV heads overstates this 8× for this model.</p></div>
+  </div>
+
+  <h3 class="pen">Worked latency budgets</h3>
+  <div class="grid g2">
+    <div class="box b"><h3>RAG chat turn (non-reasoning model)</h3><p class="mono">network 0.1 + embed ~0.2* + search 0.01 + rerank 0.25 + input guard 0.05 + TTFT 1.0 ≈ <b>1.6 s to first token</b><br>+ 400 tokens ÷ 80 t/s = 5.0 → <b>~6.6 s</b> to full answer</p><p class="muted">*placeholder, measure it. A Llama Guard 8B in front adds ~0.45 s; a reasoning model at low effort adds ~10 s.</p></div>
+    <div class="box p"><h3>Agent with 5 tool calls (6 model calls)</h3><p class="mono">non-reasoning: 6 × (1.0 + 100/80) + 5 × 1 s tools + 500/80 ≈ <b>~25 s</b><br>reasoning (TTFT ~10.9 s): 6 × (10.9 + 1.25) + 5 + 6.25 ≈ <b>~84 s</b></p><p class="muted">Order of magnitude only. Levers: cache the growing context, parallel tool calls, a small model for routing steps, progress UI.</p></div>
+  </div>
+
+  <h3 class="pen">Production reality (Datadog, 1,000+ customers, 2026)</h3>
+  <p>LLM span error rate: 5% in Feb (60% of errors were rate limits), 2% in Mar · tokens per request doubled at the median, 4× at p90 · system prompts are 69% of input tokens · 70%+ of organisations use 3+ models · OpenAI’s share of organisations fell from 75% to 63%. The report gives no latency numbers.</p>
+</section>
+

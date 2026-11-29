@@ -1,0 +1,16 @@
+<section id="x-rel">
+<div class="head">
+<p class="eyebrow">RELIABILITY · IN THE WILD</p>
+<h2>Most big outages start with a config push</h2>
+</div>
+<table>
+<tr class="th"><th style="width:24%">Outage</th><th style="width:46%">Root cause</th><th style="width:30%">Lesson</th></tr>
+<tr><td>CrowdStrike (Jul 2024)</td><td>A content file with 21 fields met code expecting 20; a validator bug let it ship to everyone at once. 8M+ Windows hosts in boot loops.</td><td>Canary content and config like code.</td></tr>
+<tr class="alt"><td>Google Cloud (Jun 2025)</td><td>A policy with blank fields replicated globally in seconds and hit an unflagged code path. Cloudflare’s Workers AI went down with it.</td><td>Feature flags; hidden vendor dependencies.</td></tr>
+<tr><td>AWS us-east-1 (Oct 2025)</td><td>A race in DNS automation left an empty record for DynamoDB; failures cascaded through EC2.</td><td>Interlocks on automation; recovery takes longer than the fix.</td></tr>
+<tr class="alt"><td>Cloudflare (Nov 2025)</td><td>A permissions change doubled a generated file past a hard limit; the proxy crashed. ChatGPT, Claude and others were affected.</td><td>Validate generated config; fail safe.</td></tr>
+</table>
+<div class="band k fade" style="--i:3"><x-icon name="Clock" class="ic"></x-icon><p class="sm ink"><b>For your LLM app:</b> you inherit your CDN’s, cloud’s and model provider’s availability, so plan multi-region and multi-provider fallbacks, degrade gracefully, and retry with jitter. Capacity crunches happen too: viral launches and 24/7 agents led OpenAI and Anthropic to impose new limits in 2025.</p></div>
+<p class="src">Sources: CrowdStrike RCA; Google Cloud and Cloudflare incident reports (Jun 2025); AWS post-event summary (Oct 2025); Cloudflare blog (Nov 18 2025).</p>
+<aside>The pattern across all four: a configuration or metadata change, global blast radius, and missing validation or staging. That is exactly why the CI/CD slide treats prompts, model IDs and configs as code that goes through gates and canaries.</aside>
+</section>

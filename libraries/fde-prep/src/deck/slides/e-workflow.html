@@ -1,0 +1,26 @@
+<section id="e-workflow">
+<div class="head">
+<p class="eyebrow">EVALS · THE DEFAULT WORKFLOW</p>
+<h2>Look at your data first, write metrics second</h2>
+</div>
+<div class="row" style="gap:10px;align-items:stretch">
+<div class="box pop" style="--i:1;flex:1"><p class="num">1</p><p class="bt">Log traces</p><p class="sm">Build a simple viewer to search and annotate.</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box y pop" style="--i:2;flex:1"><p class="num">2</p><p class="bt">Read 20–50 outputs</p><p class="sm">Write a note on each failure (“open coding”).</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box y pop" style="--i:3;flex:1"><p class="num">3</p><p class="bt">Group the notes</p><p class="sm">Cluster them into failure modes (“axial coding”).</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:4;flex:1"><p class="num">4</p><p class="bt">Grader per mode</p><p class="sm">One pass/fail check per failure mode.</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:5;flex:1"><p class="num">5</p><p class="bt">Gate in CI</p><p class="sm">Every prompt or model change runs the suite.</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box b pop" style="--i:6;flex:1"><p class="num">6</p><p class="bt">Watch prod</p><p class="sm">New failures become new test cases.</p></div>
+</div>
+<div class="band k fade" style="--i:7"><x-icon name="Activity" class="ic"></x-icon><p class="txt ink">↺ The loop never ends: production traffic keeps feeding the dataset. Chapter 5 provides the traces that make this possible.</p></div>
+<div class="g2" style="gap:24px">
+<div class="card pop" style="--i:8"><p class="bt">Error analysis is the highest-ROI step</p><p class="sm">Hamel Husain’s minimum: about 30 minutes reading 20–50 outputs after any significant change. In one of his client examples, reading traces showed date handling failing 66% of the time.</p></div>
+<div class="card pop" style="--i:9"><p class="bt">Criteria drift is normal</p><p class="sm">Shankar et al. found people need criteria to grade outputs, but discover the criteria by grading outputs. Expect your rubric to change.</p></div>
+</div>
+<p class="src">Sources: Hamel Husain, “A Field Guide to Rapidly Improving AI Products” and evals FAQ; Shreya Shankar et al., “Who Validates the Validators?” (2024).</p>
+<aside>Open and axial coding are qualitative-research terms. Open coding means writing free-form notes on what went wrong in each trace. Axial coding means grouping those notes into categories, such as “wrong date”, “missed escalation” or “invented policy clause”. Each category becomes one targeted eval, which is far more useful than a generic “helpfulness” score.</aside>
+</section>

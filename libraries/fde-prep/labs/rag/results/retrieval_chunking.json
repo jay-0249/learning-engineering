@@ -1,0 +1,105 @@
+[
+ {
+  "n": 54,
+  "recall@5": 0.972,
+  "mrr@5": 0.904,
+  "ndcg@5": 0.909,
+  "all_gold@k": 0.944,
+  "name": "chunk fixed {'size': 200, 'overlap': 0}",
+  "chunks": 56,
+  "stale_above_gold": "5/10",
+  "ms_per_query": 48.8,
+  "index_s": 21.1,
+  "misses": [
+   "q45",
+   "q47",
+   "q48"
+  ]
+ },
+ {
+  "n": 54,
+  "recall@5": 0.981,
+  "mrr@5": 0.904,
+  "ndcg@5": 0.915,
+  "all_gold@k": 0.963,
+  "name": "chunk fixed {'size': 200, 'overlap': 40}",
+  "chunks": 56,
+  "stale_above_gold": "5/10",
+  "ms_per_query": 0.2,
+  "index_s": 19.0,
+  "misses": [
+   "q45",
+   "q48"
+  ]
+ },
+ {
+  "n": 54,
+  "recall@5": 0.972,
+  "mrr@5": 0.877,
+  "ndcg@5": 0.888,
+  "all_gold@k": 0.944,
+  "name": "chunk fixed {'size': 100, 'overlap': 20}",
+  "chunks": 108,
+  "stale_above_gold": "4/10",
+  "ms_per_query": 0.2,
+  "index_s": 17.8,
+  "misses": [
+   "q45",
+   "q47",
+   "q48"
+  ]
+ },
+ {
+  "n": 54,
+  "recall@5": 0.944,
+  "mrr@5": 0.865,
+  "ndcg@5": 0.869,
+  "all_gold@k": 0.907,
+  "name": "chunk heading {'max_words': 200, 'add_header': False}",
+  "chunks": 128,
+  "stale_above_gold": "6/10",
+  "ms_per_query": 0.1,
+  "index_s": 20.9,
+  "misses": [
+   "q44",
+   "q45",
+   "q46",
+   "q48",
+   "q50"
+  ]
+ },
+ {
+  "n": 54,
+  "recall@5": 0.972,
+  "mrr@5": 0.903,
+  "ndcg@5": 0.902,
+  "all_gold@k": 0.944,
+  "name": "chunk heading {'max_words': 200}",
+  "chunks": 128,
+  "stale_above_gold": "4/10",
+  "ms_per_query": 0.4,
+  "index_s": 21.3,
+  "misses": [
+   "q44",
+   "q48",
+   "q50"
+  ]
+ },
+ {
+  "n": 54,
+  "recall@5": 0.972,
+  "mrr@5": 0.897,
+  "ndcg@5": 0.899,
+  "all_gold@k": 0.944,
+  "name": "chunk heading {'max_words': 100, 'overlap': 20, 'min_words': 25}",
+  "chunks": 164,
+  "stale_above_gold": "4/10",
+  "ms_per_query": 0.4,
+  "index_s": 25.1,
+  "misses": [
+   "q44",
+   "q48",
+   "q50"
+  ]
+ }
+]

@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] A hospital wants its assistant to “know” the drug formulary, which pharmacy updates every week. The team proposes fine-tuning on the formulary. Good idea?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: is this a gap in <i>facts</i> or in <i>behaviour</i>? A formulary is facts.</li><li>Ask how often the facts change: weekly. A tune would be stale within days and need retraining every week.</li><li>Recall the notebook’s rule: for knowledge, RAG beats fine-tuning (Ovadia 2024).</li><li>Look for a behaviour gap that tuning could fix later, e.g. always citing the formulary entry in a fixed format.</li></ol>
+      <p><b>Answer:</b> No. Use RAG over the current formulary, with the entry and its date cited. Build a ~200-question eval first. Only if the format or tone is still inconsistent after prompting would you fine-tune, and then for behaviour on top of retrieval.</p>
+      <p><b>Common trap:</b> thinking “fine-tuning = teaching the model our data”. It mostly teaches habits; facts baked into weights go stale and can be confidently wrong.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] An essay-feedback tune logs these losses. Train: 1.20, 0.60, 0.20, 0.05 after epochs 1–4. Validation: 1.10, 0.90, 0.95, 1.20. Which checkpoint do you keep, and what is happening?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Training loss always tends to fall; it is not the judge. Look at validation.</li><li>Find the validation minimum: 0.90 at epoch 2.</li><li>Notice the gap: train 0.05 vs validation 1.20 at epoch 4, train loss near zero. Classic overfitting signs from the notebook.</li><li>Confirm with task metrics, not loss alone.</li></ol>
+      <p><b>Answer:</b> Keep the epoch-2 checkpoint. After that the model memorises the training essays. Next run: 2 epochs, maybe a lower learning rate, more varied examples, and check feedback quality on the frozen test set.</p>
+      <p><b>Common trap:</b> celebrating the epoch-4 train loss of 0.05. A loss near zero on training data usually means memorisation, and outputs start copying training phrasing.</p>
+    </details>
+
+    <details><summary>[Legal · Warm-up] Match each need to prompting, RAG, SFT, preference tuning or RL: (a) answer questions about 40,000 contracts; (b) always output clauses in the firm’s house JSON; (c) of two correct summaries, prefer the one partners like; (d) produce a citation that a script can check exists in the document.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Sort by type: knowledge, format, taste, checkable correctness.</li><li>For each, ask what the cheapest working tool is.</li></ol>
+      <p><b>Answer:</b> (a) RAG: knowledge, and contracts change. (b) Prompting with structured outputs first; SFT if it still drifts. (c) Preference tuning (DPO on chosen/rejected pairs, or KTO on thumbs data). (d) RL with a grader, because the reward is programmatically checkable; or simply a validation step at runtime.</p>
+      <p><b>Common trap:</b> reaching for RL because it sounds powerful. RL needs a reward you can compute reliably; taste-based quality fits preference tuning better.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] A bank wants to tune a 14B open-weight model on-premises for transaction-dispute summaries. It has 24 GB, 48 GB and 80 GB GPUs. Which methods fit on one card? Use the notebook’s bytes-per-parameter rules.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Rule: billions of params × bytes/param = GB (before activations).</li><li>Full FT ≈ 16 B/param; LoRA ≈ 2 B/param + small adapter; QLoRA ≈ 0.5 B/param + overhead.</li><li>Leave headroom for activations, adapter and optimiser state.</li></ol>
+      <p><b>Answer:</b> Full FT: 14 × 16 = 224 GB, so multiple GPUs. LoRA: 14 × 2 = 28 GB for the frozen base, plus adapter and activations: fits an 80 GB card, tight or impossible on 24 GB, plausible on 48 GB with gradient checkpointing. QLoRA: 14 × 0.5 = 7 GB base: fits a 24 GB card with room. Start with LoRA on 48/80 GB, or QLoRA on 24 GB, and evaluate the quantized model you will serve.</p>
+      <p><b>Common trap:</b> counting only the weights for full FT (14 × 2 = 28 GB) and forgetting gradients, the master copy and two Adam states.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A route-planning team tunes an 8B model whose layers each have q and o matrices of 4,096 × 4,096, k and v of 4,096 × 1,024, and gate, up, down of 4,096 × 14,336 (32 layers). How many LoRA parameters at rank 8 on all linear layers, and what fraction of 8B?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>A LoRA pair for a d_in × d_out matrix adds r × (d_in + d_out) parameters.</li><li>Compute each matrix type, sum per layer, multiply by 32.</li><li>Sanity-check against the notebook: rank 16 gives 41.9M, so rank 8 should be half.</li></ol>
+      <p><b>Answer:</b> q, o: 8 × (4,096 + 4,096) = 65,536 each. k, v: 8 × (4,096 + 1,024) = 40,960 each. gate, up, down: 8 × (4,096 + 14,336) = 147,456 each. Per layer: 2 × 65,536 + 2 × 40,960 + 3 × 147,456 = 655,360. × 32 = 20,971,520 ≈ 21.0M, about 0.26% of 8B. Exactly half the notebook’s rank-16 figure of 41.9M.</p>
+      <p><b>Common trap:</b> computing r × d_in × d_out (that is a full matrix, not LoRA). The whole point is that thin A and B add r × (d_in + d_out).</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service tunes a LoRA on an 8B model to write show synopses in house style: 20,000 examples × 600 tokens, 2 epochs, effective batch 32. Estimate training tokens, steps, compute time on one H100 at 40% utilisation (~4×10¹⁴ FLOP/s), and cost at ~$0.5 per 1M training tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Training tokens = examples × tokens × epochs.</li><li>Steps = examples ÷ batch × epochs.</li><li>Use the notebook’s LoRA rule: FLOPs ≈ 4 × N × T.</li><li>Then remember compute is rarely the big cost.</li></ol>
+      <p><b>Answer:</b> Tokens: 20,000 × 600 × 2 = 24M. Steps: 20,000 ÷ 32 = 625 per epoch → 1,250 steps. FLOPs: 4 × 8×10⁹ × 24×10⁶ = 7.68×10¹⁷; ÷ 4×10¹⁴ = 1,920 s ≈ 32 minutes of compute (more wall-clock). Platform cost: 24 × $0.5 ≈ $12 per run. Even 15 iteration runs are under $200; writing and checking 20,000 good synopses costs far more.</p>
+      <p><b>Common trap:</b> budgeting the GPU and forgetting labelled data, evals and repeated runs, which the notebook names as the real costs.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Applied] A SaaS firm drafts replies for 1M tickets/month: 2,500 input + 300 output tokens on a frontier model at an illustrative $3 / $15 per 1M tokens. A distilled 8B model would cost ~$3,650/month to serve and ~$40K upfront (labels and engineering). Payback? What if volume is 300K/month?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Per-ticket cost = input tokens × input price + output tokens × output price.</li><li>Monthly saving = frontier bill − serving bill.</li><li>Payback = upfront ÷ monthly saving.</li><li>Repeat at the lower volume; and check prompt caching first, since it cuts the frontier bill.</li></ol>
+      <p><b>Answer:</b> Per ticket: 2,500 × $3/1M + 300 × $15/1M = $0.0075 + $0.0045 = $0.012. At 1M/month: $12,000. Saving: $12,000 − $3,650 = $8,350/month → payback 40,000 ÷ 8,350 ≈ 4.8 months. At 300K/month: $3,600 vs $3,650, so no saving at all; keep the frontier model.</p>
+      <p><b>Common trap:</b> ignoring maintenance. The small model needs retraining when products change and must still match quality on the eval set; if it loses on critical cases the saving is fictional.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] A defect-report classifier: on a 500-item frozen test set the best prompted frontier model gets 452 right; your LoRA gets 468. On a safety-refusal regression suite, the base scored 98% and the tune 91%. Ship it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute accuracies and a rough uncertainty: ±1.96 × √(p(1−p)/n).</li><li>Check the regression suite: a general-capability drop counts against the tune.</li><li>Ask which errors matter most to the factory (missed critical defects?).</li></ol>
+      <p><b>Answer:</b> 452/500 = 90.4% (±~2.6 pts); 468/500 = 93.6% (±~2.1 pts). The intervals overlap, so the gain is promising but not certain; a paired comparison on the same items is the better test. The safety drop of 7 points is a clear regression. Do not ship yet: mix 5–20% general/safety data into training, lower the learning rate or epochs, re-run both suites, and check per-class recall on critical defects.</p>
+      <p><b>Common trap:</b> reporting only the task score. The notebook’s three-way eval exists precisely because tunes can win the task and quietly forget other skills.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom client’s fine-tuned model on a hosted API handles plan-change requests. The provider announces the base model will be retired in nine months. The CTO asks, “Do we just retrain?” What do you advise?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the deadline: tuned models follow their base’s shutdown schedule, so nine months is the hard stop.</li><li>Inventory the real assets: training data, eval set, graders, prompts. Are they exported and versioned?</li><li>List options: prompted current model (maybe no tune needed now), re-tune on a newer base if the provider still allows it, distil into an open-weight model on another platform or self-hosted.</li><li>Decide by evals, cost, latency and data residency, not by habit.</li></ol>
+      <p><b>Answer:</b> Export data and evals now. Benchmark three candidates on the same frozen test set: best prompted current model with caching, a tune on whatever managed route remains, and a LoRA on an open-weight model. Pick the cheapest that meets the quality bar, and choose a route that will not leave you stranded again (open weights you control). The notebook’s OpenAI example shows routes can close fast.</p>
+      <p><b>Common trap:</b> treating the tuned model as the asset. The weights are disposable; the dataset and eval harness are what survive base changes.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] A government department wants a benefits-letter assistant. Citizen data cannot leave its network, it has one 48 GB GPU, and letters must follow a strict template. Design the approach.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate the needs: rules and facts (knowledge) vs template compliance (behaviour) vs residency (constraint).</li><li>Residency rules out external APIs: use an open-weight model, self-hosted.</li><li>Knowledge of benefit rules changes: RAG over the official guidance.</li><li>Template compliance: prompting first; LoRA/QLoRA if it still drifts. Check hardware fit.</li></ol>
+      <p><b>Answer:</b> Self-host an open-weight model with RAG over current guidance. Build an eval: template validity, correct rule citations, and human review of a sample. If template errors persist, train a LoRA on a few hundred to a few thousand reviewed letters (PII scrubbed). On one 48 GB card, an 8B LoRA fits (~16 GB base) and QLoRA could take a much larger model (70B ≈ 41 GB minimum). Note that the motivation is regulatory, not quality, as the notebook’s decision table says.</p>
+      <p><b>Common trap:</b> fine-tuning the benefit rules into the model. When a rule changes, every letter is wrong until you retrain.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An online travel agency labels 3M customer emails a month into 40 intents using a frontier model. Leadership asks whether distillation could cut cost. Walk through how you would decide and run it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Confirm the target: high volume, narrow task, frontier already good. That is the notebook’s textbook distillation case.</li><li>Check legal first: does the teacher’s terms of service allow training on its outputs? Licence of the student model?</li><li>Plan data: teacher labels a sample, humans correct the hard and rare intents, deduplicate and split by time.</li><li>Define the gate: per-intent recall on a frozen month, especially rare but costly intents (cancellations, complaints).</li></ol>
+      <p><b>Answer:</b> Run a pilot: teacher labels ~5,000–10,000 emails, humans review disagreements and rare classes, SFT a small open model with LoRA, and compare with the frontier on a held-out later month. Ship only if it is within an agreed margin on critical intents; route low-confidence cases back to the frontier. Re-distil when intents or the teacher change.</p>
+      <p><b>Common trap:</b> training on unchecked teacher labels. The student copies the teacher’s mistakes and cannot beat the labels it was given.</p>
+    </details>
+
+    <details><summary>[Gaming · Interview] A game studio wants NPC dialogue that players find more fun, and also wants NPCs to give correct quest hints that a script can verify against the quest state. Preference tuning or RL? Both?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split the two goals: “fun” is taste with many acceptable answers; “correct hint” is checkable.</li><li>Taste → preference data (which of two lines did players or writers prefer). Checkable → a reward function.</li><li>Name the risks of each: noisy preferences; reward hacking (e.g. hints that just recite all quest state).</li></ol>
+      <p><b>Answer:</b> Use both, in stages. First SFT on writer-approved dialogue for voice. Then DPO on writer-ranked pairs (or KTO on player thumbs logs) for “fun”. For hints, either RL (GRPO) with the quest-state checker as reward, or simply validate hints at runtime and regenerate on failure, which may be enough. Evaluate with writer review plus the automated hint check, and watch length drift and spoilers.</p>
+      <p><b>Common trap:</b> using RL on “fun” with an LLM judge as reward. Without a trustworthy checker, the model learns to please the judge, not players.</p>
+    </details>
+  </div>
+</section>

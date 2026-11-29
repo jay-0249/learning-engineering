@@ -1,0 +1,14 @@
+<section id="lab-agent">
+<div class="head">
+<p class="eyebrow">CHAPTER 2 · HANDS-ON LAB · LANGGRAPH AGENT</p>
+<h2>Build an agent that asks first and survives crashes</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">YOU BUILD</p><p class="bt">ExceptionDesk, a parcel agent</p><p class="sm">A LangGraph StateGraph with 4 read and 2 write tools (credit, reroute) over SQLite. Policy lives in code, not the prompt.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">YOU LEARN</p><p class="bt">13 labs, one skill each</p><p class="sm">State and reducers, the agent loop, structured output, checkpoints and resume, human approval with interrupt(), retries and timeouts, idempotency keys, streaming, memory, fake-model tests, pass^k evals, limits.</p></div>
+<div class="card b pop" style="--i:3"><p class="fhead">REAL RESULTS</p><p class="bt">Crash it on purpose</p><p class="sm">Kill the process right after a £40 credit: with sync durability + an idempotency key, resume finds "already done" and one credit row. With "exit" durability it asks to approve a credit already paid.</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px"><p class="fhead">EVALS AND BUGS, EACH A LESSON</p><p class="sm">pass@1 0.98 but pass^5 0.91 · a tool result saying <b>needs_human_approval</b> stopped the model calling the credit tool · a catch-all error handler hid a code bug as an "outage" · recursion_limit resets per invoke.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/E4uZMGATrL5bE1UdcZTugh" target="_blank" style="color:inherit;text-decoration:underline">LangGraph agent lab →</a></p>
+<aside>Practice for the agents chapter. LangGraph 1.2: note that create_react_agent is deprecated in favour of langchain's create_agent, and checkpoint_during became durability. The whole build cost about 14 cents of model calls across 276 calls; the reply cache in the zip replays evals for free. Interview line: an approval step is only safe if the write behind it is idempotent and the checkpoint is saved before the next step.</aside>
+</section>

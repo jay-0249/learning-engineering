@@ -1,0 +1,17 @@
+<section id="o-dashboard">
+<div class="head">
+<p class="eyebrow">OBSERVABILITY · THE PRODUCTION DASHBOARD</p>
+<h2>Google’s four golden signals, plus cost and quality</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card pop" style="--i:1"><p class="tag def">LATENCY</p><p class="sm">p50 / p95 / p99 end to end, time to first token, per-step time. Chart failed requests separately.</p></div>
+<div class="card pop" style="--i:2"><p class="tag def">TRAFFIC</p><p class="sm">Requests per second, plus input and output tokens per minute, since provider limits are set in tokens.</p></div>
+<div class="card pop" style="--i:3"><p class="tag def">ERRORS</p><p class="sm">429s, 5xx, timeouts, schema failures, refusals, truncated outputs, tool errors. Wrong-but-200 counts too.</p></div>
+<div class="card pop" style="--i:4"><p class="tag def">SATURATION</p><p class="sm">Headroom against rate limits, queue depth, concurrency. Rising latency often warns first.</p></div>
+<div class="card y pop" style="--i:5"><p class="tag def">COST</p><p class="sm">Dollars per request, per completed task and per customer. Cache hit rate.</p></div>
+<div class="card b pop" style="--i:6"><p class="tag def">QUALITY</p><p class="sm">Online judge scores on sampled traffic, thumbs-down rate, fallback rate, steps per task.</p></div>
+</div>
+<div class="band k fade" style="--i:7"><x-icon name="Clock" class="ic"></x-icon><p class="sm ink"><b>SLOs:</b> pick an indicator (p95 time to first token, availability, or the share of sampled answers that pass the judge), set a target, and treat 1 − target as your error budget. When the budget runs out, freeze prompt and model changes.</p></div>
+<p class="src">Sources: Google SRE book (“Monitoring Distributed Systems”, “Service Level Objectives”); Anthropic and OpenAI rate-limit docs.</p>
+<aside>The SRE book says alerts should fire on symptoms (users are affected) and causes are for debugging. It also calls a 100% reliability target unrealistic and undesirable: the error budget is what lets you ship changes. Adding a quality SLI is the LLM-specific twist, because an LLM app can be fast and “up” while giving bad answers.</aside>
+</section>

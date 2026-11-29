@@ -1,0 +1,24 @@
+<section id="t-choose">
+<div class="head">
+<p class="eyebrow">TOOLBOX · THE FDE DECISION</p>
+<h2>How to choose at a customer</h2>
+</div>
+<div class="row" style="gap:36px;align-items:flex-start">
+<table style="width:980px">
+<tr class="th"><th style="width:52%">If the customer…</th><th style="width:48%">Reach for</th></tr>
+<tr><td>Must keep data on their own servers</td><td>Self-hosted Langfuse or Opik</td></tr>
+<tr class="alt"><td>Builds on LangChain / LangGraph</td><td>LangSmith</td></tr>
+<tr><td>Runs on Databricks / Datadog / W&amp;B</td><td>MLflow / Datadog LLM Obs / Weave</td></tr>
+<tr class="alt"><td>Buys only through their cloud provider</td><td>Vertex, Azure Foundry or Bedrock evals</td></tr>
+<tr><td>Has a Python team wanting CI tests</td><td>DeepEval</td></tr>
+<tr class="alt"><td>Compares prompts and models, any language</td><td>promptfoo</td></tr>
+<tr><td>Needs to diagnose a RAG pipeline</td><td>Ragas metrics or the TruLens triad</td></tr>
+</table>
+<div class="col" style="flex:1;gap:16px">
+<div class="card y pop" style="--i:2"><p class="bt">A sane default stack</p><p class="sm">OpenTelemetry tracing → the customer’s platform · code checks + DeepEval or promptfoo in CI · Ragas for RAG · red team before launch · Llama Guard or provider moderation at runtime · online judge on sampled traces</p></div>
+<div class="card o pop" style="--i:3"><p class="bt">The expert warning</p><p class="sm">Hamel Husain and Eugene Yan both caution that generic, ready-made metrics correlate poorly with your real task. Use tools to run your error analysis, not to replace it.</p></div>
+</div>
+</div>
+<p class="src">Sources: platform and library docs above; Hamel Husain’s evals FAQ and Eugene Yan’s writing on evals (excerpts).</p>
+<aside>A strong interview answer names the constraint first: “Because claims data can’t leave their VPC, I’d self-host Langfuse, instrument with OpenTelemetry, and run DeepEval checks in their CI. Ragas faithfulness and context recall would tell us whether retrieval or generation is failing.” Then add the caveat that the metrics come from your own error analysis, not the tool’s default catalog.</aside>
+</section>

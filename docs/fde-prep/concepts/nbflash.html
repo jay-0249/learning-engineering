@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notebook flash revision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="anim.css">
+<style>
+.wrap{max-width:860px}
+[hidden]{display:none!important}
+.panel h2{font-size:18px}
+.group{margin-top:16px} .group:first-of-type{margin-top:10px}
+.group h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--display);font-size:14px;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{border-color:var(--clay)}
+.chip[aria-pressed="true"]{background:var(--clay-soft);border-color:var(--clay)}
+.chip.sec[aria-pressed="true"]{background:var(--clay);border-color:var(--clay);color:#fff}
+.chip.sec[aria-pressed="mixed"]{border-color:var(--clay);border-style:dashed}
+.chip .n{font-family:var(--mono);font-size:12px;opacity:.75}
+.opts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:18px;font-family:var(--display);font-size:14px}
+.opts label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.opts input{width:20px;height:20px;accent-color:var(--clay)}
+.startrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+.startrow .sel{font-family:var(--mono);font-size:13px;color:var(--muted);flex:1 1 160px}
+.big{font-family:var(--display);font-size:17px;font-weight:600;border-radius:14px;padding:14px 22px;min-height:56px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.big:hover{border-color:var(--clay)}
+.big.primary{background:var(--clay);border-color:var(--clay);color:#fff}
+.big.good{background:var(--olive);border-color:var(--olive);color:#fff}
+.big[disabled]{opacity:.45;cursor:default}
+.big .k{font-family:var(--mono);font-size:12px;font-weight:400;opacity:.8;margin-left:8px}
+.link{font-family:var(--display);font-size:14px;background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;padding:10px 4px;min-height:44px}
+.link:hover{color:var(--clay)}
+/* Leitner strip */
+.leit{margin-top:20px}
+.leit .bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line);gap:2px}
+.leit .bar i{display:block;height:100%;transition:flex-grow .35s}
+.b1{background:var(--clay)} .b2{background:var(--amber)} .b3{background:var(--olive)}
+.leit .legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-family:var(--display);font-size:13px;color:var(--muted)}
+.leit .legend span{display:inline-flex;align-items:center;gap:6px}
+.leit .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.leit .legend b{font-family:var(--mono);color:var(--ink);font-weight:600}
+/* drill */
+.top{display:flex;align-items:center;gap:12px;margin-top:20px;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.prog{flex:1;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--clay);border-radius:999px;transition:width .35s}
+.card{display:block;width:100%;margin-top:14px;perspective:1400px;border:none;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:22px}
+.card .in{display:grid;transition:transform .5s;transform-style:preserve-3d}
+.card.on .in{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:22px;border:1px solid var(--line);padding:22px 24px;min-height:min(46vh,340px);display:flex;flex-direction:column;gap:14px;min-width:0}
+.face.front{background:var(--surface)} .face.back{background:var(--sky-soft);border-color:var(--sky);transform:rotateY(180deg)}
+.face .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--display);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.face .hd .box{font-family:var(--mono);letter-spacing:0;text-transform:none}
+.face .q{font-family:var(--display);font-weight:600;font-size:clamp(22px,4.6vw,32px);line-height:1.22;margin:auto 0;text-wrap:balance;overflow-wrap:anywhere}
+.face .a{font-size:clamp(18px,3.4vw,22px);line-height:1.5;margin:auto 0;overflow-wrap:anywhere}
+.face .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--display);font-size:13px;color:var(--muted)}
+.watch{display:inline-flex;align-items:center;min-height:44px;font-family:var(--display);font-size:14px;font-weight:500}
+.card.swap .in{transition:none}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.grade .big{width:100%}
+.grade .one{grid-column:1/-1}
+.under{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.keys{font-family:var(--mono);font-size:12px;color:var(--muted)}
+@media (hover:none),(max-width:640px){.keys{display:none}}
+/* summary */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-family:var(--mono);font-size:28px;font-weight:600;line-height:1.1}
+.stat span{display:block;margin-top:4px;font-family:var(--display);font-size:13px;line-height:1.3;color:var(--muted)}
+.missed{margin:14px 0 0;padding-left:1.1em} .missed li{margin:4px 0}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+@media (max-width:520px){.face{padding:18px}.big{padding:14px 12px}.big .k{display:none}.acts .big{flex:1 1 100%}.stats{gap:8px}.stat{padding:12px 10px}.stat b{font-size:24px}}
+@media (prefers-reduced-motion:reduce){.card .in,.prog i,.leit .bar i{transition:none}}
+</style>
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="index.html">← Concepts in Motion</a><span>·</span><span>Notebook revision</span></nav>
+  <h1 style="margin-top:14px">Notebook flash revision</h1>
+  <p class="lede" id="lede">Every glossary term, interview question and exercise from the 25 library notebooks. Pick what to revise, flip each card, and grade yourself honestly. Cards you miss come back within a few turns; cards you know climb to box 3 and can be skipped next time.</p>
+
+  <section class="leit" aria-label="Progress across the chosen cards">
+    <div class="bar" id="lbar"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+    <div class="legend"><span><i class="b1"></i>Box 1 · learning <b id="n1">0</b></span><span><i class="b2"></i>Box 2 · nearly <b id="n2">0</b></span><span><i class="b3"></i>Box 3 · known <b id="n3">0</b></span></div>
+  </section>
+
+  <!-- setup -->
+  <section class="panel" id="setup" style="margin-top:18px">
+    <h2>Choose your deck</h2>
+    <div class="group"><h3>Sections</h3><div class="chips" id="secchips"></div></div>
+    <div class="group"><h3>Notebooks</h3><div class="chips" id="conchips"></div></div>
+    <div class="opts">
+      <label>Card type <select id="optKind" style="margin-left:6px;font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)"><option value="">All</option><option value="Term">Terms</option><option value="Interview">Interview questions</option><option value="Exercise">Exercises &amp; Q&amp;A</option></select></label>
+      <label><input type="checkbox" id="optShuffle" checked>Shuffle</label>
+      <label><input type="checkbox" id="optSkip">Skip cards I know (box 3)</label>
+    </div>
+    <div class="startrow">
+      <span class="sel" id="selinfo"></span>
+      <button class="link" id="reset" type="button">Reset progress</button>
+      <button class="big primary" id="start" type="button">Start round →</button>
+    </div>
+  </section>
+
+  <!-- drill -->
+  <section id="drill" hidden>
+    <div class="top"><span id="pos"></span><div class="prog" role="progressbar" aria-label="Round progress" aria-valuemin="0" id="progbar"><i id="prog"></i></div><span id="left"></span></div>
+    <button class="card" id="card" type="button" aria-label="Flash card. Press to flip.">
+      <div class="in">
+        <div class="face front"><div class="hd"><span id="cf"></span><span class="box" id="bf"></span></div><div class="q" id="q"></div><div class="ft"><span>Tap to flip</span></div></div>
+        <div class="face back"><div class="hd"><span id="cb"></span><span class="box">Answer</span></div><div class="a" id="a"></div><div class="ft"><span id="qb"></span></div></div>
+      </div>
+    </button>
+    <div class="grade">
+      <button class="big primary one" id="show" type="button">Show answer<span class="k">Space</span></button>
+      <button class="big" id="again" type="button" hidden>Again<span class="k">1</span></button>
+      <button class="big good" id="got" type="button" hidden>Got it<span class="k">2</span></button>
+    </div>
+    <div class="under"><a class="watch" id="watch" href="#">Read it in the notebook →</a><span class="keys">Space flip · 1 again · 2 got it</span><button class="link" id="quit" type="button">End round</button></div>
+    <p id="live" aria-live="polite" style="position:absolute;left:-9999px"></p>
+  </section>
+
+  <!-- summary -->
+  <section class="panel" id="summary" hidden style="margin-top:18px">
+    <span class="tag" id="sumtag">Round complete</span>
+    <h2 style="margin-top:10px;font-size:26px" id="sumh"></h2>
+    <div class="stats"><div class="stat"><b id="s1">0</b><span>cards revised</span></div><div class="stat"><b id="s2">0</b><span>right first time</span></div><div class="stat"><b id="s3">0</b><span>needed another go</span></div></div>
+    <div id="missedwrap" hidden><h3 style="margin-top:18px">Worth another look</h3><ul class="missed" id="missed"></ul></div>
+    <div class="acts"><button class="big primary" id="retry" type="button">Drill the missed ones</button><button class="big" id="anew" type="button">Same deck again</button><button class="big" id="change" type="button">Change deck</button></div>
+  </section>
+
+  <div class="foot"><span>Progress is kept in this browser only.</span><span><a href="index.html">All concepts →</a></span></div>
+</div>
+<script src="nbcards.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const CARDS=(window.CARDS||[]).filter(c=>c&&c.id&&c.front&&c.back);
+const CON=window.CONCEPTS||{};
+const byId={};CARDS.forEach(c=>byId[c.id]=c);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* storage: every access guarded, the page works fine without it */
+const KEY='nb-leitner-v1',KEYSEL='nb-flash-sel-v1';
+function load(k){try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:null;}catch(e){return null;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+let boxes=load(KEY)||{};
+const box=id=>{const b=boxes[id];return b===2||b===3?b:1;};
+
+/* deck catalogue: only concepts that actually have cards */
+const slugsWithCards=[];CARDS.forEach(c=>{if(!slugsWithCards.includes(c.slug))slugsWithCards.push(c.slug);});
+const title=s=>(CON[s]&&CON[s].title)||(CARDS.find(c=>c.slug===s)||{}).concept||s;
+const sections=(window.SECTIONS||[]).map(s=>({name:s.name,slugs:s.slugs.filter(x=>slugsWithCards.includes(x))})).filter(s=>s.slugs.length);
+const placed=new Set([].concat(...sections.map(s=>s.slugs)));
+const extra=slugsWithCards.filter(s=>!placed.has(s));if(extra.length)sections.push({name:'More',slugs:extra});
+const order=[].concat(...sections.map(s=>s.slugs));
+const count=s=>CARDS.filter(c=>c.slug===s).length;
+
+let sel=new Set(order);
+const saved=load(KEYSEL);
+if(saved&&Array.isArray(saved.slugs)){const k=saved.slugs.filter(s=>order.includes(s));if(k.length)sel=new Set(k);}
+let want=null;try{want=new URLSearchParams(location.search).get('c');}catch(e){}
+if(want){const k=want.split(',').filter(s=>order.includes(s));if(k.length)sel=new Set(k);}
+if(saved){if(typeof saved.shuffle==='boolean')$('optShuffle').checked=saved.shuffle;if(typeof saved.skip==='boolean')$('optSkip').checked=saved.skip;}
+
+const kindOk=c=>{const k=(document.getElementById('optKind')||{}).value||'';return !k||c.kind===k||(k==='Exercise'&&c.kind==='Q&A');};
+const deck=()=>CARDS.filter(c=>sel.has(c.slug)&&kindOk(c));
+const playable=()=>deck().filter(c=>!$('optSkip').checked||box(c.id)<3);
+
+function chips(){
+  const all=sel.size===order.length;
+  $('secchips').innerHTML=`<button class="chip sec" type="button" data-all aria-pressed="${all}">All<span class="n">${CARDS.length}</span></button>`+
+   sections.map((s,i)=>{const on=s.slugs.filter(x=>sel.has(x)).length;const st=on===s.slugs.length?'true':on?'mixed':'false';
+    return `<button class="chip sec" type="button" data-sec="${i}" aria-pressed="${st}">${esc(s.name)}<span class="n">${s.slugs.reduce((a,x)=>a+count(x),0)}</span></button>`;}).join('');
+  $('conchips').innerHTML=order.map(s=>`<button class="chip" type="button" data-slug="${esc(s)}" aria-pressed="${sel.has(s)}">${esc(title(s))}<span class="n">${count(s)}</span></button>`).join('');
+  const d=deck(),p=playable();
+  $('selinfo').textContent=d.length?`${p.length} card${p.length===1?'':'s'} to revise`+(p.length<d.length?` · ${d.length-p.length} known, skipped`:''):'Choose at least one concept';
+  $('start').disabled=!p.length;
+  save(KEYSEL,{slugs:[...sel],shuffle:$('optShuffle').checked,skip:$('optSkip').checked});
+  leitner();
+}
+function leitner(){const n=[0,0,0];deck().forEach(c=>n[box(c.id)-1]++);
+  [...$('lbar').children].forEach((el,i)=>{el.style.flexGrow=n[i];el.style.display=n[i]?'':'none';});
+  $('n1').textContent=n[0];$('n2').textContent=n[1];$('n3').textContent=n[2];}
+$('secchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
+  if(b.hasAttribute('data-all')){sel=sel.size===order.length?new Set():new Set(order);}
+  else{const s=sections[+b.dataset.sec].slugs,allOn=s.every(x=>sel.has(x));
+    if(sel.size===order.length&&sections.length>1)sel=new Set(s);          // from "All", a section tap means "just this one"
+    else s.forEach(x=>allOn?sel.delete(x):sel.add(x));}
+  chips();});
+$('conchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const s=b.dataset.slug;
+  if(sel.size===order.length&&order.length>1)sel=new Set([s]);else sel.has(s)?sel.delete(s):sel.add(s);chips();});
+$('optShuffle').addEventListener('change',chips);$('optSkip').addEventListener('change',chips);$('optKind').addEventListener('change',chips);
+let armed=0;
+$('reset').addEventListener('click',()=>{const b=$('reset');
+  if(Date.now()-armed>4000){armed=Date.now();b.textContent='Tap again to reset every card to box 1';setTimeout(()=>{if(armed&&Date.now()-armed>=4000){armed=0;b.textContent='Reset progress';}},4100);return;}
+  armed=0;boxes={};try{localStorage.removeItem(KEY);}catch(e){}b.textContent='Progress reset';setTimeout(()=>b.textContent='Reset progress',1800);chips();});
+
+/* round state */
+let queue=[],total=0,done=0,missed=new Set(),firstTry=0,cur=null,flipped=false,view='setup';
+function show(v){view=v;$('setup').hidden=v!=='setup';$('drill').hidden=v!=='drill';$('summary').hidden=v!=='summary';
+  $('lede').hidden=v!=='setup';window.scrollTo(0,0);}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function begin(ids){queue=ids.slice();if($('optShuffle').checked)shuffle(queue);
+  total=queue.length;done=0;missed=new Set();firstTry=0;show('drill');next();}
+function next(){
+  if(!queue.length)return finish();
+  cur=queue[0];const c=byId[cur];flipped=false;
+  const el=$('card');el.classList.add('swap');el.classList.remove('on');void el.offsetWidth;el.classList.remove('swap');
+  $('cf').textContent=$('cb').textContent=c.concept+' · '+c.kind;$('bf').textContent='Box '+box(cur);
+  $('q').innerHTML=c.front;$('a').innerHTML=c.back;$('qb').innerHTML=c.front;
+  $('watch').href=c.url;$('watch').target='_blank';$('watch').rel='noopener';$('q').style.fontSize=(c.front.replace(/<[^>]+>/g,'').length>160)?'clamp(17px,3vw,21px)':'';$('a').style.fontSize=(c.back.replace(/<[^>]+>/g,'').length>420)?'clamp(15px,2.6vw,18px)':'';
+  $('show').hidden=false;$('again').hidden=$('got').hidden=true;
+  const rep=queue.filter(id=>missed.has(id)).length;
+  $('pos').textContent=`${Math.min(done+1,total)} / ${total}`;$('left').textContent=rep?`${rep} to repeat`:'';
+  $('prog').style.width=(total?100*done/total:0)+'%';$('progbar').setAttribute('aria-valuemax',total);$('progbar').setAttribute('aria-valuenow',done);
+  $('live').textContent='Question: '+$('q').textContent;leitner();
+}
+function flip(){if(view!=='drill'||!cur)return;flipped=!flipped;$('card').classList.toggle('on',flipped);
+  if(flipped){$('show').hidden=true;$('again').hidden=$('got').hidden=false;$('live').textContent='Answer: '+$('a').textContent;}}
+function grade(ok){if(view!=='drill'||!cur)return;if(!flipped){flip();return;}
+  const id=queue.shift();
+  if(ok){if(!missed.has(id)){firstTry++;boxes[id]=Math.min(3,box(id)+1);}   // a card missed this round stays in box 1 until a clean pass next time
+    done++;}
+  else{missed.add(id);boxes[id]=1;queue.splice(Math.min(3,queue.length),0,id);}  // comes back after at most three other cards
+  save(KEY,boxes);next();}
+function finish(){cur=null;leitner();show('summary');
+  const stopped=done<total;$('sumtag').textContent=stopped?'Round ended early':'Round complete';
+  const m=[...missed];$('s1').textContent=done;$('s2').textContent=firstTry;$('s3').textContent=m.length;
+  $('sumh').textContent=!done?'Nothing graded this time':m.length===0?'Clean sweep. Every card right first time.':firstTry>=m.length?'Good round. A few to tighten up.':'These need another pass. That’s what the round is for.';
+  $('missedwrap').hidden=!m.length;
+  $('missed').innerHTML=m.map(id=>{const c=byId[id];return `<li>${c.front} <a href="${c.url}" target="_blank" rel="noopener">${esc(c.concept)} →</a></li>`;}).join('');
+  $('retry').hidden=!m.length;$('retry').dataset.ids=m.join('|');
+  $('anew').classList.toggle('primary',!m.length);}
+$('start').addEventListener('click',()=>{const p=playable();if(p.length)begin(p.map(c=>c.id));});
+$('card').addEventListener('click',flip);$('show').addEventListener('click',flip);
+$('again').addEventListener('click',()=>grade(false));$('got').addEventListener('click',()=>grade(true));
+$('quit').addEventListener('click',finish);
+$('retry').addEventListener('click',()=>begin($('retry').dataset.ids.split('|').filter(id=>byId[id])));
+$('anew').addEventListener('click',()=>{const p=playable();if(p.length)begin(p.map(c=>c.id));else{show('setup');chips();}});
+$('change').addEventListener('click',()=>{show('setup');chips();});
+document.addEventListener('keydown',e=>{if(view!=='drill'||e.metaKey||e.ctrlKey||e.altKey)return;
+  const t=e.target,onBtn=t&&t.closest&&t.closest('button,a');
+  if(e.key===' '||e.code==='Space'){if(onBtn&&t.id!=='card'&&t.id!=='show'&&!t.closest('#card'))return;e.preventDefault();flip();}
+  else if(e.key==='Enter'){if(onBtn)return;e.preventDefault();flip();}
+  else if(e.key==='1'){e.preventDefault();grade(false);}
+  else if(e.key==='2'){e.preventDefault();grade(true);}});
+
+if(!CARDS.length){$('setup').innerHTML='<h2>No cards yet</h2><p style="margin:8px 0 0">The flash cards are collected from the notebooks. Once they are built, they will appear here. Meanwhile, <a href="index.html">browse the concepts</a>.</p>';document.querySelector('.leit').hidden=true;}
+else chips();
+})();
+</script>
+</body></html>

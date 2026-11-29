@@ -1,0 +1,32 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  59%|█████▉    | 160/272 [00:00<00:00, 1549.69it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 1751.53it/s]
+/tmp/claude-0/-home-user/c5fd174b-3e6a-5583-9dcc-0a90392ae758/scratchpad/labs/ft/.venv/lib/python3.13/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+8/184 done, 85s
+16/184 done, 111s
+24/184 done, 137s
+32/184 done, 165s
+40/184 done, 192s
+48/184 done, 217s
+56/184 done, 242s
+64/184 done, 300s
+72/184 done, 548s
+80/184 done, 722s
+88/184 done, 754s
+96/184 done, 774s
+104/184 done, 852s
+112/184 done, 921s
+120/184 done, 992s
+128/184 done, 1040s
+136/184 done, 1159s
+144/184 done, 1251s
+152/184 done, 1331s
+160/184 done, 1402s
+168/184 done, 1503s
+176/184 done, 1528s
+184/184 done, 1553s
+timing {'seconds': 1553.1000000000001, 'n': 184, 'new_tokens': 20870, 'per_example_s': 8.44}
+lr2e-5         test_iid  n= 64 F1=0.000 (0.0, 0.0) exact=0.000 json_valid=0.000
+lr2e-5         test_ood  n=120 F1=0.000 (0.0, 0.0) exact=0.000 json_valid=0.000
+lr2e-5         all       n=184 F1=0.000 (0.0, 0.0) exact=0.000 json_valid=0.000
+per-field F1 (all): {'intent': 0.0, 'reference': 0.0, 'pickup_date': 0.0, 'origin_postcode': 0.0, 'destination_postcode': 0.0, 'pieces': 0.0, 'weight_kg': 0.0, 'service': 0.0, 'hazardous': 0.0}

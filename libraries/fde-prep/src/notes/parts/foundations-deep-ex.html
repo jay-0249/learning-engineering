@@ -1,0 +1,90 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Cost-estimation and model-choice problems. Try each one on paper first, then open it. The answers show the thinking trail: clarify the goal, find the key quantity, estimate, compare options, decide, name the risk. Prices are the Nov 2026 list prices quoted in these notes; scenarios and volumes are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Media · Warm-up] A news publisher summarises 1,200-word English articles and now wants the same for several other languages. Roughly how many input tokens is one English article, and what could the same article cost in tokens elsewhere?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use the rule of thumb: 1 token ≈ ¾ English word, so tokens ≈ words ÷ 0.75.</li><li>Recall the language tax: the same text can take up to 15× more tokens in some languages.</li><li>Decide what to do with the uncertainty: measure, do not assume.</li></ol>
+      <p><b>Answer:</b> 1,200 ÷ 0.75 = 1,600 tokens in English. A language with a 3× tax: 4,800 tokens; the worst case in the notes (15×): 24,000 tokens, for the same article. Price each language separately by running a sample through the provider’s token counter, and expect quality differences too (speakers of many languages pay more for worse results).</p>
+      <p><b>Common trap:</b> scaling the English budget by article count. Token counts, not word counts, drive the bill.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A university team wants to paste a 900K-token textbook into Opus 5.5 (1M context, 128K output, $4 per 1M input) and ask for a 200K-token study guide in one call. What goes wrong, and what does each call cost?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check both limits: input + output must fit the window, and output has its own cap.</li><li>Cost the input: 900,000 × $4 ÷ 1M.</li><li>Ask whether “fits” means “works well”.</li></ol>
+      <p><b>Answer:</b> Two limits break. 900K + 200K = 1.1M exceeds the 1M window, and 200K exceeds the 128K output limit, so the request fails or is cut short. Input alone costs 900,000 × $4 ÷ 1M = $3.60 per call (a cache read at 0.05× would be $0.18 if they reuse the book). Even if it fitted, quality falls with length. Better: generate the guide chapter by chapter, each with that chapter plus a short outline of the book.</p>
+      <p><b>Common trap:</b> treating the window as a target. It is a ceiling; useful length for reasoning is well below it.</p>
+    </details>
+
+    <details><summary>[Agriculture · Warm-up] A vendor pitches an agritech client: “our model leads most benchmarks, so it will be best for your crop-advice assistant.” What do you check before agreeing?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask who ran the benchmarks: the vendor (an upper bound) or an independent board?</li><li>Ask what settings: effort level and harness change scores a lot (Opus 5.5: 59.1 at max vs 48.3 at medium).</li><li>Ask whether any benchmark resembles the client’s task: agronomy questions, local languages, cost per answer.</li></ol>
+      <p><b>Answer:</b> Check independent boards (Artificial Analysis, Terminal-Bench) for rank and cost to run; the notes show Google claimed Neon led most benchmarks while it ranked #3 and #8 independently. Then build a small eval from real farmer questions with agronomists’ answers, and compare two or three models on accuracy, cost per answer and latency, on the exact endpoint you would use.</p>
+      <p><b>Common trap:</b> comparing scores across index versions or efforts. A re-based index is not comparable with the old one.</p>
+    </details>
+
+    <details><summary>[Retail / e-commerce · Applied] Generate descriptions for 50,000 products: ~400 input tokens and ~250 output tokens each. Compare Haiku 5.5 ($0.10 / $0.50), Sonnet 5.5 ($2 / $10) and Opus 5.5 ($4 / $20), and the effect of the Batch API (−50%).</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Cost per item = 400 × input price + 250 × output price, ÷ 1M.</li><li>Multiply by 50,000; halve for Batch.</li><li>Note it is not user-facing, so Batch is free money.</li></ol>
+      <p><b>Answer:</b> Haiku: (400 × 0.10 + 250 × 0.50) ÷ 1M = $0.000165 per item → $8.25 total, $4.13 with Batch. Sonnet: (800 + 2,500) ÷ 1M = $0.0033 → $165, $82.50 with Batch. Opus: (1,600 + 5,000) ÷ 1M = $0.0066 → $330, $165 with Batch. All are small; the real decision is quality. Have merchandisers rate 100 descriptions from each tier, pick the cheapest that passes, and run it as a Batch job.</p>
+      <p><b>Common trap:</b> optimising a $165 job for a week. Spend the effort on the eval rubric instead.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A clinical-note summariser runs 20,000 times a day on Opus 5.5: an 8K-token fixed prefix (instructions + guidelines), a 3K-token note, 600 output tokens. Prices: $4 input, $0.20 cache read (0.05×), $20 output per 1M. Daily and monthly cost with and without caching?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split input: the 8K prefix is identical every call (cacheable); the note is new each time.</li><li>Cost per call both ways.</li><li>Check the cache-write premium: at 20,000 calls a day the 5-minute cache stays warm, so writes are rare.</li></ol>
+      <p><b>Answer:</b> Cached: 8,000 × $0.20 + 3,000 × $4 + 600 × $20, ÷ 1M = $0.0016 + $0.012 + $0.012 = $0.0256 per call → $512/day ≈ $15,360 per 30 days. Uncached: 11,000 × $4 ÷ 1M + $0.012 = $0.056 → $1,120/day ≈ $33,600. Caching saves ~54%. A cache write costs 8,000 × $4 × 1.25 ÷ 1M = $0.04, negligible. Next lever: test Sonnet 5.5 on the same shape ($0.0128 per call, ≈ $256/day) against clinicians’ ratings.</p>
+      <p><b>Common trap:</b> putting the patient ID or date at the start of the prompt, which breaks the cache. Volatile content goes last.</p>
+    </details>
+
+    <details><summary>[Banking / fintech · Applied] Two models for dispute triage, 3,000 input tokens per task. Model A ($2 / $10) writes 1,500 output tokens and resolves 70% of tasks. Model B ($4 / $20) writes 600 and resolves 90%. Which is cheaper per resolved task? What if each failure costs a $4 human review?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Cost per task = input × price + output × price.</li><li>Cost per resolved task = cost per task ÷ success rate.</li><li>Then add the cost of failures, which usually dominates.</li></ol>
+      <p><b>Answer:</b> A: 3,000 × $2 + 1,500 × $10, ÷ 1M = $0.006 + $0.015 = $0.021 per task; ÷ 0.7 = $0.030 per resolved task. B: 3,000 × $4 + 600 × $20, ÷ 1M = $0.012 + $0.012 = $0.024; ÷ 0.9 ≈ $0.027. B, the “twice as expensive” model, is cheaper per resolved task. With $4 per failure: A = $0.021 + 0.3 × $4 = $1.221 per task; B = $0.024 + 0.1 × $4 = $0.424. B is ~2.9× cheaper overall. The model bill is noise next to failure handling.</p>
+      <p><b>Common trap:</b> reading the price list. A’s per-token price is half of B’s, but it writes 2.5× the output and fails three times as often.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] A warehouse voice assistant must finish a 120-token answer within 3 s. Illustrative measured figures: Sonnet 5.5 low effort 3.7 s to first token, ~133 tokens/s; GPT-6.2 Sol low 2.0 s, ~60 tokens/s; GPT-6 Luna non-reasoning ~1.3 s, ~118 tokens/s. Which can meet it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total time ≈ TTFT + output tokens ÷ speed.</li><li>Compute each; compare with 3 s.</li><li>If only a small model fits, check quality on evals before committing.</li></ol>
+      <p><b>Answer:</b> Sonnet: 3.7 + 120 ÷ 133 ≈ 3.7 + 0.90 = 4.60 s. Sol: 2.0 + 120 ÷ 60 = 4.00 s. Luna: 1.3 + 120 ÷ 118 ≈ 1.3 + 1.02 = 2.32 s. Only the non-reasoning model fits, with ~0.7 s left for speech and network. It is also cheap ($0.10 / $0.50). Verify on warehouse questions; if quality is short, shorten answers or route only hard questions to a slower model with a spoken “checking…” filler.</p>
+      <p><b>Common trap:</b> picking the fastest tokens-per-second model. For short answers, time to first token dominates.</p>
+    </details>
+
+    <details><summary>[Gaming · Applied] An NPC chat on Haiku 5.5 runs 30 turns; each turn adds 400 tokens of history (including the NPC’s 60-token reply). Input $0.10, cache read $0.01 (0.1×), cache write $0.125 (1.25×), output $0.50 per 1M. Cost per conversation with and without caching, and per 1M conversations?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Stateless API: turn n resends 400 × n tokens. Total input = 400 × (1 + … + 30) = 400 × 465 = 186,000 tokens; the last prompt is 12,000 (below Haiku’s 100K price step).</li><li>With caching, each turn reads the previous history from cache and writes only the new 400.</li><li>Output is the same either way: 30 × 60 = 1,800 tokens.</li></ol>
+      <p><b>Answer:</b> Uncached: 186,000 × $0.10 ÷ 1M = $0.0186, plus output 1,800 × $0.50 ÷ 1M = $0.0009 → $0.0195. Cached: cache reads 186,000 − 12,000 = 174,000 × $0.01 ÷ 1M = $0.00174; writes 12,000 × $0.125 ÷ 1M = $0.0015; output $0.0009 → ≈ $0.00414. About 4.7× cheaper (−79%). Per 1M conversations: ≈ $19,500 vs ≈ $4,140. (Assumes the cache stays warm between turns and ignores the 512-token cache minimum on the first turn.)</p>
+      <p><b>Common trap:</b> costing only the new tokens per turn (30 × 400 = 12,000). Resending history makes input grow with the square of the turn count.</p>
+    </details>
+
+    <details><summary>[SaaS · Interview] A SaaS client spends ~$60 a month on an open model through an API (300M tokens at ~$0.20 per 1M blended) and wants to self-host on an H200 at $3.99/h to “save money”. The model serves ~7,000 tokens/s per H200 at full load. Advise.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Fixed cost of one GPU: 24 × 30 × $3.99 ≈ $2,873 a month, busy or idle.</li><li>Capacity: 7,000 × 3,600 × 24 × 30 ≈ 18.1B tokens a month at 100% busy.</li><li>Break-even volume: $2,873 ÷ $0.20 per 1M ≈ 14.4B tokens a month, i.e. ≈ 79% sustained utilisation.</li><li>Add what is not in the numbers: engineers, on-call, upgrades, a second GPU for redundancy.</li></ol>
+      <p><b>Answer:</b> Stay on the API. Self-hosting costs ~48× today’s bill and only breaks even near 80% round-the-clock utilisation, about 48× their current volume. At 30% utilisation the GPU’s cost is 3.99 ÷ (7,000 × 3,600 × 0.3 ÷ 1M) ≈ $0.53 per 1M, more than the API. Revisit only for a residency or air-gap mandate, or sustained volume in the tens of billions of tokens a month, and eval the exact endpoint either way.</p>
+      <p><b>Common trap:</b> quoting the 100%-busy cost ($0.16 per 1M) as the self-hosted price. Cost scales with 1 ÷ utilisation.</p>
+    </details>
+
+    <details><summary>[Legal · Interview] A law firm wants “the best model” for contract review. Options from the notes: Fable 5.2 (index 64.8, $22,191 to run the index), Opus 5.5 at max (59.1, $8,910) and at medium (48.3, $2,031). On Terminal-Bench 4.1, Fable and Opus tie. What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the metric: missed risky clauses (recall of issues) and lawyer review time, not an index score.</li><li>Quantify the gaps: Fable vs Opus medium costs 22,191 ÷ 2,031 ≈ 10.9× for +16.5 points; Fable vs Opus max ≈ 2.5× for +5.7 points.</li><li>Note independent signals disagree with launch tables: a coding-agent tie at ~3.5× the cost.</li></ol>
+      <p><b>Answer:</b> Build a contract eval with the firm’s lawyers (clauses they care about, known bad contracts). Start with Opus 5.5 as the default and test medium vs max effort; route only the hardest or highest-value matters to Fable 5.2 if the eval shows it catches issues the others miss. Measure cost per reviewed contract and keep a human lawyer as the final check, since vendor quality numbers are upper bounds.</p>
+      <p><b>Common trap:</b> buying the top index score for every document. Most contracts are routine; tiered routing with escalation on eval failure is the notes’ recommended practice.</p>
+    </details>
+
+    <details><summary>[HR / recruiting · Interview] A recruiting platform’s CV-screening assistant costs ~$25,000 a month on Sonnet 5.5: 10B input tokens (none cached) and 0.5B output. About 70% of each prompt is the same job description and rubric; 40% of screening can wait overnight. Cut the bill in half.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Check the baseline: 10,000M × $2 + 500M × $10 = $20,000 + $5,000 = $25,000.</li><li>Find the biggest line: uncached input (80%). Caching attacks it directly.</li><li>Then apply Batch to work that is not interactive.</li></ol>
+      <p><b>Answer:</b> Caching the stable 70%: 7,000M × $0.10 + 3,000M × $2 + $5,000 = $700 + $6,000 + $5,000 = $11,700 (−53%). Adding Batch (−50%) to the overnight 40% of uncached input and output: $700 + $6,000 × (0.6 + 0.4 × 0.5) + $5,000 × (0.6 + 0.4 × 0.5) = $700 + $4,800 + $4,000 = $9,500 (−62%). Order the prompt so the job description and rubric come first and each CV last. Next, test a lower effort or Haiku 5.5 for first-pass filtering with evals, and check for bias in screening outcomes before and after any change.</p>
+      <p><b>Common trap:</b> jumping to a cheaper model first. It risks quality on a sensitive decision, while caching and batching cut cost without changing outputs.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An airline wants its assistant to “know” fares and baggage rules and to sound on-brand. The team proposes fine-tuning on fare tables via OpenAI. What do you recommend?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate knowledge (fares, rules: change often) from behaviour (tone: stable).</li><li>Recall the evidence: RAG consistently beat unsupervised fine-tuning for injecting knowledge.</li><li>Check feasibility: OpenAI fine-tuning is closed to new users and training ends 15 Dec 2026.</li></ol>
+      <p><b>Answer:</b> Fares and live availability come from tools (the fares API or database); baggage rules from RAG over the current policy pages with citations. Tone comes from prompting: a clear brand guide and 3–5 varied example replies in the system prompt, cached. Build an eval of real customer questions with correct answers. Consider fine-tuning or distillation only later, for a narrow high-volume task (e.g. a smaller model for routing intent) where evals prove a gain.</p>
+      <p><b>Common trap:</b> baking prices into weights. A tuned model quotes last month’s fares confidently, and retraining every fare change is slow and expensive.</p>
+    </details>
+  </div>
+</section>

@@ -1,0 +1,87 @@
+{
+ "env": {
+  "when": "2026-11-26 01:43",
+  "llama_cpp": "b12728",
+  "cpus": 4,
+  "loadavg_1m": 7.08,
+  "python": "3.13.18"
+ },
+ "schema": {
+  "type": "object",
+  "properties": {
+   "intent": {
+    "type": "string",
+    "enum": [
+     "where_is_parcel",
+     "redelivery",
+     "damaged_item",
+     "address_change",
+     "prohibited_item",
+     "other"
+    ]
+   },
+   "tracking_number": {
+    "type": [
+     "string",
+     "null"
+    ],
+    "pattern": "^PW[0-9]{10}GB$"
+   },
+   "escalate": {
+    "type": "boolean"
+   },
+   "reply": {
+    "type": "string",
+    "maxLength": 300
+   }
+  },
+  "required": [
+   "intent",
+   "tracking_number",
+   "escalate",
+   "reply"
+  ],
+  "additionalProperties": false
+ },
+ "gbnf": "root ::= \"where_is_parcel\" | \"redelivery\" | \"damaged_item\" | \"address_change\" | \"prohibited_item\" | \"other\"",
+ "rows": [
+  {
+   "mode": "prompt only",
+   "n": 12,
+   "schema_valid": 5,
+   "intent_correct": 4,
+   "mean_e2e_s": 8.24,
+   "invalid_examples": [
+    "{\n  \"intent\": \"where_is_parcel\",\n  \"tracking_number\": \"PW...GB\",\n  \"escalate\": false,\n  \"reply\": \"Your parcel is still o",
+    "{\n  \"intent\": \"where_is_parcel\",\n  \"tracking_number\": \"PW123GB\",\n  \"escalate\": false,\n  \"reply\": \"Your order is on its w"
+   ]
+  },
+  {
+   "mode": "json_object",
+   "n": 12,
+   "schema_valid": 8,
+   "intent_correct": 5,
+   "mean_e2e_s": 8.67,
+   "invalid_examples": [
+    "{\n  \"intent\": \"where_is_parcel\",\n  \"tracking_number\": \"PW...GB\",\n  \"escalate\": false,\n  \"reply\": \"Your parcel is still o",
+    "{\n  \"intent\": \"where_is_parcel\",\n  \"tracking_number\": \"PW123GB\",\n  \"escalate\": false,\n  \"reply\": \"Your order is on its w"
+   ]
+  },
+  {
+   "mode": "json_schema",
+   "n": 12,
+   "schema_valid": 12,
+   "intent_correct": 8,
+   "mean_e2e_s": 9.45,
+   "invalid_examples": []
+  },
+  {
+   "mode": "GBNF label grammar",
+   "n": 12,
+   "schema_valid": 12,
+   "intent_correct": 9,
+   "mean_e2e_s": null,
+   "invalid_examples": []
+  }
+ ]
+}

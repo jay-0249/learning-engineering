@@ -1,0 +1,16 @@
+<section id="a-constraints">
+<div class="head">
+<p class="eyebrow">AGENTS · REAL-WORLD CONSTRAINTS</p>
+<h2>The FDE reflex: name the constraint, then pick the design move</h2>
+</div>
+<div class="g3">
+<div class="card pop" style="--i:1"><p class="bt">If latency is tight</p><p class="sm">Workflow over agent loop. Route easy cases to a small model. Parallel tool calls. Stream. Pre-fetch context you know you’ll need.</p></div>
+<div class="card pop" style="--i:2"><p class="bt">If cost is tight</p><p class="sm">Avoid multi-agent unless the task is worth it. Cache the stable prefix. Concise tools. Big model leads, small models do the bulk work.</p></div>
+<div class="card pop" style="--i:3"><p class="bt">If actions are high-stakes</p><p class="sm">Pause between choosing a tool and running it. Human approval for writes. Sandbox. Full audit trail.</p></div>
+<div class="card pop" style="--i:4"><p class="bt">If data is regulated</p><p class="sm">Filter sensitive data before it reaches the model. Keep secrets out of context. Check data residency and retention.</p></div>
+<div class="card pop" style="--i:5"><p class="bt">If tasks run for hours</p><p class="sm">One serializable state object: pause, resume, fork. Checkpoints. Write the plan to external memory.</p></div>
+<div class="card pop" style="--i:6"><p class="bt">If knowledge changes often</p><p class="sm">Retrieval over fine-tuning: update an index, not a model. Cite sources.</p></div>
+</div>
+<p class="src">Sources: Anthropic, multi-agent research system; HumanLayer, “12-Factor Agents” (factors 3, 5, 6, 7, 13).</p>
+<aside>Interviewers rarely ask “what is an agent.” They describe a customer with constraints and watch which ones you notice. Practise saying the constraint first: “Because this action moves money, I’d gate it with approval.” Anthropic notes that token usage alone explained 80% of the performance variance on one research benchmark, so cost and quality really are linked.</aside>
+</section>

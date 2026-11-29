@@ -1,0 +1,184 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can code and has written a unit test, but has never evaluated an AI system. Read the fourteen ideas in order, then skim the glossary. Each idea has a plain definition, an analogy, a tiny worked example and why it matters. The expert notes below will then read as detail, not jargon.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Why AI needs a different kind of test</h3>
+      <p>A large language model (LLM) is <b>probabilistic</b>: it picks each word by chance from likely options, so the same input can give different outputs, and some are confidently wrong.</p>
+      <p><b>Analogy:</b> a new hire on a help desk. You don’t check one answer; you sit in on many calls and count how often they get it right.</p>
+      <p><b>Example:</b> ask “What is our refund window?” ten times. Nine answers say “30 days”, one says “60 days”. A unit test with one run might see a pass and stop. Run it ten times and you learn the true rate is about 90%.</p>
+      <p><b>Why it matters:</b> one passing run proves almost nothing. You need a rate measured over many realistic inputs.</p></div>
+
+    <div class="box y"><h3>2 · What an eval is</h3>
+      <p>An <b>eval</b> is a repeatable test: run your system on a set of inputs, apply grading logic to each output, and report a pass rate.</p>
+      <p><b>Analogy:</b> a unit test suite, but the answer is “87% pass” instead of “all green”.</p>
+      <p><b>Example:</b> 50 customer questions → system version v7 → a grader checks each → 44 pass. Pass rate = 44 ÷ 50 = 88%. Last week’s v6 scored 41 ÷ 50 = 82%. That comparison is the whole point.</p>
+      <p><b>Why it matters:</b> the formula <i>dataset + system version + grader → pass rate vs last version</i> lets you say “this change made things better” with evidence instead of a feeling (“vibe evals”).</p></div>
+
+    <div class="box y"><h3>3 · The golden set (eval set)</h3>
+      <p>A <b>golden set</b> is your fixed list of test inputs, each with what a good answer must do (sometimes the exact right answer).</p>
+      <p><b>Analogy:</b> a past exam paper with a mark scheme, reused to compare students fairly.</p>
+      <p><b>Example:</b> 60 cases: 40 copied from real user conversations, 20 written by hand for tricky edge cases (a question in two languages, two requests at once). Each row: <span class="mono">{"input": "...", "expect": {"escalate": true}}</span>.</p>
+      <p><b>Why it matters:</b> if the test data doesn’t look like production, a high score means nothing. Start from real traffic, add edge and adversarial (deliberately hostile) cases, and keep test cases out of your prompt’s examples or you are grading the model on answers you showed it.</p></div>
+
+    <div class="box y"><h3>4 · Graders: code, human, LLM-as-judge</h3>
+      <p>A <b>grader</b> is the thing that decides pass or fail. There are three kinds.</p>
+      <p><b>Code:</b> exact match, regex, “is it valid JSON?”, “was the database row updated?”. Cheap, fast, never changes its mind. <b>Human expert:</b> a domain expert (nurse, lawyer, claims lead) gives ground truth. Slow and costly but trusted. <b>LLM-as-judge:</b> another model reads the output with a rubric (a written marking guide) and says PASS or FAIL.</p>
+      <p><b>Analogy:</b> a spell-checker, a senior editor, and a trained junior editor who copies the senior’s taste.</p>
+      <p><b>Why it matters:</b> use code wherever the check is objective; use judges only for fuzzy things like tone or “unsupported claims”, and only after checking them against the expert (idea 10).</p></div>
+
+    <div class="box"><h3>5 · Pass/fail beats 1–5 scores</h3>
+      <p>A <b>binary</b> check returns only PASS or FAIL for one specific thing. A <b>score</b> (1–5 “helpfulness”) asks for a fuzzy number.</p>
+      <p><b>Analogy:</b> “Is the seatbelt fastened?” versus “Rate the car’s safety from 1 to 5.”</p>
+      <p><b>Example:</b> a tutoring bot averages 3.4 out of 5, then 3.6. What changed? Nobody knows. Replace it with three binary checks: “Did it give the final answer away?” (should be no), “Did it ask a guiding question?”, “Is the maths correct?”. Now 70% → 85% on the first check tells you exactly what improved.</p>
+      <p><b>Why it matters:</b> binary forces a decision, is easy to agree on, and points to a fix.</p></div>
+
+    <div class="box"><h3>6 · Metrics: pass rate, precision, recall, F1</h3>
+      <p>A <b>metric</b> is a number that summarises many grades. <b>Precision</b>: of the things the system flagged, how many were right? <b>Recall</b>: of the things it should have found, how many did it find? <b>F1</b> blends the two (their harmonic mean).</p>
+      <p><b>Analogy:</b> a fishing net. Precision: how much of the catch is fish, not boots. Recall: how many of the lake’s fish you caught.</p>
+      <p><b>Example:</b> an invoice reader should find 10 line items. It returns 8, of which 6 are real. Precision = 6 ÷ 8 = 75%. Recall = 6 ÷ 10 = 60%. F1 = 2×0.75×0.6 ÷ (0.75+0.6) ≈ 0.67.</p>
+      <p><b>Why it matters:</b> one average hides which way you fail. Report per field and per class.</p></div>
+
+    <div class="box y"><h3>7 · Error analysis: read the traces first</h3>
+      <p>A <b>trace</b> is the full record of one request: input, prompt, retrieved documents, tool calls, output. <b>Error analysis</b> means reading 20–50 traces by hand, writing a short note on each failure (“open coding”), then grouping notes into named <b>failure modes</b> (“axial coding”).</p>
+      <p><b>Analogy:</b> a doctor examining patients before ordering a lab test. You learn what to test for.</p>
+      <p><b>Example:</b> 40 traces, 14 failures. Notes group into: wrong date (7), forgot to escalate (4), invented a fact (3). Dates are half the failures, so they get the first check.</p>
+      <p><b>Why it matters:</b> generic metrics miss your real problems. The notebook calls this the highest-return activity; each failure mode then becomes one binary check.</p></div>
+
+    <div class="box"><h3>8 · Offline vs online evals</h3>
+      <p><b>Offline</b> evals run on your fixed golden set before you ship, often in <b>CI</b> (continuous integration: tests that run on every change). <b>Online</b> evals run graders on a sample of real, live traffic after you ship. An <b>A/B test</b> splits real users between two versions and compares business results.</p>
+      <p><b>Analogy:</b> a driving test on a closed course, then spot checks by a passenger once the driver is on real roads.</p>
+      <p><b>Example:</b> 60 offline cases on every pull request; in production, a judge scores 5% of conversations. A new failure found online is added to the offline set: the <b>data flywheel</b>.</p>
+      <p><b>Why it matters:</b> offline catches regressions cheaply; online catches what your test set never imagined.</p></div>
+
+    <div class="box y"><h3>9 · Regression evals and the CI gate</h3>
+      <p>A <b>regression</b> is something that used to work and now doesn’t. <b>Regression evals</b> cover behaviour you already have and should pass about 100%. <b>Capability evals</b> are hard cases you can’t pass yet; they start low and show progress. A <b>regression gate</b> blocks a change in CI if a regression check drops.</p>
+      <p><b>Analogy:</b> a pilot’s pre-flight checklist. Every item must pass, every flight.</p>
+      <p><b>Example:</b> baseline escalation check = 100%. A prompt edit drops it to 96% (2 of 50 cases). The build fails; the edit doesn’t merge.</p>
+      <p><b>Why it matters:</b> prompt edits, model upgrades and tool changes are deploys. Many real incidents in this notebook were “a change nobody treated as a deploy”.</p></div>
+
+    <div class="box y"><h3>10 · Validating the judge</h3>
+      <p>An LLM judge is itself a model that can be wrong. <b>Judge validation</b> (calibration) means labelling 50–100 outputs with the expert, running the judge on the same ones, and comparing.</p>
+      <p><b>Analogy:</b> before trusting a new thermometer, you check it against one you know is right.</p>
+      <p><b>Example:</b> 100 outputs; the expert says 90 pass, 10 fail. A lazy judge says PASS to all 100: 90% agreement, yet it catches 0 of 10 failures. So measure both directions: share of real passes it passes, and share of real failures it fails.</p>
+      <p><b>Why it matters:</b> in expert domains, one study found judges agreed with experts only 64–68% of the time. An unchecked judge gives false confidence.</p></div>
+
+    <div class="box"><h3>11 · Is the change real or noise?</h3>
+      <p>Pass rates on small sets wobble by chance. The <b>standard error</b> (SE) estimates that wobble: SE ≈ √(p(1−p)/n), where p is the pass rate and n the number of cases.</p>
+      <p><b>Analogy:</b> flip a fair coin 10 times and you may get 7 heads. That doesn’t make it unfair.</p>
+      <p><b>Example:</b> p = 0.8, n = 100: SE = √(0.8×0.2/100) = √0.0016 = 0.04, i.e. ±4 points. So 80% → 83% could easily be noise. Treat about 2 SE (8 points here) as the start of a real signal, or add cases.</p>
+      <p><b>Why it matters:</b> without this you will “fix” things that were never broken and ship things that never improved.</p></div>
+
+    <div class="box y"><h3>12 · pass@k vs pass^k</h3>
+      <p>Run the same task k times. <b>pass@k</b> = chance that <i>at least one</i> run succeeds = 1 − (1−p)^k. <b>pass^k</b> = chance that <i>all k</i> runs succeed = p^k.</p>
+      <p><b>Analogy:</b> pass@k is “can you hit the target if you get several shots?”; pass^k is “will you hit it every single time?”.</p>
+      <p><b>Example:</b> per-try success p = 0.8, k = 5. pass@5 = 1 − 0.2⁵ = 0.99968 ≈ 100%. pass^5 = 0.8⁵ ≈ 0.33 = 33%.</p>
+      <p><b>Why it matters:</b> pass@k suits code generation where you can test and pick one. A customer-facing agent must work every time, so pass^k is the honest number.</p></div>
+
+    <div class="box"><h3>13 · Agent evals: outcome vs trajectory</h3>
+      <p>An <b>agent</b> is an LLM that takes actions with tools in a loop. Grade the <b>outcome</b> (the end state: was the right database row changed, once?) and the <b>trajectory</b> (which tools it called, with what arguments, in what order), plus steps and cost per task.</p>
+      <p><b>Analogy:</b> a maths exam that marks both the final answer and the working.</p>
+      <p><b>Example:</b> “Change my delivery address.” Outcome check: address updated, one row. Trajectory check: called <span class="mono">verify_identity</span> before <span class="mono">update_address</span>. An agent that skipped verification still “succeeded” on outcome but fails a safety rule.</p>
+      <p><b>Why it matters:</b> outcome tells you whether it worked; trajectory tells you whether it worked safely and cheaply.</p></div>
+
+    <div class="box"><h3>14 · RAG: grade retrieval and generation separately</h3>
+      <p><b>RAG</b> (retrieval-augmented generation) means fetching relevant documents first, then letting the model answer from them. Two halves can fail. <b>Context precision/recall</b> grade the retriever (did we fetch the right chunks?). <b>Faithfulness</b> grades the generator (is every claim supported by those chunks?).</p>
+      <p><b>Analogy:</b> a student answering from library books. Wrong books, or misreading the right books?</p>
+      <p><b>Example:</b> the answer makes 2 claims; 1 is supported by the retrieved text. Faithfulness = 1 ÷ 2 = 0.5. If the needed chunk wasn’t retrieved at all, fix search, not the prompt.</p>
+      <p><b>Why it matters:</b> one blended score can’t tell you which half to fix.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow" aria-label="How the primer ideas connect">
+    <div class="st"><b>Read traces</b>20–50 real outputs, note each failure</div><span class="ar">→</span>
+    <div class="st"><b>Name failure modes</b>group notes, count them</div><span class="ar">→</span>
+    <div class="st"><b>Build golden set</b>real cases + edge cases</div><span class="ar">→</span>
+    <div class="st"><b>One grader per mode</b>code first, then validated judges</div><span class="ar">→</span>
+    <div class="st"><b>Gate CI</b>block regressions, per slice</div><span class="ar">→</span>
+    <div class="st k"><b>Watch production</b>online judges; new failures feed the set</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> Splitting real users between two versions and comparing a product or business metric.</p>
+    <p><b>Ablation</b> Removing or changing one part of a system and re-measuring to see what that part contributes.</p>
+    <p><b>Adversarial case</b> A test input written to trick or attack the system, such as a hidden instruction in a document.</p>
+    <p><b>Agent</b> An LLM that decides on and takes actions with tools, in a loop, until a task is done.</p>
+    <p><b>Annotation queue</b> A workflow where humans review and label selected traces.</p>
+    <p><b>Answer relevancy</b> A RAG metric: does the answer address the question that was actually asked?</p>
+    <p><b>Assertion</b> A code check that must be true, like “output is valid JSON”; the basic unit of a test.</p>
+    <p><b>Axial coding</b> The second step of error analysis: grouping free-text failure notes into named failure modes.</p>
+    <p><b>Baseline</b> The score of the current version that a change is compared against.</p>
+    <p><b>Benchmark</b> A public, standard test set used to compare models, such as SWE-bench; says little about your task.</p>
+    <p><b>Binary check</b> A grader that returns only PASS or FAIL for one specific criterion.</p>
+    <p><b>Capability eval</b> Hard cases the system can’t pass yet; used to track progress rather than block releases.</p>
+    <p><b>CI (continuous integration)</b> Automated tests that run on every code, prompt or model change.</p>
+    <p><b>Cohen’s kappa</b> Agreement between two graders after removing the agreement expected by chance; 0 = chance, 1 = perfect.</p>
+    <p><b>Confidence interval</b> A range likely to contain the true value, e.g. pass rate 80% ± 8 points.</p>
+    <p><b>Confusion matrix</b> A table of predicted versus true classes, showing which mistakes happen how often.</p>
+    <p><b>Context precision</b> A retrieval metric: are the relevant chunks ranked near the top of what was retrieved?</p>
+    <p><b>Context recall</b> A retrieval metric: did retrieval find everything the reference answer needs?</p>
+    <p><b>Criteria drift</b> Discovering what “good” means only while grading, so the rubric changes as you go.</p>
+    <p><b>Critique shadowing</b> An expert labels outputs with short critiques; these teach and calibrate an LLM judge.</p>
+    <p><b>Data flywheel</b> Production failures become new test cases, which improve the system, which surfaces new failures.</p>
+    <p><b>Edge case</b> An unusual but valid input, such as two requests in one message.</p>
+    <p><b>Embedding</b> A list of numbers representing text so that similar meanings sit close together.</p>
+    <p><b>Error analysis</b> Reading real outputs by hand to discover and count failure modes before choosing metrics.</p>
+    <p><b>Eval (evaluation)</b> A repeatable test: inputs, system, grader, giving a rate of success.</p>
+    <p><b>Eval-driven development</b> Writing evals early and running them on every change, like test-driven development.</p>
+    <p><b>Exact match</b> Output equals the expected answer, usually after normalising formatting.</p>
+    <p><b>Execution accuracy</b> For SQL or code: run it and compare results instead of comparing text.</p>
+    <p><b>F1</b> The harmonic mean of precision and recall; high only when both are high.</p>
+    <p><b>Failure mode</b> A named, recurring way the system goes wrong, such as “wrong date format”.</p>
+    <p><b>Faithfulness</b> Share of an answer’s claims supported by the retrieved context; low means made-up content.</p>
+    <p><b>Few-shot examples</b> A handful of worked examples placed in a prompt to show the model what you want.</p>
+    <p><b>G-Eval</b> A judge method that writes evaluation steps from your criteria and then scores.</p>
+    <p><b>Golden set</b> The fixed, curated set of test cases with expected behaviour; also called an eval set.</p>
+    <p><b>Goodhart’s law</b> When a measure becomes a target, people optimise the number and it stops measuring the goal.</p>
+    <p><b>Grader</b> Whatever decides if an output passes: code, a human expert or an LLM judge.</p>
+    <p><b>Ground truth</b> The answer accepted as correct, usually from a domain expert.</p>
+    <p><b>Groundedness</b> Another name for faithfulness: the answer is supported by the given sources.</p>
+    <p><b>Guardrail</b> A runtime check that blocks or fixes unsafe inputs or outputs in production.</p>
+    <p><b>Hallucination</b> Fluent, confident output that is false or unsupported.</p>
+    <p><b>LLM (large language model)</b> A model trained on huge amounts of text that generates text one token at a time.</p>
+    <p><b>LLM-as-judge</b> Using an LLM with a rubric to grade another model’s output.</p>
+    <p><b>NLI (natural language inference)</b> Checking whether one sentence logically follows from, or contradicts, another.</p>
+    <p><b>Normalisation</b> Cleaning outputs before comparing, e.g. “1,284.50” and “1284.5” both become 1284.5.</p>
+    <p><b>Offline eval</b> An eval on a fixed test set before release.</p>
+    <p><b>Online eval</b> Graders run on a sample of live production traffic.</p>
+    <p><b>Open coding</b> The first step of error analysis: writing a free-text note on each failure you read.</p>
+    <p><b>OpenTelemetry</b> An open standard for recording traces, metrics and logs so any tool can read them.</p>
+    <p><b>Outcome (end state)</b> What actually changed in the world after an agent ran, such as a database row.</p>
+    <p><b>Pairwise</b> A judge compares two outputs side by side and picks the better one.</p>
+    <p><b>pass@k</b> Chance at least one of k attempts succeeds: 1 − (1−p)^k.</p>
+    <p><b>pass^k</b> Chance all k attempts succeed: p^k. Measures consistency.</p>
+    <p><b>PII (personally identifiable information)</b> Data that identifies a person, such as name, address or account number.</p>
+    <p><b>Position bias</b> A judge’s tendency to prefer whichever answer appears first (or second).</p>
+    <p><b>Precision</b> Of the items the system flagged, the share that were correct.</p>
+    <p><b>Prompt</b> The instructions and context sent to the model.</p>
+    <p><b>Prompt injection</b> Hidden instructions in user input or documents that try to hijack the model.</p>
+    <p><b>RAG (retrieval-augmented generation)</b> Fetch relevant documents first, then have the model answer from them.</p>
+    <p><b>Recall</b> Of the items that should have been found, the share the system found.</p>
+    <p><b>recall@k</b> Whether the relevant document appears in the top k retrieved results.</p>
+    <p><b>Red-teaming</b> Deliberately attacking your own system to find safety and security failures before release.</p>
+    <p><b>Reference-based / reference-free</b> Grading against a known answer / against a rule or rubric without one.</p>
+    <p><b>Regression</b> Something that used to work and now doesn’t, after a change.</p>
+    <p><b>Regression gate</b> A CI rule that blocks a change if regression checks drop below baseline.</p>
+    <p><b>Retriever</b> The search component in RAG that finds candidate documents or chunks.</p>
+    <p><b>Rubric</b> A written marking guide telling a grader what counts as pass or fail.</p>
+    <p><b>Sandbox</b> An isolated environment where code or agents can run without touching real systems.</p>
+    <p><b>Schema</b> A formal description of required structure, e.g. which JSON fields and types must appear.</p>
+    <p><b>Slice</b> A subgroup of test cases, such as one language or customer type, scored separately.</p>
+    <p><b>Spearman correlation</b> How well two rankings agree, from −1 to 1.</p>
+    <p><b>Standard error (SE)</b> The expected random wobble of a measured rate: √(p(1−p)/n).</p>
+    <p><b>Sycophancy</b> A model agreeing with or flattering the user even when the user is wrong.</p>
+    <p><b>Synthetic data</b> Test cases generated (often by an LLM) to fill gaps that real data doesn’t cover.</p>
+    <p><b>Text-to-SQL</b> Turning a plain-English question into a database query.</p>
+    <p><b>Token</b> A chunk of text (about ¾ of a word) that models read and write; the unit of cost.</p>
+    <p><b>Trace</b> The full record of one request: inputs, prompts, retrievals, tool calls and outputs.</p>
+    <p><b>Trajectory</b> The sequence of tool calls and arguments an agent made on its way to an outcome.</p>
+    <p><b>Unit test</b> A small automated check of one piece of code with one expected result.</p>
+    <p><b>Vibe eval</b> Judging quality by trying a few examples and going on feel. A red flag.</p>
+    <p><b>Word error rate (WER)</b> For speech-to-text: share of words wrongly transcribed.</p>
+  </div>
+</section>

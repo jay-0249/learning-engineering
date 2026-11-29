@@ -1,0 +1,10 @@
+$ llama-bench -p 256 -n 32 -t 1 -r 3 (Q4_K_M vs Q8_0, 0.5B and 1.5B); load 7.08
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| qwen2 1B Q4_K - Medium         | 462.96 MiB |   630.17 M | CPU        |       1 |           pp256 |        92.43 ± 14.03 |
+| qwen2 1B Q4_K - Medium         | 462.96 MiB |   630.17 M | CPU        |       1 |            tg32 |         13.02 ± 0.86 |
+| qwen2 1B Q8_0                  | 638.74 MiB |   630.17 M | CPU        |       1 |           pp256 |       346.08 ± 10.43 |
+| qwen2 1B Q8_0                  | 638.74 MiB |   630.17 M | CPU        |       1 |            tg32 |         21.08 ± 0.76 |
+| qwen2 1.5B Q4_K - Medium       |   1.04 GiB |     1.78 B | CPU        |       1 |           pp256 |         66.32 ± 4.65 |
+| qwen2 1.5B Q4_K - Medium       |   1.04 GiB |     1.78 B | CPU        |       1 |            tg32 |          5.84 ± 0.06 |
+| qwen2 1.5B Q8_0                |   1.76 GiB |     1.78 B | CPU        |       1 |           pp256 |         94.95 ± 6.61 |
+| qwen2 1.5B Q8_0                |   1.76 GiB |     1.78 B | CPU        |       1 |            tg32 |          7.08 ± 0.55 |

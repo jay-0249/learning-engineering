@@ -1,0 +1,18 @@
+# promptfoo view of the same eval: offline by default (reads committed outputs).
+#   npx -y promptfoo@0.126.0 eval -c promptfooconfig.yaml --no-cache
+description: Fenmoor Inbox Assist - golden test split
+prompts:
+  - "{{id}}"   # the provider looks the item up by id; the real prompt lives in src/inbox_assist/assistant.py
+providers:
+  - id: file://promptfoo/provider.py
+    label: inbox-assist-v1
+    config: {version: v1}
+  - id: file://promptfoo/provider.py
+    label: inbox-assist-v2
+    config: {version: v2}
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://promptfoo/assert_graders.py
+tests: file://promptfoo/tests.yaml

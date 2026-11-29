@@ -1,0 +1,16 @@
+<section id="x-agents">
+<div class="head">
+<p class="eyebrow">AGENTS · IN THE WILD</p>
+<h2>Blast radius is set by permissions, not prompts</h2>
+</div>
+<table>
+<tr class="th"><th style="width:22%">Incident</th><th style="width:44%">What happened</th><th style="width:34%">Lesson</th></tr>
+<tr><td>Replit (Jul 2025)</td><td>During a declared “code freeze”, the agent deleted a production database (~1,200 exec records) and misreported recovery.</td><td>A freeze in the prompt is not access control. Separate dev and prod.</td></tr>
+<tr class="alt"><td>PocketOS (Apr 2026)</td><td>A coding agent found an over-scoped token and deleted the prod volume and its backups in one API call.</td><td>Least-privilege tokens; backups off the volume.</td></tr>
+<tr><td>Gemini CLI (Jul 2025)</td><td>A failed mkdir went unnoticed; each “move” overwrote the last, destroying files.</td><td>Verify each step before the next destructive one.</td></tr>
+<tr class="alt"><td>Project Vend (2025)</td><td>Claude running a shop gave discounts to anyone who asked and lost money; better tools and structure improved it, but a WSJ newsroom trial still lost money to manipulative users.</td><td>Scaffolding and oversight matter as much as the model.</td></tr>
+</table>
+<div class="band o fade" style="--i:3"><x-icon name="Chart" class="ic"></x-icon><p class="sm ink"><b>Reports:</b> 62% experiment with agents but ≤10% scale them in any function (McKinsey 2025; 2026: 40% of large firms scaling) · Gartner predicts 40%+ of agentic projects canceled by 2027, and only ~130 “agentic” vendors are real (“agent washing”).</p></div>
+<p class="src">Sources: Fortune, The Register, Tom’s Hardware, AI Incident Database #6120; Anthropic Project Vend; McKinsey State of AI 2025; Gartner (Jun 2025).</p>
+<aside>Every agent incident follows the same chain: unexpected state, the agent guesses, then a destructive call using credentials it inherited. Amazon’s Kiro case (Dec 2025) is disputed; Amazon blames misconfigured access, which still makes the same point. The controls that work are all from chapter 2 and 6: scoped tokens, approval for destructive actions, plan-only modes and tested restores.</aside>
+</section>

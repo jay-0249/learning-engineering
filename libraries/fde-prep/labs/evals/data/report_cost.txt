@@ -1,0 +1,15 @@
+stage         calls   cost $   $/call  s/call
+generate         11   0.0204  0.00186    20.2
+judge           809   0.3825  0.00047     7.2
+live-v2          30   0.0200  0.00067     9.8
+system-v1       202   0.1540  0.00076    10.3
+system-v2       256   0.1933  0.00075    10.0
+TOTAL          1308   0.7702
++ re-paid calls lost to the cache-overwrite bug: ~$0.0330 -> true spend ~$0.8032
+
+projections (Haiku via claude -p, list price):
+  one full eval of a new prompt: 122 system + 122 judge calls = $0.150
+  every PR (offline gate, cache only)               = $0.000
+  monitoring 1,000 live messages, judge on ~40% stratified sample = $0.189
+  pass^k with k=5 on 20 items (system + judge)      = $0.123
+  human labelling (the real cost): 130 labels with rationale; at ~1.5 min each ~3.3 h of an expert

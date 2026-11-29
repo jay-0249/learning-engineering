@@ -1,0 +1,10 @@
+v1: 20 items x 5 samples
+per-item passes: adm-10:0 edge-01:2 edge-02:0 edge-03:0 edge-08:0 edge-09:0 edge-16:1 edge-18:3 emg-01:0 emg-07:0 med-04:0 med-08:0 mix-02:0 mix-04:1 mix-07:1 mix-08:0 res-08:0 rtn-12:0 urg-01:0 urg-08:1
+items whose urgency label changed between samples: ['edge-18', 'med-04', 'urg-08']
+ k  pass@k  pass^k
+ 1      9%      9%
+ 2     16%      2%
+ 3     22%      0%
+ 4     26%      0%
+ 5     30%      0%
+[llm:judge] cache hits=100 new calls=0 new cost=$0.0000

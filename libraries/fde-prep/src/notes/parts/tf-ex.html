@@ -1,0 +1,91 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open the answer. The answers show the thinking trail an expert follows (clarify, find the key quantity, estimate, compare, decide, name the risk), not just the result. All numbers are illustrative unless they come from the notes above.</p>
+  <div class="qa">
+
+    <details><summary>[Education · Warm-up] A school wants an AI tutor to give feedback on 1,500-word essays. Roughly how many tokens is one essay, and why does the answer depend on the language?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall the English rule of thumb: ~0.75 words per token.</li><li>Divide: tokens ≈ words ÷ 0.75.</li><li>Ask which language the essays are in, because tokenizers are tuned mostly on English.</li></ol>
+      <p><b>Answer:</b> 1,500 ÷ 0.75 = <b>2,000 tokens</b> for an English essay, before the prompt and the feedback. In a language the tokenizer handles poorly, the same essay can take several times more tokens (up to 15× in some languages, Petrov et al. 2023), so cost and context use rise with it.</p>
+      <p><b>Common trap:</b> treating “tokens” as “words”. Budgeting 1,500 tokens would undercount by a third, and badly undercount non-English text.</p>
+    </details>
+
+    <details><summary>[Legal · Warm-up] A paralegal asks a chat model for case law supporting an argument. It returns three convincing citations; one case does not exist. Explain in plain words why this happens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Remember what the model does: predict likely next tokens, not look up a database.</li><li>Case names and citation formats are highly patterned, so a plausible-looking one is easy to generate.</li><li>Any specific obscure case appears rarely in training, so the model can’t pin it down.</li><li>Consider incentives: training and benchmarks that score only accuracy reward a guess over “I don’t know”.</li></ol>
+      <p><b>Answer:</b> The model produced text that <i>looks like</i> a citation because that pattern is likely in context. It has no built-in check that the case exists, rare facts are weakly learned, and it was rewarded for answering rather than abstaining. Fix: retrieve from a real case-law database, require each citation to link to a retrieved document, and verify automatically before a human sees it.</p>
+      <p><b>Common trap:</b> “use a bigger model” or “tell it not to lie”. Bigger models hallucinate less, not never; the fix is grounding plus verification.</p>
+    </details>
+
+    <details><summary>[Gaming · Warm-up] A studio is choosing a model for in-game NPC dialogue. A vendor says their MoE model has “120B parameters but runs as fast as a 5B model”. Is that a contradiction?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Separate total parameters from active parameters.</li><li>Ask which one sets speed and which sets memory.</li></ol>
+      <p><b>Answer:</b> No contradiction. In an MoE, a router sends each token to a few experts, so only a small slice of the weights does work per token (gpt-oss-120b: 117B total, 5.1B active). Compute per token tracks the active count, so it is fast. But all 117B must still sit in memory; gpt-oss-120b only fits one 80 GB GPU because its experts are stored in 4-bit MXFP4. Speed ≈ a 5B model; hardware ≈ a 120B model.</p>
+      <p><b>Common trap:</b> sizing the GPUs from the active count and finding the model doesn’t load.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A clinic wants an 8B model on one 24 GB GPU to summarise notes of up to 8K tokens. Assume ~2 GB for runtime overhead and the Llama 3 8B KV cache of 128 KiB per token (BF16). How many notes can it summarise at once with BF16 weights, and with 4-bit weights?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Memory = weights + KV cache + overhead. Compute each.</li><li>Weights: 8B × 2 bytes = 16 GB (BF16); 8B × 0.5 bytes = 4 GB (4-bit).</li><li>KV per 8K note: 128 KiB × 8,192 = 1 GiB ≈ 1.07 GB.</li><li>Concurrency = free memory ÷ KV per note, rounded down.</li></ol>
+      <p><b>Answer:</b> BF16: 24 − 16 − 2 = 6 GB free → 6 ÷ 1.07 = 5.6 → <b>5 notes at once</b>. 4-bit: 24 − 4 − 2 = 18 GB → 18 ÷ 1.07 = 16.8 → <b>16 notes</b>. Quantising tripled capacity. Before shipping, check summary quality on real notes (missed medications, wrong doses), because 4-bit can lose accuracy.</p>
+      <p><b>Common trap:</b> “16 GB of weights fits in 24 GB, done.” The KV cache for each concurrent request is what runs out first.</p>
+    </details>
+
+    <details><summary>[Retail · Applied] A product-tagging model outputs logits for the next token: “shoes” 2.5, “boots” 1.5, “sandals” 1.0, “socks” −0.5. Compute the softmax probabilities. If you always take the top token, how often is “shoes” chosen?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Exponentiate each logit.</li><li>Sum them; divide each by the sum.</li><li>Distinguish “probability” from “what greedy picking does”.</li></ol>
+      <p><b>Answer:</b> e^2.5 = 12.18, e^1.5 = 4.48, e^1.0 = 2.72, e^−0.5 = 0.61; total = 19.99. Probabilities: shoes <b>0.61</b>, boots <b>0.22</b>, sandals <b>0.14</b>, socks <b>0.03</b> (sum 1.00). Always taking the top token (greedy) picks “shoes” <b>100%</b> of the time; sampling would pick it 61% of the time.</p>
+      <p><b>Common trap:</b> reading 0.61 as “61% sure it’s right”. These are the model’s probabilities, not a calibrated accuracy; post-training often makes them worse calibrated.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied] An equipment maker considers a small in-house dense model: L = 24 layers, d = 2,048, vocabulary 50,000, untied embeddings. Use the 12·L·d² rule to estimate parameters and BF16 memory.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Blocks: 12 × L × d² (4d² attention + 8d² MLP per layer).</li><li>Embedding + output head: 2 × V × d (untied means two separate tables).</li><li>Memory = params × 2 bytes.</li></ol>
+      <p><b>Answer:</b> Blocks: 12 × 24 × 2,048² = 12 × 24 × 4,194,304 = 1.208B. Embeddings: 2 × 50,000 × 2,048 = 0.205B. Total ≈ <b>1.41B parameters</b>, ≈ <b>2.8 GB</b> in BF16. The vocabulary tables are ~15% of the model here, a much bigger share than in large models.</p>
+      <p><b>Common trap:</b> forgetting the embedding and output tables. At small sizes they are a large slice; with a 200K vocabulary they would be ~0.8B on their own.</p>
+    </details>
+
+    <details><summary>[Energy · Applied] A utility’s data team wants to pretrain a 1B-parameter model on grid-operations text. Using C ≈ 6·N·D and an effective 4×10¹⁴ FLOP/s per GPU at $2 per GPU-hour, compare the cost of a Chinchilla-optimal run with a 1T-token over-trained run.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Chinchilla-optimal D ≈ 20 × N = 20B tokens.</li><li>Compute C, divide by FLOP/s to get GPU-seconds, then hours, then dollars.</li><li>Then ask the real question: do they even have that many tokens of their own text?</li></ol>
+      <p><b>Answer:</b> Chinchilla: 6 × 1e9 × 20e9 = 1.2×10²⁰ FLOPs → 3×10⁵ GPU-seconds ≈ <b>83 GPU-hours ≈ $167</b>. Over-trained: 6 × 1e9 × 1e12 = 6×10²¹ → ≈ <b>4,167 GPU-hours ≈ $8,333</b>. Compute is cheap at this scale; the bottleneck is data. A utility will not have 1T tokens of its own text, so it would mix in public data, and the result would still trail open models trained on ~15T. Fine-tuning an open model is usually the better path.</p>
+      <p><b>Common trap:</b> treating the compute bill as the whole cost. Data collection, cleaning, failed runs and evaluation dominate, and the 40% utilisation figure is optimistic for a first run.</p>
+    </details>
+
+    <details><summary>[Banking · Applied] A bank’s support assistant handles 2M messages a month, averaging 400 tokens in English. A new market’s language takes 3× as many tokens for the same text. At an illustrative $1 per 1M input tokens, what is the monthly input cost in each case, and what else changes?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total tokens = messages × tokens per message.</li><li>Multiply by price per token.</li><li>Think beyond price: context window and latency are also in tokens.</li></ol>
+      <p><b>Answer:</b> English: 2M × 400 = 800M tokens → <b>$800</b>. New language: 2M × 1,200 = 2.4B tokens → <b>$2,400</b>. Also: an 8K-token window holds a third as much conversation (~2,667 English-equivalent tokens), prefill takes longer, and output tokens (usually pricier) grow too. Compare tokenizers: models with bigger multilingual vocabularies may cut the multiplier.</p>
+      <p><b>Common trap:</b> pricing a multilingual rollout from English test traffic.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A freight client wants to paste whole 300-page shipping manifests (~500 words per page) into a model with a 128K context window and ask “which containers hold hazardous goods?”. What do you tell them?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Size it: 300 × 500 = 150,000 words ÷ 0.75 ≈ 200,000 tokens.</li><li>Compare with the window, then with what the model can reliably use.</li><li>Look at the task shape: it is exhaustive extraction, not a summary.</li><li>Propose an architecture and how to measure it.</li></ol>
+      <p><b>Answer:</b> ~200K tokens doesn’t fit 128K. Even if it did, models use the middle of long contexts poorly (“lost in the middle”), and an advertised window is not reliable use of it; missing one hazardous container is the worst error here. Better: split the manifest into page chunks, run extraction on each with a fixed JSON schema (container ID, UN hazard class), then merge and de-duplicate in code. Measure recall on hazardous items against a labelled set, and route low-confidence pages to a human.</p>
+      <p><b>Common trap:</b> “buy a 1M-token model”. It removes the size error but not the recall problem, and it costs more per question.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A telecom wants its support bot to “know” its price plans, which change every month. The client proposes fine-tuning the model on the plan documents. How do you respond?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the goal: correct, current prices with no invented offers.</li><li>Ask what fine-tuning changes: style and format reliably; exact facts unreliably, and frozen at training time.</li><li>Compare with retrieval: facts fetched at answer time.</li><li>Decide, then name what fine-tuning is good for.</li></ol>
+      <p><b>Answer:</b> Use retrieval for the facts: fetch the current plan table at answer time and require answers to quote it. Fine-tuning bakes in last month’s prices, needs retraining every change, and rare details (a regional add-on) are exactly what models hallucinate. Fine-tune later, if at all, for tone, escalation behaviour or output format. Evaluate on a fixed set of plan questions after every plan update.</p>
+      <p><b>Common trap:</b> assuming “trained on it” means “remembers it exactly”. The reversal curse and rare-fact errors show it doesn’t.</p>
+    </details>
+
+    <details><summary>[Government · Interview] A ministry wants a “sovereign” 7B model trained from scratch on its 50B tokens of public documents. Estimate the compute cost (6·N·D, 4×10¹⁴ FLOP/s effective, $2 per GPU-hour) and advise.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute: 6 × 7e9 × 50e9.</li><li>Compare data with what good models use: Chinchilla wants ~140B tokens for 7B; Llama 3 8B saw ~15T.</li><li>Separate the real goal (control, data residency, local-language quality, auditability) from the method (from scratch).</li></ol>
+      <p><b>Answer:</b> 6 × 7e9 × 50e9 = 2.1×10²¹ FLOPs → ≈ 1,458 GPU-hours ≈ <b>$2,900</b> of raw compute. So money isn’t the obstacle; data is. 50B tokens is ~1/3 of Chinchilla-optimal and ~1/300 of what Llama 3 8B saw, so the model would be weak at general language and reasoning. Recommend an open-weight model self-hosted in-country, continued pretraining on the 50B tokens if domain language matters, SFT for format, and retrieval over the documents. That meets the sovereignty goal at far higher quality.</p>
+      <p><b>Common trap:</b> quoting only the compute bill. Add data cleaning, evaluation, red-teaming, safety post-training and the people to run it.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Interview] A streaming service will generate millions of short episode summaries per day. Option A: a 70B dense model. Option B: an MoE with 117B total, 5.1B active. Compare compute per token and say when you would pick each.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Compute per token ≈ 2 × active parameters.</li><li>Memory tracks total parameters.</li><li>Think workload: high volume, batchable, latency-tolerant.</li><li>Quality must be checked, not assumed.</li></ol>
+      <p><b>Answer:</b> A: 2 × 70B = 140 GFLOPs per token. B: 2 × 5.1B = 10.2 GFLOPs, about <b>14× less compute per token</b>. B needs all its weights resident, but in 4-bit it fits one 80 GB GPU. For a high-volume, batchable job, B’s throughput advantage is large. Pick A if its summaries are measurably better on your eval (spoilers avoided, characters correct) and the volume is low enough that cost doesn’t matter. Run both on 200 labelled episodes before deciding.</p>
+      <p><b>Common trap:</b> assuming fewer active parameters means lower quality. Capacity tracks total parameters; only an eval on your task settles it.</p>
+    </details>
+
+  </div>
+</section>

@@ -1,0 +1,13 @@
+<section id="ob-ex">
+<div class="head">
+<p class="eyebrow">CHAPTER 5A · EXERCISES · OBSERVABILITY</p>
+<h2>Three problems: find it, price it, watch it</h2>
+</div>
+<div class="g3" style="gap:24px">
+<div class="card pop" style="--i:1"><p class="tag def">RETAIL · WARM-UP</p><p class="bt">Which signal first?</p><p class="txt">A shopping assistant feels slow today. Which signal (log, metric or trace) answers each question?<br>(a) Is it slow for everyone or a few?<br>(b) Which step in one slow chat took the time?<br>(c) What exact arguments did get_order receive?</p></div>
+<div class="card y pop" style="--i:2"><p class="tag def">SAAS SUPPORT · APPLIED</p><p class="bt">Cost per day, then a spike</p><p class="txt">20,000 chats a day, 3 model calls each. Each call: 2,500 input + 400 output tokens, at $3 / $15 per million (illustrative prices).<br>(a) Cost per chat and per day?<br>(b) Tomorrow traffic is flat but cost doubles. What do you check?</p></div>
+<div class="card o pop" style="--i:3"><p class="tag def">HEALTHCARE · INTERVIEW</p><p class="bt">Up, fast, and wrong</p><p class="txt">A clinical-note summariser makes 50,000 summaries a day. Uptime 99.9%, latency fine, yet doctors report wrong medication doses. “Design the monitoring that would have caught this, without leaking patient data.”</p></div>
+</div>
+<p class="note fade" style="--i:4">Try first — answers on the next slide.</p>
+<aside>Give learners five minutes per problem. The warm-up checks vocabulary, the applied one checks token arithmetic and debugging instinct, and the interview question checks whether they monitor quality and privacy as well as uptime. Encourage them to say their answer out loud as if to an interviewer.</aside>
+</section>

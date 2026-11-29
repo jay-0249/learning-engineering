@@ -1,0 +1,13 @@
+<section id="x-obs">
+<div class="head">
+<p class="eyebrow">OBSERVABILITY · IN THE WILD</p>
+<h2>Quality regressions are silent outages</h2>
+</div>
+<div class="g2" style="gap:28px">
+<div class="card y pop" style="--i:1"><p class="fhead">ANTHROPIC · AUG–SEP 2025</p><p class="bt">Three bugs, zero downtime</p><p class="sm">Requests misrouted to the wrong servers (16% of Sonnet 4 requests at worst), a TPU misconfiguration that corrupted outputs, and a compiler bug in sampling. Benchmarks missed it because the model often recovers from isolated errors; privacy limits slowed debugging.</p><p class="so">→ continuous evals on production traffic</p></div>
+<div class="card o pop" style="--i:2"><p class="fhead">OPENAI · DEC 11 2024</p><p class="bt">The monitoring tool caused the outage</p><p class="sm">A new telemetry service overloaded the Kubernetes API on every node; DNS depended on it. About 4 hours down. Staging was too small to show it, and engineers were locked out of the control plane they needed to roll back.</p><p class="so">→ observability is a dependency too</p></div>
+</div>
+<div class="band b fade" style="--i:3"><x-icon name="Activity" class="ic"></x-icon><p class="sm ink"><b>Telemetry, 1,000+ companies:</b> about 5% of production LLM requests failed in Feb 2026 (Datadog customers; ~2% by March), and ~60% of those failures were rate limits (Datadog State of AI Engineering, 2026).</p></div>
+<p class="src">Sources: Anthropic “A postmortem of three recent issues” (Sep 2025); OpenAI status write-up (Dec 2024), Simon Willison’s summary; Datadog 2026.</p>
+<aside>Both cases are worth telling in an interview. The Anthropic one shows why a quality SLI and output-distribution checks (for example, unexpected scripts in English answers) belong on the dashboard next to uptime. The OpenAI one shows that instrumentation changes need staged rollouts like any other change.</aside>
+</section>

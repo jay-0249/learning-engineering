@@ -1,0 +1,109 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can code but has never worked with customers or sat an FDE loop. Read the boxes in order: first what the job is, then each interview round, then pay. The expert sections below then read as a checklist you understand.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What a forward deployed engineer is</h3><p>A <b>forward deployed engineer</b> (FDE) is a software engineer who works embedded with a customer to get a product (here, AI models and agents) working in that customer’s real systems, then carries the lessons back to the product team. The role started at Palantir in the early 2010s.</p><p>Analogy: a field medic rather than a hospital surgeon: same skills, but working on site, with what is available, under time pressure. Example: an FDE spends three weeks inside a manufacturer, builds evals with its engineers, ships a test-generation tool, and turns the reusable parts into a shared harness. <b>Why it matters:</b> AI labs hire FDEs to close the “deployment gap” between what models can do and what customers reliably use.</p></div>
+
+    <div class="box y"><h3>2 · FDE vs SWE, SE and consultant</h3><p>A <b>software engineer</b> (SWE) builds one product for many customers. A <b>sales or solutions engineer</b> (SE) does technical demos before the sale. A <b>solutions architect</b> advises on design. A <b>consultant</b> bills hours and leaves. The FDE writes production code in the customer’s environment <i>after</i> the sale and feeds learning into the product.</p><p>Analogy: the SE is the estate agent showing the house; the consultant is the surveyor; the FDE is the builder who moves in for a month and fixes it. Test from the notebook: “if billed, it’s consulting”. <b>Why it matters:</b> interviews probe whether you can do both halves: code like a SWE, talk like an SE.</p></div>
+
+    <div class="box"><h3>3 · What the job is measured on</h3><p>Not lines of code. Postings name <b>impact</b> against the customer’s goals, <b>adoption</b>, delivery reliability, reuse across deployments, and owning <b>ROI</b> (return on investment): a <b>baseline</b> (how things are today), a <b>KPI</b> (the business number you move) and before/after measurement.</p><p>Worked, from the notebook’s example: claims take 14 days median; the target is 9. That is a (14 − 9) ÷ 14 ≈ 36% cut in cycle time, a number an executive understands. <b>Why it matters:</b> without a baseline you cannot prove anything changed, and every interview round rewards candidates who ask for one.</p></div>
+
+    <div class="box"><h3>4 · The interview loop</h3><p>A <b>loop</b> is the full series of interviews. No lab publishes its loop; candidate reports describe these stages:</p><ul><li><b>Recruiter screen</b>: motivation, background, travel (25–50% at some labs).</li><li><b>Coding</b>: practical, often building with an AI API.</li><li><b>Decomposition / case</b>: structure a vague problem.</li><li><b>System design</b>: design an AI system end to end.</li><li><b>Customer role-play</b>: a call with a difficult “client”.</li><li><b>Project deep dive</b>: present and defend something you built.</li><li><b>Behavioural / values / hiring manager</b>.</li></ul><p>Sierra has removed algorithm rounds in favour of building with coding agents. <b>Why it matters:</b> each round tests a different muscle; practise each out loud.</p></div>
+
+    <div class="box y"><h3>5 · The decomposition round</h3><p>About 60 minutes, little or no code. You get a vague real problem (“halve emergency dispatch times”) and are scored on structure and trade-offs, not on a final answer. Candidates report it eliminates most otherwise-qualified people.</p><p>The notebook’s framework: <b>clarify</b> (user, decision, baseline, constraints) → <b>decompose</b> the workflow and find the <b>bottleneck</b> → <b>classify</b> each step → <b>prioritise</b> on impact and effort → define an <b>MVP</b> (minimum viable product: the smallest useful thing) → <b>measure</b> → <b>roll out</b> in stages. Analogy: a doctor taking a history before prescribing. <b>Why it matters:</b> the biggest tell is jumping to a solution before asking a single question.</p></div>
+
+    <div class="box"><h3>6 · A mini decomposition, worked</h3><p>Prompt: “A dental chain wants AI to reduce no-shows.” <b>Clarify:</b> 1,200 appointments a week, 12% no-shows (illustrative), so 144 empty slots. Goal: 8%. <b>Decompose:</b> booking → reminder → confirmation → arrival. <b>Bottleneck:</b> a single reminder text two days ahead, with no reply option.</p><p><b>Classify:</b> reminders = rules (no AI); predicting who is likely to miss = simple ML; handling replies (“can I move to Friday?”) = LLM workflow. <b>MVP:</b> two-way reminders that rebook by text, staff confirm. <b>Measure:</b> 12% → 8% is 48 slots a week recovered. <b>Roll out:</b> one clinic first. Notice the AI sits in one step only.</p></div>
+
+    <div class="box"><h3>7 · Classify each step: maybe no AI at all</h3><p>For every step, choose the cheapest tool that works: <b>rules</b> (if/then code), <b>ML</b> (a model trained on past data, e.g. predicting risk), an <b>LLM workflow</b> (fixed steps using a language model, e.g. extracting fields), an <b>agent</b> (the model chooses steps), or <b>no AI</b> (fix the process, the form, the handoff).</p><p>Example: “documents arrive late” may be solved by an automatic chaser email (rules), not a model. <b>Why it matters:</b> Chip Huyen’s first pitfall is using GenAI where it isn’t needed. Interviewers reward the candidate who says “this step doesn’t need AI”.</p></div>
+
+    <div class="box y"><h3>8 · System design for AI, in plain words</h3><p>You design a whole AI product on a whiteboard. Cover, in order: <b>requirements</b> (who uses it, what KPI, how fast, how risky) → <b>data</b> (where it lives, who may see it, personal data, how fresh) → <b>architecture</b> (simplest workflow before an agent; one agent before many) → <b>evals</b> → <b>guardrails</b> → <b>cost and latency</b> → <b>rollout</b> → <b>monitoring</b>.</p><p>Example: a support assistant uses <b>RAG</b> (retrieval-augmented generation: look up the right help articles, then answer from them). If an answer is wrong although the right article exists, test retrieval and generation separately to see which part failed. <b>Why it matters:</b> structure beats cleverness; the rubric is the answer skeleton.</p></div>
+
+    <div class="box"><h3>9 · Evals and the rollout ladder</h3><p>An <b>eval set</b> is a collection of real examples with known correct results, used to score the system automatically. Start with 20–50 tasks taken from real failures.</p><p>Then roll out in stages: <b>shadow</b> (AI runs silently beside humans; compare) → <b>assisted</b> (AI suggests, humans decide) → <b>sampled</b> (AI acts, humans check a sample) → <b>automated</b> (only for low-risk tiers). Example: field extraction must hit ≥ 98% on 200 labelled claims before leaving shadow mode. Analogy: a learner driver with an instructor, then dual controls, then a solo licence. <b>Why it matters:</b> pilots are “designed for success”; staged rollout against a baseline is how you know it works in the real world.</p></div>
+
+    <div class="box"><h3>10 · Role-play rounds</h3><p>You get a short brief about a fictional customer, some prep time, then a call with an interviewer playing a difficult or non-technical stakeholder. A reliable structure: <b>Acknowledge → Diagnose → Options → Commit → Follow up</b>.</p><p>Example: “Your bot told our CFO something false!” Acknowledge: “That’s serious, and I’m sorry it happened in front of her.” Diagnose: “Can you share the question? I’ll check whether it retrieved the wrong policy.” Options: a grounding fix, or human review for that question type. Commit: “I’ll have the fix and a test case by Thursday.” Follow up with the metric. <b>Why it matters:</b> “the stated problem is almost never the real one”; ask before solving.</p></div>
+
+    <div class="box"><h3>11 · STAR stories</h3><p><b>STAR</b> is a way to tell a work story: <b>Situation</b> (context), <b>Task</b> (your responsibility), <b>Action</b> (what <i>you</i> did), <b>Result</b> (measured, against a baseline). The notebook adds “what I codified”: what you made reusable.</p><p>Example: S: invoice extraction at 81% accuracy blocked go-live. T: I owned getting it to 95%. A: built a 150-example eval set, found most errors were in multi-page tables, added a table-parsing step. R: 96% in three weeks; went live; the eval set became the team’s template. <b>Why it matters:</b> prepare six stories (prototype to production, a failure in front of a customer, a pushback) so you never improvise.</p></div>
+
+    <div class="box"><h3>12 · Pay and levels, at a high level</h3><p>US tech pay usually has three parts: <b>base salary</b>, <b>equity</b> (shares or options that vest over years) and sometimes a bonus. Companies group roles into <b>levels</b> by experience and scope; a posted range spans several levels, so where you land depends on the level you are hired at.</p><p>Posted US base ranges from the notebook: OpenAI FDE roles $185K–$325K plus equity; Anthropic $200K–$300K; Palantir $135K–$200K (secondary sources). <b>Why it matters:</b> compare total compensation, not base alone, and ask early which level the loop is calibrated for. Travel of 25–50% is part of the deal too.</p></div>
+
+    <div class="box"><h3>13 · Why the role exists: pilot vs production</h3><p>A <b>pilot</b> is a small trial; <b>production</b> is the real system used daily. Many pilots never reach production. The notebook’s caveated figures: McKinsey ~37–39% of companies see any EBIT (operating profit) impact; Accenture 23% report sustained enterprise-wide impact.</p><p>Analogy: a dish that works for one dinner party versus a restaurant serving it 300 times a night. Pilots use hand-picked teams and protected budgets, so they flatter. <b>Why it matters:</b> the FDE’s job in one line is turning a pilot designed to succeed into a production system measured against a baseline, and leaving patterns the next customer can reuse.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Clarify</b>user, KPI, baseline, constraints</div><span class="ar">→</span>
+    <div class="st"><b>Decompose</b>workflow steps, find the bottleneck</div><span class="ar">→</span>
+    <div class="st"><b>Design</b>simplest system for that step, with evals</div><span class="ar">→</span>
+    <div class="st"><b>Roll out</b>shadow → assisted → sampled → automated</div><span class="ar">→</span>
+    <div class="st"><b>Measure</b>pre/post KPI against the baseline</div><span class="ar">→</span>
+    <div class="st k"><b>Codify</b>turn it into reusable product</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Adoption</b> How much the intended users actually use a system in their daily work.</p>
+    <p><b>Agent</b> An AI system where the model chooses its own steps and tools in a loop.</p>
+    <p><b>Agent engineer</b> Sierra’s name for its FDE-like role: designs and ships agents end to end with customers.</p>
+    <p><b>Applied AI engineer</b> An engineer who builds customer-facing applications on top of AI models.</p>
+    <p><b>Baseline</b> The measured state before your change, e.g. today’s median cycle time.</p>
+    <p><b>Behavioural round</b> An interview about how you acted in past situations, usually answered with STAR stories.</p>
+    <p><b>Bottleneck</b> The step that limits the speed or quality of the whole workflow.</p>
+    <p><b>Build-and-defend</b> A take-home where you build something, then explain and defend your choices.</p>
+    <p><b>Canary</b> Releasing a change to a small share of traffic first to catch problems early.</p>
+    <p><b>Coding agent</b> An AI agent that reads, writes and tests code, used in some modern interview builds.</p>
+    <p><b>Consultant</b> Advises or builds on billed hours and leaves; does not feed a product.</p>
+    <p><b>Customer success</b> A role focused on adoption and retention, with little engineering.</p>
+    <p><b>Decomposition round</b> A case interview: break a vague real-world problem into steps, choose and justify an approach.</p>
+    <p><b>Delta / Dev / Echo</b> Palantir’s terms: embedded engineer, product engineer, deployment strategist.</p>
+    <p><b>Deployment gap</b> The distance between what models can do and what customers reliably use.</p>
+    <p><b>Deployment strategist</b> A non-engineering partner owning stakeholders and adoption.</p>
+    <p><b>EBIT</b> Earnings before interest and taxes; operating profit.</p>
+    <p><b>Embedding</b> A list of numbers representing a text’s meaning, so similar texts get similar numbers.</p>
+    <p><b>Equity</b> Shares or options in the company, usually vesting over several years.</p>
+    <p><b>Error analysis</b> Reading real failures, grouping them by cause, and fixing the biggest groups first.</p>
+    <p><b>Eval / eval set</b> An automated test of AI behaviour / the collection of examples it runs on.</p>
+    <p><b>FDE</b> Forward deployed engineer: embedded with customers to ship production systems and feed the product.</p>
+    <p><b>FDSE / FDSWE</b> Forward deployed (software) engineer: Palantir’s and OpenAI’s titles for the role.</p>
+    <p><b>GRC</b> Governance, risk and compliance: the team that approves data use and controls.</p>
+    <p><b>Guardrail</b> A check that blocks harmful inputs, outputs or actions.</p>
+    <p><b>Hallucination</b> Confident AI output that is false or unsupported.</p>
+    <p><b>Harness</b> The shared code around a model (loop, tools, context, evals) reused across deployments.</p>
+    <p><b>HITL</b> Human-in-the-loop: people approve or review some AI outputs.</p>
+    <p><b>Impact/effort grid</b> A two-axis chart for ranking use cases by value and difficulty.</p>
+    <p><b>K8s</b> Kubernetes: a system for running and scaling containerised software.</p>
+    <p><b>KPI</b> Key performance indicator: the business number the work should move.</p>
+    <p><b>Level</b> A company’s grade for a role’s experience and scope; it sets the pay band.</p>
+    <p><b>LLM</b> Large language model: a model trained on text to predict and generate language.</p>
+    <p><b>LLM judge</b> A model with a rubric grading other outputs; validate it against human ratings.</p>
+    <p><b>Loop</b> The full set of interviews for one role.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for connecting AI agents to tools and data.</p>
+    <p><b>ML</b> Machine learning: models that learn patterns from past data to predict or classify.</p>
+    <p><b>MVP</b> Minimum viable product: the smallest version that delivers real value and can be measured.</p>
+    <p><b>Oversight tier</b> How much human checking an output class gets: automated, sampled, reviewed or advisory.</p>
+    <p><b>P&amp;L</b> Profit and loss: whether something changes revenue or costs.</p>
+    <p><b>pass^k</b> The chance all k tries succeed; 75% per try gives about 42% for three in a row.</p>
+    <p><b>Pilot</b> A small, protected trial of a system before production.</p>
+    <p><b>PII</b> Personally identifiable information such as names, addresses and account numbers.</p>
+    <p><b>Product-market fit</b> When a product meets a real market need well enough to sell without heavy custom work.</p>
+    <p><b>Project deep dive</b> A round where you present and defend a system you built.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and answer from them.</p>
+    <p><b>Role-play round</b> A simulated customer call with an interviewer playing a stakeholder.</p>
+    <p><b>ROI</b> Return on investment: value gained relative to cost.</p>
+    <p><b>Router / gateway</b> Components that send each request to the right model and enforce limits and logging.</p>
+    <p><b>Rubric</b> A written scoring guide listing what a good answer contains.</p>
+    <p><b>Scope creep</b> A project’s requirements growing beyond what was agreed.</p>
+    <p><b>Shadow mode</b> AI runs alongside humans without acting, so outputs can be compared safely.</p>
+    <p><b>SLA / SLO</b> Service level agreement (a promise to customers) / objective (an internal target), e.g. uptime.</p>
+    <p><b>Solutions architect</b> Advises customers on design; usually builds less than an FDE.</p>
+    <p><b>Solutions / sales engineer</b> Runs technical demos and proofs of concept before a sale.</p>
+    <p><b>SOW</b> Statement of work: the written scope, deliverables and timeline agreed with a customer.</p>
+    <p><b>STAR</b> Situation, Task, Action, Result: a structure for behavioural answers.</p>
+    <p><b>Sub-agent</b> A helper agent with its own context, called by a main agent.</p>
+    <p><b>SWE</b> Software engineer building a product for many customers.</p>
+    <p><b>Synthetic data</b> Realistic made-up examples, used to test before real data is available.</p>
+    <p><b>TCO</b> Total cost of ownership: build, run, maintain and support costs together.</p>
+    <p><b>Vector DB</b> A database that stores embeddings to find text by meaning, used in RAG.</p>
+    <p><b>Workflow</b> A process with fixed steps; in AI, LLM calls along a path set by code.</p>
+  </div>
+</section>

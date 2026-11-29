@@ -1,0 +1,33 @@
+<section id="m-rag">
+<div class="head">
+<p class="eyebrow">MEMORY · DEEP DIVE</p>
+<h2>RAG in one slide: give the model an open-book exam</h2>
+</div>
+<div class="col" style="gap:14px">
+<p class="fhead">OFFLINE · INDEXING</p>
+<div class="row" style="gap:12px;align-items:stretch">
+<div class="box k pop" style="--i:1;flex:1"><p class="bt">Docs</p><p class="sm">policies, FAQs, forms</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box y pop" style="--i:2;flex:1"><p class="bt">Chunk ★</p><p class="sm">by section; bad chunking is the #1 failure</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:3;flex:1"><p class="bt">Embed</p><p class="sm">text becomes vectors; similar meaning sits close</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:4;flex:1"><p class="bt">Store</p><p class="sm">vector index + keyword index, with permissions</p></div>
+</div>
+<p class="fhead">ONLINE · EACH QUESTION</p>
+<div class="row" style="gap:12px;align-items:stretch">
+<div class="box k pop" style="--i:5;flex:1"><p class="bt">Question</p><p class="sm">“Is flood damage covered?”</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box b pop" style="--i:6;flex:1"><p class="bt">Hybrid search ◐</p><p class="sm">vectors + keywords, top-k</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box b pop" style="--i:7;flex:1"><p class="bt">Rerank ◐</p><p class="sm">keep the best few chunks</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box y pop" style="--i:8;flex:1"><p class="bt">Answer + cite</p><p class="sm">only from the given chunks</p></div>
+</div>
+</div>
+<div class="g2" style="gap:24px">
+<div class="band b fade" style="--i:9"><x-icon name="CheckCircle" class="ic"></x-icon><p class="sm ink"><b>Bridge to Chapter 4:</b> measure the retriever (did we fetch the right chunks?) separately from the generator (did it stick to them?).</p></div>
+<div class="band o fade" style="--i:10"><x-icon name="Warning" class="ic"></x-icon><p class="sm ink"><b>Not everything is RAG:</b> use SQL for tables, and plain long context for a small, fixed set of docs.</p></div>
+</div>
+<aside>RAG is the default way to give a model knowledge it wasn’t trained on, or that changes often. Hybrid search matters because pure vector search misses exact terms like policy codes. Permissions matter too: OWASP lists vector and embedding weaknesses, such as a store that returns another customer’s documents, as a top-10 risk.</aside>
+</section>

@@ -1,0 +1,38 @@
+{
+ "env": {
+  "when": "2026-11-26 02:16",
+  "llama_cpp": "b12728",
+  "cpus": 4,
+  "loadavg_1m": 6.36,
+  "python": "3.13.18"
+ },
+ "health_during_load": [
+  [
+   0.14,
+   503
+  ],
+  [
+   4.06,
+   200
+  ]
+ ],
+ "no_key_status": 401,
+ "health_no_key_status": 200,
+ "with_key_completion_tokens_when_asking_500": 406,
+ "finish_reason": "stop",
+ "ttfts_6_users_2_slots": [
+  3.66,
+  12.71,
+  19.77,
+  23.22,
+  30.36,
+  34.09
+ ],
+ "peak_requests_deferred": 4.0,
+ "cancel": "client deadline hit at 3 s; connection closed",
+ "tokens_generated_of_400_requested": 1.0,
+ "slots_busy_after_cancel": [
+  false,
+  false
+ ]
+}

@@ -1,0 +1,26 @@
+<section id="t-redteam">
+<div class="head">
+<p class="eyebrow">TOOLBOX · SECURITY &amp; RUNTIME</p>
+<h2>Red-team before launch, guard at runtime</h2>
+</div>
+<div class="g2" style="gap:28px">
+<div class="col" style="gap:12px">
+<p class="fhead">RED-TEAM TESTING (BEFORE LAUNCH, THEN PERIODICALLY)</p>
+<div class="box y pop" style="--i:1"><p class="sm ink"><b>promptfoo red team ★</b> · most adopted; generates attacks, maps to OWASP and NIST</p></div>
+<div class="box pop" style="--i:2"><p class="sm ink"><b>garak (NVIDIA)</b> · vulnerability scanner: probes attack, detectors judge</p></div>
+<div class="box pop" style="--i:3"><p class="sm ink"><b>PyRIT (Microsoft)</b> · from its AI Red Team; adaptive multi-turn attacks</p></div>
+<div class="box pop" style="--i:4"><p class="sm ink"><b>DeepTeam</b> · 50+ vulnerabilities, 20+ attack styles, OWASP-mapped reports</p></div>
+<div class="box pop" style="--i:5"><p class="sm ink"><b>Giskard v3</b> · scans built from a plain-language agent description</p></div>
+</div>
+<div class="col" style="gap:12px">
+<p class="fhead">GUARDRAILS &amp; SMALL JUDGES (RUNTIME, LOW LATENCY)</p>
+<div class="box b pop" style="--i:6"><p class="sm ink"><b>Llama Guard 4 · Prompt Guard</b> · open weights; moderation and injection detection</p></div>
+<div class="box pop" style="--i:7"><p class="sm ink"><b>NeMo Guardrails</b> · programmable rails on input, output, tools and RAG</p></div>
+<div class="box pop" style="--i:8"><p class="sm ink"><b>Guardrails AI</b> · validators with an on-fail policy; structured output</p></div>
+<div class="box pop" style="--i:9"><p class="sm ink"><b>OpenAI Moderation (free) · Check Point AI Guardrails (was Lakera)</b></p></div>
+<div class="box pop" style="--i:10"><p class="sm ink"><b>Lynx · Glider (Patronus) · Luna-2 (Galileo)</b> · small fast judges</p></div>
+</div>
+</div>
+<p class="src">Sources: garak, PyRIT, promptfoo, DeepTeam, Giskard, Guardrails AI, NeMo Guardrails and PurpleLlama READMEs; Patronus and Galileo docs (excerpts).</p>
+<aside>This slide connects to chapter 6. Red-team tools find holes before launch; guardrails catch some attacks at runtime. Neither replaces the architectural defences: a classifier that is 99% effective still fails against a persistent attacker. Anthropic’s constitutional classifiers are the research state of the art here, reported to cut jailbreak success from 86% to 4.4% in Anthropic’s tests; UK AISI later found an automated bypass (Feb 2026).</aside>
+</section>

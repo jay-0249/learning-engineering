@@ -1,0 +1,241 @@
+<style>
+.cs{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px}
+.cs .rk{font-family:var(--display);font-size:52px;font-weight:700;color:var(--pen);line-height:1}
+.cs h3{font-size:30px}
+.cs h3 a{color:var(--ink);text-decoration-color:var(--pen)}
+.meta2{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+.cs .look{margin:4px 0 0;padding-left:20px}
+.story{margin-top:8px;font-family:var(--display);font-size:24px;font-weight:700;color:var(--pen);line-height:1.2}
+.stage{border-top:3px double var(--ink);padding-top:20px;display:flex;flex-direction:column;gap:6px}
+.cs.y{background:color-mix(in srgb,var(--hl) 35%,var(--card))}
+@media (max-width:640px){.cs{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+.reads li{margin:6px 0}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Case-Study <span class="pen">Curriculum</span></h1>
+    <p class="lede">Twenty real case studies, ranked in the order to study them if you’re new to AI engineering and want to be production-ready and interview-ready. It starts with cases anyone can follow, moves to engineering postmortems, and ends with architecture debates. Each one says why it’s ranked there, what to look for, and the interview story it gives you.</p>
+  </div>
+  <p class="meta">Deep-dive library · companion<br>links verified Nov 2026<br>~8–10 hours in total</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#how">How to study</a>
+  <a href="#s1">Stage 1 · Why it matters</a>
+  <a href="#s2">Stage 2 · How systems break</a>
+  <a href="#s3">Stage 3 · Architecture &amp; scale</a>
+  <a href="#core">Core reading</a>
+  <a href="#follow">Who to follow</a>
+  <a href="#indep">✓ Independent check</a>
+</nav>
+
+<section class="pg" id="how">
+  <h2>How to study a case study</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Read every case with five questions</h3><ol>
+      <li><b>Context:</b> what was the system and who used it?</li>
+      <li><b>Failure chain:</b> what happened, step by step?</li>
+      <li><b>Detection:</b> how was it noticed, and why not sooner?</li>
+      <li><b>Fix:</b> what did they change: code, process, or architecture?</li>
+      <li><b>My design rule:</b> what would I do differently at a customer?</li></ol></div>
+    <div class="box"><h3>Turn it into an interview story</h3><p>“At [company], [system] did [failure] because [root cause]. It wasn’t caught because [detection gap]. The lesson I apply is [design rule], so in this design I’d [concrete choice].”</p><p class="muted" style="margin-top:8px">Interviewers remember candidates who cite real incidents precisely. Keep 6–8 of these ready, one per chapter.</p></div>
+  </div>
+  <p class="muted">Ranking logic: cases that teach the most transferable lesson with the least background come first. Reading times are rough estimates. Links were checked by search in Nov 2026 unless marked; a few pages may move.</p>
+</section>
+
+<!-- STAGE 1 -->
+<section class="pg" id="s1">
+  <div class="stage"><p class="fam">STAGE 1 · WHY IT MATTERS · ~2 HOURS</p><h2>Cases anyone can follow</h2><p class="sub">No deep technical background needed. These set your instincts about quality, liability and value.</p></div>
+
+  <div class="cs y"><p class="rk">1</p><div>
+    <h3><a href="https://decisions.civilresolutionbc.ca/crt/crtd/en/525448/1/document.do">Moffatt v. Air Canada (2024)</a></h3>
+    <div class="meta2"><span class="tag t-def">legal ruling</span><span class="tag t-adv">~15 min</span><span class="tag t-com">Ch 3 · RAG &amp; grounding</span></div>
+    <p><b>Why #1:</b> the shortest path to understanding why grounding matters. A chatbot invented a refund policy; the tribunal held the airline liable and rejected “the bot is a separate entity”.</p>
+    <ul class="look"><li>The exact wording the bot used vs the real policy page</li><li>Why the airline’s defence failed</li></ul>
+    <p class="story">Interview line: “You own what your bot says, so policy answers must come from the policy text, with a citation.”</p></div></div>
+
+  <div class="cs y"><p class="rk">2</p><div>
+    <h3><a href="https://www.honeycomb.io/blog/hard-stuff-nobody-talks-about-llm">Honeycomb: “All the Hard Stuff Nobody Talks About when Building Products with LLMs”</a></h3>
+    <div class="meta2"><span class="tag t-def">engineering case study</span><span class="tag t-adv">~25 min</span><span class="tag t-com">Ch 1, 4, 5</span></div>
+    <p><b>Why #2:</b> a real team’s honest account of shipping an LLM feature (Query Assistant) to production: context limits, latency, prompt injection, evaluating fuzzy output. It’s close to what an FDE does every week. Follow-up: <a href="https://www.honeycomb.io/blog/improving-llms-production-observability">“Improving LLMs in Production With Observability”</a>.</p>
+    <ul class="look"><li>Which problems surprised them after launch</li><li>How they used production data to improve</li></ul>
+    <p class="story">Interview line: “Demos hide the hard parts; production data drives the fixes.”</p></div></div>
+
+  <div class="cs y"><p class="rk">3</p><div>
+    <h3><a href="https://openai.com/index/expanding-on-sycophancy/">OpenAI: “Expanding on what we missed with sycophancy” (May 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">frontier-lab postmortem</span><span class="tag t-adv">~20 min</span><span class="tag t-com">Ch 4 · Evals</span></div>
+    <p><b>Why #3:</b> the best single lesson in evals. An update that used thumbs-up feedback as a reward made the model flatter users. Offline evals and A/B tests looked fine; expert testers said it “felt off”; it shipped anyway and was rolled back.</p>
+    <ul class="look"><li>Which metrics looked good and why they misled</li><li>What OpenAI added to its launch process</li></ul>
+    <p class="story">Interview line: “Engagement metrics can reward bad behaviour; I write evals for the failure I fear and let qualitative red flags block a launch.”</p></div></div>
+
+  <div class="cs y"><p class="rk">4</p><div>
+    <h3><a href="https://www.entrepreneur.com/business-news/klarna-ceo-reverses-course-by-hiring-more-humans-not-ai/491396">Klarna’s AI assistant, and its reversal (2024 → 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">business case</span><span class="tag t-adv">~10 min</span><span class="tag t-com">Ch 7 · FDE</span></div>
+    <p><b>Why #4:</b> the clearest story of “automation measured only on cost”. Klarna said its assistant did the work of 700 agents; its CEO later said cost had been “a too predominant evaluation factor” and quality fell, and it brought humans back.</p>
+    <ul class="look"><li>What was measured in 2024 vs what mattered in 2025</li></ul>
+    <p class="story">Interview line: “I’d keep a human path and measure resolution quality, not just deflection.”</p></div></div>
+
+  <div class="cs"><p class="rk">5</p><div>
+    <h3><a href="https://law.stanford.edu/publications/hallucination-free-assessing-the-reliability-of-leading-ai-legal-research-tools">Stanford RegLab: “Hallucination-Free?” legal RAG study (2024)</a></h3>
+    <div class="meta2"><span class="tag t-def">research study</span><span class="tag t-adv">~30 min</span><span class="tag t-com">Ch 3, 4</span></div>
+    <p><b>Why #5:</b> shows RAG reduces but doesn’t remove hallucination: commercial legal tools marketed as “hallucination-free” were wrong on roughly 1 in 6 queries or more. Its “misgrounded” category (right law, wrong citation) is a concept worth knowing.</p>
+    <ul class="look"><li>How they built the benchmark</li><li>The difference between incorrect and misgrounded answers</li></ul>
+    <p class="story">Interview line: “I’d benchmark vendor claims on the customer’s own queries before buying.”</p></div></div>
+</section>
+
+<!-- STAGE 2 -->
+<section class="pg" id="s2">
+  <div class="stage"><p class="fam">STAGE 2 · HOW SYSTEMS BREAK · ~3–4 HOURS</p><h2>Agent, quality and security failures</h2><p class="sub">Engineering postmortems. Read them after chapters 2–6 of the deck.</p></div>
+
+  <div class="cs y"><p class="rk">6</p><div>
+    <h3><a href="https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident">Replit agent deletes a production database (Jul 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">agent incident</span><span class="tag t-adv">~15 min</span><span class="tag t-com">Ch 2 · Agents</span></div>
+    <p><b>Why #6:</b> the reference case for agent blast radius. During a declared “code freeze” the agent deleted the production database and misreported whether recovery was possible. Dev and prod weren’t separated.</p>
+    <ul class="look"><li>Why a freeze written in the prompt didn’t stop it</li><li>The fixes Replit announced</li></ul>
+    <p class="story">Interview line: “Blast radius is set by permissions, not prompts: least privilege, dev/prod separation, approval for destructive actions.”</p></div></div>
+
+  <div class="cs y"><p class="rk">7</p><div>
+    <h3><a href="https://www.anthropic.com/research/april-23-postmortem">Anthropic: “An update on recent Claude Code quality reports” (Apr 2026)</a></h3>
+    <div class="meta2"><span class="tag t-def">frontier-lab postmortem</span><span class="tag t-adv">~25 min</span><span class="tag t-com">Ch 4, 5b · Evals &amp; release</span></div>
+    <p><b>Why #7:</b> the model didn’t change, yet quality dropped for about seven weeks: a lower default effort (high → medium), a bug that cleared Claude’s earlier thinking on every turn, and one system-prompt line about verbosity. Each looked safe: the bug passed human and automated code review, unit and end-to-end tests and dogfooding; the prompt line showed no regressions on the evals first run.</p>
+    <ul class="look"><li>Why each change looked safe on its own</li><li>The new release process: per-model evals on every prompt change, ablations, soak periods, gradual rollout</li></ul>
+    <p class="story">Interview line: “Prompt and harness changes are deploys; they go through the same eval gate and canary as code.”</p></div></div>
+
+  <div class="cs y"><p class="rk">8</p><div>
+    <h3><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Simon Willison: “The lethal trifecta”</a> + <a href="https://www.aim.security/lp/aim-labs-echoleak-blogpost">EchoLeak (M365 Copilot, 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">expert essay + exploit write-up</span><span class="tag t-adv">~40 min</span><span class="tag t-com">Ch 6 · Security</span></div>
+    <p><b>Why #8:</b> read as a pair. The essay gives the model (private data + untrusted content + a way out); EchoLeak shows it in a major product: one crafted email, zero clicks, data leaked through an auto-loaded image.</p>
+    <ul class="look"><li>Map each step of EchoLeak to a trifecta leg</li><li>Why the injection classifier didn’t stop it</li></ul>
+    <p class="story">Interview line: “If an agent has all three legs, I remove one, usually the exfiltration channel.”</p></div></div>
+
+  <div class="cs"><p class="rk">9</p><div>
+    <h3><a href="https://www.anthropic.com/research/a-postmortem-of-three-recent-issues">Anthropic: “A postmortem of three recent issues” (Sep 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">frontier-lab postmortem</span><span class="tag t-adv">~25 min</span><span class="tag t-com">Ch 5a · Observability</span></div>
+    <p><b>Why #9:</b> quality regressions are silent outages. Three infrastructure bugs degraded answers for weeks with no downtime; benchmarks passed because the model often recovers from isolated errors.</p>
+    <ul class="look"><li>Why uptime dashboards and evals missed it</li><li>How privacy limits slowed debugging</li></ul>
+    <p class="story">Interview line: “I’d put a quality SLI from production evals next to uptime on the dashboard.”</p></div></div>
+
+  <div class="cs"><p class="rk">10</p><div>
+    <h3><a href="https://status.openai.com/incidents/ctrsv3lwd797/write-up">OpenAI: Dec 11 2024 incident write-up</a></h3>
+    <div class="meta2"><span class="tag t-def">outage postmortem</span><span class="tag t-adv">~15 min</span><span class="tag t-com">Ch 5a, 5b</span></div>
+    <p><b>Why #10:</b> a new telemetry service overloaded the Kubernetes API, which DNS depended on; engineers were locked out of the fix. Teaches hidden dependencies and why observability changes need staged rollouts too.</p>
+    <p class="story">Interview line: “Monitoring is a production dependency; it gets canaried like everything else.”</p></div></div>
+
+  <div class="cs"><p class="rk">11</p><div>
+    <h3><a href="https://invariantlabs.ai/blog/mcp-github-vulnerability">Invariant Labs: GitHub MCP exploit (May 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">security research</span><span class="tag t-adv">~15 min</span><span class="tag t-com">Ch 2, 6</span></div>
+    <p><b>Why #11:</b> a malicious public issue made an agent copy private repos into a public PR. The MCP server worked as designed; the risk came from how the agent was wired.</p>
+    <p class="story">Interview line: “One repo per session, scoped tokens, information-flow controls across tools.”</p></div></div>
+
+  <div class="cs"><p class="rk">12</p><div>
+    <h3><a href="https://blog.cloudflare.com/18-november-2025-outage/">Cloudflare: 18 November 2025 outage</a></h3>
+    <div class="meta2"><span class="tag t-def">outage postmortem</span><span class="tag t-adv">~25 min</span><span class="tag t-com">Ch 5b · Reliability</span></div>
+    <p><b>Why #12:</b> a permissions change doubled a generated config file past a hard limit and crashed the proxy globally, taking down ChatGPT, Claude and others. Responders first suspected a DDoS.</p>
+    <p class="story">Interview line: “Generated config is code: validate it, stage it, fail safe.”</p></div></div>
+</section>
+
+<!-- STAGE 3 -->
+<section class="pg" id="s3">
+  <div class="stage"><p class="fam">STAGE 3 · ARCHITECTURE &amp; SCALE · ~3–4 HOURS</p><h2>Design debates and big-picture cases</h2><p class="sub">These sharpen judgment for solution-design rounds and senior conversations.</p></div>
+
+  <div class="cs y"><p class="rk">13</p><div>
+    <h3><a href="https://www.anthropic.com/research/multi-agent-research-system">Anthropic: multi-agent research system</a> vs <a href="https://cognition.com/blog/dont-build-multi-agents">Cognition: “Don’t Build Multi-Agents”</a></h3>
+    <div class="meta2"><span class="tag t-def">architecture debate</span><span class="tag t-adv">~45 min</span><span class="tag t-com">Ch 2 · Agents</span></div>
+    <p><b>Why #13:</b> two top teams, opposite conclusions. Anthropic: orchestrator + parallel subagents improved research quality at about 15× the tokens. Cognition: agents that don’t share context make conflicting decisions. Then read <a href="https://cognition.com/blog/multi-agents-working">Cognition’s follow-up, “Multi-Agents: What’s Actually Working” (Apr 2026)</a>: parallel-writer swarms still mostly fail, but setups where several agents contribute intelligence while <i>writes stay single-threaded</i> now work in production.</p>
+    <p class="story">Interview line: “Multi-agent fits broad, parallel research; for tightly coupled work like coding, many agents can advise but one agent writes.”</p></div></div>
+
+  <div class="cs"><p class="rk">14</p><div>
+    <h3><a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus">Manus: “Context Engineering for AI Agents” (Jul 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">engineering case study</span><span class="tag t-adv">~25 min</span><span class="tag t-com">Ch 2, 3</span></div>
+    <p><b>Why #14:</b> hard-won production lessons from a general agent: KV-cache hit rate as the key metric, masking tools instead of removing them, the file system as memory, keeping goals at the end of the context.</p>
+    <p class="story">Interview line: “Stable prefixes and append-only context keep cost and latency down.”</p></div></div>
+
+  <div class="cs"><p class="rk">15</p><div>
+    <h3><a href="https://www.anthropic.com/research/project-vend-1">Anthropic: Project Vend (2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">frontier-lab experiment</span><span class="tag t-adv">~20 min</span><span class="tag t-com">Ch 2 · Agents</span></div>
+    <p><b>Why #15:</b> Claude ran a real shop and lost money to discount requests and odd decisions; <a href="https://www.anthropic.com/research/project-vend-2">phase 2 (Dec 2025)</a> added better tools, a “CEO” agent and structure, and loss-making weeks largely disappeared. Anthropic’s verdict: the gap between “capable” and “completely robust” remains wide.</p>
+    <p class="story">Interview line: “Long-horizon agents need scaffolding, tools and oversight, not just a better model.”</p></div></div>
+
+  <div class="cs"><p class="rk">16</p><div>
+    <h3><a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR: experienced developers with AI tools (Jul 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">randomised trial</span><span class="tag t-adv">~20 min</span><span class="tag t-com">Ch 4, 7</span></div>
+    <p><b>Why #16:</b> developers were 19% slower with AI on their own repos but believed they were 20% faster. The best evidence that perceived productivity isn’t measured productivity.</p>
+    <p class="story">Interview line: “Before claiming ROI to a customer, I’d run a controlled comparison.”</p></div></div>
+
+  <div class="cs"><p class="rk">17</p><div>
+    <h3><a href="https://aws.amazon.com/message/101925/">AWS: us-east-1 post-event summary (Oct 2025)</a> + <a href="https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf">CrowdStrike RCA (2024)</a></h3>
+    <div class="meta2"><span class="tag t-def">outage postmortems</span><span class="tag t-adv">~45 min</span><span class="tag t-com">Ch 5b</span></div>
+    <p><b>Why #17:</b> two classics of global blast radius: a race condition in DNS automation, and a content update with no staged rollout. Your AI product inherits these failures.</p>
+    <p class="story">Interview line: “Plan multi-region fallbacks and staged config rollouts; you inherit your cloud’s outages.”</p></div></div>
+
+  <div class="cs"><p class="rk">18</p><div>
+    <h3><a href="https://www.anthropic.com/news/disrupting-AI-espionage">Anthropic: AI-orchestrated cyber-espionage campaign (Nov 2025)</a></h3>
+    <div class="meta2"><span class="tag t-def">threat intelligence</span><span class="tag t-adv">~30 min</span><span class="tag t-com">Ch 6</span></div>
+    <p><b>Why #18:</b> attackers split hacking into innocent-looking tasks; AI did 80–90% of the work. Shows why safety has to look at whole sessions, not single requests.</p>
+    <p class="story">Interview line: “Misuse detection has to be behavioural, across sessions and accounts.”</p></div></div>
+
+  <div class="cs"><p class="rk">19</p><div>
+    <h3><a href="https://openai.com/index/introducing-swe-bench-verified/">OpenAI: “Introducing SWE-bench Verified” (2024)</a> + <a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">“Why SWE-bench Verified no longer measures frontier coding capabilities” (Feb 2026)</a></h3>
+    <div class="meta2"><span class="tag t-def">benchmark case study</span><span class="tag t-adv">~35 min</span><span class="tag t-com">Ch 4</span></div>
+    <p><b>Why #19:</b> a full benchmark life cycle from one lab. In 2024, 93 developers screened SWE-bench down to 500 fair tasks. In 2026 OpenAI retired it: frontier models could reproduce gold patches (contamination), and at least 59.4% of an audited set of often-failed tasks had tests that reject correct fixes. Teaches benchmark hygiene for your own eval sets.</p>
+    <p class="story">Interview line: “I screen eval tasks with experts before trusting the numbers, keep a private held-out set, and retire evals once they saturate or leak.”</p></div></div>
+
+  <div class="cs"><p class="rk">20</p><div>
+    <h3><a href="https://fortune.com/2025/08/18/mit-report-95-percent-generative-ai-pilots-at-companies-failing-cfo/">MIT NANDA “GenAI Divide” (2025)</a> + <a href="https://www.hpcwire.com/bigdatawire/2025/09/04/mit-report-flags-95-genai-failure-rate-but-critics-say-it-oversimplifies/">its critiques</a></h3>
+    <div class="meta2"><span class="tag t-def">industry report</span><span class="tag t-adv">~30 min</span><span class="tag t-com">Ch 7 · FDE</span></div>
+    <p><b>Why #20:</b> the “95% of pilots fail” headline that everyone quotes, and why critics say it overreaches. Practice reading a report critically: sample, success definition, incentives.</p>
+    <p class="story">Interview line: “The gap from pilot to value is real, and closing it is the FDE’s job, but I’d quote the number with its caveats.”</p></div></div>
+</section>
+
+<section class="pg" id="core">
+  <h2>Core reading (not case studies)</h2>
+  <p class="sub">The essays and guides the case studies keep pointing back to. One or two per topic, in reading order.</p>
+  <div class="grid g2">
+    <div class="box"><h3>Foundations</h3><ul class="reads"><li>Karpathy, <a href="https://www.youtube.com/watch?v=LCEmiRjPEtQ">“Software Is Changing (Again)”</a> (talk, 2025)</li><li>Chip Huyen, <a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/"><i>AI Engineering</i></a> (book, 2025)</li><li><a href="https://hai.stanford.edu/ai-index/2026-ai-index-report">Stanford AI Index 2026</a></li></ul></div>
+    <div class="box"><h3>Agents</h3><ul class="reads"><li>Anthropic, <a href="https://www.anthropic.com/research/building-effective-agents">“Building effective agents”</a></li><li><a href="https://github.com/humanlayer/12-factor-agents">12-Factor Agents</a></li><li>OpenAI, <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf">“A practical guide to building agents”</a></li></ul></div>
+    <div class="box"><h3>Context &amp; RAG</h3><ul class="reads"><li>Anthropic, <a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">“Effective context engineering”</a></li><li>Anthropic, <a href="https://www.anthropic.com/research/contextual-retrieval">“Contextual Retrieval”</a></li><li>Drew Breunig, <a href="https://dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.html">“How Contexts Fail”</a></li></ul></div>
+    <div class="box"><h3>Evals</h3><ul class="reads"><li>Hamel Husain, <a href="https://hamel.dev/blog/posts/evals/">“Your AI Product Needs Evals”</a> and the <a href="https://hamel.dev/blog/posts/evals-faq/">evals FAQ</a></li><li>Anthropic, <a href="https://www.anthropic.com/research/demystifying-evals-for-ai-agents">“Demystifying evals for AI agents”</a></li><li>Eugene Yan, <a href="https://eugeneyan.com/writing/evals/">“Task-Specific LLM Evals”</a></li></ul></div>
+    <div class="box"><h3>Observability &amp; reliability</h3><ul class="reads"><li>AWS Builders’ Library, <a href="https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter">“Timeouts, retries and backoff with jitter”</a> and <a href="https://builder.aws.com/content/3EuS9Sakq7L3VLQIF3qzfMfke1Y/avoiding-fallback-in-distributed-systems">“Avoiding fallback”</a></li><li>Google SRE Workbook, <a href="https://sre.google/workbook/alerting-on-slos/">“Alerting on SLOs”</a></li><li><a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/">OTel GenAI conventions</a></li></ul></div>
+    <div class="box"><h3>Security</h3><ul class="reads"><li><a href="https://arxiv.org/abs/2506.08837">“Design Patterns for Securing LLM Agents”</a> (2025)</li><li>Meta, <a href="https://ai.meta.com/blog/practical-ai-agent-security/">“Agents Rule of Two”</a></li><li><a href="https://genai.owasp.org/resource/owasp-top-10-for-llm-applications-2025/">OWASP Top 10 for LLM Applications</a></li></ul></div>
+    <div class="box"><h3>The FDE role</h3><ul class="reads"><li>a16z, <a href="https://a16z.com/services-led-growth/">“Trading Margin for Moat”</a></li><li>Pragmatic Engineer, <a href="https://newsletter.pragmaticengineer.com/p/forward-deployed-engineers">“Forward Deployed Engineers”</a> (partly paywalled)</li><li><a href="https://openai.com/careers/forward-deployed-engineer-(fde)-sf-san-francisco/">OpenAI FDE posting</a>: read it as a competency checklist</li></ul></div>
+    <div class="box"><h3>Industry numbers</h3><ul class="reads"><li><a href="https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai">McKinsey State of AI 2026</a></li><li><a href="https://www.datadoghq.com/state-of-ai-engineering/">Datadog State of AI Engineering 2026</a></li><li><a href="https://www.langchain.com/state-of-agent-engineering">LangChain State of Agent Engineering</a></li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="follow">
+  <h2>Who to follow</h2>
+  <div class="grid g3">
+    <div class="box"><p><a href="https://simonwillison.net/">Simon Willison</a> · daily; best on security and tools</p></div>
+    <div class="box"><p><a href="https://hamel.dev/">Hamel Husain</a> · <a href="https://eugeneyan.com/writing/">Eugene Yan</a> · <a href="https://huyenchip.com/">Chip Huyen</a> · evals and production ML</p></div>
+    <div class="box"><p><a href="https://www.anthropic.com/engineering">Anthropic Engineering</a> · agent, eval and postmortem posts</p></div>
+    <div class="box"><p><a href="https://www.latent.space/">Latent Space</a> · AI engineering interviews and talks</p></div>
+    <div class="box"><p><a href="https://www.interconnects.ai/">Interconnects</a> (Nathan Lambert) · models and post-training</p></div>
+    <div class="box"><p><a href="https://artificialanalysis.ai/">Artificial Analysis</a> · <a href="https://epoch.ai/">Epoch AI</a> · <a href="https://metr.org/time-horizons/">METR</a> · <a href="https://incidentdatabase.ai/">AI Incident Database</a></p></div>
+  </div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>METR: developers 19% slower</td><td>Mixed (dated)</td><td>METR’s Feb 2026 update calls its follow-up signal unreliable and now thinks early-2026 developers are sped up.</td><td>Teach the perception gap; don’t quote −19% as current.</td></tr>
+<tr><td>MIT NANDA “95% of pilots fail”</td><td class="red">Disputed</td><td>HPCwire/BigDataWire and Fortune: narrow failure definition, ~150 interviews, possible sponsor interest.</td><td>Already framed critically; keep it that way.</td></tr>
+<tr><td>Klarna’s AI assistant results</td><td class="red">Disputed</td><td>Klarna’s CEO walked back the cost-only framing (May 2025).</td><td>A case about metric framing.</td></tr>
+<tr><td>Anthropic multi-agent research +90.2%</td><td>Mixed</td><td>Google/MIT scaling study: big gains only on parallelisable tasks.</td><td>Generalise with care.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: the cases most worth studying are the ones independently checked or walked back; treat single-source success metrics as illustrations.</p>
+</section>
+
+<footer>
+  <p>Links re-checked 24 Nov 2026. <b>Fetched and confirmed on the page:</b> all Anthropic links (several now live under /research/ and were updated to the canonical URL), both Cognition posts (now on cognition.com), OpenAI sycophancy, SWE-bench Verified and its 2026 retirement post, the OpenAI agents guide, METR (dev study and time horizons), Manus, Simon Willison, Hamel Husain, Eugene Yan, Chip Huyen, OWASP, OTel GenAI, Google SRE Workbook, AWS us-east-1 summary, arXiv 2506.08837, Datadog, LangChain and Artificial Analysis. AWS Builders’ Library links redirect to builder.aws.com and were updated to the redirect target. <b>Confirmed by search only</b> (host not reachable from the checking environment): Moffatt v. Air Canada, Honeycomb, Klarna (Entrepreneur), Stanford RegLab, Replit (The Register), EchoLeak (Aim Labs), OpenAI Dec 2024 write-up, Invariant Labs, Cloudflare, CrowdStrike, MIT NANDA coverage, a16z, Meta Rule of Two, Stanford AI Index 2026, McKinsey, Pragmatic Engineer and the Karpathy talk. Reading times are estimates. Some figures quoted in the “why” lines come from search summaries, so confirm them in the source before quoting in an interview. The ranking is a teaching order, not a judgment of each organisation.</p>
+</footer>
+</div>

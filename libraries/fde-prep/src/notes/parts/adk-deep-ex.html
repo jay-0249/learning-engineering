@@ -1,0 +1,101 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. Code uses only the APIs described in these notes; all numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Travel · Warm-up] A trip-planning agent stores four things. Which state prefix should each get? (a) The traveller’s seat preference, for every future trip. (b) The itinerary being drafted in this chat. (c) The raw airline API reply, needed only during this turn. (d) The fare-rules version that applies to all users.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask who the value belongs to: one turn, one conversation, one person, or everyone.</li><li>Then check whether it should ever be saved.</li></ol>
+      <p><b>Answer:</b> (a) <code>user:seat_pref</code>: follows this traveller across sessions. (b) No prefix, e.g. <code>itinerary</code>: this session only. (c) <code>temp:airline_reply</code>: this invocation only, never saved. (d) <code>app:fare_rules_version</code>: shared by everyone.</p>
+      <p><b>Common trap:</b> putting everything under <code>user:</code> “to be safe”. It spreads personal data into every future session and fills prompts with stale facts.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Warm-up] A front-desk agent for a project-management SaaS has two helpers: a billing specialist who should handle the rest of a billing conversation, and a plan recommender whose suggestion the front desk must combine with the customer’s usage data. Transfer or <code>AgentTool</code> for each?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Who should own the next turns of the conversation?</li><li>Does the parent need the child’s result back to combine with something else?</li></ol>
+      <p><b>Answer:</b> Billing specialist: <b>transfer</b> (a sub-agent the model picks via <code>transfer_to_agent</code>, chosen by its description), because it should take over the chat. Plan recommender: <b>AgentTool</b>, because the parent keeps control and gets a summarised result to merge with usage data. Write clear <code>description</code> fields: they are what the model routes on.</p>
+      <p><b>Common trap:</b> using transfer for the recommender. Control leaves the front desk, and nobody combines the two pieces.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Warm-up] For an interview-scheduling agent, which hook would you use for each? (a) Refuse any request for a colleague’s salary before the model is called. (b) Strip internal candidate IDs from replies. (c) Log every tool call made by all 6 agents in the app. (d) Block <code>cancel_interview</code> for interviews less than 2 hours away.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Is the rule for one agent or the whole app? One agent → callback; all → plugin.</li><li>Which step should it intercept, and should it replace the step (return a value) or let it run (return <code>None</code>)?</li></ol>
+      <p><b>Answer:</b> (a) <code>before_model</code> callback that returns a canned <code>LlmResponse</code>, so the model is skipped. (b) <code>after_model</code> callback that rewrites the output. (c) A <b>plugin</b> on the App: same hooks, applied to every agent and tool, running before agent callbacks. (d) <code>before_tool</code> callback returning a dict such as <code>{"status": "blocked", "reason": "too close"}</code>, so the tool never runs.</p>
+      <p><b>Common trap:</b> putting the rule in the instruction (“never cancel late interviews”). Instructions are requests; callbacks are enforcement.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Applied] After upgrading a customer to platinum, the agent still greets them as “silver”. Its instruction contains <code>Tier: {user:loyalty?}</code>. Find the bug.
+<pre>s = await svc.get_session(app_name="shop",
+        user_id="u7", session_id=sid)
+s.state["user:loyalty"] = "platinum"
+async for ev in runner.run_async(user_id="u7",
+        session_id=sid, new_message=msg):
+    if ev.is_final_response():
+        print(ev.content.parts[0].text)</pre></summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall the persistence rule: state changes persist only through events.</li><li>Ask: did this write produce an event? No; it edited a local copy.</li></ol>
+      <p><b>Answer:</b> Editing <code>session.state</code> on a session you fetched yourself is not saved, so the Runner loads the old value. Write state through an event instead: from a tool or callback via the Context (<code>tool_context.state["user:loyalty"] = "platinum"</code>, which is recorded as a <code>state_delta</code>), or via <code>output_key</code> or <code>EventActions.state_delta</code>; for a brand-new session, pass it in <code>create_session(..., state={...})</code>.</p>
+      <p><b>Common trap:</b> setting a key with no prefix (<code>loyalty</code>) to “fix” it. That scopes it to one session; a tier belongs under <code>user:</code> and must still be written through an event.</p>
+    </details>
+
+    <details><summary>[Education · Applied] A marking workflow fans out an essay to two grader agents in parallel (grammar and argument), both with <code>output_key="feedback"</code>, then a summariser reads <code>{feedback}</code>. Students only ever see one kind of feedback. Why, and how do you fix it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Parallel branches share session state. What happens when both write the same key?</li><li>How should the summariser receive both results?</li></ol>
+      <p><b>Answer:</b> Both branches write the same key, so whichever finishes last overwrites the other. Give each a distinct key (<code>grammar_feedback</code>, <code>argument_feedback</code>) and reference both in the summariser’s instruction. In a 2.0 <code>Workflow</code>, a <code>JoinNode</code> after the fan-out waits for both and outputs their results keyed by name.</p>
+      <p><b>Common trap:</b> “fixing” it by running the graders one after another. That works but throws away the parallel speed-up.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] Disputes marked “normal” never get refunded automatically. Find the bug.
+<pre>from google.adk import Event, Workflow
+from google.adk.workflow import START
+
+def classify(node_input: str):
+    kind = "fraud" if "chargeback" in node_input else "normal"
+    return Event(route=kind)
+
+wf = Workflow(name="disputes", edges=[
+    (START, classify),
+    (classify, {"fraud": fraud_team, "standard": auto_refund}),
+])</pre></summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Routes are matched by name: list every value <code>classify</code> can return.</li><li>Compare with the keys of the routing dict.</li></ol>
+      <p><b>Answer:</b> <code>classify</code> returns <code>"normal"</code>, but the dict’s key is <code>"standard"</code>, so no edge matches and those disputes never reach <code>auto_refund</code>. Make the names agree (return <code>"standard"</code>, or rename the key), and better, define the route names once as constants or an Enum. Add an eval case for each route so a rename can’t silently break one. (The <code>START</code> import is correct: it comes from <code>google.adk.workflow</code>, not <code>google.adk</code>.)</p>
+      <p><b>Common trap:</b> only testing the exciting branch (fraud) and assuming the default path works.</p>
+    </details>
+
+    <details><summary>[Gaming · Applied] A quest-writer uses a generator–critic loop: each iteration is 2 LLM calls (write, critique), capped at 5 iterations. At an illustrative $0.002 per call and 50,000 quests a day, what is the worst-case daily cost, and the cost if the critic usually approves after 2 iterations? How would you cap it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Worst case = max iterations × calls per iteration.</li><li>Multiply by price and volume; compare with the typical case.</li><li>Find the controls ADK gives you.</li></ol>
+      <p><b>Answer:</b> Worst case: 5 × 2 = 10 calls → 10 × $0.002 × 50,000 = $1,000/day. Typical: 2 × 2 = 4 calls → $400/day. Controls: in a 2.0 Workflow, the loop is a conditional route back to the generator (unconditional cycles are rejected), so keep an iteration counter in state and route to the end when it hits 5; in legacy <code>LoopAgent</code>, <code>max_iterations=5</code> and the critic can stop early with escalate (e.g. <code>exit_loop</code>). Add <code>RunConfig(max_llm_calls=...)</code> as a hard backstop, and alert if the average iteration count drifts up.</p>
+      <p><b>Common trap:</b> budgeting on the typical case only. A critic prompt change that rarely approves pushes every quest to the worst case.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Applied] A billing-dispute agent should call <code>get_meter</code> → <code>check_tariff</code> → <code>issue_credit</code>. In 4 eval cases it produced: (1) the expected list; (2) the expected list; (3) <code>check_tariff</code>, <code>get_meter</code>, <code>issue_credit</code>; (4) the expected list. Assuming each case scores 1 if it matches and 0 if not, what is <code>tool_trajectory_avg_score</code> under exact, in-order and any-order matching?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Exact: same tools, same order, nothing extra. In-order: expected tools appear in that order. Any-order: the same tools in any order.</li><li>Score each case, then average.</li></ol>
+      <p><b>Answer:</b> Case 3 has the right tools in the wrong order. Exact: 1, 1, 0, 1 → 3 / 4 = 0.75. In-order: also 0.75, since the order is wrong. Any-order: 1, 1, 1, 1 → 1.0. Which to use depends on the business: reading the meter before checking the tariff doesn’t matter, so any-order is fair for those two; but <code>issue_credit</code> must come last, so add a check (or a <code>before_tool</code> guard) that no credit is issued before both lookups.</p>
+      <p><b>Common trap:</b> picking the strictest mode by default and then “fixing” harmless order differences by over-constraining the prompt.</p>
+    </details>
+
+    <details><summary>[Agriculture · Interview] An irrigation-scheduling agent succeeds on a task 90% of the time per try. The vendor’s slide says “pass@5 = 99.999%”. A farming co-op asks whether that means it is reliable. Compute pass@5 and pass^5 and explain which matters to them.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>pass@k: at least one of k tries succeeds = 1 − (failure rate)^k.</li><li>pass^k: all k tries succeed = (success rate)^k (assuming independent tries).</li><li>Ask how the co-op will actually use it.</li></ol>
+      <p><b>Answer:</b> pass@5 = 1 − 0.1⁵ = 0.99999 (99.999%). pass^5 = 0.9⁵ ≈ 0.59 (59%). A farmer runs the schedule once each morning and trusts it, so the per-run 90% and pass^k describe their experience: across five mornings, about a 59% chance that every schedule was right. pass@k only helps if someone can check several attempts and pick the good one. Recommend measuring pass^k in <code>adk eval</code>, adding a human check or validation rule for high-impact changes (e.g. doubling water), and tracking it per crop and region.</p>
+      <p><b>Common trap:</b> quoting pass@k as reliability. It measures “can it ever do it”, not “will it do it every time”.</p>
+    </details>
+
+    <details><summary>[Telecom · Interview] A mobile operator wants an outage assistant. Customers chat freely about problems, but compensation is regulated: verify the account, check the outage record, compute the credit by formula, and get a supervisor’s approval above £50. How would you structure it in ADK?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split the work into the open-ended part and the must-be-auditable part.</li><li>Pick LLM delegation for the first, a deterministic graph for the second.</li><li>Check the 2.0 limitations that affect the design.</li></ol>
+      <p><b>Answer:</b> A hybrid. An LLM front agent in <code>chat</code> mode handles free conversation and diagnosis. Compensation is a <code>Workflow</code> with function nodes: <code>verify_account</code> → <code>check_outage</code> → <code>compute_credit</code> (plain code, not the model) → a route on the amount, where above £50 a node with <code>require_confirmation=True</code> (or a long-running tool) waits for the supervisor. Retries and timeouts per node. Because a Workflow can’t yet be an <code>LlmAgent</code> sub-agent, make the Workflow the root and put the chat agent in it as a node (agents can be Workflow nodes). Guardrails as plugins (PII, logging); evals per route; OpenTelemetry traces for the regulator’s audit trail.</p>
+      <p><b>Common trap:</b> letting the LLM compute the credit “because it can do maths”. Regulated numbers come from code you can test and explain.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A freight company wants its booking agent deployed with strict network control over its shipment database, long-running approvals, and partner carriers’ agents able to query it. They are currently on ADK 1.x. Advise on deployment and the upgrade.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Map each requirement to a hosting option and a protocol.</li><li>Then list the migration risks from the release history.</li></ol>
+      <p><b>Answer:</b> Hosting: Cloud Run, or GKE when they need VPC control; Agent Runtime if they prefer managed sessions, Memory Bank and Agent Identity and can meet network needs there. Partners: expose the agent over A2A with <code>to_a2a(...)</code>, which generates an Agent Card; partners consume it as a <code>RemoteA2aAgent</code>. Approvals: long-running tools or tool confirmation, with sessions in a durable SessionService. Upgrade: 2.0 sessions are readable only by 1.28+, so roll out readers first; move Sequential/Parallel/Loop agents to Workflow gradually (they still work); watch breaking changes such as Enum tool parameters arriving as Enum members since 2.14; pin versions given biweekly releases; and gate each upgrade on <code>adk eval</code> in CI.</p>
+      <p><b>Common trap:</b> treating Agent Card exposure as an access-control decision already made. Decide which skills partners may call, and authenticate them, before publishing.</p>
+    </details>
+  </div>
+</section>

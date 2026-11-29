@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gradient descent · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>How models learn</span></nav>
+  <h1 style="margin-top:14px">Gradient descent</h1>
+  <p class="lede">How a model actually improves: feel the slope under your feet, take a small step downhill, repeat. The size of that step, the learning rate, makes or breaks training.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of a ball rolling down a loss curve by gradient descent"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>The <b>gradient</b> is the slope of the loss. Step <b>against</b> it: new w = w − learning rate × gradient.</li>
+      <li>The <b>learning rate</b> sets the step size. Too small: painfully slow. Too big: overshoots and the loss blows up.</li>
+      <li><b>SGD</b> estimates the gradient from a small random mini-batch: noisy, but far cheaper per step.</li>
+      <li><b>Adam</b> = momentum (averaged gradients) + a step size per weight. AdamW is the usual choice for LLMs.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>Curve: loss = (w − 3)², slope = 2(w − 3). At w = 0: loss <span class="num">9</span>, slope <span class="num">−6</span></li>
+      <li>Rate 0.1: w goes <span class="num">0 → 0.6 → 1.08 → 1.46 …</span>, loss <span class="num">0.10</span> after 10 steps</li>
+      <li>8 steps at rate 0.01: loss still <span class="num">6.51</span></li>
+      <li>8 steps at rate 0.3: loss ≈ <span class="num">0.00</span></li>
+      <li>8 steps at rate 1.05: loss grows to <span class="num">41.4</span> (diverges)</li>
+      <li>On this curve each step multiplies the distance to the minimum by (1 − 2 × rate): any rate above <span class="num">1.0</span> diverges</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>The stability limit.</b> On a quadratic with curvature λ (here λ = 2), each step multiplies the error by (1 − ηλ), so descent converges only if η &lt; 2/λ<sub>max</sub>. In many dimensions the largest curvature caps the rate while the smallest sets the speed; their ratio, the condition number, is why narrow valleys are slow.</li>
+    <li><b>SGD noise.</b> The mini-batch gradient is an unbiased estimate with variance falling as 1/batch size. Bigger batches give diminishing returns per example; the “linear scaling rule” (Goyal et al. 2017) raises the rate in proportion to the batch, with warm-up.</li>
+    <li><b>Adam, precisely.</b> m ← β₁m + (1−β₁)g, v ← β₂v + (1−β₂)g², step = η · m̂ / (√v̂ + ε), with bias-corrected m̂, v̂ (Kingma and Ba 2015; defaults β₁ = 0.9, β₂ = 0.999). AdamW (Loshchilov and Hutter 2019) applies weight decay directly to the weights instead of through the gradient, which is what LLM training uses.</li>
+    <li><b>Schedules matter as much as the peak rate.</b> The usual LLM recipe is linear warm-up for the first few hundred to few thousand steps, then cosine or linear decay, plus gradient clipping at norm 1.0. Typical peak rates: around 1e-4 to 3e-4 for pretraining, 1e-5 to 5e-5 for full fine-tuning, about 1e-4 to 2e-4 for LoRA.</li>
+    <li><b>Misconception.</b> In high dimensions the worry is rarely “bad local minima”: saddle points and flat or sharp regions dominate (Dauphin et al. 2014), and SGD noise helps escape them. Also, the 2-D bowl is a cartoon: real loss surfaces are non-convex and the curvature changes during training.</li>
+    <li><b>Adam is not memory-free.</b> It stores two extra numbers per weight (m and v), so optimiser state is twice the size of the model. That is one reason full fine-tuning needs far more memory than inference.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “Your loss curve falls, then suddenly spikes and never recovers. What are the likely causes and fixes?”<br><b>Answer:</b> The effective step exceeded the stability limit: peak learning rate too high, warm-up too short, no gradient clipping, or a bad batch producing a huge gradient (with Adam, a tiny v makes the step large). Lower the peak rate, lengthen warm-up, clip the gradient norm, check for corrupt data, and restart from the last good checkpoint.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Write the gradient descent update rule.</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">new weight = old weight − learning rate × gradient. The minus sign means “go downhill”.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What happens if the learning rate is too big?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Each step overshoots the minimum and lands higher up the other side, so the loss rises instead of falling (divergence), often ending in NaN (“not a number”) errors.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is a mini-batch, and why use one?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">A small random sample of the training data (for example 32 examples) used to estimate the gradient. It makes every step far cheaper, at the cost of some noise.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">w = 0, slope = −6, learning rate 0.1. Next w?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">0 − 0.1 × (−6) = 0.6.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does Adam add to plain SGD?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Momentum (a running average of gradients, which smooths zigzags) and a per-weight step size scaled by recent gradient magnitudes.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Epoch vs step?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">A step is one weight update from one mini-batch. An epoch is one full pass over the training set, made of many steps.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="https://claude.ai/artifact/8LB1ab31D6LRUv2U56NswZ" target="_blank" rel="noopener">ML → AI notes</a> · <a href="https://claude.ai/artifact/NumLYKQ2ytnF1Uc4EXALZh" target="_blank" rel="noopener">Fine-tuning notes</a></span><span>Numbers: loss = (w − 3)², checked in Python</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). */
+const M=Motion, svg=document.querySelector('#stage svg');
+function base(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');return {w,W:w?1000:360,H:w?562:480,f:w?18:14,fs:w?15:12.5,hs:w?22:16,head:w?38:26};}
+function txt(p,x,y,s,size,o={}){const c=o.c||'t-ink';const a={x,y,'text-anchor':o.a||'middle','font-size':size,'font-weight':o.w||500};let st='';
+ if(c.startsWith('var'))st+='fill:'+c+';';else a.class=c;if(o.mono)st+='font-family:var(--mono);';if(st)a.style=st;if(o.op!==undefined)a.opacity=o.op;
+ const e=M.el('text',a,p);if(Array.isArray(s)){s.forEach(q=>{const ts=M.el('tspan',{text:q[0].replace(/ {2,}/g,m=>'\u00a0'.repeat(m.length))},e);if(q[1])ts.setAttribute('style','fill:'+q[1]);if(q[2])ts.setAttribute('font-weight',q[2]);});}else e.textContent=s;return e;}
+function box(p,x,y,w,h,fill,stroke,r=10,sw=1.5){return M.el('rect',{x,y,width:w,height:h,rx:r,style:`fill:${fill};stroke:${stroke};stroke-width:${sw}`},p);}
+function line(p,x1,y1,x2,y2,col,sw=2,dash){const a={x1,y1,x2,y2,style:`stroke:${col};stroke-width:${sw};stroke-linecap:round`};if(dash)a['stroke-dasharray']=dash;return M.el('line',a,p);}
+function arrow(p,x1,y1,x2,y2,col,sw=2,pr=1){const ex=M.lerp(x1,x2,pr),ey=M.lerp(y1,y2,pr);line(p,x1,y1,ex,ey,col,sw);const an=Math.atan2(y2-y1,x2-x1),h=5+sw*2;
+ if(pr>.05)M.el('polygon',{points:[[ex+Math.cos(an)*h*.6,ey+Math.sin(an)*h*.6],[ex-Math.cos(an-.5)*h,ey-Math.sin(an-.5)*h],[ex-Math.cos(an+.5)*h,ey-Math.sin(an+.5)*h]].map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '),style:`fill:${col}`},p);}
+function G(op=1,p=svg){return M.el('g',{opacity:op},p);}
+function heading(L,s){txt(svg,L.W/2,L.head,s,L.hs,{w:600});}
+function num(v,d=1){const s=Math.abs(v).toFixed(d);return (v<0&&+s!==0?'−':'')+s;}
+function sg(v,d=1){return (v>0?'+':'')+num(v,d);}
+function path(p,pts,col,sw=2.5,fill='none',extra=''){return M.el('path',{d:pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(''),style:`fill:${fill};stroke:${col};stroke-width:${sw};stroke-linejoin:round;stroke-linecap:round;${extra}`},p);}
+const K='var(--clay)',OL='var(--olive)',MU='var(--muted)',SK='var(--sky)',AM='var(--amber)';
+const f=w=>(w-3)*(w-3), df=w=>2*(w-3);
+function traj(lr,n,w=0){const o=[w];for(let i=0;i<n;i++){w=w-lr*df(w);o.push(w);}return o;}
+/* 1-D plot: returns mappers. b = box {x,y,w,h}, wr=[w0,w1], lmax */
+function plot1(b,wr,lmax,o={}){const X=w=>b.x+(w-wr[0])/(wr[1]-wr[0])*b.w,Y=l=>b.y+b.h-l/lmax*b.h;
+ line(svg,b.x,b.y+b.h,b.x+b.w,b.y+b.h,'var(--mid)',1.5);
+ const pts=[];const pr=o.pr===undefined?1:o.pr;for(let i=0;i<=80*pr;i++){const w=wr[0]+(wr[1]-wr[0])*i/80;if(f(w)<=lmax*1.02)pts.push([X(w),Y(f(w))]);}
+ if(pts.length>1)path(svg,pts,'var(--ink)',o.sw||3);
+ return {X,Y};}
+function ball(m,w,r,col=K){M.el('circle',{cx:m.X(w),cy:m.Y(f(w)),r,style:`fill:${col};stroke:var(--surface);stroke-width:2`},svg);}
+function readout(L,rows,op=1){const g=G(op);if(L.w){const x=690,w=280,y=120;box(g,x,y,w,56+rows.length*46,'var(--bg)','var(--line)');
+  rows.forEach((r,k)=>{const yy=y+50+k*46;txt(g,x+20,yy,r[0],L.fs+1,{a:'start',c:'t-muted'});txt(g,x+w-20,yy,r[1],r[3]||20,{a:'end',w:600,c:r[2]});});}
+ else{const n=rows.length,cw=(360-24)/n;rows.forEach((r,k)=>{const x=12+k*cw;box(g,x+3,318,cw-6,58,'var(--bg)','var(--line)',8);txt(g,x+cw/2,338,r[0],12.5,{c:'t-muted'});txt(g,x+cw/2,362,r[1],16,{w:600,c:r[2]});});}}
+function frame1(L){return L.w?{x:70,y:90,w:570,h:330}:{x:24,y:56,w:312,h:220};}
+function axes1(L,b,m){txt(svg,b.x+b.w,b.y+b.h+(L.w?26:20),'weight w →',L.fs,{a:'end',c:'t-muted'});txt(svg,b.x,b.y-(L.w?8:6),'loss ↑',L.fs,{a:'start',c:'t-muted'});
+ [0,3].forEach(w=>{line(svg,m.X(w),b.y+b.h,m.X(w),b.y+b.h+6,'var(--mid)',1.5);txt(svg,m.X(w),b.y+b.h+(L.w?26:20),String(w),L.fs,{c:'t-muted'});});}
+function note(L,lines,t,a=.4,b=1){if(L.w)lines.forEach((s,k)=>txt(svg,500,486+k*30,s.t||s,s.size||(k?17:20),{c:s.c,w:s.w,op:M.seg(t,a+(b-a)*k/lines.length,a+(b-a)*(k+1)/lines.length)}));
+ else lines.forEach((s,k)=>txt(svg,180,404+k*24,s.t||s,s.size||14,{c:s.c,w:s.w,op:M.seg(t,a+(b-a)*k/lines.length,a+(b-a)*(k+1)/lines.length)}));}
+/* 2-D bowl L = a² + 4b² */
+const f2=(a,b)=>a*a+4*b*b;
+function geo2(L){return L.w?{cx:368,cy:300,s:57}:{cx:180,cy:168,s:28};}
+function contours(L,op=1){const g=geo2(L),gg=G(op);[36,25,16,9,4,1].forEach((c,i)=>{const r=Math.sqrt(c);M.el('ellipse',{cx:g.cx,cy:g.cy,rx:r*g.s,ry:r*g.s/2,style:`fill:var(--sky-soft);fill-opacity:${.25+i*.1};stroke:var(--sky);stroke-width:1.3`},gg);});
+ M.el('circle',{cx:g.cx,cy:g.cy,r:L.w?6:4.5,style:'fill:var(--olive)'},gg);
+ txt(gg,g.cx+6*g.s,g.cy+3*g.s+(L.w?22:16),'weight 1 →',L.fs,{a:'end',c:'t-muted'});txt(gg,g.cx-6*g.s,g.cy-3*g.s-(L.w?10:6),'weight 2 ↑',L.fs,{a:'start',c:'t-muted'});return g;}
+function drawPath(L,pts,pr,col,sw=2.5,dotR){const g=geo2(L),n=(pts.length-1)*pr,k=Math.floor(n),fr=n-k;const P=q=>[g.cx+q[0]*g.s,g.cy-q[1]*g.s];
+ const out=pts.slice(0,k+1).map(P);let head=out[out.length-1];if(k<pts.length-1&&fr>0){const a=pts[k],b=pts[k+1];head=P([M.lerp(a[0],b[0],fr),M.lerp(a[1],b[1],fr)]);out.push(head);}
+ if(out.length>1)path(svg,out,col,sw);if(dotR!==0){pts.slice(0,k+1).forEach(q=>{const c=P(q);M.el('circle',{cx:c[0],cy:c[1],r:L.w?3.5:2.5,style:`fill:${col}`},svg);});
+  M.el('circle',{cx:head[0],cy:head[1],r:L.w?9:6.5,style:`fill:${col};stroke:var(--surface);stroke-width:2`},svg);}}
+const START=[-4.5,2];
+function gd2(lr,n){let a=START[0],b=START[1];const o=[[a,b]];for(let i=0;i<n;i++){a-=lr*2*a;b-=lr*8*b;o.push([a,b]);}return o;}
+function sgd2(lr,n,sig){let a=START[0],b=START[1],s=12345;const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;},nz=()=>(rnd()+rnd()+rnd()+rnd()-2)*1.73; // ≈ unit normal
+ const o=[[a,b]];for(let i=0;i<n;i++){a-=lr*(2*a+sig*nz());b-=lr*(8*b+sig*nz());o.push([a,b]);}return o;}
+function adam2(lr,n){let a=START[0],b=START[1],m=[0,0],v=[0,0];const b1=.9,b2=.999,o=[[a,b]];for(let i=1;i<=n;i++){const g=[2*a,8*b];for(let j=0;j<2;j++){m[j]=b1*m[j]+(1-b1)*g[j];v[j]=b2*v[j]+(1-b2)*g[j]*g[j];}
+  const st=j=>lr*(m[j]/(1-Math.pow(b1,i)))/(Math.sqrt(v[j]/(1-Math.pow(b2,i)))+1e-8);a-=st(0);b-=st(1);o.push([a,b]);}return o;}
+function panel2(L,title,lines,t,a=.3){if(L.w){const x=735;txt(svg,x,150,title,19,{a:'start',w:600,op:M.seg(t,a,a+.2)});lines.forEach((s,k)=>txt(svg,x,196+k*34,s.t||s,s.size||16,{a:'start',c:s.c||'t-muted',w:s.w,op:M.seg(t,a+.1+k*.08,a+.3+k*.08)}));}
+ else{txt(svg,180,326,title,15,{w:600,op:M.seg(t,a,a+.2)});lines.forEach((s,k)=>txt(svg,180,356+k*27,s.t||s,13.5,{c:s.c||'t-muted',w:s.w,op:M.seg(t,a+.1+k*.08,a+.3+k*.08)}));}}
+const T10=traj(.1,10);
+const steps=[
+{title:'The loss is a landscape',body:'Take one weight and try every value: each gives a different <b>loss</b> (how wrong the model is). Plot them and you get a curve. Training starts at a random spot, here <b>w = 0</b> with loss 9, and must find the bottom of the valley at w = 3 without being able to see the whole curve.',
+ draw(svg,t){const L=base();heading(L,L.w?'Loss for every value of one weight':'Loss for each value of a weight');const b=frame1(L),m=plot1(b,[-1.2,7.2],17,{pr:M.seg(t,0,.6)});axes1(L,b,m);
+  const g=G(M.seg(t,.5,.8));M.el('circle',{cx:m.X(3),cy:m.Y(0),r:L.w?6:4.5,style:'fill:var(--olive)'},g);txt(g,m.X(3),m.Y(L.w?2.2:3.2),'lowest loss',L.fs,{c:OL,w:600});
+  if(t>.55){ball(m,0,L.w?13:10);txt(svg,m.X(0)+(L.w?22:16),m.Y(9)+5,'we start here',L.fs,{a:'start',w:600,c:K,op:M.seg(t,.6,.9)});}
+  readout(L,[['weight w','0.00'],['loss','9.00',K]],M.seg(t,.6,.9));
+  note(L,L.w?['The model cannot see the curve. It only knows the loss where it stands.',{t:'Example curve: loss = (w − 3)²',c:'t-muted'}]:['It cannot see the whole curve,','only the loss where it stands.',{t:'Example: loss = (w − 3)²',c:'t-muted'}],t,.6,1);}},
+{title:'The slope says which way is down',body:'The model can measure one thing where it stands: the <b>gradient</b>, which is simply the slope of the curve under the ball (computed by backpropagation). At w = 0 the slope is 2 × (0 − 3) = <b>−6</b>: the curve falls steeply to the right. So the rule is simple: move <b>against</b> the slope. Negative slope → increase w.',
+ draw(svg,t){const L=base();heading(L,L.w?'Gradient = slope under the ball':'Gradient = slope under the ball');const b=frame1(L),m=plot1(b,[-1.2,7.2],17);axes1(L,b,m);
+  const p=M.seg(t,0,.4),d=.9*p;line(svg,m.X(-d),m.Y(9+6*d),m.X(d),m.Y(9-6*d),AM,L.w?4:3);ball(m,0,L.w?13:10);
+  const q=M.seg(t,.4,.75);if(q>0)arrow(svg,m.X(.45),m.Y(11.5),m.X(.45+1.8*q),m.Y(11.5),OL,L.w?4:3);txt(svg,m.X(1.4),m.Y(11.5)-(L.w?14:10),'downhill',L.fs,{c:OL,w:600,op:q});
+  readout(L,[['weight w','0.00'],['loss','9.00'],['slope',num(-6*M.seg(t,.1,.5),0),AM]]);
+  note(L,L.w?[[['slope = 2 × (w − 3) = 2 × (0 − 3) = '],['−6',AM,600]],{t:'negative slope → loss falls as w grows → move w up',c:'t-muted'}]:[[['slope = 2 × (0 − 3) = '],['−6',AM,600]],{t:'negative → loss falls as w grows',c:'t-muted'},{t:'so move w up',w:600}],t,.4,1);}},
+{title:'Step, re-measure, repeat',body:'<b>Gradient descent</b>: new w = w − <b>learning rate</b> × slope. With a learning rate of 0.1 the first step is 0 − 0.1 × (−6) = <b>0.6</b>. Then measure the slope again and step again. Steps shrink by themselves as the curve flattens: after 10 steps w = 2.68 and the loss has fallen from 9 to <b>0.10</b>.',
+ draw(svg,t){const L=base();heading(L,L.w?'new w = w − learning rate × slope':'w ← w − rate × slope');const b=frame1(L),m=plot1(b,[-1.2,7.2],17);axes1(L,b,m);
+  const n=10*M.seg(t,.05,.95),k=Math.floor(n),fr=n-k,w=k>=10?T10[10]:M.lerp(T10[k],T10[k+1],M.ease(fr));
+  for(let i=0;i<=Math.min(k,10);i++)M.el('circle',{cx:m.X(T10[i]),cy:m.Y(f(T10[i])),r:L.w?5:4,style:'fill:var(--clay);opacity:.45'},svg);
+  M.el('circle',{cx:m.X(3),cy:m.Y(0),r:L.w?6:4.5,style:'fill:var(--olive)'},svg);ball(m,w,L.w?13:10);
+  readout(L,[['step',String(Math.min(k,10))],['weight w',num(w,2)],['loss',num(f(w),2),K],['slope',num(df(w),2),AM]]);
+  note(L,L.w?[[['learning rate 0.1 · first step: 0 − 0.1 × '],['(−6)',AM,600],[' = '],['0.6',K,600]],{t:'flatter slope → smaller step: the ball slows down as it nears the bottom',c:'t-muted'}]:[[['first step: 0 − 0.1 × '],['(−6)',AM,600],[' = '],['0.6',K,600]],{t:'flatter slope → smaller step',c:'t-muted'}],t,0,.4);}},
+{title:'The learning rate: too small, right, too big',body:'Same curve, same start, 8 steps each. <b>Too small</b> (0.01): barely moves, loss still 6.5. <b>About right</b> (0.3): at the bottom in a handful of steps. <b>Too big</b> (1.05): every step overshoots the valley and lands higher on the other side; the loss <b>grows</b> from 9 to 41. This is “divergence”.',
+ draw(svg,t){const L=base();heading(L,L.w?'Same start, 8 steps, three learning rates':'8 steps, three learning rates');
+  const cfg=[[.01,'too small','0.01',MU],[.3,'about right','0.3',OL],[1.05,'too big','1.05',K]];
+  cfg.forEach((c,i)=>{const b=L.w?{x:40+i*320,y:130,w:280,h:290}:{x:118,y:50+i*142,w:226,h:112};const m=plot1(b,[-4.2,10.2],50,{sw:2.2});
+   const tr=traj(c[0],8),n=8*M.seg(t,.05,.9),k=Math.floor(n),fr=n-k;const pts=tr.slice(0,k+1).map(w=>[m.X(w),m.Y(f(w))]);const w=k>=8?tr[8]:M.lerp(tr[k],tr[k+1],fr);pts.push([m.X(w),m.Y(f(w))]);
+   path(svg,pts,c[3]===MU?'var(--mid)':c[3],2);tr.slice(0,k+1).forEach(w=>M.el('circle',{cx:m.X(w),cy:m.Y(f(w)),r:L.w?4:3,style:`fill:${c[3]===MU?'var(--mid)':c[3]}`},svg));
+   M.el('circle',{cx:m.X(w),cy:m.Y(f(w)),r:L.w?10:7,style:`fill:${c[3]===MU?'var(--mid)':c[3]};stroke:var(--surface);stroke-width:2`},svg);
+   const lo=num(f(tr[Math.min(k,8)]),f(tr[Math.min(k,8)])<10?2:1);
+   if(L.w){txt(svg,b.x+b.w/2,b.y-22,[[c[1]+' · ',c[3]===MU?'':c[3],600],['rate '+c[2]]],18);txt(svg,b.x+b.w/2,b.y+b.h+34,[['loss after '+Math.min(k,8)+' steps: ',MU],[lo,c[3]===MU?'':c[3],600]],17);}
+   else{txt(svg,14,b.y+30,c[1],14,{a:'start',w:600,c:c[3]===MU?'t-ink':c[3]});txt(svg,14,b.y+52,'rate '+c[2],13,{a:'start',c:'t-muted'});txt(svg,14,b.y+82,'loss',12.5,{a:'start',c:'t-muted'});txt(svg,14,b.y+102,lo,16,{a:'start',w:600,c:c[3]===MU?'t-ink':c[3]});}});
+  if(L.w)txt(svg,500,524,'Step size = learning rate × slope. The learning rate is the single most important training setting.',17,{c:'t-muted',op:M.seg(t,.6,1)});}},
+{title:'Many weights: a landscape with valleys',body:'A real model has millions of weights, so the “curve” is a surface in millions of dimensions. With two weights we can draw it as a map: each ring joins points of <b>equal loss</b>, like height lines. The gradient points straight uphill, so each step goes straight downhill, and in a narrow valley the path <b>zigzags</b> from wall to wall.',
+ draw(svg,t){const L=base();heading(L,L.w?'Two weights: loss drawn as a contour map':'Two weights: a contour map');contours(L,M.seg(t,0,.3));drawPath(L,gd2(.2,12),M.seg(t,.3,.95),K);
+  panel2(L,'Seen from above',L.w?['Rings = equal loss','Olive dot = lowest loss','Each step goes straight','downhill from where it is.',{t:'Steep direction: it overshoots',c:K},{t:'and zigzags across the valley.',c:K}]:['Rings = equal loss, like height lines','Olive dot = lowest loss',{t:'Steep direction: overshoots, zigzags',c:K},'Gentle direction: slow, steady progress'],t);}},
+{title:'Mini-batches: noisy but cheap steps (SGD)',body:'Computing the exact gradient needs the whole dataset. Instead, each step uses a small random handful of examples, a <b>mini-batch</b> (say 32). The gradient is only an estimate, so the path <b>wobbles</b>, but each step is thousands of times cheaper and the wobbles average out. This is <b>stochastic gradient descent</b> (SGD). One pass over all the data is an <b>epoch</b>.',
+ draw(svg,t){const L=base();heading(L,L.w?'SGD: estimate the slope from a small random batch':'SGD: slope from a small batch');contours(L);drawPath(L,gd2(.06,40),1,'var(--mid)',2,0);drawPath(L,sgd2(.06,40,5),M.seg(t,.1,.95),K,2.2);
+  panel2(L,'Full data vs mini-batch',L.w?[{t:'— grey: exact gradient',c:'t-muted'},{t:'— clay: mini-batch gradient',c:K},'Each step sees ~32 examples,','not millions.','Noisy, but it gets to the','same valley far sooner.']:[{t:'grey: exact gradient (all the data)',c:'t-muted'},{t:'clay: mini-batch of ~32 examples',c:K},'Noisy, but far cheaper per step','and it reaches the same valley'],t,.1);}},
+{title:'Smarter steps: momentum and Adam',body:'Modern optimisers fix the zigzag. <b>Momentum</b> keeps a running average of recent gradients, so side-to-side wobbles cancel while steady progress builds up. <b>Adam</b> adds a separate step size for every weight, scaled by how large its gradients have been. Adam (as AdamW) is the default for training LLMs.',
+ draw(svg,t){const L=base();heading(L,L.w?'Adam: momentum + a step size per weight':'Adam: momentum + per-weight steps');contours(L);drawPath(L,gd2(.2,12),1,'var(--mid)',2,0);drawPath(L,adam2(.45,30),M.seg(t,.1,.95),OL,2.5);
+  panel2(L,'Plain descent vs Adam',L.w?[{t:'— grey: plain gradient descent',c:'t-muted'},{t:'— olive: Adam',c:OL},'Adam averages recent','gradients (momentum) and','gives each weight its own','step size.']:[{t:'grey: plain gradient descent',c:'t-muted'},{t:'olive: Adam, same start',c:OL},'Averages recent gradients (momentum)','and gives each weight its own step size'],t,.1);}}
+];
+M.player({svg,steps,stepMs:3800});M.flips();
+})();
+</script>
+</body></html>

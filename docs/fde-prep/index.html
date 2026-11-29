@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDE Prep Library</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top"><div><h1>FDE prep <span class="pen">library</span></h1><p class="lede">One deck, twenty-five deep notebooks, hands-on labs and animated concepts for AI forward deployed engineer interviews. Every volume is checked against primary sources, and vendor claims are re-checked against independent evidence (Supported · Mixed · Disputed · Unverified).</p></div><p class="meta">Library index<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p></header>
+<section class="pg"><h2><span class="num">1</span> Start here</h2><div class="grid g3"><div class="box y"><h3><a href="notes/portfolio-deep.html">Portfolio projects &amp; growth path</a></h3><p>13 agent projects on real problems and data, with build ladders, resume bullets and interview packs; a coach's playbook; the path from novice to top 0.01% with a self-assessment.</p></div><div class="box y"><h3><a href="concepts/index.html">Concepts in Motion</a></h3><p>23 step-through animations (tokens to KV cache, backprop to LoRA, RAG to prompt injection) with expert notes, plus a flash-card revision drill.</p></div><div class="box y"><h3><a href="concepts/index.html#go=notebooks">Notebook flash revision</a></h3><p>2,300 flash cards from all 25 notebooks (terms, interview questions, exercises) with spaced repetition. Opens from the Concepts in Motion front page.</p></div><div class="box y"><h3><a href="deck/index.html">One-week deck</a></h3><p>Day-by-day slides with recap questions; the spine of the library.</p></div><div class="box y"><h3><a href="notes/fde-deep.html">FDE interview notes</a></h3><p>The role, postings and pay, interview loops, every round with frameworks, playbook, two-week plan.</p></div><div class="box"><h3><a href="notes/foundations-deep.html">Foundations &amp; cost</a></h3><p>Tokens, models, pricing, hosting, self-hosting economics, adaptation levers, FinOps, napkin maths.</p></div><div class="box y"><h3><a href="notes/softskills-deep.html">FDE soft skills</a></h3><p>Discovery, trust, stakeholders, scoping, negotiation, executive writing, incidents and self-management.</p></div></div></section>
+<section class="pg"><h2><span class="num">2</span> AI engineering foundations</h2><div class="grid g3"><div class="box y"><h3><a href="notes/ml-deep.html">From ML to AI</a></h3><p>The learning loop, gradient descent and backprop, generalisation, boosted trees, honest metrics, deep learning, a timeline and a learning path.</p></div><div class="box"><h3><a href="notes/tf-deep.html">Language models &amp; transformers</a></h3><p>Tokenization, attention by hand, parameter counting, MoE, scaling laws, training cost, post-training and failure modes.</p></div><div class="box"><h3><a href="notes/inf-deep.html">LLM inference</a></h3><p>Prefill vs decode, KV cache sizing, batching, kernels, speculative decoding, quantization, hardware and a GPU sizing exercise.</p></div></div></section><section class="pg"><h2><span class="num">3</span> Building, shipping and tools</h2><div class="grid g3"><div class="box y"><h3><a href="notes/cc-deep.html">Claude Code &amp; AI coding tools</a></h3><p>Claude Code from setup to expert; Codex, Cursor, Antigravity, Copilot, open-source agents; any-model setups; cost and cheap-model playbooks.</p></div><div class="box y"><h3><a href="notes/cc-lab.html">Claude Code lab (hands-on)</a></h3><p>Build a real triage service while setting up and verifying plan mode, CLAUDE.md, permissions, hooks, skills, subagents, MCP, a team plugin and CI. Every file tested.</p></div><div class="box y"><h3><a href="notes/cr-deep.html">The coding rounds</a></h3><p>Current interview formats and AI rules, LLM-app Python, algorithms, take-homes, debugging, and 12 tested exercises.</p></div><div class="box"><h3><a href="notes/de-deep.html">Data engineering for AI</a></h3><p>Pipelines, contracts, quality, lineage, document parsing, PII, permission-aware retrieval, labelling, synthetic data.</p></div><div class="box"><h3><a href="notes/st-deep.html">Statistics &amp; experiments</a></h3><p>Eval error bars, power, paired and clustered tests, pass@k vs pass^k, A/B testing and ROI.</p></div><div class="box"><h3><a href="notes/ft-deep.html">Fine-tuning in practice</a></h3><p>When to tune, the 2026 platforms, LoRA/QLoRA/DPO/RL, data, memory maths, evaluation and serving.</p></div><div class="box"><h3><a href="notes/ux-deep.html">AI product &amp; UX</a></h3><p>Use cases, designing for errors, human review, trust research, pricing, metrics and the productivity evidence.</p></div></div></section><section class="pg"><h2><span class="num">4</span> Agents and frameworks</h2><div class="grid g3"><div class="box"><h3><a href="notes/agents-deep.html">Building agents</a></h3><p>Loops, tools, harnesses, patterns, when not to build an agent.</p></div><div class="box"><h3><a href="notes/orchestration-deep.html">Orchestration</a></h3><p>Taxonomy, frameworks in the real world, adoption data, how to pick.</p></div><div class="box"><h3><a href="notes/langgraph-deep.html">LangGraph</a></h3><p>Component by component, verified against v1.2.24.</p></div><div class="box"><h3><a href="notes/langchain-deep.html">LangChain</a></h3><p>create_agent, middleware, tools, structured output (v1.5.2).</p></div><div class="box"><h3><a href="notes/adk-deep.html">Google ADK</a></h3><p>Runner, sessions, events, workflows, callbacks, plugins (v2.15).</p></div></div></section>
+<section class="pg"><h2><span class="num">5</span> Memory, RAG and context</h2><div class="grid g3"><div class="box"><h3><a href="notes/memrag-concepts.html">Memory &amp; RAG concepts</a></h3><p>Chunking, embeddings, retrieval, reranking, memory types.</p></div><div class="box"><h3><a href="notes/memrag-flows.html">Memory &amp; RAG flows</a></h3><p>Eleven production flows with components, numbers, options and trade-offs, plus input modalities.</p></div></div></section>
+<section class="pg"><h2><span class="num">6</span> Production quality</h2><div class="grid g3"><div class="box"><h3><a href="notes/evals-notebook.html">Evals</a></h3><p>Eval sets, graders, LLM judges, agent evals, tooling.</p></div><div class="box"><h3><a href="notes/observability-deep.html">Observability</a></h3><p>Tracing, OTel GenAI conventions, metrics, tools in the wild.</p></div><div class="box"><h3><a href="notes/reliability-deep.html">Reliability</a></h3><p>Retries, fallbacks, SLOs, incidents, rollout.</p></div><div class="box"><h3><a href="notes/security-deep.html">Security</a></h3><p>Prompt injection, the lethal trifecta, guardrails, governance.</p></div></div></section>
+<section class="pg"><h2><span class="num">7</span> Applied practice</h2><div class="grid g3"><div class="box"><h3><a href="notes/field-guide.html">Field guide</a></h3><p>Product archetypes: voice, image, video, code, support and more.</p></div><div class="box"><h3><a href="notes/case-curriculum.html">Case-study curriculum</a></h3><p>Real deployments, re-checked against independent evidence.</p></div></div></section>
+<section class="pg" id="labs"><h2><span class="num">8</span> Hands-on labs</h2><p>Guided builds with real code you run yourself: each step explains what and why in plain words, gives the commands, shows how to check it worked, and folds expert notes underneath. Every lab ships with a tested reference solution.</p><div class="grid g3"><div class="box y"><h3><a href="notes/cc-lab.html">Claude Code lab</a></h3><p>Triage service: CLAUDE.md, permissions, hooks, skills, subagents, MCP, a team plugin and CI.</p></div><div class="box y"><h3><a href="notes/obs-lab.html">Observability lab</a></h3><p>Trace an LLM tool-using assistant with OpenTelemetry: cost accounting, SLO burn-rate alerts, tail sampling, PII redaction, an online judge.</p></div><div class="box y"><h3><a href="notes/agent-lab.html">LangGraph agent lab</a></h3><p>Delivery-exception agent: tools over SQLite, human approval with interrupt(), crash-safe idempotent writes, memory, trajectory tests and pass^k evals.</p></div><div class="box y"><h3><a href="notes/sec-lab.html">AI security lab</a></h3><p>Red-team an email and docs agent with 50 prompt-injection attacks, then measure what filters, least privilege, approval, egress allow-lists and dual-LLM actually stop.</p></div><div class="box y"><h3><a href="notes/evals-lab.html">Evals lab</a></h3><p>Health-inbox triage: error analysis, a golden set, code graders, an LLM judge validated with kappa, statistics, pass^k, a CI gate and drift monitoring.</p></div><div class="box y"><h3><a href="notes/rag-lab.html">RAG lab</a></h3><p>49-doc product corpus with traps: parsing, chunking, embeddings, hybrid search, reranking, cited answers, access control, freshness and incremental re-indexing.</p></div><div class="box y"><h3><a href="notes/inf-lab.html">Inference serving lab</a></h3><p>Serve and load-test a local model: latency anatomy, prefix caching, concurrency vs SLOs, quantisation, KV-cache maths, determinism, structured output, capacity and cost.</p></div><div class="box y"><h3><a href="notes/ft-lab.html">Fine-tuning lab</a></h3><p>LoRA-tune a small open model on CPU for strict JSON extraction: baselines, loss masking, confidence intervals, regression checks, a hand-written hard set and an honest cost break-even.</p></div><!--labs--></div></section>
+<section class="pg"><h2><span class="num">9</span> How to use it</h2><div class="grid g3"><div class="box b"><h3>New to AI?</h3><p>Start with the “◎ Start here” primer in From ML to AI, then Transformers and Inference. Every notebook opens with a plain-English primer, ends with “✎ Exercises” across industries with the thinking shown, and folds a “Go deeper — for the rigour” expert panel under each core section: open it once the basics click.</p></div><div class="box b"><h3>Two weeks out</h3><p>Follow the two-week plan in the FDE notes; it maps each day to a volume.</p></div><div class="box b"><h3>Night before</h3><p>The deck’s recap slides and the cheat sheets at the end of each notebook.</p></div><div class="box b"><h3>Reading the evidence</h3><p>Each notebook ends with a ✓ reality-check table. “Secondary” marks claims read through coverage when the primary page was unreachable.</p></div></div></section>
+</div>

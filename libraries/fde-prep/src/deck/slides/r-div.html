@@ -1,0 +1,12 @@
+<section id="r-div" class="divider">
+<p class="bignum">5b</p>
+<p class="dkick">CHAPTER 5B · DAY 5 · FROM FACT 5</p>
+<h1 class="dtitle">Reliability &amp; CI/CD</h1>
+<p class="dhand">LLM APIs are slow, flaky and rate-limited. Engineer as if they will fail, because they will.</p>
+<div class="prob">
+<p class="pl">THE PROBLEM AT HARBOR MUTUAL</p>
+<p class="px">The provider returns 529 “overloaded.” A naive retry wrapper re-runs the whole agent step, including issue_payout. One customer is paid twice. Separately, a “small” prompt tweak quietly breaks escalations.</p>
+</div>
+<p class="dlist">Failure modes and fixes · Retries done safely · CI/CD with eval gates</p>
+<aside>Reliability uses the signals from chapter 5a to detect problems and the evals from chapter 4 to prevent them. This is the part of “production rigor” most engineers without backend experience lack, and it is mostly classic distributed-systems practice.</aside>
+</section>

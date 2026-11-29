@@ -1,0 +1,106 @@
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who has called an LLM API but never used Google’s Agent Development Kit. Read the boxes in order; each builds on the one before. Then the expert sections below read as a map of parts you already understand.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Why a framework at all?</h3><p>One LLM call is a request and a reply. An <b>agent</b> is a loop: the model asks to run a tool (a function you wrote), you run it, send back the result, and repeat until it answers. Production adds more: remembering the conversation, per-user settings, several agents handing work to each other, guardrails before risky calls, human approval, evaluation, and deployment.</p><p><b>ADK</b> (Agent Development Kit) is Google’s open-source, code-first framework for all of that, in Python, Go, TypeScript, Java and Kotlin. It is “optimized for Gemini” but works with other models (e.g. via LiteLLM or native Claude). Example: a returns assistant needs one agent, two tools and a session store; ADK gives you the loop, storage and a dev UI (<code>adk web</code>) so you write only the agent and tools.</p></div>
+
+    <div class="box y"><h3>2 · The one picture: Runner, Session, Events, Agents</h3><p>A <b>Runner</b> executes an <b>Agent</b> against a <b>Session</b> and yields <b>Events</b>. Analogy: the Runner is the engine, the Agent is the driver, the Session is the logbook, and every Event is a logbook entry. Only what is written in the log persists.</p><p>Example: the user asks “Is my order late?”. Events: (1) the user’s message; (2) the agent’s function call <code>track_order</code>; (3) the function response, carrying a state change <code>{"user:last_order": "A-19"}</code>; (4) the final text reply. The Runner commits each event to the session (applying its state change) before the agent continues. Four events, one invocation.</p></div>
+
+    <div class="box"><h3>3 · The Agent (LlmAgent)</h3><p>An <code>Agent</code> is an LLM plus instructions, tools and optional sub-agents. Key fields: <code>name</code>, <code>model</code> (default <code>gemini-3.5-flash</code>), <code>description</code>, <code>instruction</code>, <code>tools</code>, <code>sub_agents</code>, <code>output_key</code>.</p><p><b>Templating:</b> <code>{key}</code> in the instruction inserts <code>state[key]</code>; <code>{key?}</code> makes it optional. Example: state <code>{"user:tier": "gold"}</code> and instruction “Tier: {user:tier?}” gives the model “Tier: gold”. <code>output_key="last_answer"</code> saves the agent’s final reply to state so the next agent can read <code>{last_answer}</code>. <b>Traps:</b> a missing <code>{key}</code> without <code>?</code> errors at run time; <code>description</code> is not decoration, because parent agents route on it.</p></div>
+
+    <div class="box"><h3>4 · Tools and the Context object</h3><p>Any typed Python function with a docstring becomes a tool; ADK reads the signature and docstring to tell the model what it does. Return a <code>dict</code> with a <code>status</code>, e.g. <code>{"status": "success", "eta": "Thu"}</code>.</p><p>Add a parameter <code>tool_context: ToolContext</code> and ADK injects it, hidden from the model. In 2.0 one <b>Context</b> object serves tools and callbacks: <code>.state</code>, <code>.actions</code>, artifacts, memory search, confirmation. Example: <code>tool_context.state["user:last_order"] = "A-19"</code> is recorded on the event as a <code>state_delta</code>, so it persists. Wrap with <code>FunctionTool(fn, require_confirmation=True)</code> to require human approval. Other tool sources: <code>McpToolset</code>, <code>OpenAPIToolset</code>, built-ins like <code>google_search</code>.</p></div>
+
+    <div class="box y"><h3>5 · Events and EventActions</h3><p>An <b>Event</b> is the unit of everything: a user message, model text, a function call, a function result, a state change, a transfer. Each has an <code>author</code>, <code>content</code> and <code>actions</code>. The session’s history is simply its list of events.</p><p><b>EventActions</b> are the side effects riding on an event: <code>state_delta</code> (state changes), <code>artifact_delta</code>, <code>transfer_to_agent</code>, <code>escalate</code>, <code>route</code> and more. Example: your app loops over <code>runner.run_async(...)</code> and prints only events where <code>ev.is_final_response()</code> is true, so the user sees the answer, not the tool chatter. <b>Why it matters:</b> because every change is an event, you get an audit trail and can resume from history.</p></div>
+
+    <div class="box y"><h3>6 · Sessions, state and the persistence rule</h3><p>A <b>Session</b> is one conversation: <code>id</code>, <code>user_id</code>, <code>events</code>, <code>state</code>. A <b>SessionService</b> stores sessions: <code>InMemorySessionService</code> (tests), <code>DatabaseSessionService</code>, Vertex AI, Firestore and others.</p><p><b>State</b> is a key-value dictionary whose key <b>prefix</b> sets the scope: no prefix = this session; <code>user:</code> = this user in every session; <code>app:</code> = all users; <code>temp:</code> = this invocation only, never saved. Example: <code>user:language = "cy"</code> follows a Welsh speaker into every new chat; <code>temp:raw_api_reply</code> disappears after this turn. <b>The rule:</b> state persists only through events (<code>ctx.state[...]</code>, <code>output_key</code>, or <code>state_delta</code>). Editing <code>session.state</code> on a session you fetched yourself is not saved.</p></div>
+
+    <div class="box"><h3>7 · Several agents: transfer vs AgentTool</h3><p><code>sub_agents</code> make a tree; each agent has exactly one parent. In <b>transfer</b>, the model calls <code>transfer_to_agent</code> and hands the conversation to a child it picked by <b>description</b>; the child now owns the next turns. With <b>AgentTool</b>, the parent calls the child like a function and keeps control, receiving a summarised result.</p><p>Example: a bank front desk transfers “I want a mortgage” to the mortgage agent (it should own the chat), but calls a fraud checker via <code>AgentTool</code> (the parent must combine its verdict with other facts). 2.0 adds <b>modes</b> for sub-agents: <code>chat</code> (talks to the user), <code>task</code> (only asks for clarification, returns via <code>finish_task</code>), <code>single_turn</code> (no user interaction; can run in parallel).</p></div>
+
+    <div class="box"><h3>8 · Workflow: deterministic graphs (2.0)</h3><p>Sometimes you want a fixed flowchart, not an LLM deciding. <b>Workflow</b> is ADK 2.0’s graph engine: nodes are plain functions, agents, tools or nested workflows; edges are tuples (a chain), nested tuples (fan-out) or dicts (conditional routes).</p><p>Example: <code>Workflow(name="triage", edges=[(START, classify), (classify, {"small": fast_track, "big": adjuster})])</code>. The <code>classify</code> function returns <code>Event(route="big")</code> to pick a branch. <code>JoinNode</code> waits for all predecessors (fan-in); retries and timeouts are set per node. Unconditional cycles are rejected at build time. The 1.x <code>SequentialAgent</code>, <code>ParallelAgent</code> and <code>LoopAgent</code> are deprecated but still work. <b>Trap:</b> import <code>START</code> from <code>google.adk.workflow</code>.</p></div>
+
+    <div class="box y"><h3>9 · Callbacks: guardrails on one agent</h3><p><b>Callbacks</b> are functions ADK calls at fixed moments for one agent: before/after agent, before/after model, before/after tool, and on model or tool error (8 in all). The key rule: return <code>None</code> to continue normally, or return a value to <i>replace</i> that step.</p><p>Example: <code>before_model</code> spots a request for another customer’s data and returns a canned <code>LlmResponse</code>, so the model is never called. <code>before_tool</code> returns <code>{"status": "blocked"}</code> for refunds above £500, so the tool never runs. <code>after_model</code> can rewrite output (e.g. strip an internal code). <b>Why it matters:</b> prompts ask nicely; callbacks enforce.</p></div>
+
+    <div class="box"><h3>10 · Plugins and the App</h3><p>A <b>Plugin</b> is the same set of hooks applied app-wide, to every agent and tool, plus run-level hooks (<code>on_user_message</code>, before/after run, <code>on_event</code>). Built-ins include logging, reflect-and-retry for failing tools, context filtering, BigQuery analytics and Model Armor.</p><p>The <b>App</b> is the container that holds the root agent, plugins and settings for events compaction (summarising old history), context caching and resumability; pass it as <code>Runner(app=...)</code>. Example: a hospital group needs PII logging rules on all 12 agents: one plugin, not 12 copies of a callback. <b>Order:</b> plugins run before agent callbacks. Use plugins for policy, callbacks for agent-specific logic.</p></div>
+
+    <div class="box"><h3>11 · Memory and artifacts</h3><p><b>State</b> is small key-values. Two other stores handle the rest. <b>MemoryService</b> is long-term, searchable knowledge across sessions (in-memory keyword search, Vertex AI Memory Bank with LLM-extracted memories, RAG memory, SQLite); write with <code>add_session_to_memory</code>, read with the <code>load_memory</code> or <code>preload_memory</code> tools. <b>ArtifactService</b> stores versioned files (PDFs, images, reports) in memory, local files or GCS.</p><p>Example: a 30 MB scanned lease goes in artifacts (version 1, then version 2 after edits); “tenant prefers email” goes in memory; “current step = 3” goes in session state. <b>Trap:</b> stuffing big blobs into state bloats every prompt and session read.</p></div>
+
+    <div class="box"><h3>12 · Waiting for people and slow work</h3><p>Some steps outlive one turn. A <b>LongRunningFunctionTool</b> returns a pending status; the run pauses; later your client sends the result back with the same call ID. <b>Tool confirmation</b> (<code>require_confirmation=True</code>, or <code>tool_context.request_confirmation(...)</code>) asks a human to approve before the tool runs.</p><p>Example: a procurement agent requests a £4,000 purchase; the approval takes two days. The long-running tool returns <code>{"status": "pending"}</code>; when the manager clicks approve, your system sends the result back and the agent continues from the session’s history. <b>Trap:</b> blocking a server thread for two days waiting for a reply.</p></div>
+
+    <div class="box"><h3>13 · Evaluating and shipping</h3><p><b>Evaluation</b> tests a non-deterministic agent over a dataset: <code>.test.json</code> (unit-style) and <code>.evalset.json</code> (multi-turn), run with <code>adk eval</code> or pytest. Metrics include <code>tool_trajectory_avg_score</code> (did it call the right tools in the right order?), response match, LLM judges, rubrics and efficiency. <b>pass@k</b> asks “did at least one of k tries succeed?”; <b>pass^k</b> asks “did all k succeed?”. With 90% per-try success and k = 3: pass@3 = 1 − 0.1³ = 0.999, pass^3 = 0.9³ = 0.729. Reliability is the second number.</p><p>Shipping: <code>adk deploy</code> to Agent Runtime (managed, formerly Agent Engine), Cloud Run, GKE or Docker; <b>A2A</b> lets other agents discover yours through an Agent Card.</p></div>
+
+    <div class="box"><h3>14 · When you would NOT use ADK</h3><ul><li>A single tool-calling loop with one provider: a plain SDK loop is simpler.</li><li>You are not on Google Cloud and need Gemini-only features elsewhere: built-in search, Live streaming and caching are Gemini-specific, and in practice ADK pulls towards GCP.</li><li>Your team is on Java and needs 2.0 features: Java has no 2.x yet.</li><li>You need mature checkpointing, time travel and the LangSmith ecosystem: LangGraph is stronger there.</li><li>You can’t absorb churn: releases roughly every two weeks, a 1.x → 2.0 split and several deprecations in a year.</li></ul><p>Reach for it when you want Gemini and Google Cloud integration, built-in eval and user simulation, managed deployment, A2A, or a mix of LLM delegation and graphs.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Define</b>Agent: instruction, tools, sub-agents</div><span class="ar">→</span>
+    <div class="st"><b>Orchestrate</b>transfer, AgentTool or Workflow</div><span class="ar">→</span>
+    <div class="st"><b>Run</b>Runner + SessionService, run_async</div><span class="ar">→</span>
+    <div class="st"><b>Record</b>Events with state_delta, artifacts, memory</div><span class="ar">→</span>
+    <div class="st"><b>Guard</b>callbacks, plugins, confirmation</div><span class="ar">→</span>
+    <div class="st k"><b>Evaluate &amp; ship</b>adk eval, adk deploy, A2A</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A2A</b> Agent-to-Agent protocol: lets agents from different systems discover and call each other.</p>
+    <p><b>adk web / run / api_server</b> CLI commands: browser dev UI, terminal REPL, FastAPI server.</p>
+    <p><b>Agent Card</b> A JSON description at a well-known URL that tells other agents what yours can do.</p>
+    <p><b>Agent (LlmAgent)</b> An LLM with instructions, tools and optional sub-agents; ADK’s reasoning unit.</p>
+    <p><b>Agent Runtime</b> Google’s managed agent hosting, formerly Vertex AI Agent Engine.</p>
+    <p><b>Agents CLI</b> Lifecycle tooling for ADK projects, formerly Agent Starter Pack.</p>
+    <p><b>AgentTool</b> Wraps an agent as a tool; the parent calls it and keeps control.</p>
+    <p><b>App</b> Container for the root agent, plugins, compaction, caching and resumability settings.</p>
+    <p><b>Artifact</b> A versioned file (PDF, image, report) tied to a session or user.</p>
+    <p><b>BaseAgent</b> Base class for custom agents that implement their own control logic.</p>
+    <p><b>BaseLlm</b> Base class for model wrappers; subclass it for custom or fake models.</p>
+    <p><b>Callback</b> A function on one agent that runs before or after agent, model or tool steps, or on errors.</p>
+    <p><b>Context (ToolContext)</b> The object passed to tools and callbacks: state, actions, artifacts, memory, confirmation.</p>
+    <p><b>Description</b> Short text about what an agent does; parent agents use it to choose transfers.</p>
+    <p><b>Escalate</b> An event action that signals “stop this loop / hand back up”.</p>
+    <p><b>Evalset</b> A multi-turn evaluation dataset (.evalset.json).</p>
+    <p><b>Event</b> The unit of history: a message, call, result, state change or transfer.</p>
+    <p><b>EventActions</b> Side effects attached to an event: state_delta, artifact_delta, transfer, escalate, route.</p>
+    <p><b>Events compaction</b> Summarising older events so long sessions stay within context.</p>
+    <p><b>FunctionTool</b> Wrapper around a Python function; can require confirmation.</p>
+    <p><b>Gemini</b> Google’s model family; ADK’s default and best-integrated model.</p>
+    <p><b>Gemini Enterprise</b> Google’s employee-facing app through which agents reach staff.</p>
+    <p><b>Gemini Enterprise Agent Platform</b> The new name (Apr 2026) for Vertex AI.</p>
+    <p><b>HITL</b> Human-in-the-loop: a person approves or supplies input before the agent continues.</p>
+    <p><b>Instruction templating</b> {key} inserts state into the prompt; {key?} is optional.</p>
+    <p><b>Invocation</b> One user message and everything it triggers.</p>
+    <p><b>JoinNode</b> A Workflow node that waits for all predecessors and combines their outputs.</p>
+    <p><b>LiteLLM</b> A library that lets ADK call many model providers through one interface.</p>
+    <p><b>LLM</b> Large language model: a model that reads and writes text.</p>
+    <p><b>LLM judge</b> Using a model to grade an agent’s output against a rubric.</p>
+    <p><b>LongRunningFunctionTool</b> A tool that returns pending; its result is sent back later with the same call ID.</p>
+    <p><b>LoopAgent / SequentialAgent / ParallelAgent</b> 1.x workflow agents, deprecated in 2.0 for Workflow.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for exposing tools and data to LLM apps.</p>
+    <p><b>McpToolset</b> Generates ADK tools from an MCP server; tool_filter limits what is exposed.</p>
+    <p><b>Memory Bank</b> Google’s managed long-term memory service with LLM-extracted memories.</p>
+    <p><b>MemoryService</b> Pluggable long-term, searchable memory across sessions.</p>
+    <p><b>Mode</b> How a delegated sub-agent behaves: chat, task or single_turn.</p>
+    <p><b>Model Armor</b> Google’s safety filter for prompts and responses, available as a plugin.</p>
+    <p><b>OpenAPIToolset</b> Generates REST tools from an OpenAPI specification.</p>
+    <p><b>OpenTelemetry (OTel)</b> Open standard for traces and metrics; built into ADK.</p>
+    <p><b>output_key</b> Saves an agent’s final reply to state under that key.</p>
+    <p><b>pass@k / pass^k</b> At least one of k tries succeeds / all k tries succeed.</p>
+    <p><b>Plugin</b> App-wide hooks applied to every agent and tool; runs before agent callbacks.</p>
+    <p><b>RemoteA2aAgent</b> A remote agent, reached over A2A, used as a local sub-agent.</p>
+    <p><b>Route</b> The branch name a Workflow node returns via Event(route=…).</p>
+    <p><b>RunConfig</b> Per-run settings such as streaming mode and max_llm_calls.</p>
+    <p><b>Runner</b> The engine: loads the session, runs the agent, commits events, yields them to you.</p>
+    <p><b>Session</b> One conversation: id, user_id, events and state.</p>
+    <p><b>SessionService</b> Where sessions are stored: in memory, database, Vertex AI, Firestore and others.</p>
+    <p><b>State</b> Key-value data on a session, scoped by prefix: none, user:, app:, temp:.</p>
+    <p><b>state_delta</b> The state changes carried on an event; how state persists.</p>
+    <p><b>Sub-agent</b> A child agent in the tree that a parent can transfer to.</p>
+    <p><b>Token</b> A word-piece the model reads or writes; the unit of cost and context limits.</p>
+    <p><b>Tool / tool call</b> A function the model may ask to run / its request to run one.</p>
+    <p><b>Tool confirmation</b> Asking a human to approve a tool call before it runs.</p>
+    <p><b>Trajectory</b> The ordered list of tool calls an agent made; scored by tool_trajectory_avg_score.</p>
+    <p><b>Transfer</b> Handing the conversation to another agent via transfer_to_agent.</p>
+    <p><b>Workflow</b> ADK 2.0’s graph engine of nodes and edges; itself an agent you can run.</p>
+  </div>
+</section>

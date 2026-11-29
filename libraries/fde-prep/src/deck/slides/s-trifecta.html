@@ -1,0 +1,23 @@
+<section id="s-trifecta">
+<div class="head">
+<p class="eyebrow">SECURITY · DEEP DIVE</p>
+<h2>The lethal trifecta: never combine all three</h2>
+</div>
+<div class="row" style="gap:48px;align-items:flex-start">
+<div class="fade" style="--i:1;position:relative;width:760px;height:580px;flex-shrink:0">
+<svg aria-label="Venn diagram of three overlapping circles: private data, untrusted content, and the ability to send data out; their overlap is where data leaks" width="760" height="580" viewBox="0 0 760 580"><circle cx="270" cy="200" r="190" fill="#F4D35E" fill-opacity="0.75" stroke="#1D2740" stroke-width="4"/><circle cx="490" cy="200" r="190" fill="#DCE7F3" fill-opacity="0.8" stroke="#1D2740" stroke-width="4"/><circle cx="380" cy="380" r="190" fill="#F6DFC9" fill-opacity="0.8" stroke="#1D2740" stroke-width="4"/></svg>
+<p class="bt" style="position:absolute;left:100px;top:130px;width:200px;text-align:center">Private<br>data</p>
+<p class="bt" style="position:absolute;left:460px;top:130px;width:220px;text-align:center">Untrusted<br>content</p>
+<p class="bt" style="position:absolute;left:270px;top:440px;width:220px;text-align:center">Can send<br>data out</p>
+<p class="hand" style="position:absolute;left:300px;top:240px;width:160px;text-align:center;color:#A04C12">leak!</p>
+</div>
+<div class="col" style="flex:1;gap:20px">
+<p class="txt ink">Simon Willison’s rule: an agent with private data, exposure to untrusted content and a way to communicate externally can be tricked into stealing data.</p>
+<div class="card y pop" style="--i:2"><p class="bt">Fix: cut one leg</p><p class="sm">The exfiltration channel is usually the easiest to remove: no auto-rendered links or images, no outbound email without approval.</p></div>
+<div class="card b pop" style="--i:3"><p class="bt">Meta’s “Rule of Two”</p><p class="sm">Per session, allow at most two of: untrusted input, sensitive systems or data, and changing state or communicating. Need all three? A human approves.</p></div>
+<p class="so">Harbor Mutual: PDFs are untrusted, records are private, so no links out.</p>
+</div>
+</div>
+<p class="src">Sources: Simon Willison, “The lethal trifecta for AI agents” (Jun 2025); Meta AI, “Agents Rule of Two” (2025).</p>
+<aside>Willison lists real incidents with this shape, including Microsoft 365 Copilot, GitHub’s MCP server and Slack AI. The Rule of Two generalises the trifecta. Willison’s own caution: two legs are not automatically safe; for example, untrusted input plus the ability to change state can still do damage without any private data involved.</aside>
+</section>

@@ -1,0 +1,32 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights:  47%|████▋     | 129/272 [00:00<00:00, 1280.93it/s]Loading weights:  99%|█████████▉| 269/272 [00:00<00:00, 1347.89it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 1333.29it/s]
+/tmp/claude-0/-home-user/c5fd174b-3e6a-5583-9dcc-0a90392ae758/scratchpad/labs/ft/.venv/lib/python3.13/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+8/184 done, 9s
+16/184 done, 18s
+24/184 done, 26s
+32/184 done, 34s
+40/184 done, 43s
+48/184 done, 55s
+56/184 done, 116s
+64/184 done, 149s
+72/184 done, 167s
+80/184 done, 185s
+88/184 done, 203s
+96/184 done, 220s
+104/184 done, 237s
+112/184 done, 255s
+120/184 done, 272s
+128/184 done, 288s
+136/184 done, 304s
+144/184 done, 321s
+152/184 done, 515s
+160/184 done, 638s
+168/184 done, 737s
+176/184 done, 788s
+184/184 done, 806s
+timing {'seconds': 805.6999999999999, 'n': 184, 'new_tokens': 12653, 'per_example_s': 4.38}
+lora_r16       test_iid  n= 64 F1=0.736 (0.6769, 0.7937) exact=0.234 json_valid=0.750
+lora_r16       test_ood  n=120 F1=0.717 (0.6728, 0.7586) exact=0.200 json_valid=0.767
+lora_r16       all       n=184 F1=0.723 (0.6892, 0.7579) exact=0.212 json_valid=0.761
+per-field F1 (all): {'intent': 0.547, 'reference': 0.729, 'pickup_date': 0.663, 'origin_postcode': 0.749, 'destination_postcode': 0.667, 'pieces': 0.647, 'weight_kg': 0.64, 'service': 0.883, 'hazardous': 0.868}

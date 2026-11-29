@@ -1,0 +1,73 @@
+<!-- Cost & latency flow -->
+<section class="pg" id="cost-flow">
+  <h2><span class="num">CL1</span> Cost and latency flow: where the money and the seconds go</h2>
+  <p class="sub">Generation dominates both cost and latency in almost every RAG system; retrieval infrastructure is usually cents. Measure per stage, then optimise the biggest line first.</p>
+  <div class="flow" aria-label="Cost and latency flow">
+    <div class="st"><b>Ingest (one-off)</b>parse, enrich, embed</div><span class="ar">→</span>
+    <div class="st"><b>Run (monthly)</b>storage, sync, re-embed</div><span class="ar">→</span>
+    <div class="st"><b>Per query</b>rewrite → embed → search → rerank</div><span class="ar">→</span>
+    <div class="st k"><b>Generate</b>input, output, cache</div>
+  </div>
+  <h3 class="lh">Per-query latency budget (Harbor Mutual policy Q&amp;A, estimate from published figures)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Stage</th><th>Typical</th><th>Evidence</th><th>Lever</th></tr></thead>
+    <tbody>
+      <tr><td>Query rewrite (small model)</td><td>~1–2 s</td><td>GPT-6 Luna non-reasoning first token ~1.3 s; Haiku 5.5 low effort 6.8 s (AA, Nov 2026)</td><td>Use a non-reasoning model; skip for standalone questions</td></tr>
+      <tr><td>Query embedding</td><td>~0.1–0.5 s (measure)</td><td>No provider publishes single-query latency; cross-region calls 3–4× slower (secondary)</td><td>Same region; cache embeddings of frequent queries</td></tr>
+      <tr><td>Vector + BM25 search</td><td>3–100 ms</td><td>Qdrant 1M×1,536 p95 3.1 ms; Pinecone dedicated 1.4B p99 60 ms; turbopuffer warm p50 14 ms, cold 874 ms; S3 Vectors ~100 ms warm (vendor)</td><td>Keep hot indexes warm; run dense and BM25 in parallel</td></tr>
+      <tr><td>Rerank (k = 100)</td><td>~0.4–0.5 s</td><td>Voyage rerank-2.5 ≈ 470–495 ms median (third-party paper)</td><td>Rerank fewer candidates; skip under load</td></tr>
+      <tr><td>Generation</td><td>1–15 s</td><td>Sonnet 5.5 low effort 3.7 s to first answer token, ~133 t/s; GPT-6.2 Sol low 2.0 s, ~60 t/s (AA)</td><td>Stream; lower effort; cache prefix; shorter answers</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Cost per 1,000 queries (8 chunks × 500 tokens + 300 output; list prices, own arithmetic)</h3>
+  <div class="grid g2">
+    <div class="tbl"><table>
+      <thead><tr><th>Line item</th><th>Per 1,000 queries</th></tr></thead>
+      <tbody>
+        <tr><td>Generation: Opus 5.5 ($4/$20)</td><td>$22</td></tr>
+        <tr><td>Generation: Sonnet 5.5 ($2/$10) or GPT-6.2 Sol ($2/$10)</td><td><b>$11</b></td></tr>
+        <tr><td>Generation: Haiku 5.5 ($0.10/$0.50, ≤100K prompt)</td><td>$0.55</td></tr>
+        <tr><td>Cohere Rerank ($2 per 1K searches)</td><td>$2.00</td></tr>
+        <tr><td>OpenAI file search tool calls</td><td>$2.50</td></tr>
+        <tr><td>Pinecone read, 2 GB namespace (2 RU × $16/M)</td><td>$0.03</td></tr>
+        <tr><td>S3 Vectors request fee</td><td>$0.0025 + data processed</td></tr>
+        <tr><td>Query embedding (3-small, 20 tokens)</td><td>&lt; $0.001</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box y"><h3>Reading it</h3><p>On Sonnet, generation is ~80% of the bill and the reranker is the second line. A cached 2K-token system prefix at $0.10 instead of $2 per MTok saves ~$3.80 per 1,000 queries; Batch halves offline work. Model choice moves the total 40×.</p><p class="muted">Long-context price steps reprice the whole request: OpenAI above 272K input, Gemini 3.1 Pro above 200K, Haiku 5.5 above 100K.</p></div>
+  </div>
+  <h3 class="lh">Storage and service pricing (list, Nov 2026)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Service</th><th>Pricing</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Pinecone Standard</td><td>$50/month minimum; storage $0.33/GB-month; writes $4–4.50 per 1M WU; reads $16–18 per 1M RU</td><td>1 RU per GB of namespace searched (min 0.25): bigger namespaces cost more per query</td></tr>
+      <tr><td>Amazon S3 Vectors</td><td>Storage $0.06/GB-month; PUT $0.20/GB; queries $2.50 per 1M + data processed</td><td>“Up to 90% lower cost” (vendor); cheap cold tier</td></tr>
+      <tr><td>OpenSearch Serverless</td><td>$0.24 per OCU-hour; storage ~$0.024/GB-month</td><td>Min/max OCUs set per collection group; minimum can be 0 when idle</td></tr>
+      <tr><td>Bedrock managed Knowledge Base</td><td>$5 per GB raw data per month; retrieve $1 per 1K calls; agentic retrieve $4 per 1K</td><td>Parsing, embedding and rerank included</td></tr>
+      <tr><td>Vertex AI Vector Search</td><td>Build $3/GiB; streaming inserts $0.45/GiB; nodes from ~$0.077/hour; Google examples: 20M×256 at 1K QPS ≈ $547/month, 1B×100 ≈ $5,910/month</td><td>Storage-optimised tier $2.30 per CU-hour</td></tr>
+      <tr><td>OpenAI file search</td><td>$0.10/GB per day after 1 GB free (≈ $3/GB-month); $2.50 per 1K tool calls</td><td>Managed chunking and search</td></tr>
+      <tr><td>Weaviate Cloud</td><td>Free 100K objects; Flex from $45/month</td><td>Dimension-based pricing</td></tr>
+      <tr><td>Self-hosted pgvector</td><td>Your Postgres cost</td><td>Timescale claims pgvectorscale 75% cheaper than Pinecone pods at 50M vectors (vendor)</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Levers with published effect sizes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Lever</th><th>Effect</th><th>Risk</th></tr></thead>
+    <tbody>
+      <tr><td>Prompt caching</td><td>Cache reads −90% (Haiku) to −95% (Opus/Sonnet 5.5, GPT-6.x); Claude cache reads don’t count toward input rate limits (2M ITPM at 80% hits ≈ 10M effective)</td><td>Ordering discipline; writes cost 1.25–2×</td></tr>
+      <tr><td>Batch APIs</td><td>−50% (Claude up to 100K requests/256 MB, most done &lt; 1 h; OpenAI 50K requests, within 24 h)</td><td>Not for interactive paths</td></tr>
+      <tr><td>Model routing (RouteLLM)</td><td>95% of GPT-4 quality with only 13.4% of calls to GPT-4 on MT-Bench; “&gt;2× cost savings”</td><td>Router errors on hard queries</td></tr>
+      <tr><td>Semantic cache</td><td>API calls −61.6% to −68.8%; positive-hit accuracy &gt;97%</td><td>~3% of hits may return a wrong cached answer: never for personalised or permissioned answers without scoping</td></tr>
+      <tr><td>Speculative RAG</td><td>Latency −50.8%, accuracy +13.0% (paper)</td><td>More moving parts</td></tr>
+      <tr><td>Quantisation / shorter dims</td><td>Binary 32× smaller, up to 40× faster (vendor); Matryoshka truncation proportional savings</td><td>Recall loss without rescoring</td></tr>
+      <tr><td>Fewer, better chunks</td><td>Rerank 150 → 20 cuts generation input tokens</td><td>Recall if cut too far</td></tr>
+      <tr><td>Lower effort / smaller model for rewrite</td><td>Haiku 5.5 max → low: 170 s → 6.8 s to first answer token</td><td>Weaker rewrites</td></tr>
+      <tr><td>OpenAI service tiers</td><td>Background −30% (2 h) or −40% (8 h); “Fast” 2×; Ultrafast 3× (6× from Mar 2027)</td><td>Latency vs price trade</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Ingestion cost example</h3><p>4,000 PDFs × 30 pages = 120K pages: Docling on one L4 GPU ≈ 114 ms/page ≈ 4 hours; Textract text $180 instead; 60M tokens embedded with 3-small ≈ $1.20; contextual retrieval ≈ $61 one-off. Re-embedding on a model change repeats the embed and enrich lines.</p></div>
+    <div class="box"><h3>Log &amp; monitor</h3><ul><li>Cost per query and per resolved task, by stage</li><li>Latency per stage p50/p95, TTFT</li><li>Cache hit rate; batch share of tokens</li><li>Price-step crossings (long-context tiers)</li></ul></div>
+    <div class="box p"><h3>Failure modes</h3><ul><li>Optimising the vector DB while generation is 80% of cost</li><li>Prompt changes silently breaking the cache</li><li>Semantic cache serving another user’s answer</li><li>Reasoning effort left at high for simple routes</li></ul></div>
+  </div>
+</section>

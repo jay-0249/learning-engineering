@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overfitting & generalisation · Concepts in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../anim.css">
+</head><body>
+<div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>How models learn</span></nav>
+  <h1 style="margin-top:14px">Overfitting &amp; generalisation</h1>
+  <p class="lede">A model that scores perfectly on the examples it studied can still fail on anything new. Here is how to tell learning from memorising, and what to do about it.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of underfitting, good fit and overfitting, and of training and validation loss curves"></svg></div>
+    <div class="caption" aria-live="polite"><span class="stepn" data-stepn></span><span class="ct" data-ct></span><span class="cb" data-cb></span></div>
+    <div class="controls">
+      <button class="btn" data-prev type="button">← Back</button>
+      <button class="btn primary" data-play type="button">Play</button>
+      <button class="btn" data-next type="button">Next →</button>
+      <input class="scrub" data-scrub type="range" min="0" value="0" step="1" aria-label="Jump to step">
+      <label class="speed">Speed <select data-speed aria-label="Animation speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+      <span class="kbd">Space · ← →</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li><b>Generalisation</b> = doing well on data the model has never seen. It is the only score that matters.</li>
+      <li>Always hold back a <b>validation set</b>. Training loss alone cannot reveal memorising.</li>
+      <li><b>Overfitting</b>: training loss keeps falling while validation loss rises. <b>Underfitting</b>: both stay high.</li>
+      <li>Fixes: more data, regularisation (weight decay), dropout, and early stopping at the validation minimum.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>10 noisy training points from a wave, 7 validation points</li>
+      <li>Straight line: training error <span class="num">0.172</span>, validation <span class="num">0.166</span> (underfit)</li>
+      <li>Cubic (4 parameters): training <span class="num">0.046</span>, validation <span class="num">0.033</span> (good fit)</li>
+      <li>Degree-9 polynomial (10 parameters): training <span class="num">0.000</span>, validation <span class="num">0.434</span> (overfit, 13× worse)</li>
+      <li>Loss curves (illustrative): validation lowest at epoch <span class="num">14</span>; by epoch 40 training is lower but validation is 2.6× higher</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>Bias–variance.</b> Expected test error = bias² + variance + irreducible noise. Underfitting is high bias; overfitting is high variance (the fit changes a lot with the sample). The degree-9 polynomial here interpolates 10 points exactly, so its training error is zero by construction.</li>
+    <li><b>The classical U-curve is not the whole story.</b> Very over-parameterised networks often show <b>double descent</b>: test error rises near the interpolation threshold, then falls again as the model grows (Belkin et al. 2019; Nakkiran et al. 2019, “Deep Double Descent”). SGD’s implicit bias towards simple solutions is part of why huge models generalise.</li>
+    <li><b>LLM practice.</b> Pretraining usually sees each token about once, so classic overfitting is rare and training loss tracks validation loss. Fine-tuning is the opposite: with a few thousand examples, validation loss commonly turns up within 1–3 epochs. Typical controls: low learning rate, few epochs, weight decay around 0.01–0.1, LoRA dropout 0.05–0.1, and evaluating every few hundred steps.</li>
+    <li><b>Regularisers, precisely.</b> L2 adds λ‖w‖² to the loss; with Adam, use decoupled weight decay (AdamW, Loshchilov and Hutter 2019), which is not equivalent to L2. Dropout (Srivastava et al. 2014) zeroes units with probability p in training and rescales by 1/(1−p); large-scale LLM pretraining often sets it to 0.</li>
+    <li><b>Misconception.</b> A low validation loss is not proof of generalisation if the validation data leaks: near-duplicates of training rows, the same user or document on both sides of the split, or benchmark questions present in the pretraining corpus (contamination). Split by group or by time, and deduplicate first.</li>
+    <li><b>Validation is not test.</b> Every decision made by looking at validation scores (stopping point, hyperparameters, prompt wording) fits it a little. Keep a test set you use once, and for LLMs prefer fresh or private evals.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “During fine-tuning, validation loss starts rising after epoch 2 but validation accuracy keeps improving. Which checkpoint do you ship, and why does this happen?”<br><b>Answer:</b> Cross-entropy punishes confident mistakes heavily, so loss can rise because the model is becoming over-confident on the few examples it gets wrong, even as more examples cross the decision boundary correctly. Pick the checkpoint by the metric that matches the product goal (task accuracy or an eval suite), and if probabilities matter, check calibration or apply temperature scaling.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">How do you spot overfitting on a loss chart?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Training loss keeps going down while validation loss stops falling and starts to rise. The widening gap is the giveaway.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why keep a validation set?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">To measure performance on data the model did not train on. Without it you cannot tell learning from memorising, or pick the best checkpoint.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Underfitting vs overfitting?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Underfitting: too simple or under-trained, so error is high on both training and validation data. Overfitting: fits training data (including its noise) but does badly on new data.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What is early stopping?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Save checkpoints during training and keep the one with the lowest validation loss, instead of the final one.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What does dropout do?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">During training it randomly zeroes a fraction of neurons each step, so the network cannot rely on any single one. It is switched off at inference.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Validation set vs test set?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Validation data guides your choices (when to stop, which settings). A separate test set is touched once at the end, so the final score is not flattered by those choices.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="https://claude.ai/artifact/8LB1ab31D6LRUv2U56NswZ" target="_blank" rel="noopener">ML → AI notes</a> · <a href="https://claude.ai/artifact/FtR5bJKLDAbH9sLybUFd2j" target="_blank" rel="noopener">Statistics notes</a> · <a href="https://claude.ai/artifact/NumLYKQ2ytnF1Uc4EXALZh" target="_blank" rel="noopener">Fine-tuning notes</a></span><span>Fits: numpy.polyfit on sampled data; loss curves illustrative</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/* Drawing units ≈ CSS pixels: desktop viewBox 1000×562 (16:9), phone 360×480 (3:4). */
+const M=Motion, svg=document.querySelector('#stage svg');
+function base(){const w=M.wide();svg.setAttribute('viewBox',w?'0 0 1000 562':'0 0 360 480');return {w,W:w?1000:360,H:w?562:480,f:w?18:14,fs:w?15:12.5,hs:w?22:16,head:w?38:26};}
+function txt(p,x,y,s,size,o={}){const c=o.c||'t-ink';const a={x,y,'text-anchor':o.a||'middle','font-size':size,'font-weight':o.w||500};let st='';
+ if(c.startsWith('var'))st+='fill:'+c+';';else a.class=c;if(o.mono)st+='font-family:var(--mono);';if(st)a.style=st;if(o.op!==undefined)a.opacity=o.op;
+ const e=M.el('text',a,p);if(Array.isArray(s)){s.forEach(q=>{const ts=M.el('tspan',{text:q[0].replace(/ {2,}/g,m=>'\u00a0'.repeat(m.length))},e);if(q[1])ts.setAttribute('style','fill:'+q[1]);if(q[2])ts.setAttribute('font-weight',q[2]);});}else e.textContent=s;return e;}
+function box(p,x,y,w,h,fill,stroke,r=10,sw=1.5){return M.el('rect',{x,y,width:w,height:h,rx:r,style:`fill:${fill};stroke:${stroke};stroke-width:${sw}`},p);}
+function line(p,x1,y1,x2,y2,col,sw=2,dash){const a={x1,y1,x2,y2,style:`stroke:${col};stroke-width:${sw};stroke-linecap:round`};if(dash)a['stroke-dasharray']=dash;return M.el('line',a,p);}
+function arrow(p,x1,y1,x2,y2,col,sw=2,pr=1){const ex=M.lerp(x1,x2,pr),ey=M.lerp(y1,y2,pr);line(p,x1,y1,ex,ey,col,sw);const an=Math.atan2(y2-y1,x2-x1),h=5+sw*2;
+ if(pr>.05)M.el('polygon',{points:[[ex+Math.cos(an)*h*.6,ey+Math.sin(an)*h*.6],[ex-Math.cos(an-.5)*h,ey-Math.sin(an-.5)*h],[ex-Math.cos(an+.5)*h,ey-Math.sin(an+.5)*h]].map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '),style:`fill:${col}`},p);}
+function G(op=1,p=svg){return M.el('g',{opacity:op},p);}
+function heading(L,s){txt(svg,L.W/2,L.head,s,L.hs,{w:600});}
+function num(v,d=1){const s=Math.abs(v).toFixed(d);return (v<0&&+s!==0?'−':'')+s;}
+function sg(v,d=1){return (v>0?'+':'')+num(v,d);}
+function path(p,pts,col,sw=2.5,fill='none',extra=''){return M.el('path',{d:pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(''),style:`fill:${fill};stroke:${col};stroke-width:${sw};stroke-linejoin:round;stroke-linecap:round;${extra}`},p);}
+const D={xt:[0.03,0.134,0.239,0.343,0.448,0.552,0.657,0.761,0.866,0.97],yt:[0.229,0.633,0.907,0.296,0.718,-0.071,-0.905,-0.827,-0.686,-0.309],xv:[0.1,0.24,0.38,0.55,0.69,0.83,0.92],yv:[0.803,0.93,0.612,-0.483,-0.83,-0.898,-0.362],c3:[0.168,0.243,0.313,0.378,0.439,0.494,0.545,0.592,0.635,0.673,0.707,0.737,0.763,0.786,0.804,0.819,0.831,0.839,0.844,0.846,0.845,0.841,0.834,0.824,0.812,0.797,0.78,0.76,0.738,0.714,0.688,0.66,0.631,0.599,0.566,0.532,0.496,0.459,0.421,0.382,0.342,0.301,0.259,0.217,0.174,0.131,0.087,0.043,-0.001,-0.045,-0.088,-0.132,-0.175,-0.218,-0.26,-0.302,-0.343,-0.383,-0.422,-0.46,-0.497,-0.532,-0.567,-0.599,-0.63,-0.66,-0.688,-0.713,-0.737,-0.759,-0.778,-0.795,-0.81,-0.822,-0.831,-0.838,-0.842,-0.842,-0.84,-0.835,-0.826,-0.814,-0.799,-0.779,-0.757,-0.73,-0.699,-0.665,-0.626,-0.583,-0.536,-0.484,-0.428,-0.367,-0.301],c9:[0.229,-1.13,-1.847,-2.097,-2.022,-1.733,-1.32,-0.849,-0.371,0.079,0.477,0.808,1.066,1.249,1.362,1.411,1.405,1.353,1.265,1.153,1.026,0.892,0.759,0.635,0.523,0.429,0.354,0.3,0.267,0.255,0.262,0.285,0.322,0.369,0.423,0.481,0.539,0.593,0.64,0.679,0.705,0.718,0.716,0.699,0.666,0.618,0.554,0.477,0.388,0.289,0.183,0.07,-0.045,-0.16,-0.274,-0.383,-0.486,-0.58,-0.665,-0.738,-0.8,-0.849,-0.886,-0.912,-0.927,-0.932,-0.929,-0.919,-0.905,-0.889,-0.871,-0.854,-0.84,-0.828,-0.821,-0.817,-0.816,-0.818,-0.819,-0.817,-0.81,-0.794,-0.765,-0.719,-0.655,-0.57,-0.464,-0.341,-0.206,-0.071,0.047,0.123,0.122,-0.002,-0.309]};
+/* Real least-squares polynomial fits (numpy.polyfit) to 10 noisy samples of sin(2πx); errors are mean squared errors. */
+const K='var(--clay)',OL='var(--olive)',MU='var(--muted)',SK='var(--sky)',AM='var(--amber)';
+const XS=i=>0.03+0.94*i/94, C1=i=>0.739+(-0.742-0.739)*i/94;
+const FITS={1:{c:i=>C1(i),tr:0.172,va:0.166},3:{c:i=>D.c3[i],tr:0.046,va:0.033},9:{c:i=>D.c9[i],tr:0.000,va:0.434}};
+function fr(L){return L.w?{x:50,y:80,w:600,h:400}:{x:20,y:46,w:320,h:236};}
+function fitplot(L,deg,t,o={}){const b=fr(L),X=x=>b.x+x*b.w,Y=y=>b.y+(1.7-y)/4.0*b.h;
+ box(svg,b.x,b.y,b.w,b.h,'var(--bg)','var(--line)',12,1);
+ const F=FITS[deg],n=Math.round(94*M.seg(t,0,.5)),pts=[];for(let i=0;i<=n;i++)pts.push([X(XS(i)),Y(Math.max(-2.25,F.c(i)))]);
+ const near=x=>{const i=Math.round((x-0.03)/0.94*94);return F.c(Math.max(0,Math.min(94,i)));};
+ if(o.resid){const p=M.seg(t,.5,.8);D.xv.forEach((x,i)=>{const y0=D.yv[i],y1=near(x);line(svg,X(x),Y(y0),X(x),Y(M.lerp(y0,y1,p)),K,L.w?3:2.2,'5 4');});}
+ if(pts.length>1)path(svg,pts,o.col||'var(--ink)',L.w?3.5:2.8);
+ D.xt.forEach((x,i)=>M.el('circle',{cx:X(x),cy:Y(D.yt[i]),r:L.w?8:6,style:'fill:var(--sky);stroke:var(--surface);stroke-width:1.5'},svg));
+ const vo=o.vop===undefined?1:o.vop;D.xv.forEach((x,i)=>M.el('circle',{cx:X(x),cy:Y(D.yv[i]),r:L.w?7.5:5.5,style:'fill:var(--surface);stroke:var(--olive);stroke-width:3',opacity:vo},svg));
+ // legend
+ const lx=b.x+b.w-(L.w?190:150),ly=b.y+(L.w?28:20);M.el('circle',{cx:lx,cy:ly-5,r:L.w?7:5.5,style:'fill:var(--sky)'},svg);txt(svg,lx+14,ly,'training points',L.fs,{a:'start',c:'t-muted'});
+ M.el('circle',{cx:lx,cy:ly+(L.w?24:19)-5,r:L.w?6:5,style:'fill:var(--surface);stroke:var(--olive);stroke-width:3'},svg);txt(svg,lx+14,ly+(L.w?24:19),'validation points',L.fs,{a:'start',c:'t-muted'});
+ return F;}
+function errs(L,F,t,verdict,vcol,lines){const p=M.seg(t,.45,.85),mx=.45;
+ const rows=[['training error',F.tr,SK],['validation error',F.va,OL]];
+ if(L.w){const x=680,w=300;txt(svg,x,112,verdict,21,{a:'start',w:600,c:vcol,op:M.seg(t,.3,.6)});
+  rows.forEach((r,k)=>{const y=150+k*84;txt(svg,x,y+4,r[0],L.fs,{a:'start',c:'t-muted'});M.el('rect',{x,y:y+14,width:w-80,height:26,rx:6,style:'fill:var(--line)'},svg);
+   M.el('rect',{x,y:y+14,width:Math.max(3,(w-80)*Math.min(1,r[1]/mx)*p),height:26,rx:6,style:`fill:${r[2]}`},svg);txt(svg,x+w-70,y+34,num(r[1]*p,3),19,{a:'start',w:600});});
+  lines.forEach((s,k)=>txt(svg,x,346+k*30,s.t||s,16,{a:'start',c:s.c||'t-muted',w:s.w,op:M.seg(t,.6+k*.08,.8+k*.08)}));}
+ else{rows.forEach((r,k)=>{const x=14+k*168,w=164;box(svg,x,296,w,54,'var(--bg)','var(--line)',8);txt(svg,x+w/2,315,r[0],12.5,{c:'t-muted'});txt(svg,x+w/2,340,num(r[1]*p,3),17,{w:600,c:r[2]});});
+  txt(svg,180,382,verdict,16,{w:600,c:vcol,op:M.seg(t,.3,.6)});lines.forEach((s,k)=>txt(svg,180,410+k*24,s.t||s,13.5,{c:s.c||'t-muted',w:s.w,op:M.seg(t,.6+k*.08,.8+k*.08)}));}}
+const TR=e=>0.12+2.3*Math.exp(-e/7), VA=e=>0.42+2.1*Math.exp(-e/6)+0.0011*e*e; // illustrative shapes; validation minimum at epoch 14
+function curves(L,pr,stop){const b=L.w?{x:90,y:90,w:620,h:370}:{x:44,y:56,w:296,h:230},X=e=>b.x+e/40*b.w,Y=l=>b.y+b.h-l/2.7*b.h;
+ if(stop>0){M.el('rect',{x:X(14),y:b.y,width:X(40)-X(14),height:b.h,style:'fill:var(--clay-soft)',opacity:stop*.7},svg);}
+ line(svg,b.x,b.y,b.x,b.y+b.h,'var(--mid)',1.5);line(svg,b.x,b.y+b.h,b.x+b.w,b.y+b.h,'var(--mid)',1.5);
+ txt(svg,b.x+b.w,b.y+b.h+(L.w?30:22),'epochs →',L.fs,{a:'end',c:'t-muted'});txt(svg,b.x-(L.w?10:6),b.y-(L.w?12:8),'loss ↑',L.fs,{a:'start',c:'t-muted'});
+ [0,10,20,30].forEach(e=>txt(svg,X(e),b.y+b.h+(L.w?30:22),String(e),L.fs,{c:'t-muted',a:e?'middle':'start'}));
+ const n=Math.round(160*pr),a=[],v=[];for(let i=0;i<=n;i++){const e=i/4;a.push([X(e),Y(TR(e))]);v.push([X(e),Y(VA(e))]);}
+ if(n>0){path(svg,a,SK,L.w?4:3);path(svg,v,OL,L.w?4:3);const e=n/4;
+  txt(svg,X(e)+(e>30?-8:10),Y(TR(e))-(L.w?12:9),'training',L.fs+1,{a:e>30?'end':'start',c:SK,w:600});txt(svg,X(e)+(e>30?-8:10),Y(VA(e))-(L.w?12:9),'validation',L.fs+1,{a:e>30?'end':'start',c:OL,w:600});}
+ if(stop>0){line(svg,X(14),b.y,X(14),b.y+b.h,K,L.w?3:2.5,'7 5');M.el('circle',{cx:X(14),cy:Y(VA(14)),r:L.w?9:7,style:'fill:var(--clay);stroke:var(--surface);stroke-width:2',opacity:stop},svg);
+  txt(svg,X(14),b.y-(L.w?12:8),'stop here',L.fs+1,{c:K,w:600,op:stop});txt(svg,X(29),Y(0.72),'overfitting',L.fs+1,{c:K,w:600,op:stop});}
+ return {b,X,Y};}
+function side(L,title,lines,t,a=.4){if(L.w){const x=740;txt(svg,x,130,title,19,{a:'start',w:600,op:M.seg(t,a,a+.2)});lines.forEach((s,k)=>txt(svg,x,172+k*32,s.t||s,16,{a:'start',c:s.c||'t-muted',w:s.w,op:M.seg(t,a+.1+k*.04,a+.3+k*.04)}));}
+ else{txt(svg,180,340,title,15,{w:600,op:M.seg(t,a,a+.2)});lines.forEach((s,k)=>txt(svg,180,368+k*25,s.t||s,13.5,{c:s.c||'t-muted',w:s.w,op:M.seg(t,a+.1+k*.04,a+.3+k*.04)}));}}
+const steps=[
+{title:'Hold some data back',body:'Think of revising for an exam. If you only ever check yourself on questions you have already seen, you cannot tell whether you <b>understand</b> or have just <b>memorised</b>. So before training we set aside part of the data as a <b>validation set</b>: here 20 of 100 examples. The model never learns from them; we only use them to check.',
+ draw(svg,t){const L=base();heading(L,L.w?'100 examples: 80 to learn from, 20 to check with':'80 to learn from, 20 to check');const s=L.w?36:25,r=L.w?12:8.5,p=M.seg(t,.2,.7),sh=(L.w?150:44)*p,x0=L.w?263:36,y0=L.w?100:62;
+  for(let i=0;i<100;i++){const c=i%10,rw=Math.floor(i/10),val=c>=8;M.el('circle',{cx:x0+c*s+(val?sh:0),cy:y0+rw*s,r,style:`fill:var(--${val?'olive':'sky'});opacity:${val?(.5+.5*p):1}`},svg);}
+  const yb=y0+10*s+(L.w?16:10);
+  txt(svg,x0+3.5*s,yb,[['training set · ',SK,600],['80']],L.f,{op:M.seg(t,.5,.8)});txt(svg,x0+8.5*s+sh,yb,[['validation · ',OL,600],['20']],L.f,{op:M.seg(t,.6,.9)});
+  if(L.w){txt(svg,x0+3.5*s,yb+28,'the model learns from these',L.fs,{c:'t-muted',op:M.seg(t,.6,.9)});txt(svg,x0+8.5*s+sh,yb+28,'held back, only for checking',L.fs,{c:'t-muted',op:M.seg(t,.7,1)});}
+  else{txt(svg,180,yb+38,'Training = practice questions',14,{op:M.seg(t,.6,.9)});txt(svg,180,yb+64,'Validation = a mock exam the model',14,{op:M.seg(t,.7,1)});txt(svg,180,yb+86,'has never seen',14,{op:M.seg(t,.7,1)});}}},
+{title:'Too simple: underfitting',body:'Ten noisy measurements follow a wave. Our first model is a <b>straight line</b>: too simple to bend, so it misses the pattern. Its error (the average squared gap between dots and curve) is high on the training points <b>and</b> on the held-back ones. That is <b>underfitting</b>: the model has not learned enough.',
+ draw(svg,t){const L=base();heading(L,L.w?'A straight line cannot follow a wave':'A straight line: too simple');const F=fitplot(L,1,t);errs(L,F,t,'Underfit',AM,L.w?['Bad on both sets.','The model is too simple','to capture the pattern.']:['Bad on both: too simple to bend']);}},
+{title:'About right: a good fit',body:'A gentle curve (a cubic, with just 4 adjustable numbers) follows the wave without chasing every dot. Training error drops to 0.046 and validation error is just as low: 0.033. Doing well on data it <b>never saw</b> is called <b>generalisation</b>, and it is the whole point of machine learning.',
+ draw(svg,t){const L=base();heading(L,L.w?'A smooth curve captures the pattern, not the noise':'A smooth curve: just right');const F=fitplot(L,3,t,{col:OL});errs(L,F,t,'Good fit',OL,L.w?['Low on both sets.','It learned the pattern,','so new points fit too.']:['Low on both: it learned the pattern']);}},
+{title:'Too flexible: overfitting',body:'Give the model 10 adjustable numbers and it threads <b>every</b> training point exactly: training error 0.000. It looks perfect, but it did it by wiggling wildly to fit the random noise. On the held-back points (dashed gaps) the error jumps to <b>0.434</b>, thirteen times worse than the simple curve. It memorised; it did not learn.',
+ draw(svg,t){const L=base();heading(L,L.w?'Perfect on training points, wrong everywhere else':'Perfect on training, wrong elsewhere');const F=fitplot(L,9,t,{col:K,resid:true});errs(L,F,t,'Overfit',K,L.w?['Zero training error,','large validation error.','It memorised the noise.']:['Training 0, validation large:','it memorised the noise']);}},
+{title:'Watch both losses while training',body:'The same thing happens over time when a big model trains. Each <b>epoch</b> is one pass through the training data. At first both losses fall together: the model is learning real patterns. Then the <b>training</b> loss keeps falling while the <b>validation</b> loss turns and climbs. The growing gap is the model memorising its training set.',
+ draw(svg,t){const L=base();heading(L,L.w?'Training loss keeps falling. Validation loss turns up.':'Validation loss turns back up');curves(L,M.seg(t,0,.85),0);
+  side(L,'Reading the curves',L.w?['Both falling:','still learning patterns.',{t:'Validation rising:',c:K},{t:'now memorising.',c:K},'Curves are illustrative.']:['Both falling: learning real patterns',{t:'Validation rising: memorising',c:K},'(illustrative curves)'],t,.5);}},
+{title:'Early stopping',body:'The best model is not the last one; it is the one at the <b>bottom of the validation curve</b>, here epoch 14. <b>Early stopping</b> means saving a copy (a <b>checkpoint</b>) as you go and keeping the one with the lowest validation loss. Everything to the right of the dashed line made the model worse on new data.',
+ draw(svg,t){const L=base();heading(L,L.w?'Keep the checkpoint where validation loss is lowest':'Keep the best checkpoint');curves(L,1,M.seg(t,.1,.6));
+  side(L,'At epoch 14',L.w?[[['validation loss ','var(--muted)'],['0.84',OL,600],[' (lowest)','var(--muted)']],[['training loss ','var(--muted)'],['0.43',SK,600]],'By epoch 40:',[['validation ','var(--muted)'],['2.18',K,600],[' · training ','var(--muted)'],['0.13',SK,600]],'Lower training loss,','worse model.']:[[['epoch 14: validation ','var(--muted)'],['0.84',OL,600],[' (lowest)','var(--muted)']],[['epoch 40: validation ','var(--muted)'],['2.18',K,600]],'Lower training loss, worse model'],t,.5);}},
+{title:'Four ways to fight overfitting',body:'<b>More data</b>: harder to memorise, easier to see the real pattern. <b>Regularisation</b> (such as weight decay): gently pulls weights towards zero so curves stay smooth. <b>Dropout</b>: randomly switches off some neurons in each training step so no single one can memorise. <b>Early stopping</b>: quit at the validation minimum.',
+ draw(svg,t){const L=base();heading(L,L.w?'Four standard fixes':'Four standard fixes');
+  const C=[['More data','Harder to memorise;','the real pattern stands out.',SK,'sky'],['Regularisation','Weight decay keeps weights','small, so curves stay smooth.',OL,'olive'],['Dropout','Randomly switch off neurons','while training.',AM,'amber'],['Early stopping','Keep the checkpoint with the','lowest validation loss.',K,'clay']];
+  C.forEach((c,i)=>{const p=M.seg(t,i*.18,i*.18+.35),g=G(p);
+   if(L.w){const w=420,h=180,x=65+(i%2)*450,y=80+Math.floor(i/2)*205+(1-p)*16;box(g,x,y,w,h,`var(--${c[4]}-soft)`,c[3],14);icon(g,i,x+70,y+h/2,1.5,c[3]);txt(g,x+140,y+62,c[0],21,{a:'start',w:600});txt(g,x+140,y+100,c[1],16,{a:'start',c:'t-muted'});txt(g,x+140,y+126,c[2],16,{a:'start',c:'t-muted'});}
+   else{const w=336,h=96,x=12,y=44+i*106;box(g,x,y,w,h,`var(--${c[4]}-soft)`,c[3],12);icon(g,i,x+44,y+h/2,1,c[3]);txt(g,x+88,y+32,c[0],15.5,{a:'start',w:600});txt(g,x+88,y+56,c[1],12.5,{a:'start',c:'t-muted'});txt(g,x+88,y+75,c[2],12.5,{a:'start',c:'t-muted'});}});}}
+];
+function icon(g,i,cx,cy,s,col){const c=(x,y,r,f)=>M.el('circle',{cx:cx+x*s,cy:cy+y*s,r:r*s,style:f?`fill:${col}`:`fill:var(--surface);stroke:${col};stroke-width:2`},g);
+ if(i===0){[[-18,-14],[-4,-18],[12,-12],[-14,2],[2,-2],[18,4],[-8,16],[8,14],[22,-22],[-22,18]].forEach(q=>c(q[0],q[1],4.5,1));}
+ if(i===1){[30,18,10,5].forEach((h,k)=>M.el('rect',{x:cx+(-24+k*13)*s,y:cy+(16-h)*s,width:9*s,height:h*s,rx:2,style:`fill:${col}`},g));line(g,cx-28*s,cy+18*s,cx+28*s,cy+18*s,col,2);}
+ if(i===2){[[-16,-14,1],[-16,14,0],[14,-18,1],[14,0,0],[14,18,1]].forEach(q=>{c(q[0],q[1],7,q[2]);if(!q[2]){line(g,cx+(q[0]-5)*s,cy+(q[1]-5)*s,cx+(q[0]+5)*s,cy+(q[1]+5)*s,col,2);}});}
+ if(i===3){const pts=[];for(let k=0;k<=20;k++){const x=-24+k*2.4,e=k/20*3;pts.push([cx+x*s,cy+(-14+28*(1-Math.exp(-e*1.6))-9*e*e/9*1.6)*s]);}path(g,pts,col,2.5);line(g,cx+2*s,cy-22*s,cx+2*s,cy+22*s,col,2,'4 3');}}
+M.player({svg,steps,stepMs:3600});M.flips();
+})();
+</script>
+</body></html>

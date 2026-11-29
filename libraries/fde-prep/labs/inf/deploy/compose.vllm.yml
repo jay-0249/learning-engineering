@@ -1,0 +1,27 @@
+# GPU serving with vLLM. NOT RUN HERE (no GPU). Written against the vLLM 0.34 docs (Nov 2026).
+services:
+  chat-llm:
+    image: vllm/vllm-openai:v0.34.0          # pin; docs say -ubuntu2404 tags are no longer published
+    runtime: nvidia
+    ipc: host                                 # PyTorch shared memory (or set shm_size)
+    environment:
+      - HF_TOKEN=${HF_TOKEN}
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    ports: ["8000:8000"]
+    command: >
+      --model Qwen/Qwen2.5-1.5B-Instruct
+      --served-model-name parcelwise-chat
+      --max-model-len 4096
+      --max-num-seqs 32
+      --enable-prefix-caching
+      --api-key ${VLLM_API_KEY}
+      --seed 0
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      start_period: 120s                      # weights download + CUDA graph capture

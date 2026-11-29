@@ -1,0 +1,28 @@
+<section id="r-cicd">
+<div class="head">
+<p class="eyebrow">RELIABILITY · CI/CD FOR AI SYSTEMS</p>
+<h2>Prompts are code: every change passes the same gates</h2>
+</div>
+<div class="row" style="gap:8px;align-items:stretch">
+<div class="box k pop" style="--i:1;flex:1"><p class="bt">Version it</p><p class="sm">prompts, model ID, params, tool schemas, eval sets in git</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:2;flex:1"><p class="bt">Unit checks</p><p class="sm">schema valid, no leaked IDs, required fields</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box y pop" style="--i:3;flex:1.2"><p class="bt">Eval gate</p><p class="sm">golden set vs main branch; block on regressions, per slice</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:4;flex:1"><p class="bt">Build</p><p class="sm">container image, deploy to staging</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box b pop" style="--i:5;flex:1"><p class="bt">Shadow</p><p class="sm">run on mirrored traffic, don’t serve; diff the outputs</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box b pop" style="--i:6;flex:1"><p class="bt">Canary</p><p class="sm">1–5% of traffic behind a flag, then widen</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="box pop" style="--i:7;flex:1"><p class="bt">Monitor</p><p class="sm">SLOs, cost, online judge; one-line rollback</p></div>
+</div>
+<div class="g3" style="gap:24px">
+<div class="card pop" style="--i:8"><p class="tag def">★ DEFAULT</p><p class="bt">Version and gate</p><p class="sm">Git for prompts and configs; code checks and an eval suite on every pull request (GitHub Actions is fine).</p></div>
+<div class="card pop" style="--i:9"><p class="tag com">◐ COMMON</p><p class="bt">Flags and canaries</p><p class="sm">Switch model or prompt without redeploying; promote on quality, error, latency and cost gates, not time.</p></div>
+<div class="card pop" style="--i:10"><p class="tag adv">○ LATER</p><p class="bt">Shadow and A/B tests</p><p class="sm">Shadowing doubles cost. A/B tests need enough traffic to measure product metrics.</p></div>
+</div>
+<p class="src">Sources: Hamel Husain (assertions as unit tests; levels 1–3); Chip Huyen on prompt versioning; practitioner write-ups on shadow and canary releases for LLMs.</p>
+<aside>This is where chapters 4, 5a and 5b meet. The eval suite from chapter 4 becomes the gate. The dashboard from chapter 5a decides whether a canary gets promoted. Treating a model upgrade like a code change, with the same gates, is the fix for the “small prompt tweak” that broke escalations.</aside>
+</section>

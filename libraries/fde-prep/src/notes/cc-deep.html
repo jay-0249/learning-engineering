@@ -1,0 +1,571 @@
+<title>Claude Code &amp; Coding Tools</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="anim-css">.animlink{margin:6px 0 14px;font-family:var(--hand,inherit);font-size:.98em}.animlink a{color:var(--pen,#2E64B0);font-weight:700}.animlink .pl{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--peach,#F8DCC8);margin-right:6px;font-size:.75em}</style>
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Claude Code &amp; AI coding tools <span class="pen">deep notes</span></h1>
+    <p class="lede">Learn Claude Code properly first (setup, workflow, context, skills, subagents, hooks, MCP, plugins, settings, models, cost and CI), then the rest of the field: Codex, Cursor, Antigravity, Copilot and the open-source agents, how to plug in any model including open weights, mix-and-match setups, token and cost control, and how to get top-model results from cheaper models. Starts from zero; ends with exercises.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 9f<br><a href="https://claude.ai/artifact/UgaHaP6WrL1Bv2mUMP9CAJ" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">→ Hands-on lab</a><br>as of 25 Nov 2026</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#bird">0 · Bird’s-eye</a><a href="#primer">◎ Start here</a><a href="#setup">1 · Setup</a><a href="#workflow">2 · Workflow &amp; permissions</a><a href="#context">3 · Context &amp; memory</a><a href="#extend">4 · Skills, agents, hooks, MCP</a><a href="#settings">5 · Settings &amp; models</a><a href="#cost">6 · Cost &amp; tokens</a><a href="#ci">7 · CI &amp; SDK</a><a href="#tools">8 · Other tools</a><a href="#models">9 · Any model</a><a href="#mix">10 · Mix &amp; match</a><a href="#cheap">11 · Cheap, top results</a><a href="#trends">12 · Trends</a><a href="#check">13 · Checklists</a><a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+</nav>
+
+<section class="pg" id="bird">
+  <h2><span class="num">0</span> Bird’s-eye view: twelve ideas</h2>
+  <ol class="ladder">
+    <li><b>Coding agents read your repo, edit files and run commands.</b> Claude Code ships as CLI, desktop, web, IDE, Slack and CI, and the same harness is the Agent SDK.</li>
+    <li><b>The labs’ own agents dominate:</b> Claude Code + Codex ≈ 70% of $34B enterprise coding spend (Menlo, an Anthropic investor); JetBrains: Claude Code used at work by 39% of developers.</li>
+    <li><b>Workflow:</b> explore → plan (plan mode) → small verified changes → review → commit. Give the agent a pass/fail check.</li>
+    <li><b>Permissions are layered:</b> modes (default, acceptEdits, plan, auto, dontAsk, bypass) + allow/deny rules + hooks. Rules that must hold go in hooks or deny rules, never in prose.</li>
+    <li><b>Keep CLAUDE.md short</b> (&lt; 200 lines); workflows go into skills that load on demand.</li>
+    <li><b>Five extension layers:</b> slash commands/skills, subagents, hooks, MCP servers, plugins (bundles of all four).</li>
+    <li><b>Cost levers:</b> model choice, effort level, prompt-cache hits, /clear between tasks, subagents on cheaper models.</li>
+    <li><b>Codex, Cursor, Antigravity, Copilot</b> each have plan-based quotas, their own instruction files and multi-model options; AGENTS.md is the shared denominator.</li>
+    <li><b>Any model can sit behind Claude Code</b> via ANTHROPIC_BASE_URL (DeepSeek, Z.ai, vLLM, Ollama, LM Studio), but Anthropic doesn’t support non-Claude models.</li>
+    <li><b>Mix and match:</b> Claude builds, Codex reviews (official plugin); plan with a strong model, execute with a cheap one.</li>
+    <li><b>Cheap models close the gap with verifiers and scaffolds,</b> not on their own: on Terminal-Bench 4.1 local-class models score ~0–16% vs 60–71% for frontier.</li>
+    <li><b>Measure everything:</b> /usage, ccusage, OpenTelemetry; judge cost per completed task.</li>
+  </ol>
+</section>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who has used ChatGPT for code snippets but never let an agent work in their repository.</p>
+  <div class="grid g2">
+    <div class="box y"><h3>Chat assistant vs coding agent</h3><p>A chat assistant answers; you copy-paste. A <b>coding agent</b> acts: it reads files, edits them, runs your tests, reads the errors and tries again, in a loop. Analogy: advice over the phone vs a contractor in your house. <b>Why it matters:</b> agents need rules about what they may touch.</p></div>
+    <div class="box y"><h3>The harness</h3><p>The model is the brain; the <b>harness</b> is the body: tools (read, edit, bash, search), permissions, memory files, and the loop. Claude Code, Codex and Cursor are harnesses. The same model can score very differently in different harnesses.</p></div>
+    <div class="box"><h3>Context window and tokens</h3><p>Everything the agent “knows” this session (instructions, files it read, command output) sits in its context window, measured in tokens (~4 characters each) and paid for. <b>Example:</b> a 2,000-line log dumped into context can cost more than the fix. Keep sessions focused; clear between tasks.</p></div>
+    <div class="box"><h3>Prompt caching</h3><p>If the start of each request is identical to the last (system prompt, project files), the provider charges ~10× less for that part. Changing model, effort level or tool list mid-session breaks the cache.</p></div>
+    <div class="box"><h3>Instruction files</h3><p>CLAUDE.md (Claude Code), AGENTS.md (Codex, Cursor and others), .cursor/rules: a briefing the agent reads every session: build commands, conventions, gotchas. Short beats long.</p></div>
+    <div class="box"><h3>Permissions</h3><p>What may run without asking. <b>Example:</b> allow <code>npm run test</code>, deny reading <code>.env</code> and <code>git push</code>. Deny rules win over allow rules and apply in every mode.</p></div>
+    <div class="box"><h3>Skills, subagents, hooks, MCP</h3><p><b>Skill:</b> a saved recipe (a markdown file) loaded only when needed. <b>Subagent:</b> a helper with its own context and tools, e.g. a read-only reviewer. <b>Hook:</b> your script that runs at events (before a tool runs) and can block actions. <b>MCP:</b> a standard plug for external tools (GitHub, Notion, databases).</p></div>
+    <div class="box"><h3>Plans vs API billing</h3><p><b>Subscription plans</b> (Claude Pro/Max, ChatGPT Plus/Pro, Google AI Pro) give a usage allowance per 5-hour or weekly window: cheapest for interactive work. <b>API keys</b> bill per token: for CI and automation.</p></div>
+    <div class="box"><h3>Effort and model choice</h3><p>Bigger models and higher “effort” (thinking) cost more and take longer. Most edits don’t need the top model at max effort. Use the strongest model for planning and hard debugging, cheaper ones for routine steps.</p></div>
+    <div class="box y"><h3>Verification is the whole game</h3><p>An agent will happily claim success. Give it something that returns pass/fail: tests, a type check, a screenshot. Then read the diff yourself. Analogy: a junior developer who types at superhuman speed.</p></div>
+  </div>
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>ACP</b> Agent Client Protocol: lets editors like Zed host external agents.</p>
+    <p><b>Agent SDK</b> library packaging Claude Code’s harness for your own agents.</p>
+    <p><b>AGENTS.md</b> cross-tool instruction file read by Codex, Cursor and others.</p>
+    <p><b>ANTHROPIC_BASE_URL</b> setting that points Claude Code at a different endpoint or gateway.</p>
+    <p><b>Auto mode</b> Claude Code mode where a classifier approves routine actions.</p>
+    <p><b>Best-of-n</b> generate several attempts and keep the one that passes checks.</p>
+    <p><b>Bugbot</b> Cursor’s automated PR reviewer.</p>
+    <p><b>ccusage</b> open-source tool summarising local usage logs across coding agents.</p>
+    <p><b>Checkpoint / rewind</b> restore code or conversation to an earlier point.</p>
+    <p><b>CLAUDE.md</b> Claude Code’s project instruction file.</p>
+    <p><b>Context window</b> everything the model can see in one session.</p>
+    <p><b>Effort</b> how much the model thinks before answering; a cost/quality dial.</p>
+    <p><b>Gateway</b> proxy between the agent and model providers (LiteLLM, claude-code-router).</p>
+    <p><b>Harness</b> the tools, permissions and loop wrapped around a model.</p>
+    <p><b>Headless</b> running the agent non-interactively (<code>claude -p</code>, <code>codex exec</code>).</p>
+    <p><b>Hook</b> user script run at agent events; can block actions.</p>
+    <p><b>MCP</b> Model Context Protocol: standard for connecting tools and data.</p>
+    <p><b>Open-weight model</b> model whose weights you can download and run.</p>
+    <p><b>OpenTelemetry</b> standard for exporting metrics and logs.</p>
+    <p><b>Plan mode</b> agent proposes changes without making them.</p>
+    <p><b>Plugin</b> bundle of skills, agents, hooks and MCP config.</p>
+    <p><b>Prompt cache</b> provider discount for repeated identical prompt prefixes.</p>
+    <p><b>Sandbox</b> restricted environment limiting what commands can touch.</p>
+    <p><b>Skill</b> saved instructions (SKILL.md) loaded on demand.</p>
+    <p><b>Subagent</b> helper agent with its own context, tools and model.</p>
+    <p><b>Terminal-Bench</b> independent benchmark of agents doing terminal tasks.</p>
+    <p><b>Token</b> chunk of text (~4 characters) that models read and bill by.</p>
+    <p><b>Worktree</b> extra git checkout so parallel work doesn’t collide.</p>
+  </div>
+</section>
+
+<section class="pg" id="setup">
+  <h2><span class="num">1</span> Claude Code: install, sign-in, surfaces</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Install (read on the setup page)</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">curl -fsSL https://claude.ai/install.sh | bash      # macOS, Linux, WSL (native, auto-updates)
+irm https://claude.ai/install.ps1 | iex             # Windows PowerShell
+brew install --cask claude-code                    # Homebrew (no auto-update)
+npm install -g @anthropic-ai/claude-code@latest    # needs Node.js 22+, no sudo
+claude --version ; claude doctor</pre></div>
+    <div class="box"><h3>Sign-in and surfaces</h3><ul><li>Claude.ai subscription (Pro, Max, Ultra, Team, Enterprise; free plan has no Claude Code) or a Console API key</li><li>Cloud providers: Bedrock, Google Cloud (Vertex), Microsoft Foundry, Claude Platform on AWS</li><li>Surfaces: CLI, desktop app, web sessions, VS Code and JetBrains, Slack (Claude Tag, Team/Enterprise), GitHub Actions, GitLab CI, Agent SDK</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="workflow">
+  <h2><span class="num">2</span> Workflow and permission modes</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Daily workflow</h3><ul><li>Ask broad, then narrow; let a subagent do noisy research</li><li><b>Plan mode</b> for multi-file work: <code>claude --permission-mode plan</code> or Shift+Tab</li><li>Small changes, each verified by tests or a screenshot; watch the first minute and press Esc if it drifts</li><li><b>Checkpoints:</b> /rewind or double-Esc restores code and/or conversation (only Claude’s file edits; git remains the real history)</li><li><b>Resume:</b> <code>claude --continue</code>, <code>--resume &lt;id&gt;</code>, /resume</li><li><b>Worktrees:</b> <code>claude --worktree feature-auth</code> for parallel isolated work</li><li>After two failed corrections: /clear and write a better prompt</li></ul></div>
+    <div class="tbl" style="min-width:0;max-width:100%"><table>
+      <thead><tr><th>Mode</th><th>Runs without asking</th><th>Use for</th></tr></thead>
+      <tbody>
+        <tr><td>default</td><td>Reads</td><td>Sensitive or unfamiliar code</td></tr>
+        <tr><td>acceptEdits</td><td>Reads, file edits, simple file ops</td><td>Iterating on reviewed code</td></tr>
+        <tr><td>plan</td><td>Reads only</td><td>Exploring before changing</td></tr>
+        <tr><td>auto</td><td>Everything, with a safety classifier</td><td>Long bounded tasks</td></tr>
+        <tr><td>dontAsk</td><td>Pre-approved tools only</td><td>Locked-down CI</td></tr>
+        <tr><td>bypassPermissions</td><td>Everything</td><td>Isolated containers only</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="box p"><h3>Auto mode’s honest numbers (Anthropic, Mar 2026, read)</h3><p>Users approve 93% of manual prompts, which motivated it. The classifier blocks force-pushes, hard resets, production deploys, <code>curl | bash</code>; 0.4% false positives on 10,000 real calls; <b>17% false negatives</b> on 52 real “overeager” actions, which the post calls “the honest number”; “not a drop-in replacement for careful human review on high-stakes infrastructure.”</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Permission modes gate Claude's tool calls; they are not a sandbox.</b> An allowed command runs with your full user privileges, and anything it spawns inherits them. The OS-level boundary is the sandbox, which the docs describe as complementary: its restrictions “still apply even if a prompt injection bypasses Claude's decision-making”.</li><li><b>Allow rules on agent-editable commands are wider than they look.</b> With edits auto-accepted, <code>Bash(npm run test *)</code> runs whatever the agent just wrote into <code>package.json</code> or the test files. Either sandbox the command or keep edits to the files that define it on ask.</li><li><b>Auto mode's published miss rate is the planning number.</b> A classifier that misses a meaningful share of overeager actions is a speed tool, not a control; pair it with the sandbox, a clean git state and no production credentials in the environment.</li><li><b>Worktrees isolate files, not resources.</b> Parallel sessions still share ports, local databases, caches and API quotas, which is where “it worked alone” parallel runs collide.</li></ul><div class="iq"><b>Interview question:</b> “Why is allowing <code>Bash(npm run test *)</code> in acceptEdits mode close to allowing arbitrary code?”<br><b>Answer:</b> Edits are auto-accepted, so the agent can change the scripts or tests that command runs, then run them under the allow rule. Contain it with the sandbox, or require approval for edits to those files.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="context">
+  <h2><span class="num">3</span> Context and memory</h2>
+  <div class="grid g2">
+    <div class="box"><h3>CLAUDE.md hierarchy</h3><ul><li>Managed policy (org) → user <code>~/.claude/CLAUDE.md</code> → project <code>./CLAUDE.md</code> (commit) → local <code>CLAUDE.local.md</code> (gitignore)</li><li>Parent directories load at start; subdirectories on demand</li><li>Imports: <code>@path/to/file</code> (max 4 hops); imports don’t reduce context cost</li><li>Reads AGENTS.md when no CLAUDE.md exists</li><li><code>.claude/rules/*.md</code> with <code>paths:</code> to scope rules to files</li><li>Auto memory: per-repo notes (first 200 lines/25 KB of MEMORY.md load); manage with /memory</li><li>/init generates a starter CLAUDE.md</li></ul></div>
+    <div class="box y"><h3>What the official best practices say</h3><ul><li>Keep CLAUDE.md short: commands, conventions, gotchas Claude can’t discover</li><li>Don’t describe the architecture: Claude reads the repo</li><li>If Claude keeps ignoring a line, it belongs in a hook</li><li>Most models have 1M-token windows and auto-compaction: running out of context is “rarely the problem anymore”, but /clear between unrelated tasks still pays</li><li>/compact with a focus at natural breaks; /rewind to abandon a path cheaply</li></ul></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Quality falls with context length well before the window fills.</b> “Lost in the Middle” (Liu et al., TACL 2024) and Chroma's “Context Rot” report (2025) show models use long, distractor-heavy contexts unevenly. A 1M-token window raises the ceiling; it doesn't make irrelevant history free.</li><li><b>Every CLAUDE.md line is paid on every turn.</b> It sits in the cached prefix, so the cost per turn is small, but it also competes for attention on every turn. Lines that matter only for one workflow belong in a skill or a path-scoped rule.</li><li><b>Compaction is lossy summarisation.</b> Exact error messages, file paths and the reasons behind decisions are what tend to vanish. Keep durable state in files the agent re-reads (a plan or notes file), so a compaction can't erase it.</li><li><b>Stale context biases the next task.</b> Earlier failed approaches and abandoned plans stay in view and get reused. That, more than token cost, is the case for <code>/clear</code> between unrelated tasks.</li></ul><div class="iq"><b>Interview question:</b> “The context window is 1M tokens. Why still clear between tasks?”<br><b>Answer:</b> Quality degrades with irrelevant context, every turn re-sends the whole context (cheap per token when cached, but still billed), and stale decisions steer the model. Persist what matters to files and start clean.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="extend">
+  <h2><span class="num">4</span> Skills, subagents, hooks, MCP, plugins</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Skill (<code>.claude/skills/fix-issue/SKILL.md</code>)</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">---
+name: fix-issue
+description: Fix a GitHub issue
+disable-model-invocation: true
+---
+Fix GitHub issue $ARGUMENTS following our coding standards.</pre><p class="muted">Only the description sits in context; the body loads when invoked. Keep under 500 lines; put references in sibling files. Personal skills in ~/.claude/skills; plugin skills invoked as /plugin:skill.</p></div>
+    <div class="box"><h3>Subagent (<code>.claude/agents/code-reviewer.md</code>)</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">---
+name: code-reviewer
+description: Reviews code for quality and best practices. Use proactively after code changes.
+tools: Read, Grep, Glob
+disallowedTools: Write, Edit
+model: sonnet
+maxTurns: 20
+---
+You are a senior code reviewer. Explain each issue, show the current code, and suggest a fix.</pre><p class="muted">Restrict tools, pick a cheaper model, set maxTurns; <code>isolation: worktree</code> for parallel edits. Built-ins: Explore, Plan, general-purpose.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Hook (settings.json)</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">{
+  &quot;hooks&quot;: {
+    &quot;PreToolUse&quot;: [
+      { &quot;matcher&quot;: &quot;Bash&quot;,
+        &quot;hooks&quot;: [ { &quot;type&quot;: &quot;command&quot;, &quot;if&quot;: &quot;Bash(rm *)&quot;,
+                     &quot;command&quot;: &quot;${CLAUDE_PROJECT_DIR}/.claude/hooks/block-rm.sh&quot; } ] }
+    ]
+  }
+}</pre><p class="muted">34 events (SessionStart, PreToolUse, PostToolUse, Stop, PreCompact…). Exit 2 blocks. A PreToolUse hook can also return <code>permissionDecision</code> <code>allow</code> (skip the prompt), <code>ask</code>, <code>deny</code> or <code>defer</code>, but your deny and ask rules still apply whatever the hook says. Use for formatters, protected paths, test gates.</p></div>
+    <div class="box"><h3>MCP servers</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0"># remote server (HTTP)
+claude mcp add --transport http notion https://mcp.notion.com/mcp
+# local stdio server ( -- separates Claude&#x27;s flags from the server command )
+claude mcp add --transport stdio --env KEY=value airtable -- npx -y airtable-mcp-server
+claude mcp list        # also: get &lt;name&gt;, remove &lt;name&gt;, /mcp inside a session</pre><p class="muted">Scopes: local (default), project (.mcp.json, committed, needs approval), user. Tool search defers tool definitions until used. Prefer CLIs (gh, aws) when they exist: cheaper in context.</p></div>
+  </div>
+  <div class="box b"><h3>Plugins and marketplaces</h3><p>A plugin is a directory with <code>.claude-plugin/plugin.json</code> plus skills/, agents/, hooks/hooks.json and .mcp.json. Install from /plugin (Discover) or by name, e.g. <code>commit-commands@claude-plugins-official</code>. Every enabled plugin adds its skill and agent descriptions to each session, so prune. Test with <code>claude plugin eval</code>. Popular categories: commit/PR workflows, code review, language-server “code intelligence” (cuts file reads), framework skills, and third-party integrations such as OpenAI’s Codex plugin.</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>A skill's description is a classifier.</b> The model decides whether to load the body from the description alone, so vague descriptions cause both missed triggers and false loads. Test it like one: a handful of prompts that should and shouldn't trigger it.</li><li><b>Subagents are an information bottleneck.</b> The parent sees only the summary returned, not the files read or the reasoning. Ask for file:line citations and the commands run, so the parent can verify instead of trusting.</li><li><b>Subagents save the parent's context, not total tokens.</b> Each one re-reads files and carries its own system prompt; the win is a cleaner main thread and parallelism, at a higher total bill.</li><li><b>Choose the mechanism by how certain it must be.</b> A hook runs every time and deterministically; a skill or CLAUDE.md line is advice the model may not follow. Anything that must always happen (formatting, blocking a path) belongs in a hook or a permission rule.</li></ul><div class="iq"><b>Interview question:</b> “When do you use a hook, a skill or a CLAUDE.md line?”<br><b>Answer:</b> A hook for anything that must happen every time, enforced outside the model; a skill for an on-demand procedure loaded only when relevant; CLAUDE.md for a few short facts that matter on every task.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="settings">
+  <h2><span class="num">5</span> Settings, permissions and models</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Settings files and precedence</h3><p>Managed → command-line <code>--settings</code> → <code>.claude/settings.local.json</code> → <code>.claude/settings.json</code> (committed) → <code>~/.claude/settings.json</code>. Arrays like permissions.allow merge. /status shows what loaded; claude doctor reports rejected entries. Auto and bypass modes in project files are ignored.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">{
+  &quot;$schema&quot;: &quot;https://json.schemastore.org/claude-code-settings.json&quot;,
+  &quot;permissions&quot;: {
+    &quot;defaultMode&quot;: &quot;default&quot;,
+    &quot;allow&quot;: [&quot;Bash(npm run lint)&quot;, &quot;Bash(npm run test *)&quot;],
+    &quot;deny&quot;:  [&quot;Read(./.env)&quot;, &quot;Read(./.env.*)&quot;, &quot;Bash(git push *)&quot;]
+  }
+}</pre><p class="muted">Rule order: deny → ask → allow; first match wins. <code>Bash(npm run *)</code> is a prefix (space before * matters).</p></div>
+    <div class="box y"><h3>Models and effort</h3><ul><li>Aliases: default, sonnet, opus, haiku, fable, opusplan (Opus in plan mode, Sonnet to execute), [1m] variants</li><li>On the Anthropic API: opus → Opus 5.5, sonnet → Sonnet 5.5, haiku → Haiku 5.5; other providers may resolve older; pin versions</li><li>Priority: /model &gt; --model &gt; ANTHROPIC_MODEL &gt; setting</li><li>Effort: low · medium · high · xhigh · max (/effort); default medium on the 5.5 family and Fable 5.2</li><li>Thinking can’t be turned off on the 5.5 models or Fable: effort is the lever; “ultrathink” for one deep turn</li><li>/fast: up to 2.5× faster output at higher cost (Fable 5.2, Opus 5.5); Opus 4.8 fast mode ends 30 Nov 2026</li></ul></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Read deny rules don't stop every read.</b> The permissions docs say Read and Edit rules don't apply to “a command that reads files without naming them”, such as <code>grep -r</code>, or to subprocesses such as a Python script that opens the file. For secrets, use the sandbox's filesystem rules or keep them out of the working tree.</li><li><b>Bash argument patterns are fragile.</b> The docs warn that <code>Bash(curl http://github.com/ *)</code> misses variations, and that a deny rule doesn't match the program by path or inside <code>sh -c</code>. Deny the tool outright, use <code>WebFetch(domain:…)</code> for allowed hosts, and back it with the sandbox network allowlist.</li><li><b>Managed settings are the only layer users can't override.</b> Organisation policy (deny lists, disabling bypass mode) belongs there; a committed <code>.claude/settings.json</code> is a team default, not an enforcement point.</li><li><b>Pin the model if behaviour matters.</b> Aliases move as new models ship and resolve differently across providers, so CI and shared scripts should name a dated model ID.</li></ul><div class="iq"><b>Interview question:</b> “You added <code>Read(./.env)</code> to deny. Is the secret safe from the agent?”<br><b>Answer:</b> Not fully. Commands that read without naming the file, like <code>grep -r</code>, or scripts that open it themselves bypass the rule. Enforce with the sandbox's filesystem rules, or don't keep the secret in the repository.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="cost">
+  <h2><span class="num">6</span> Cost, tokens and tracking</h2>
+<p class="animlink"><span class="pl">▶</span>Watch it move: <a href="https://claude.ai/artifact/WpJKhPEjP1Z9jKAvDf6bJt#c=prompt-caching" target="_blank" rel="noopener">Prompt caching</a></p><!--/anim-->
+
+
+  <div class="grid g2">
+    <div class="tbl" style="min-width:0;max-width:100%"><table>
+      <thead><tr><th>Model (per 1M)</th><th>Input</th><th>Output</th><th>Cache read</th></tr></thead>
+      <tbody>
+        <tr><td>Fable 5.2</td><td>$8</td><td>$40</td><td>$0.20</td></tr>
+        <tr><td>Opus 5.5</td><td>$4</td><td>$20</td><td>$0.20</td></tr>
+        <tr><td>Sonnet 5.5</td><td>$2</td><td>$10</td><td>$0.10</td></tr>
+        <tr><td>Haiku 5.5 (≤100K prompt)</td><td>$0.10</td><td>$0.50</td><td>$0.01</td></tr>
+      </tbody>
+    </table><p class="muted" style="padding:8px">Anthropic pricing page. Cache writes 1.25× (5 min) or 2× (1 h); batch −50%; Opus 5.5 fast mode $8/$40.</p></div>
+    <div class="box y"><h3>Benchmarks for your budget</h3><p>Anthropic: enterprise Claude Code averages ~$13 per developer per active day, $150–250/month; 90% under $30/day (vendor). Agent teams use ~7× the tokens of a normal session.</p><p><b>What breaks the cache:</b> switching model, changing effort, toggling fast mode, adding/removing MCP tools, compaction, upgrading Claude Code. <b>What doesn’t:</b> editing files, editing CLAUDE.md mid-session, changing permission mode, invoking skills, /rewind.</p></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h3>Track it</h3><ul><li><code>/usage</code> (alias /cost): session cost, by model, cache hit ratio; plan limits and attribution on subscriptions</li><li><code>/insights</code>: HTML usage report</li><li><code>bunx ccusage</code>: reads local logs from Claude Code, Codex, OpenCode, Amp, Cline, Goose, Copilot CLI, Antigravity and others; daily/weekly/session views priced at API rates</li><li>Status line showing model, context % and cost</li><li>OpenTelemetry for teams:</li></ul><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export OTEL_METRICS_EXPORTER=otlp
+export OTEL_LOGS_EXPORTER=otlp
+export OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+# metrics include claude_code.cost.usage and claude_code.token.usage</pre></div>
+    <div class="box"><h3>Spend less (official costs page + practice)</h3><ol><li>/clear between unrelated tasks (/rename first to resume later)</li><li>Sonnet for most work, Opus for hard design, Haiku for simple subagents</li><li>Workflows in skills, not CLAUDE.md</li><li>Hook that trims noisy test output (the docs tail to 100 lines)</li><li>Delegate verbose work to subagents; specific prompts</li><li>Disable unused MCP servers and plugins; prefer CLIs</li><li>Lower effort for simple work</li><li>Keep the prompt prefix stable; don’t switch models mid-thread</li><li>Plans for interactive use; API + batch (−50%) for bulk jobs</li></ol></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The cache is a prefix match in a fixed order:</b> tools, then system prompt, then messages. A change at any point invalidates everything after it, which is why adding an MCP tool (tools come first) or switching model costs a full re-write, while a new message at the end does not.</li><li><b>Long sessions are input-dominated.</b> Each turn re-sends the whole context: 150k tokens × 100 turns is 15M cache-read tokens, about $1.50 at the table's Sonnet rate, versus a few thousand output tokens per turn. Output is pricier per token; input wins on volume.</li><li><b>Idle time has a price.</b> With the 5-minute TTL, returning after a break re-writes the cache at 1.25× input: about $0.38 for a 150k-token Sonnet context at the table's rates. The 1-hour TTL (2× write) pays off for sessions with long pauses.</li><li><b>Measure per task, not per token.</b> A cheaper model that takes three times the turns, or a tokenizer that emits more tokens for the same code, can cost more per finished change.</li></ul><div class="iq"><b>Interview question:</b> “Why is a long Claude Code session's cost dominated by input tokens even though output costs five times as much per token?”<br><b>Answer:</b> Every turn re-sends the full context, so input volume grows with context size × turns, while output per turn stays small. Caching makes each re-read cheap but not free.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="ci" style="overflow-wrap:anywhere">
+  <h2><span class="num">7</span> Headless, CI and the Agent SDK</h2>
+  <div class="grid g2">
+    <div class="box" style="min-width:0"><h3>Headless</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">claude -p &quot;summarise failing tests&quot; --output-format json      # result, session_id, total_cost_usd
+claude --bare -p &quot;...&quot; --allowedTools &quot;Read,Edit,Bash(npm test *)&quot; --permission-mode dontAsk
+session_id=$(claude -p &quot;start&quot; --output-format json | jq -r .session_id)
+claude -p &quot;continue&quot; --resume &quot;$session_id&quot;</pre><p class="muted"><code>--bare</code> skips hooks, skills, plugins, MCP, memory and CLAUDE.md for reproducible CI (needs an API key). Add <code>--json-schema</code> for structured output, <code>--max-turns</code> and a budget cap, <code>--permission-prompts none</code>.</p></div>
+    <div class="box" style="min-width:0"><h3>GitHub Actions</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">on:
+  issue_comment:
+    types: [created]
+jobs:
+  claude:
+    if: contains(github.event.comment.body, &#x27;@claude&#x27;)
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write, issues: write, id-token: write }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}</pre><p class="muted">Quick setup: <code>/install-github-app</code>. Triggering users need write access; bots must be allow-listed; use_bedrock / use_vertex / use_foundry for cloud routing.</p></div>
+  </div>
+  <div class="box b"><h3>Agent SDK</h3><p><code>claude-agent-sdk</code> (Python 3.10+) and <code>@anthropic-ai/claude-agent-sdk</code> (TypeScript): Claude Code’s harness in your process: built-in Read/Write/Edit/Bash/Glob/Grep/WebSearch/WebFetch, permissions, hooks, subagents, MCP, sessions, skills. You host it; API-key auth (third parties may not offer claude.ai login without approval). Different from Anthropic-hosted Managed Agents and from the API’s Tool Runner (no built-in tools).</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Anyone who can comment can prompt your CI agent.</b> Issue and PR text is untrusted input to a job that holds a write token and an API key. Gate on the commenter's association or a maintainer label, and grant only the permissions the job needs.</li><li><b>Avoid <code>pull_request_target</code> with fork code.</b> It runs with repository secrets and a write token, so checking out and acting on a fork's code or text is the classic “pwn request”. Use <code>pull_request</code> (no secrets) for untrusted forks.</li><li><b>Keep secrets out of the agent's reach.</b> An agent that can run shell commands can read environment variables, so a prompt injection can exfiltrate the API key. Use OIDC to a cloud provider (<code>id-token: write</code>) and short-lived credentials where possible.</li><li><b>Cap every run.</b> Set <code>--max-turns</code> and a budget so an injected or confused run fails cheaply, and pin the model ID so results are reproducible across runs.</li></ul><div class="iq"><b>Interview question:</b> “What's dangerous about running a coding agent on <code>pull_request_target</code> for fork PRs?”<br><b>Answer:</b> The job runs with repository secrets and a write token while reading attacker-controlled code and text, so an injection can exfiltrate the key or push. Use <code>pull_request</code>, a maintainer gate, read-only tokens and no secrets in the agent's environment.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="tools">
+  <h2><span class="num">8</span> The other tools (Nov 2026)</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Tool</th><th>What / setup</th><th>Instruction file · models</th><th>Pricing</th><th>Strengths · weaknesses</th></tr></thead>
+    <tbody>
+      <tr><td><b>OpenAI Codex</b></td><td>CLI (open source), IDE extension, Cloud tasks, desktop app, GitHub review. <code>npm i -g @openai/codex</code>; <code>codex login</code> (ChatGPT plan) or API key (no cloud features)</td><td>AGENTS.md (global + per directory, 32 KiB cap); config.toml with sandbox_mode and approval_policy; GPT-6.2 Astra / Sol, 6.1 Terra, 6 Luna; effort Low→Max, Ultra fans out to subagents</td><td>Plans from Free/Go to Pro $100–500; Plus $20; API: Sol $2/$10, Astra $8/$40 per 1M</td><td>Token-efficient (~1.1B vs 8–19B tokens for Claude Code runs at similar Terminal-Bench scores); strong review · frequent model retirements</td></tr>
+      <tr><td><b>Cursor</b></td><td>VS Code-fork IDE: Tab, inline edit, Agent, Cloud Agents, Bugbot, CLI, SDK. Acquired by SpaceX ($60B, 2026)</td><td>.cursor/rules/*.mdc, User/Team rules, AGENTS.md; Composer 2.5 + Grok in the pool; Claude/GPT/Gemini at API price from credit</td><td>Plus $8 … Ultra $200 weekly pools; legacy Pro plans continue</td><td>Best IDE-native experience · adoption slipped 18% → 12% (JetBrains); ownership uncertainty; June 2025 pricing backlash and refunds</td></tr>
+      <tr><td><b>Google Antigravity</b></td><td>Agent-first desktop “command center”, CLI (<code>agy</code>), IDE extensions, SDK. Gemini CLI is enterprise-only since 18 Jun 2026</td><td>Gemini 4 Neon/Carbon/Hydrogen + Claude Opus/Sonnet 5.5; Orchestrator pairs planner and executor</td><td>Free weekly; AI Pro $20; Ultra $100/$200</td><td>Parallel agents, browser-verified frontend · newer, quotas shift</td></tr>
+      <tr><td><b>GitHub Copilot</b></td><td>IDE agent mode, cloud coding agent from issues/PRs, CLI, code review, Agent Merge</td><td>Multi-model picker; Copilot Fusion multi-model coordinator</td><td>Pro $10, Pro+ $39, Max $100; Business $19, Enterprise $39</td><td>Next to your repos, governance; Fusion tops Terminal-Bench 4.1 (vendor-submitted)</td></tr>
+      <tr><td><b>Devin Desktop</b> (ex-Windsurf) · <b>Amp</b> · <b>Kiro</b> · <b>Zed</b></td><td>Cognition’s IDE; multi-model Amp with cloud “orbs”; AWS’s spec-driven Kiro; Zed hosts external agents via ACP</td><td>Kiro: requirements.md → design.md → tasks.md</td><td>Devin Pro $20; Amp $20; Kiro $20+ credits; Zed free with your keys</td><td>Niches: spec-driven, editor speed, multi-model</td></tr>
+      <tr><td><b>Open source</b></td><td>OpenCode (very active; 7% at work), Cline, Kilo Code, Goose, OpenHands, Aider</td><td>Any provider: 200+ via models.dev (OpenCode), OpenRouter, Ollama, LM Studio</td><td>Free + your model costs</td><td>Model freedom · you own quality and security. Roo Code shut down (May 2026); Continue acquired by Cursor</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box"><h3>Codex config, for comparison</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0"># ~/.codex/config.toml
+model = &quot;gpt-6.2-sol&quot;
+approval_policy = &quot;on-request&quot;        # or &quot;never&quot;
+sandbox_mode = &quot;workspace-write&quot;      # read-only | workspace-write | danger-full-access
+[sandbox_workspace_write]
+network_access = false
+[mcp_servers.docs]
+command = &quot;npx&quot;
+args = [&quot;-y&quot;, &quot;some-docs-mcp&quot;]
+# profiles: ~/.codex/plan.config.toml (strong model) and exec.config.toml (cheap model)
+#   codex --profile plan    then    codex exec --profile exec &quot;...&quot;</pre></div>
+</section>
+
+<section class="pg" id="models">
+  <h2><span class="num">9</span> Plugging in any model, including open weights</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Which API shape each tool needs</h3><ul><li><b>Claude Code:</b> Anthropic Messages-compatible endpoint (ANTHROPIC_BASE_URL). Offered by DeepSeek (<code>api.deepseek.com/anthropic</code>), Z.ai (<code>api.z.ai/api/anthropic</code>), Ollama, LM Studio, vLLM, LiteLLM</li><li><b>Codex:</b> Responses-API-compatible endpoint (chat-completions wire API no longer supported); <code>--oss</code> for Ollama/LM Studio</li><li><b>OpenCode, Cline, Aider, Goose:</b> OpenAI-compatible (OpenRouter, LiteLLM, vLLM <code>/v1</code>, Ollama <code>:11434/v1</code>)</li><li>Anthropic “doesn’t support routing Claude Code to non-Claude models through any gateway”: works, but unsupported</li></ul></div>
+    <div class="box"><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">// ~/.claude/settings.json  (Z.ai GLM coding plan, per Z.ai docs)
+{&quot;env&quot;:{&quot;ANTHROPIC_AUTH_TOKEN&quot;:&quot;your_zai_api_key&quot;,
+ &quot;ANTHROPIC_BASE_URL&quot;:&quot;https://api.z.ai/api/anthropic&quot;,
+ &quot;ANTHROPIC_DEFAULT_SONNET_MODEL&quot;:&quot;glm-5.4[1m]&quot;,
+ &quot;ANTHROPIC_DEFAULT_OPUS_MODEL&quot;:&quot;glm-5.4[1m]&quot;,
+ &quot;ANTHROPIC_DEFAULT_HAIKU_MODEL&quot;:&quot;glm-5.3-flash[1m]&quot;,
+ &quot;API_TIMEOUT_MS&quot;:&quot;3000000&quot;}}</pre></div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0"># vLLM serving an open-weight model, then Claude Code pointed at it
+vllm serve openai/gpt-oss-120b --served-model-name my-model \
+  --enable-auto-tool-choice --tool-call-parser openai
+ANTHROPIC_BASE_URL=http://localhost:8000 ANTHROPIC_AUTH_TOKEN=dummy \
+ANTHROPIC_DEFAULT_OPUS_MODEL=my-model ANTHROPIC_DEFAULT_SONNET_MODEL=my-model \
+ANTHROPIC_DEFAULT_HAIKU_MODEL=my-model claude
+# LM Studio: lms server start --port 1234 ; ANTHROPIC_BASE_URL=http://localhost:1234
+# Ollama:    ollama launch claude --model &lt;model&gt;   (use 64k+ context)</pre></div>
+    <div class="box y"><h3>Local hardware, realistically</h3><ul><li>gpt-oss:20b ≈ 14 GB; Devstral Small 2 (24B) ≈ 15 GB; Qwen3-Coder 30B ≈ 19 GB → a 24–32 GB GPU or Mac</li><li>Qwen3-Coder-Next ≈ 52 GB at 4-bit → 64 GB+</li><li>gpt-oss-120b ≈ 65 GB → 96–128 GB</li><li>Qwen3-Coder 480B ≈ 290 GB; frontier open models (Kimi K3.1 Pro, GLM-5.3) are cloud-only for individuals</li><li>Use ≥ 64K context with Claude Code (Ollama’s advice)</li><li>Good for bounded, private, offline edits; not for long autonomous runs</li></ul></div>
+  </div>
+</section>
+
+<section class="pg" id="mix">
+  <h2><span class="num">10</span> Mix-and-match patterns</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Claude builds, Codex reviews (official OpenAI plugin, read)</h3><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">/plugin marketplace add openai/codex-plugin-cc
+/plugin install codex@openai-codex
+/reload-plugins
+/codex:setup
+/codex:review --base main --background
+/codex:adversarial-review --base main look for race conditions and question the chosen approach</pre><p class="muted">Also /codex:rescue and /codex:transfer (hand a session to Codex). Pass a current model explicitly: the README’s “spark” alias points at a retired model.</p></div>
+    <div class="box"><h3>Other combinations</h3><ul><li><b>Second-opinion PR review:</b> <code>@codex review</code> or automatic review + Cursor Bugbot or Copilot review: different model families catch different bugs</li><li><b>Plan strong, execute cheap:</b> Claude <code>opusplan</code> or Haiku subagents; Codex profiles (Astra to plan, Sol/Luna to execute); Antigravity Orchestrator; Copilot Fusion and Cursor Router automate it</li><li><b>Claude Code + Antigravity:</b> use Antigravity’s included Opus 5.5 quota as overflow and Gemini 4 for UI/browser-verified frontend work (practice, not a first-party integration)</li><li><b>Gateway in front of everything:</b> LiteLLM (budgets per virtual key) or claude-code-router (fallbacks, per-request routing)</li><li><b>One instruction file:</b> AGENTS.md as source of truth; CLAUDE.md imports or symlinks it</li></ul><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">uv tool install &#x27;litellm[proxy]&#x27;
+litellm --config config.yaml          # model_list maps names to any providers; budgets per virtual key
+export ANTHROPIC_BASE_URL=http://0.0.0.0:4000</pre></div>
+  </div>
+  <div class="box b"><h3>What practitioners actually do (read on their blogs)</h3><ul><li><b>Simon Willison:</b> runs several Claude Code or Codex CLI instances in parallel, sometimes in worktrees; “the natural bottleneck on all of this is how fast I can review the results.”</li><li><b>Peter Steinberger:</b> Codex CLI as daily driver, 3–8 in parallel in one folder with atomic commits; symlinks AGENTS.md to CLAUDE.md; different model families need different prompting.</li><li><b>Mitchell Hashimoto:</b> “harness engineering”: every agent mistake becomes an AGENTS.md line or a tool; one agent at a time.</li><li><b>Geoffrey Huntley’s “Ralph”:</b> “a Bash loop. while :; do cat PROMPT.md | claude-code ; done”, “deterministically bad in an undeterministic world.”</li><li><b>Armin Ronacher:</b> mostly the cheaper Sonnet model; agent-friendly languages and token-efficient tools.</li></ul></div>
+</section>
+
+<section class="pg" id="cheap">
+  <h2><span class="num">11</span> Top-model results from cheaper models</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>What works</h3><ul><li><b>Verifiers beat raw intelligence:</b> tests, type checks, linters, a language server; developers trust AI most when they “can easily validate” (Stack Overflow 2026)</li><li><b>Best-of-n with tests:</b> many cheap attempts fit in one frontier run’s budget</li><li><b>Strong scaffold:</b> mini-SWE-agent reached 65% on SWE-bench Verified in ~100 lines (2025); the same model scores differently in different harnesses</li><li><b>Routing/ensembles:</b> Copilot Fusion 71.2% for $2.0K vs Fable 5.2 65.8% for $16.5K on Terminal-Bench 4.1 (read; vendor-submitted run)</li><li><b>Plan strong, execute cheap</b>; lower effort by default</li><li><b>Distil:</b> Cursor’s Composer 2 reportedly built on Kimi K2.5</li></ul></div>
+    <div class="box p"><h3>Where cheap models fall short (Terminal-Bench 4.1, independent, read)</h3><div class="tbl"><table><thead><tr><th>Model (agent)</th><th>Score</th><th>Run cost</th></tr></thead><tbody><tr><td>Opus 5.5 max (Claude Code)</td><td>65.8%</td><td>$4.7K</td></tr><tr><td>Fable 5.2 max (Claude Code)</td><td>65.8%</td><td>$16.5K</td></tr><tr><td>GPT-6.2 Sol</td><td>61.5%</td><td>~$0.3K</td></tr><tr><td>Kimi K3.1 Pro (open)</td><td>59.7%</td><td>~$1.1K</td></tr><tr><td>GLM-5.3 (open)</td><td>41.2%</td><td>—</td></tr><tr><td>Small / local-class</td><td>~0–16%</td><td>—</td></tr></tbody></table></div><p>Cheap models can burn far more tokens (GLM-5.3 used 8.7B vs Sol’s 1.1B). Use them for well-specified, test-covered, local edits, boilerplate, migrations with a verifier, and exploration subagents, not alone for architecture or long autonomous runs.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Best-of-n arithmetic assumes too much.</b> With independent attempts, pass@n = 1 − (1 − p)ⁿ: a 30% model reaches about 94% at n = 8. Real failures are correlated (the same blind spots recur), and you only collect the gain if a verifier can pick the right attempt.</li><li><b>Use the unbiased estimator.</b> From <i>n</i> samples with <i>c</i> correct, pass@k = 1 − C(n − c, k)/C(n, k) (Chen et al., 2021). Taking the best of exactly k samples once gives a noisy, high-variance figure.</li><li><b>The verifier caps the gain.</b> If tests pass on wrong solutions (weak coverage, special-cased tests), best-of-n selects plausible wrong answers more efficiently. Verifier quality matters as much as model quality.</li><li><b>Leaderboard rankings move with the harness.</b> The same model scores differently under different scaffolds, and public benchmarks face contamination, so rank models on a sample of your own tasks in your own harness.</li></ul><div class="iq"><b>Interview question:</b> “A cheap model solves 30% of your tasks per attempt; the frontier model solves 65%. How many cheap attempts match it?”<br><b>Answer:</b> If attempts were independent and a perfect verifier picked the winner, 3 (1 − 0.7³ ≈ 66%). In practice failures correlate and verifiers are imperfect, so measure pass@k on your own tasks.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="trends">
+  <h2><span class="num">12</span> Trends and data</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th>Value</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Enterprise AI coding spend 2026</td><td>$34.0B; Claude Code + Codex $24.0B (70%); others $10.1B (2.9×)</td><td>Menlo Ventures (Anthropic investor)</td></tr>
+      <tr><td>Developers using coding agents weekly / daily</td><td>90% / 68%</td><td>JetBrains, May–Jul 2026</td></tr>
+      <tr><td>Used at work: Claude Code / Codex / Cursor / OpenCode / Antigravity</td><td>39% (US 47%) / 16% / 12% / 7% / 6%</td><td>JetBrains (read)</td></tr>
+      <tr><td>Among agent users</td><td>Claude Code 66%, Copilot 59%; only 6% switched tools for cost, 25% for better output</td><td>Stack Overflow 2026</td></tr>
+      <tr><td>Top frustration</td><td>“Almost right, but not quite” (66%)</td><td>Stack Overflow 2025</td></tr>
+      <tr><td>Terminal-Bench 4.1 leaders</td><td>Copilot Fusion 71.2%; Opus 5.5 and Fable 5.2 in Claude Code 65.8%; Gemini 4 Carbon 64.5%</td><td>tbench.ai (read)</td></tr>
+      <tr><td>Revenue run-rates</td><td>Claude Code $2.5B (Feb 2026); Codex $1B (Jan 2026); Cognition $492M; Cursor $2.6–4B (sources conflict)</td><td>Sacra, Reuters (secondary)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="check">
+  <h2><span class="num">13</span> Checklists</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Day 1</h3><ol><li>Install natively; <code>claude doctor</code></li><li>Sign in (plan) or set an API key</li><li><code>/init</code>; trim CLAUDE.md under 200 lines; gitignore CLAUDE.local.md</li><li>Allow your lint/test commands; deny <code>.env*</code> and <code>git push</code></li><li><code>/status</code>, <code>/usage</code> for a baseline</li><li>Try plan mode on a real task</li><li>Learn /clear, /rewind, /resume, /model, /effort</li><li>Gitignore <code>.claude/worktrees/</code></li></ol></div>
+    <div class="box"><h3>Power user</h3><ol><li>Hooks for every must-hold rule (protected paths, formatter, test gate)</li><li>Skills for repeated workflows; <code>disable-model-invocation</code> for side effects</li><li>Subagents with minimal tools and cheaper models; worktree isolation</li><li>Team MCP in .mcp.json; prune with /mcp</li><li>Shared settings committed; personal overrides local</li><li>Headless with --bare, --json-schema, budget caps in CI</li><li>Parallel sessions in worktrees, capped by review capacity</li><li>Status line + OpenTelemetry; ccusage weekly</li><li>Pin models on Bedrock/Vertex/Foundry</li><li>Second-model review for risky changes</li></ol></div>
+  </div>
+</section>
+
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Scenarios from different kinds of teams. Try each, then open to see the reasoning, the answer and the trap.</p>
+  <div class="qa"><details><summary>[Solo developer · Warm-up] Your CLAUDE.md is 600 lines and Claude keeps ignoring rule #47 (“never edit generated files”). What do you change?</summary><p><b>How to think:</b></p><ol><li>CLAUDE.md loads every session; long files dilute attention (docs: target under 200 lines).</li><li>A rule that must never break belongs in enforcement, not prose.</li><li>What can move out? Workflows → skills (load on demand); architecture → Claude can read the repo.</li></ol><p><b>Answer:</b> Cut CLAUDE.md to commands, conventions and gotchas; move workflows into skills; enforce rule #47 with a deny rule (e.g. <code>Edit(./src/generated/**)</code>) or a PreToolUse hook that exits 2.</p><p><b>Common trap:</b> Adding “IMPORTANT!!” in capitals instead of a hook or permission rule.</p></details><details><summary>[Startup · Warm-up] Your bill jumped 3× this week. Name five things to check, in order.</summary><p><b>How to think:</b></p><ol><li>Measure before guessing: /usage (cost, cache hit ratio), ccusage over local logs.</li><li>Look for cache breakers and context bloat.</li><li>Check model and effort choices.</li></ol><p><b>Answer:</b> (1) /usage: which model, cache hit ratio; (2) did someone switch models or effort mid-session, or add/remove MCP servers (cache invalidation)? (3) long kitchen-sink sessions without /clear; (4) enabled plugins/MCP servers adding context every session; (5) Opus or max effort used for routine work: route simple work to Sonnet/Haiku subagents and lower effort.</p><p><b>Common trap:</b> Blaming the vendor before checking cache invalidation and model choice.</p></details><details><summary>[Agency · Warm-up] Explain plan mode, acceptEdits and auto mode to a junior in one sentence each, and when to use each.</summary><p><b>How to think:</b></p><ol><li>Think about what runs without asking.</li><li>Match to risk and familiarity.</li></ol><p><b>Answer:</b> <b>Plan:</b> Claude reads and proposes but changes nothing until you approve: use for multi-file or unfamiliar work. <b>acceptEdits:</b> file edits go through, commands still ask: iterating on code you’re reviewing. <b>Auto:</b> a classifier approves routine actions and blocks risky ones (force-push, prod deploys): long bounded tasks, not a security boundary (17% false-negative on real overeager actions per Anthropic).</p><p><b>Common trap:</b> Treating auto mode as safe for production infrastructure.</p></details><details><summary>[Bank (regulated) · Applied] Roll out Claude Code to 500 engineers on AWS with no data going to third parties and central cost tracking. Outline the setup.</summary><p><b>How to think:</b></p><ol><li>Provider: run through Bedrock so traffic stays in your AWS account.</li><li>Control: managed settings for permissions and providers; pin model versions.</li><li>Visibility: OpenTelemetry to your observability stack; AWS billing.</li></ol><p><b>Answer:</b> Bedrock provider with IAM roles (no long-lived keys); pin ANTHROPIC_DEFAULT_*_MODEL to approved versions; distribute managed settings (deny rules for secrets and pushes, allowed providers); OTel export of cost and token metrics per team; spend tracked in AWS; a short approved-plugins list; pilot with one team first.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">export CLAUDE_CODE_USE_BEDROCK=1
+export AWS_REGION=us-east-1
+export AWS_PROFILE=your-profile
+export ANTHROPIC_DEFAULT_SONNET_MODEL=&#x27;us.anthropic.claude-sonnet-4-6&#x27;   # pin versions before rollout
+# or run /setup-bedrock</pre><p><b>Common trap:</b> Letting each engineer configure their own provider and keys.</p></details><details><summary>[E-commerce · Applied] You want Claude to write code and a different model to review it before merge. Set it up.</summary><p><b>How to think:</b></p><ol><li>Different model families catch different mistakes; a second opinion is cheap relative to a bad merge.</li><li>OpenAI ships an official Claude Code plugin for Codex review.</li><li>Keep review read-only and steerable.</li></ol><p><b>Answer:</b> Install OpenAI’s codex plugin in Claude Code; run /codex:review on the branch, and /codex:adversarial-review for risky changes; optionally enable Codex or Bugbot automatic PR review on GitHub with rules in AGENTS.md.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">/plugin marketplace add openai/codex-plugin-cc
+/plugin install codex@openai-codex
+/reload-plugins
+/codex:setup
+/codex:review --base main --background
+/codex:adversarial-review --base main look for race conditions and question the chosen approach</pre><p><b>Common trap:</b> Letting the same model review its own code in the same context.</p></details><details><summary>[Hospital IT · Applied] Code can’t leave the network. Can you still use Claude Code? What are the realistic options and trade-offs?</summary><p><b>How to think:</b></p><ol><li>Options: Claude via your cloud tenancy (Bedrock/Vertex/Foundry with private networking) or open-weight models served locally behind ANTHROPIC_BASE_URL.</li><li>Anthropic doesn’t support non-Claude models via gateways: you own that risk.</li><li>Quality gap: local-class models score ~0–16% on Terminal-Bench 4.1 vs 60–71% for frontier.</li></ol><p><b>Answer:</b> First choice: Claude through your cloud tenancy with private endpoints if policy allows. If nothing may leave: vLLM-served open model (e.g. gpt-oss-120b, Qwen3-Coder) behind Claude Code or OpenCode, used for bounded, test-covered edits; keep humans on architecture and debugging; evaluate on your own tasks before committing.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0"># vLLM serving an open-weight model, then Claude Code pointed at it
+vllm serve openai/gpt-oss-120b --served-model-name my-model \
+  --enable-auto-tool-choice --tool-call-parser openai
+ANTHROPIC_BASE_URL=http://localhost:8000 ANTHROPIC_AUTH_TOKEN=dummy \
+ANTHROPIC_DEFAULT_OPUS_MODEL=my-model ANTHROPIC_DEFAULT_SONNET_MODEL=my-model \
+ANTHROPIC_DEFAULT_HAIKU_MODEL=my-model claude
+# LM Studio: lms server start --port 1234 ; ANTHROPIC_BASE_URL=http://localhost:1234
+# Ollama:    ollama launch claude --model &lt;model&gt;   (use 64k+ context)</pre><p><b>Common trap:</b> Expecting a local model to match frontier agents on long autonomous tasks.</p></details><details><summary>[Media · Applied] A 40-file refactor. How do you run it with Claude Code without losing control?</summary><p><b>How to think:</b></p><ol><li>Plan first; get an agreed spec.</li><li>Make each step verifiable.</li><li>Isolate work so you can throw it away.</li></ol><p><b>Answer:</b> Plan mode → write SPEC.md and acceptance tests; run in a worktree (<code>claude --worktree refactor</code>); proceed in small commits with tests as the check after each; use a read-only reviewer subagent; /rewind or git to undo bad paths; final human diff review.</p><p><b>Common trap:</b> One giant prompt and accepting a 40-file diff unread.</p></details><details><summary>[Logistics SaaS · Applied] Your team mixes Claude Code, Cursor and Codex. How do you share project instructions without three copies drifting?</summary><p><b>How to think:</b></p><ol><li>Each tool reads a different file: CLAUDE.md, .cursor/rules, AGENTS.md.</li><li>Claude Code reads AGENTS.md when no CLAUDE.md exists; Codex and Cursor read AGENTS.md.</li></ol><p><b>Answer:</b> Keep one AGENTS.md as the source of truth; either rely on Claude Code’s AGENTS.md fallback or make CLAUDE.md a short file that imports it (@AGENTS.md); keep tool-specific bits minimal. Practitioners also symlink AGENTS.md to CLAUDE.md.</p><p><b>Common trap:</b> Maintaining three diverging instruction files.</p></details><details><summary>[Fintech · Interview] Get frontier-quality results for less: a client spends $40K/month on Opus at max effort. What do you propose?</summary><p><b>How to think:</b></p><ol><li>Find where the money goes (model, effort, cache, task types).</li><li>Match model and effort to task; keep strong models for planning/hard debugging.</li><li>Add verifiers so cheaper attempts can be checked automatically.</li></ol><p><b>Answer:</b> Measure per task type; default effort to medium; route search/edits/tests to Sonnet or Haiku subagents; plan with Opus, execute with Sonnet (opusplan); keep prompts cache-stable; best-of-n with tests for well-specified tasks; benchmark a cheaper model (e.g. GPT-6.2 Sol scored 61.5% for ~$0.3K vs Opus 5.5 65.8% for $4.7K on Terminal-Bench 4.1) on the client’s own task set before switching. Report cost per completed task, not per token.</p><p><b>Common trap:</b> Switching everything to the cheapest model and measuring only token cost (cheap models can burn many more tokens).</p></details><details><summary>[Government · Interview] Design CI where Claude reviews every PR and fixes lint failures, safely.</summary><p><b>How to think:</b></p><ol><li>Unattended → no prompts; explicit tool allowlist; budget limits.</li><li>API-key auth for CI; deterministic config.</li><li>Permissions on the GitHub token.</li></ol><p><b>Answer:</b> GitHub Action (anthropics/claude-code-action) triggered on PRs; or <code>claude --bare -p</code> with --allowedTools for read + lint commands, --permission-mode dontAsk, --max-turns and a budget cap; structured output via --json-schema; minimal workflow permissions; bots must be allow-listed; humans approve merges.</p><pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45;margin:8px 0">on:
+  issue_comment:
+    types: [created]
+jobs:
+  claude:
+    if: contains(github.event.comment.body, &#x27;@claude&#x27;)
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write, issues: write, id-token: write }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}</pre><p><b>Common trap:</b> Running bypassPermissions in CI with a write-scoped token.</p></details><details><summary>[Education platform · Interview] A teammate says “agents make us 2× faster, let’s run 8 in parallel each”. What’s your view?</summary><p><b>How to think:</b></p><ol><li>Evidence is mixed (METR: experts 19% slower; DORA: more throughput and more instability).</li><li>Practitioners say review is the bottleneck (Willison); Hashimoto runs one agent at a time.</li><li>Parallelism needs isolation and verification.</li></ol><p><b>Answer:</b> Try it on bounded, test-covered tasks with worktrees, measure cycle time and defect rate against a baseline, and cap parallelism by review capacity. Expect gains on boilerplate and migrations, not on design-heavy work.</p><p><b>Common trap:</b> Measuring output volume instead of merged, correct work.</p></details><details><summary>[Retail · Interview] Build a custom internal agent on the same harness as Claude Code. What do you use and what do you add?</summary><p><b>How to think:</b></p><ol><li>The Agent SDK packages the Claude Code harness (tools, permissions, hooks, subagents, MCP).</li><li>You host it; API-key auth.</li><li>Add your tools via MCP; enforce policy with hooks.</li></ol><p><b>Answer:</b> Agent SDK (Python or TypeScript) with allowed_tools limited to what’s needed, permission mode, hooks for policy (PII, protected paths), MCP servers for internal systems, sessions for multi-turn, and evals before rollout.</p><p><b>Common trap:</b> Re-implementing an agent loop and tool permissions from scratch.</p></details></div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Claude Code is the most-used coding agent</td><td>Supported</td><td>JetBrains 39%; Stack Overflow 66% of agent users</td></tr>
+      <tr><td>Cursor is losing to the labs</td><td>Mixed</td><td>Adoption down 18% → 12%, revenue still large</td></tr>
+      <tr><td>Open-weight models match frontier agents</td><td>Disputed</td><td>Best open 59.7% vs 65.8–71.2%; most open 7–41%</td></tr>
+      <tr><td>Cheap models are cheaper per task</td><td>Mixed</td><td>Some yes (GPT-6.2 Sol); others burn 8–12B tokens</td></tr>
+      <tr><td>Local models can replace Claude Code</td><td>Disputed</td><td>Local-class 0–16% on Terminal-Bench 4.1</td></tr>
+      <tr><td>Routing beats a single frontier model at lower cost</td><td>Supported (vendor-submitted)</td><td>Copilot Fusion 71.2% for $2.0K</td></tr>
+      <tr><td>Codex is more token-efficient than Claude Code</td><td>Supported on this benchmark</td><td>~1.1B vs 8–19B tokens at similar scores</td></tr>
+      <tr><td>Auto mode is safe enough for production infra</td><td>Disputed</td><td>17% false negatives on real overeager actions; Anthropic says so</td></tr>
+      <tr><td>Parallel agents multiply output</td><td>Mixed</td><td>Review is the bottleneck (Willison); Hashimoto runs one</td></tr>
+      <tr><td>Non-Claude models in Claude Code are supported</td><td>Disputed</td><td>They work via gateways; Anthropic doesn’t support it</td></tr>
+      <tr><td>~$13 per developer per active day</td><td>Supported (vendor)</td><td>Anthropic costs page</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Claude Code docs, read directly (25 Nov 2026):</b> setup, permission-modes, permissions, memory, skills, sub-agents, hooks, mcp, settings, model-config, costs, best-practices, headless, worktrees, plugins, checkpointing, prompt-caching, common-workflows, commands, statusline, monitoring-usage, amazon-bedrock, google-vertex-ai, microsoft-foundry, llm-gateway, fast-mode, github-actions, agent-sdk · Anthropic pricing page · “Claude Code auto mode” (engineering blog)</li>
+    <li><b>Other tools, read directly:</b> OpenAI Codex docs (CLI, auth, models, pricing, config, AGENTS.md, MCP, skills, cloud) · openai/codex-plugin-cc README · Cursor pricing, models, rules, Bugbot, cloud-agent, changelog, June 2025 pricing post · Antigravity site, pricing and blog; Google’s Gemini CLI transition post · GitHub Copilot plans, coding agent, CLI, Fusion changelog · Devin, Amp, Kiro, Zed pricing · OpenCode, Aider, Cline, Kilo, Goose, OpenHands sites · Ollama, LM Studio, vLLM, Z.ai, DeepSeek Claude Code integration docs · claude-code-router README · LiteLLM docs · ccusage guide</li>
+    <li><b>Data, read directly:</b> Terminal-Bench 4.1 leaderboard · JetBrains AI coding agent adoption 2026 · Stack Overflow surveys 2025/2026 · Menlo Ventures 2026 report · OpenRouter rankings · Artificial Analysis · Scale SWE-bench Pro · TNW on SpaceX–Cursor</li>
+    <li><b>Practitioners, read directly:</b> Simon Willison · Peter Steinberger · Mitchell Hashimoto · Geoffrey Huntley · Armin Ronacher · Addy Osmani</li>
+    <li><b>Secondary:</b> Devin rebrand and Roo Code sunset coverage · DORA 2025 · local-hardware guides · Sacra revenue estimates</li>
+  </ul>
+  <p style="margin-top:10px">This field changes monthly: re-check model names, prices and plan limits before quoting them.</p>
+</footer>
+</div>

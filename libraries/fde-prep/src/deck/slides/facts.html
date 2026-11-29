@@ -1,0 +1,17 @@
+<section id="facts">
+<div class="head">
+<p class="eyebrow">FOUNDATIONS · DAY 1 · FIRST PRINCIPLES</p>
+<h2>Six facts about LLMs explain every chapter</h2>
+</div>
+<div class="col" style="gap:0">
+<div class="frow" style="border-top:none;padding-top:0"><p class="fhead">#</p><p class="fhead">THE FACT</p><p class="fhead">SO YOU MUST…</p><p class="fhead">CHAPTER</p></div>
+<div class="frow pop" style="--i:1"><p class="num">1</p><p class="txt ink">It predicts the next token. You pay and wait per token.</p><p class="txt">treat every design as a cost and latency trade-off</p><p class="tag def">Foundations</p></div>
+<div class="frow pop" style="--i:2"><p class="num">2</p><p class="txt ink">It only outputs text. A “tool call” is structured text your code executes.</p><p class="txt">write the loop that runs actions and feeds results back</p><p class="tag def">Agents</p></div>
+<div class="frow pop" style="--i:3"><p class="num">3</p><p class="txt ink">It is stateless, and its context window is finite and degrades as it fills.</p><p class="txt">decide exactly what it sees on every call</p><p class="tag def">Memory</p></div>
+<div class="frow pop" style="--i:4"><p class="num">4</p><p class="txt ink">It is probabilistic: same input, different output, sometimes confidently wrong.</p><p class="txt">measure pass rates over many cases, not one test</p><p class="tag def">Evals</p></div>
+<div class="frow pop" style="--i:5"><p class="num">5</p><p class="txt ink">It runs as a remote service that is slow, rate-limited and multi-step.</p><p class="txt">see inside every request and survive failures</p><p class="tag def">Ops</p></div>
+<div class="frow pop" style="--i:6"><p class="num">6</p><p class="txt ink">It can’t tell data from instructions: all text arrives as one stream.</p><p class="txt">limit what a fooled model is able to do</p><p class="tag def">Security</p></div>
+</div>
+<p class="src">Sources: Anthropic, “Effective context engineering for AI agents”; HumanLayer, “12-Factor Agents”; Simon Willison on prompt injection.</p>
+<aside>This is the spine of the course. When you forget why a technique exists, come back to these six facts. Memory exists because of fact 3. Evals exist because of fact 4. Prompt injection exists because of fact 6. In interviews, reasoning from these facts is what “first-principles thinking” looks like.</aside>
+</section>

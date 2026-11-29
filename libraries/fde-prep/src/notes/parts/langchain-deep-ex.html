@@ -1,0 +1,98 @@
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow, not just the result. Code uses only the APIs described in these notes; all numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Retail/e-commerce · Warm-up] For a shop assistant agent, which LangChain component handles each need? (a) Swap provider without rewriting code. (b) Return <code>{"product_id", "in_stock"}</code> as a typed object. (c) Stop after 5 tool calls. (d) Know which logged-in customer is asking. (e) Remember the previous turn.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Sort each need into a layer: model, output, loop control, per-run data, memory.</li><li>Prefer the built-in part over hand-written code.</li></ol>
+      <p><b>Answer:</b> (a) <code>init_chat_model("provider:model")</code>. (b) <code>response_format=Schema</code>, read from <code>result["structured_response"]</code>. (c) <code>ToolCallLimitMiddleware(run_limit=5)</code>. (d) <code>context_schema</code> + <code>invoke(..., context=...)</code>, read in tools via <code>ToolRuntime</code>. (e) A checkpointer + the same <code>thread_id</code>.</p>
+      <p><b>Common trap:</b> putting the customer ID in the system prompt and hoping the model passes it to tools correctly. Identity belongs in context, out of the model’s hands.</p>
+    </details>
+
+    <details><summary>[HR/recruiting · Warm-up] A CV-screening agent has <code>middleware=[redact, audit]</code>. <code>redact</code> is a <code>@before_model</code> hook that masks phone numbers; <code>audit</code> is a <code>@wrap_model_call</code> hook that logs the request. Does the audit log see raw or masked numbers? Would swapping the list order change that?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall the turn order: all <code>before_model</code> hooks, then the nested wrap hooks around the model, then <code>after_model</code> hooks in reverse.</li><li>List order only matters <i>within</i> one kind of hook.</li></ol>
+      <p><b>Answer:</b> Masked. Every <code>before_model</code> hook runs before any <code>wrap_model_call</code> hook, so <code>redact</code> has already changed the messages when <code>audit</code> sees the request. Swapping to <code>[audit, redact]</code> changes nothing here, because they are different hook types. Order would matter for two hooks of the same type: with two wrap hooks, the first listed is outermost.</p>
+      <p><b>Common trap:</b> assuming the middleware list is a simple pipeline where each item runs completely before the next. It is a set of hooks slotted into fixed points of the loop.</p>
+    </details>
+
+    <details><summary>[Travel · Warm-up] A flight-change agent fails on its second model call with an error about an unanswered tool call. The message list was: System, Human (“move me to Friday”), AI (tool call <code>search_flights</code>, id “c1”), AI (“Here are Friday options”). What is missing?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Recall the four message types and what links them.</li><li>Every AI tool call needs a matching result before the model speaks again.</li></ol>
+      <p><b>Answer:</b> A <code>ToolMessage</code> with <code>tool_call_id="c1"</code> carrying <code>search_flights</code>’ result, placed right after the AI message that requested it. Without it the provider rejects the history. <code>create_agent</code> adds these for you; this bug usually appears when people hand-build or trim message lists.</p>
+      <p><b>Common trap:</b> trimming old messages and cutting a tool call away from its ToolMessage. Trim in pairs, or use <code>SummarizationMiddleware</code>.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] Code review: what is the security bug, and how do you fix it with the parts in these notes?
+<pre>@tool
+def get_balance(customer_id: str) -&gt; str:
+    """Get the balance for a customer."""
+    return ledger.balance(customer_id)
+
+agent = create_agent("anthropic:claude-sonnet-5-5",
+                     tools=[get_balance])
+agent.invoke({"messages": [("user", "What's my balance?")]})</pre></summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: who chooses <code>customer_id</code>? The model does, from text a user can write.</li><li>Find the mechanism that passes identity without the model seeing it.</li></ol>
+      <p><b>Answer:</b> The model fills <code>customer_id</code>, so “What’s the balance of customer 4471?” (or a prompt-injected document) reads someone else’s account. Fix: define <code>@dataclass class Ctx: customer_id: str</code>; change the tool to <code>def get_balance(runtime: ToolRuntime[Ctx]) -&gt; str</code> and read <code>runtime.context.customer_id</code>; build the agent with <code>context_schema=Ctx</code>; call <code>agent.invoke(inp, context=Ctx(customer_id=session_user))</code>, where <code>session_user</code> comes from your login system. The model now sees a tool with no arguments.</p>
+      <p><b>Common trap:</b> “we’ll tell the model in the prompt to only use the user’s own ID.” Prompts are not access control.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A symptom-checker’s system prompt and tool schemas take 800 tokens; each user/assistant turn adds about 350. With <code>SummarizationMiddleware(trigger=("tokens", 4000), keep=("messages", 20))</code>, on which turn does summarising start, and what clinical risk should you design for?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tokens after n turns ≈ 800 + 350n. Find the first n that reaches 4,000.</li><li>Then ask what a summary might drop.</li></ol>
+      <p><b>Answer:</b> 800 + 350 × 9 = 3,950 (below); 800 + 350 × 10 = 4,300 (above). So summarising starts around turn 10; older history is condensed and the recent 20 messages are kept. Risk: a fact from turn 2 (“I’m allergic to penicillin”) could be blurred in a summary. Keep safety-critical facts in a dedicated state field or the Store, not only in chat history, and test the summariser on cases like this.</p>
+      <p><b>Common trap:</b> treating summarisation as lossless. It is compression; decide what must never be compressed.</p>
+    </details>
+
+    <details><summary>[Agriculture · Applied] An agronomy assistant indexes 120 crop guides, about 24,000 characters each, with <code>RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)</code> and retrieves k = 4. Roughly how many chunks, and how many tokens of context per question?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>With overlap, each new chunk advances chunk_size − overlap = 800 characters.</li><li>Chunks per guide ≈ ⌈(length − overlap) / step⌉. The recursive splitter breaks at paragraphs and sentences, so treat this as an estimate.</li><li>Use ~4 characters per token as a rule of thumb.</li></ol>
+      <p><b>Answer:</b> Per guide ⌈(24,000 − 200) / 800⌉ = ⌈29.75⌉ = 30 chunks; total ≈ 120 × 30 = 3,600 chunks to embed. Context per question: 4 × 1,000 = 4,000 characters ≈ 1,000 tokens. Put crop, region and season in each <code>Document</code>’s metadata so the retriever can filter (“wheat, northern region”) before similarity search.</p>
+      <p><b>Common trap:</b> changing the embedding model later and querying the old index with the new model. Re-index whenever the embedding model changes.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A dispatch agent’s primary model is available 99.0% of the time; you add <code>ModelFallbackMiddleware</code> with a second provider at 99.5%. If outages were independent, what availability would you expect, and how many minutes of failed requests per 30-day month does that save?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>A request fails only if both models fail: multiply the failure rates (only valid if independent).</li><li>Convert to minutes: 30 × 24 × 60 = 43,200 minutes.</li></ol>
+      <p><b>Answer:</b> Both fail: 0.01 × 0.005 = 0.00005, so 99.995%. Primary alone: 1% of 43,200 = 432 minutes of failure; with fallback: 0.005% × 43,200 ≈ 2.2 minutes. Caveats: outages are often correlated (a shared cloud region, a bad input that breaks both), and the fallback behaves differently, so run your evals against the fallback model too.</p>
+      <p><b>Common trap:</b> adding a fallback that has never been tested on your prompts and tools. It turns an outage into silent wrong answers.</p>
+    </details>
+
+    <details><summary>[Gaming · Applied] NPC dialogue must come back as <code>{"line": str, "emotion": "calm" | "angry" | "afraid"}</code> via <code>ToolStrategy</code>. Each request normally uses 3 model calls; 8% fail validation first time, and a quarter of those fail again once more. How many extra calls per 1,000 requests, and what would you change?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>ToolStrategy retries validation errors by default; each retry is one more model call.</li><li>Count first retries, then second retries, then compare with the base.</li></ol>
+      <p><b>Answer:</b> First retries: 1,000 × 0.08 = 80. Second retries: 80 × 0.25 = 20. Extra = 100 calls on a base of 3,000, about +3.3% cost, plus latency spikes on those requests. Fixes: make the schema easier (an enum with a clear description, fewer optional fields); check the model profile and use <code>ProviderStrategy</code> if the model has strict native structured output; track the retry rate as a metric.</p>
+      <p><b>Common trap:</b> only looking at average cost. The retried requests are the slow ones players notice.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A law firm wants a partner to approve every outgoing client email the agent drafts, with the option to fix wording. A developer adds <code>HumanInTheLoopMiddleware(interrupt_on={"send_email": True})</code>, but the run never pauses usefully: resuming starts from scratch. What is missing, and which decision types fit?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>A pause means saved state; where is it saved?</li><li>Map the partner’s possible actions to the HITL decisions.</li></ol>
+      <p><b>Answer:</b> A checkpointer (e.g. <code>InMemorySaver</code> in dev, Postgres in production) passed to <code>create_agent</code>, and the same <code>{"configurable": {"thread_id": ...}}</code> on both the first call and the resume. The first call returns <code>__interrupt__</code>; resume with <code>Command(resume={"decisions": [...]})</code>. Decisions: <b>approve</b> as is, <b>edit</b> to fix the wording (changed arguments), <b>reject</b> to stop it, <b>respond</b> to send feedback to the model instead.</p>
+      <p><b>Common trap:</b> interrupting on every tool, including read-only lookups. Partners stop reading approvals they see 30 times a day; interrupt only on actions with consequences.</p>
+    </details>
+
+    <details><summary>[Education · Interview] A homework helper answers from a textbook index. A model call takes about 1.2 s and retrieval about 0.2 s. Compare agentic RAG (retrieval as a tool) with a two-step chain (always retrieve, then one model call). Which would you ship?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Count model calls in each pattern for a typical question.</li><li>Then ask which questions don’t need retrieval, or need several searches.</li></ol>
+      <p><b>Answer:</b> Agentic: model decides to search (1.2 s) + retrieve (0.2 s) + model answers (1.2 s) ≈ 2.6 s. Two-step: retrieve (0.2 s) + one model call (1.2 s) ≈ 1.4 s. For “explain question 4 on page 87”, nearly every question needs the book, so ship the two-step chain (via <code>@dynamic_prompt</code> or a small LCEL chain): faster and cheaper. Switch to agentic when many messages need no lookup (“thanks!”) or need several searches (“compare chapters 3 and 7”).</p>
+      <p><b>Common trap:</b> choosing agentic because it sounds more advanced. Pick the pattern from the traffic mix and a latency target.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Interview] A newsroom client says: “We only use one provider, headlines must be generated in under a second, and our security team hates big dependency trees. Should we use LangChain?” Answer as their FDE.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>List what LangChain gives: multi-provider interface, middleware, agent loop, LangSmith integration.</li><li>Check which of those this use case needs, against its stated constraints.</li></ol>
+      <p><b>Answer:</b> Probably not for this one. One provider, a single call per headline and a tight latency and dependency budget are exactly the “skip it” profile: the native SDK is clearer. Revisit if they later add multiple providers, tools, approval steps or PII handling, which middleware gives out of the box. If they adopt it anyway: install partner packages directly rather than <code>langchain-community</code>, pin versions (core minors have changed streaming behaviour), and when upgrading past core 1.7 update clients before the server.</p>
+      <p><b>Common trap:</b> answering from reputation (“LangChain is bloated”) instead of from the client’s constraints. The right answer changes with the use case.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview] Design the middleware for a benefits-application assistant that reads uploaded forms, answers questions and can call <code>submit_application</code>. Requirements: no national-insurance numbers sent to the model, a caseworker approves submissions, costs are capped, long sessions stay within context, every tool call is audited.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Map each requirement to a built-in middleware first, custom code second.</li><li>Then decide order where it matters (same-type hooks nest by list position).</li><li>Name what middleware doesn’t solve.</li></ol>
+      <p><b>Answer:</b> <code>PIIMiddleware</code> with a custom detector for the national-insurance format, set to redact or mask on input and tool results. <code>HumanInTheLoopMiddleware(interrupt_on={"submit_application": True})</code> plus a Postgres checkpointer. <code>ModelCallLimitMiddleware</code> and <code>ToolCallLimitMiddleware</code> for the budget. <code>SummarizationMiddleware</code> for long sessions. A custom <code>@wrap_tool_call</code> audit hook that logs name and arguments and then calls <code>handler(request)</code>. Ordering: place the audit first if you want one log entry per logical call wrapping everything else; place it inside any retry wrapper if you want every attempt logged. Add <code>ModelRetryMiddleware</code>/<code>ModelFallbackMiddleware</code> for reliability. Outside middleware: identity via context, LangSmith tracing with care about what is recorded, and evals that include PII-leak cases.</p>
+      <p><b>Common trap:</b> treating PII middleware as complete protection. Test it against real form layouts and unusual formats before trusting it.</p>
+    </details>
+  </div>
+</section>

@@ -1,0 +1,17 @@
+load before start: 5.91
+concurrency  ttft_p50  ttft_p95  tpot_p50  tpot_p95  out_tok_per_s  goodput_req_per_s  slo_attainment  loadavg
+          1    3.4258    3.5552    0.0758     0.077            6.9                0.0             0.0     6.67
+concurrency  ttft_p50  ttft_p95  tpot_p50  tpot_p95  out_tok_per_s  goodput_req_per_s  slo_attainment  loadavg
+          2    7.2606   11.9153    0.0977    0.0998            7.2                0.0             0.0     6.83
+concurrency  ttft_p50  ttft_p95  tpot_p50  tpot_p95  out_tok_per_s  goodput_req_per_s  slo_attainment  loadavg
+          4   10.7081   14.3233    0.1282    0.1289           11.5                0.0             0.0     7.08
+concurrency  ttft_p50  ttft_p95  tpot_p50  tpot_p95  out_tok_per_s  goodput_req_per_s  slo_attainment  loadavg
+          8    18.252   28.9055    0.1908    0.2935           13.0                0.0             0.0     7.02
+concurrency  ttft_p50  ttft_p95  tpot_p50  tpot_p95  out_tok_per_s  goodput_req_per_s  slo_attainment  loadavg
+         12   19.1304   40.7444    0.1903    0.2115           15.7                0.0             0.0      7.0
+concurrency  ttft_p50  ttft_p95  tpot_p50  tpot_p95  e2e_p95  req_per_s  out_tok_per_s  goodput_req_per_s  slo_attainment  loadavg
+          1    3.4258    3.5552    0.0758     0.077   7.1726      0.144            6.9                0.0             0.0     6.67
+          2    7.2606   11.9153    0.0977    0.0998  16.5175       0.15            7.2                0.0             0.0     6.83
+          4   10.7081   14.3233    0.1282    0.1289  20.3795      0.239           11.5                0.0             0.0     7.08
+          8    18.252   28.9055    0.1908    0.2935  38.1491      0.271           13.0                0.0             0.0     7.02
+         12   19.1304   40.7444    0.1903    0.2115  50.6839      0.327           15.7                0.0             0.0      7.0

@@ -1,0 +1,15 @@
+<section id="ev-start">
+<div class="head">
+<p class="eyebrow">CHAPTER 4 · START HERE · PLAIN ENGLISH</p>
+<h2>How to know if it works, in six ideas</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="bt">1 · An eval returns a rate</p><p class="sm">An eval runs your system on many inputs and grades each output. Because answers vary, the result is a pass rate, not a single tick.</p><p class="so" style="font-size:32px">“42 of 50 passed” beats “seems fine”</p></div>
+<div class="card pop" style="--i:2"><p class="bt">2 · The eval set</p><p class="sm">A list of realistic inputs, with what a good answer must contain. Start with 20–50 cases taken from real traffic, including the awkward ones, and keep adding.</p><p class="so" style="font-size:32px">an exam paper you can reuse</p></div>
+<div class="card pop" style="--i:3"><p class="bt">3 · Three kinds of grader</p><p class="sm">Code checks exact things (format, numbers). A human expert judges what matters. An LLM judge scales that judgement, once it agrees with the expert.</p><p class="so" style="font-size:32px">cheapest grader that works</p></div>
+<div class="card b pop" style="--i:4"><p class="bt">4 · Error analysis first</p><p class="sm">Read real outputs, note what went wrong in each, then group the notes into failure types. Each common type gets its own pass/fail check.</p><p class="so" style="font-size:32px">read 30 before writing any metric</p></div>
+<div class="card pop" style="--i:5"><p class="bt">5 · Small samples are noisy</p><p class="sm">40 of 50 is 80%, but the true rate could plausibly be anywhere from about 69% to 91%. Small differences between versions are often just luck.</p><p class="so" style="font-size:32px">more cases, narrower range</p></div>
+<div class="card o pop" style="--i:6"><p class="bt">6 · Regression gates</p><p class="sm">Every prompt, model or tool change reruns the suite automatically. If cases that used to pass now fail, the change is blocked before users see it.</p><p class="so" style="font-size:32px">a smoke alarm for releases</p></div>
+</div>
+<aside>Evals are how a probabilistic system earns trust. The habit to build is: write down what “good” means for this customer, collect real examples, grade them cheaply and reliably, and track the pass rate every time anything changes. The 69–91% range for 40 out of 50 is a rough 95% interval from the normal approximation (plus or minus 1.96 times the square root of p times 1 minus p over n); you don’t need the formula in an interview, only the instinct that 50 cases cannot separate 80% from 84%. Ten-minute hands-on: take any small LLM feature you have, write ten inputs and what a correct answer must include, run each three times, grade with a simple code check, and write down the pass rate. Then change one word in the prompt and run it again.</aside>
+</section>

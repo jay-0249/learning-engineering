@@ -1,0 +1,49 @@
+# Kubernetes sketch for the GPU option. NOT RUN HERE. Probes, limits and autoscaling signal.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: parcelwise-chat, labels: {app: parcelwise-chat}}
+spec:
+  replicas: 2                                 # survive one node loss / rolling update
+  selector: {matchLabels: {app: parcelwise-chat}}
+  template:
+    metadata: {labels: {app: parcelwise-chat}}
+    spec:
+      terminationGracePeriodSeconds: 120      # let in-flight streams finish
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.34.0
+          args: ["--model", "Qwen/Qwen2.5-1.5B-Instruct", "--max-model-len", "4096",
+                 "--max-num-seqs", "32", "--enable-prefix-caching"]
+          ports: [{containerPort: 8000}]
+          resources:
+            limits: {nvidia.com/gpu: 1, memory: 24Gi}
+          startupProbe:                       # slow start must not trip liveness
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:                     # out of the Service while unhealthy
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 20
+            failureThreshold: 3
+          lifecycle:
+            preStop: {exec: {command: ["sleep", "15"]}}   # drain from load balancer first
+---
+# Autoscale on queue depth, not CPU/GPU %: GPUs look 100% busy at any useful load.
+# Requires Prometheus Adapter (or KEDA) exposing vllm:num_requests_waiting as a pod metric.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: parcelwise-chat}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: parcelwise-chat}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Pods
+      pods:
+        metric: {name: vllm_num_requests_waiting}
+        target: {type: AverageValue, averageValue: "4"}
+  behavior:
+    scaleDown: {stabilizationWindowSeconds: 600}  # GPU nodes are slow to come back

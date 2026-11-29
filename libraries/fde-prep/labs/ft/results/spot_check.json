@@ -1,0 +1,7 @@
+{"sample": "scripts/spot_check.py seed 0, 24 rows across all splits, read by the lab author",
+ "labels_consistent_with_message": "24/24",
+ "findings": [
+  "Writer copied our hint text verbatim in 3/24 ('ask for express / next-day service', 'can you ask for same-day collection and delivery'): a template artefact a model can latch onto.",
+  "Persona drift: ops_abbrev-016 and sms_terse-007 read like ordinary polite emails, so the OOD split is less 'out of distribution' than its name says.",
+  "Distractors work as intended: old dates (reschedule) and old postcodes (change_address) appear next to the new ones.",
+  "Automated checker rejected 1/480: city names (Manchester, Liverpool) instead of postcodes."]}

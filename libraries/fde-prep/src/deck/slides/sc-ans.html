@@ -1,0 +1,12 @@
+<section id="sc-ans">
+<div class="head">
+<p class="eyebrow">CHAPTER 6 · ANSWERS &amp; HOW TO THINK</p>
+<h2>Answers: find the source, do the odds, cut a leg</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card pop" style="--i:1"><p class="tag def">EDUCATION · WARM-UP</p><p class="sm"><b>Think:</b> who wrote the text? · did it arrive as the user’s own message, or inside content the model read?</p><p class="sm ink"><b>Answer:</b> (a) direct. (b) indirect: it’s inside a document. (c) indirect: it came from a web page. Defend (b) and (c) by passing content as data and grading with a fixed rubric.</p><p class="sm"><b>Trap:</b> only testing attacks typed into the chat box.</p></div>
+<div class="card y pop" style="--i:2"><p class="tag def">LEGAL · APPLIED</p><p class="sm"><b>Think:</b> P(all blocked) = 0.98⁵⁰ · then P(at least one) = 1 − that.</p><p class="sm ink"><b>Answer:</b> (a) 0.98⁵⁰ ≈ 0.364, so 1 − 0.364 ≈ <b>64%</b>. Even at 99% blocked: 1 − 0.99⁵⁰ ≈ 39%.<br>(b) Cut the exfiltration leg: email only to the firm’s own domain, or require approval for any outside recipient. A fooled model then has nowhere to send data.</p><p class="sm"><b>Trap:</b> buying a better filter and calling it done.</p></div>
+<div class="card o pop" style="--i:3"><p class="tag def">TELECOM · INTERVIEW</p><p class="sm"><b>Think:</b> list tools by read/write · check the trifecta: all three legs present · shrink each tool’s scope.</p><p class="sm ink"><b>Answer:</b> a tool-less model extracts the email into a fixed schema; account tools scoped to the verified sender only; refunds over a set limit and plan changes need human approval; replies from templates, no links; idempotency keys; every tool call logged; red-team before launch.</p><p class="sm"><b>Trap:</b> “we’ll add a guardrail and ship.”</p></div>
+</div>
+<aside>The probability result is the reason Simon Willison says 99% is a failing grade: attackers get many free attempts, so small per-attempt rates compound. The telecom answer applies the dual-LLM or quarantine pattern from the Defense patterns slide, the Rule of Two from the trifecta slide and least privilege. Name the refund limit as a business decision for the customer, not a technical constant. Log the review as a table of tools, permissions and approvals: security teams sign off on documents like that.</aside>
+</section>

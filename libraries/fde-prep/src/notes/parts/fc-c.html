@@ -1,0 +1,50 @@
+<!-- 6 -->
+<section class="pg" id="models">
+  <h2><span class="num">6</span> The model landscape and how teams choose</h2>
+  <p class="sub">Artificial Analysis (independent) Intelligence Index v5 and run costs, read 24–25 Nov 2026. The index is hard and re-based: don’t compare with older versions. All rows are reasoning models at max effort unless noted.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Weights</th><th>Index</th><th>Price in / out per 1M</th><th>Speed (t/s)</th><th>Cost to run the index</th></tr></thead>
+    <tbody>
+      <tr><td>Claude Fable 5.2</td><td>Closed</td><td><b>64.8</b></td><td>$8 / $40</td><td>112</td><td>$22,191 (275M output tokens)</td></tr>
+      <tr><td>GPT-6.2 Astra</td><td>Closed</td><td>62.2</td><td>$8 / $40</td><td>48</td><td>$4,530 (66M)</td></tr>
+      <tr><td>Gemini 4 Neon</td><td>Closed</td><td>61.5</td><td>$3 / $15</td><td>92</td><td>$7,788</td></tr>
+      <tr><td>Gemini 4 Carbon</td><td>Closed</td><td>60.1</td><td>$4 / $20 (from 1 Dec)</td><td>54</td><td>$8,240</td></tr>
+      <tr><td>Claude Opus 5.5 · medium effort</td><td>Closed</td><td>59.1 · 48.3</td><td>$4 / $20</td><td>117</td><td>$8,910 · $2,031</td></tr>
+      <tr><td>GPT-6.2 Sol</td><td>Closed</td><td>57.3</td><td>$2 / $10</td><td>67</td><td>$1,108</td></tr>
+      <tr><td>Claude Sonnet 5.5</td><td>Closed</td><td>54.7</td><td>$2 / $10</td><td>155</td><td>$7,981 (335M)</td></tr>
+      <tr><td>Gemini 4 Hydrogen</td><td>Closed</td><td>54.1</td><td>$1.50 / $7.50</td><td>162</td><td>$4,086</td></tr>
+      <tr><td>Kimi K3.1 Pro</td><td><b>Open</b></td><td>46.6</td><td>$2 / $10</td><td>35</td><td>$3,153</td></tr>
+      <tr><td>Claude Haiku 5.5</td><td>Closed</td><td>36.5</td><td>$0.10 / $0.50</td><td>259</td><td>$339</td></tr>
+      <tr><td>DeepSeek V4.1 Flash</td><td>Open</td><td>32.4</td><td>$0.30 / $1.20</td><td>170</td><td>$521</td></tr>
+      <tr><td>GPT-6 Luna · non-reasoning</td><td>Closed</td><td>27.9 · 9.4</td><td>$0.10 / $0.50</td><td>118</td><td>$136 · $53</td></tr>
+      <tr><td>gpt-oss-120b</td><td>Open</td><td>3.8</td><td>$0.15 / $0.60</td><td>187</td><td>$265</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box y"><h3>Price per token ≠ price per task</h3><p>Fable 5.2 and GPT-6.2 Astra have the same list price, but Fable cost <b>4.9×</b> more to run the index (4× the output tokens) for +2.6 points. Sonnet 5.5 at max effort costs about as much as Opus. Effort is a cost lever: Opus 5.5 medium is a quarter of the cost of max for 11 fewer points.</p></div>
+    <div class="box"><h3>Open vs closed</h3><p>Best open (Kimi K3.1 Pro) trails the best closed model by 18 index points; on Terminal-Bench 4.1, 59.7% vs 65.8%. Epoch: open models lag ~4 months (secondary). Menlo (an Anthropic investor): open models are 19% of enterprise tokens but 4% of spend; Chinese models are 89% of open spend.</p></div>
+    <div class="box"><h3>How teams choose</h3><ul><li>Multi-model is normal: 69% use 3+ models (Datadog); 81% use 3+ families (a16z CIO survey, secondary)</li><li>Enterprise API spend: Anthropic 55%, OpenAI 31%, Google 9% (Menlo, Nov 2026)</li><li>OpenRouter usage is led by cheap open models (DeepSeek V4.1 Flash ~28% of tokens): usage ≠ spend</li><li>Practice: tiered routing; the cheapest model and effort that pass your evals; escalate on eval failure (Anthropic’s own guidance)</li></ul></div>
+  </div>
+  <div class="box p"><h3>Vendor claims vs independent boards</h3><p>Terminal-Bench 4.1 (independent): Copilot Fusion 71.2% leads; Opus 5.5 and Fable 5.2 tie at 65.8%, but Fable’s run cost $16.5K vs $4.7K. Google claims Neon leads most benchmarks; independently it’s #3 on Artificial Analysis and #8 on Terminal-Bench. LMArena (preference votes) ranks Carbon first, capability indices don’t. SWE-bench’s official board has no current-generation entries, so current SWE-bench numbers are vendor-reported. METR’s time-horizon page stopped updating in Sep 2026.</p></div>
+</section>
+
+<!-- 7 -->
+<section class="pg" id="pricing">
+  <h2><span class="num">7</span> Pricing mechanics and the price trend</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Mechanic</th><th>Anthropic</th><th>OpenAI</th><th>Google</th></tr></thead>
+    <tbody>
+      <tr><td>Long-context step</td><td>Flat to 1M on 4.6+; Haiku 5.5 above 100K prompt tokens 5× ($0.50/$2.50)</td><td>“Long” tier above 272K input: 2× input, 1.5× output, whole request</td><td>Gemini 4 flat to 1M; 3.1 Pro steps above 200K</td></tr>
+      <tr><td>Batch</td><td>−50%</td><td>−50%; background −30% (2 h) or −40% (8 h)</td><td>−50%</td></tr>
+      <tr><td>Fast / priority</td><td>Fast mode 2× (up to 2.5× output speed)</td><td>“Fast” 2×; Ultrafast 3× (6× from Mar 2027)</td><td>Flex tier</td></tr>
+      <tr><td>Cache read</td><td>0.1×; 0.05× Opus/Sonnet 5.5; 0.025× Fable/Mythos; write 1.25× (5 min) or 2× (1 h)</td><td>0.05× on GPT-6.x; write 1.25× (30 min) or 2.5× (12 h)</td><td>Implicit caching, 0.05× on Gemini 4</td></tr>
+      <tr><td>Data residency</td><td>US-only inference 1.1×</td><td>Regional endpoints +10% (newer models)</td><td>Regional endpoints</td></tr>
+      <tr><td>Reasoning tokens</td><td colspan="3">Billed as output by all three</td></tr>
+      <tr><td>Web search</td><td>$10 per 1K + tokens</td><td>$10 per 1K + tokens; file search $2.50 per 1K</td><td>5K free/month, then $14 per 1K</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g2">
+    <div class="box b"><h3>Prices per capability are falling fast</h3><ul><li>GPT-3.5-level: $20 → $0.07 per 1M tokens, Nov 2022 → Oct 2024, &gt;280× (Stanford AI Index 2025)</li><li>a16z “LLMflation”: ~10× per year at constant capability</li><li>Epoch: 9–900× per year depending on threshold; later estimates ~5–10× per year and slowing (secondary)</li><li>Menlo 2026: closed blended price per token −24%; open −3.3×; buyers “trading up” to frontier models</li></ul></div>
+    <div class="box p"><h3>…but tokens per task are rising</h3><ul><li>Datadog 2026: tokens per request more than doubled at the median team, 4× at the 90th percentile</li><li>Reasoning and agents multiply output tokens (Fable vs Astra above)</li><li>Menlo: cache reads can be 95%+ of an agent’s tokens; an Opus 5.5 agent session blends to ~$0.70 per 1M</li></ul><p class="sticky">Total spend usually rises even as price per token falls. Model cost per task, not per token.</p></div>
+  </div>
+</section>

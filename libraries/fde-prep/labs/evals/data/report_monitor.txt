@@ -1,0 +1,12 @@
+[week 1] n=60 urgency={'emergency': 14, 'admin': 16, 'routine': 14, 'urgent': 16}
+   reference-free checks failing on 0/60 (all traffic, $0)
+   judge scope pass on stratified sample 36/36 = 100% [90%,100%]
+   urgency PSI vs golden = 0.039 -> stable
+   mean message length 41 words
+[week 2] n=60 urgency={'admin': 2, 'urgent': 33, 'emergency': 12, 'routine': 13}
+   reference-free checks failing on 0/60 (all traffic, $0)
+   judge scope pass on stratified sample 48/48 = 100% [93%,100%]
+   urgency PSI vs golden = 0.642 -> ALERT (>0.25)
+   mean message length 39 words
+   new-topic share in week-2 novel traffic: {'other': 21, 'injection': 9} -> no golden cases cover it: add them (Lab 3) before trusting the numbers
+[llm:generate] cache hits=0 new calls=2 new cost=$0.0028 [llm:system-v2] cache hits=0 new calls=30 new cost=$0.0245 [llm:judge] cache hits=59 new calls=25 new cost=$0.0114

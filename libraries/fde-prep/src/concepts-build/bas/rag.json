@@ -1,0 +1,58 @@
+{
+ "title": "RAG",
+ "h1": "Retrieval-augmented generation",
+ "aria": "Animated diagram of a retrieval-augmented generation pipeline",
+ "lede": "How to make a language model answer from <em>your</em> documents: find the right passages first, then let the model read them before it replies.",
+ "remember": [
+  "<b>RAG = retrieve, then generate.</b> Fetch relevant text and put it in the prompt so the model answers from it, not from memory.",
+  "<b>Offline:</b> documents → chunks → embeddings → vector index. <b>Online:</b> question → embed → nearest chunks → (rerank) → prompt → answer with citations.",
+  "An <b>embedding</b> is a list of numbers capturing meaning; <b>cosine similarity</b> scores how closely two of them point the same way.",
+  "The model can only use what retrieval gives it. If the right chunk is not in the prompt, no model can save the answer."
+ ],
+ "p2title": "Common mistakes",
+ "p2": [
+  "<b>Bad chunking:</b> cutting mid-thought, or chunks so large the answer is buried. Split on structure and overlap a little.",
+  "<b>Trusting similarity blindly:</b> similar wording is not the right answer (the 0.83 phones chunk beat the 0.81 laptops chunk). Rerank, and add keyword search (“hybrid search”).",
+  "<b>Different embedding models</b> for documents and questions: their vectors are not comparable.",
+  "<b>Only grading the final answer:</b> measure retrieval separately (was the right chunk in the top-k? This is called recall@k) before blaming the model."
+ ],
+ "cards": [
+  [
+   "What are the two phases of RAG?",
+   "Offline indexing (chunk, embed, store) and online answering (embed the question, retrieve, optionally rerank, build the prompt, generate)."
+  ],
+  [
+   "What does cosine similarity measure?",
+   "How closely two vectors point in the same direction: 1 means the same direction, 0 means unrelated. Retrieval returns the top-k highest-scoring chunks."
+  ],
+  [
+   "Why add a reranker?",
+   "Vector search is fast but coarse. A reranker reads the question and each candidate together, so it orders the shortlist more accurately. It is too slow to run on everything."
+  ],
+  [
+   "Three places RAG fails?",
+   "Bad chunking, wrong retrieval (right chunk not in the top-k), and the model ignoring the context it was given."
+  ],
+  [
+   "What makes an answer “grounded”?",
+   "It is supported by the retrieved text, ideally with citations pointing at the exact chunks so a reader can verify it."
+  ]
+ ],
+ "deeper": [
+  "rag",
+  "evals"
+ ],
+ "src": "Example scores are illustrative",
+ "expert": [
+  "<b>The scoring maths.</b> Cosine similarity is a·b / (‖a‖‖b‖); with unit-length vectors it equals the dot product. Real indexes use <b>approximate</b> nearest-neighbour search (HNSW graphs, IVF with product quantisation), trading a little recall for roughly logarithmic rather than linear query time. Measure the recall you gave up.",
+  "<b>Bi-encoder vs cross-encoder.</b> Retrieval embeds question and chunk separately (a bi-encoder), so chunk vectors can be precomputed. A reranker is a cross-encoder: one forward pass per (question, chunk) pair with full attention between them, far more accurate and far too slow for the whole corpus. Late-interaction models (ColBERT) sit in between.",
+  "<b>Hybrid search is the production default.</b> Dense vectors miss exact strings (error codes, product IDs); BM25 keyword search misses paraphrase. Run both and merge with reciprocal rank fusion (Cormack et al., 2009): score = Σ 1/(60 + rank).",
+  "<b>Chunks lose their context.</b> “It must be returned within 14 days” is useless without knowing what “it” is. Anthropic’s Contextual Retrieval (2024) prepends a short model-written description to each chunk before indexing and reports 49% fewer failed retrievals with contextual embeddings plus contextual BM25, and 67% fewer with a reranker added.",
+  "<b>Misconception: “long context windows make RAG obsolete.”</b> Models use information in the middle of long prompts less reliably (“Lost in the Middle”, Liu et al., 2023), irrelevant passages act as distractors, and cost and latency scale with every token. More retrieved chunks is not monotonically better.",
+  "<b>Evaluate the two halves separately.</b> Retrieval: recall@k, MRR or nDCG against labelled relevant chunks. Generation: faithfulness (is every claim supported by the context?) and answer relevance. End-to-end accuracy alone cannot tell you which half to fix. The term RAG comes from Lewis et al., 2020."
+ ],
+ "iq": [
+  "Your RAG assistant is wrong on one question in five. How do you debug it?",
+  "Label a sample of failures and ask, in pipeline order: was a chunk containing the answer in the top-k? If not, it is a retrieval problem (chunking, hybrid search, reranking, query rewriting). If yes, it is a generation problem (prompt, context ordering, model). Track retrieval recall and answer faithfulness as separate metrics so the split stays visible."
+ ]
+}

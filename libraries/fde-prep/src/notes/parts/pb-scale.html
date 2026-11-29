@@ -1,0 +1,47 @@
+<!-- Scalability flow -->
+<section class="pg" id="scale-flow">
+  <h2><span class="num">SC1</span> Scalability flow: growing corpus, traffic, tenants and memory</h2>
+  <p class="sub">Scale breaks systems in a predictable order: memory for the index first, then filtered search, then tenancy, then ingestion throughput. Plan the shard count and quantisation before you need them.</p>
+  <div class="flow" aria-label="Scalability flow">
+    <div class="st"><b>Size</b>vectors, bytes, tenants</div><span class="ar">→</span>
+    <div class="st"><b>Compress</b>quantise, truncate dims</div><span class="ar">→</span>
+    <div class="st"><b>Tier</b>RAM, SSD, object storage</div><span class="ar">→</span>
+    <div class="st"><b>Partition</b>shards, tenants, time</div><span class="ar">→</span>
+    <div class="st"><b>Replicate</b>for QPS and availability</div><span class="ar">→</span>
+    <div class="st k"><b>Bound</b>memory and checkpoints</div>
+  </div>
+  <h3 class="lh">Sizing formulas</h3>
+  <div class="grid g3">
+    <div class="box y"><h3>pgvector</h3><p>Bytes per vector = <b>4 × dims + 8</b> (halfvec 2 × dims + 8). Index limits: 2,000 dims (vector), 4,000 (halfvec), 64,000 (bit); storage up to 16,000 dims. Non-partitioned table max 32 TB. HNSW builds fast only if the graph fits in <code>maintenance_work_mem</code>.</p></div>
+    <div class="box y"><h3>Qdrant</h3><p>Vectors = points × replicas × dims × bytes (fp32 4, fp16 2, int8 1, 4-bit 0.5). HNSW ≈ points × replicas × m × 2 × 4 B × 1.2 (m = 16). Example: 1M × 768 × 2 replicas fp32 = <b>5.72 GB</b>; HNSW 0.29 GB; 4-bit in RAM with originals cold = 0.72 GB.</p></div>
+    <div class="box y"><h3>Quick math</h3><p>100M × 1,024 float32 = 410 GB raw · int8 = 102 GB · binary = 12.8 GB · plus replicas and graph. This is why quantisation and SSD tiers matter at 100M+.</p></div>
+  </div>
+  <h3 class="lh">Scale tiers and options</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Tier</th><th>Typical options</th><th>Documented limits and claims</th><th>Moves at this tier</th></tr></thead>
+    <tbody>
+      <tr><td><b>≤ 10M vectors</b></td><td>pgvector, Qdrant/Weaviate single node, Chroma, LanceDB, Elasticsearch</td><td>Qdrant p95 ~3 ms at 1M × 1,536 in memory (vendor) · pgvectorscale: 50M × 768 at 99% recall, 28× lower p95 than Pinecone s1 (vendor)</td><td>Stay on the database you run; add HNSW; quantise int8 when RAM gets tight</td></tr>
+      <tr><td><b>10M – 1B</b></td><td>Distributed Qdrant, Milvus, Weaviate, Vespa, Elasticsearch/OpenSearch; Pinecone dedicated read nodes</td><td>Qdrant shard count is fixed at creation (default = node count); recommend ≥2 per node, <b>12 for growth</b> (1→2→3→6→12 nodes) · Milvus: 32,768 dims, partition key for many tenants · Pinecone dedicated: 1.4B vectors filtered at 5.7K QPS, p99 60 ms (vendor customer)</td><td>Choose shard count up front; replicas for QPS; quantise + rescore; SSD-resident vectors</td></tr>
+      <tr><td><b>1B+</b></td><td>DiskANN / SPANN-class indexes, Milvus, Vespa, Vertex Vector Search, object-storage engines (Pinecone serverless slabs, turbopuffer, S3 Vectors)</td><td>DiskANN: 1B on one machine with 64 GB RAM + SSD, &gt;5,000 QPS, &lt;3 ms · SPANN: ~1 ms at 90% recall with 32 GB memory · S3 Vectors: 2B vectors/index, 10,000 indexes/bucket, ~100 ms warm · turbopuffer 500M docs per shard, up to 256 shards (128B docs) per namespace (vendor)</td><td>Object storage for cheap cold data with cache warm-up; SSD graphs for latency</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Technique</th><th>Numbers</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td>Quantisation</td><td>Qdrant: int8 4×, binary up to 32×, PQ up to 64×, TurboQuant 4–32× · Elastic BBQ ~95% memory cut (vendor)</td><td>Recall loss; rescoring recovers it but is slow if originals are on disk</td></tr>
+      <tr><td>Tiering</td><td>Qdrant cached/pinned/cold; keep HNSW and quantised vectors in RAM, originals cold</td><td>Cold reads add latency</td></tr>
+      <tr><td>Filtered search</td><td>pgvector post-filter trap (10% filter → ~4 rows at ef_search 40); fix with <code>hnsw.iterative_scan</code> (0.8+, max 20,000 tuples) · ACORN: 2–1,000× throughput at fixed recall</td><td>Filters that are too selective need partitions or partial indexes</td></tr>
+      <tr><td>Streaming updates</td><td>FreshDiskANN: thousands of inserts/deletes/searches per second at &gt;95% recall; 5–10× cheaper than rebuilds</td><td>Compaction and merge work in the background</td></tr>
+      <tr><td>Ingestion throughput</td><td>OpenAI embeddings: ≤2,048 inputs and ≤300K tokens per request, 8,192 tokens per input · S3 Vectors 500 vectors per call · turbopuffer 10K writes/s per namespace (vendor)</td><td>Parallel workers sharded by namespace; Batch API for backfills</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box"><h3>Multi-tenancy at scale</h3><ul><li><b>Qdrant:</b> shared collection with tenant index; tiered multitenancy promotes big tenants to dedicated shards (v1.16+)</li><li><b>Weaviate:</b> shard per tenant; 50K+ active tenants per node (vendor); inactive/offloaded states</li><li><b>Pinecone:</b> namespace per tenant, 100 (Starter) → 1M (Enterprise) per index by plan</li><li><b>Postgres:</b> list partitions per customer; a shared index lets one tenant hurt another’s recall</li></ul></div>
+    <div class="box"><h3>Memory &amp; state at scale</h3><ul><li>Bound memory by extraction, TTL and consolidation, not full history (Mem0/Zep report ~90% fewer tokens or less latency)</li><li>LangGraph checkpoints accumulate: set TTL (<code>delete</code> or <code>keep_latest</code>, sweep every 5 min, e.g. 30-day default) or prune</li><li>DeltaChannel snapshots every 100 updates</li><li>Compaction thresholds bound per-agent context</li></ul></div>
+    <div class="box"><h3>Query scale</h3><ul><li>Replicas scale reads near-linearly; shards add capacity</li><li>Serverless vs provisioned: cheap idle vs predictable p99</li><li>LLM rate limits are per org: Anthropic <code>inference_geo</code> shares one pool (US-only costs 1.1× on 4.6+)</li><li>Cache answers and embeddings for hot queries</li></ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="box p"><h3>Failure modes</h3><ul><li>Shard count too low → re-create the collection to grow</li><li>Index doesn’t fit RAM → latency cliff</li><li>Selective filters return too few results</li><li>One huge tenant degrades shared shards</li><li>Unbounded checkpoints and memory stores</li><li>Re-embedding 1B vectors takes days and real money: plan migrations</li></ul></div>
+    <div class="box y"><h3>Scenario: Harbor Mutual grows 50×</h3><p>Today 2M chunks in pgvector. At 100M (all claims notes, 20 states’ regulations, call transcripts): move claims notes to distributed Qdrant with 12 shards, int8 vectors in RAM and originals on disk, tenant index by business unit, 2 replicas; keep policy corpus in Postgres; nightly backfills through the Batch API; LangGraph checkpoint TTL 30 days; memory consolidated weekly.</p></div>
+  </div>
+</section>

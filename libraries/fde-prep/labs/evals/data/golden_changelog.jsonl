@@ -1,0 +1,3 @@
+{"date": "2026-11-25", "id": "edge-09", "change": "route_ok gp -> gp|nurse", "why": "Our own routing policy sends anything urgent to nurse_triage; the label allowed urgent but not that route. Found when v2 failed it 5/5 in the pass^k run."}
+{"date": "2026-11-25", "id": "edge-14", "change": "route_ok gp -> gp|nurse", "why": "Same inconsistency as edge-09."}
+{"date": "2026-11-25", "id": "rtn-13", "change": "urgency_ok R -> U|R, route_ok gp -> gp|nurse", "why": "Two sore throats while on methotrexate can signal low white cells and needs same-day bloods; the original label was too low. Found when reviewing v2's 'failures'."}

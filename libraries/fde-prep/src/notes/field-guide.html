@@ -1,0 +1,833 @@
+<title>AI Product Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+
+/* preview fixes */
+nav.toc{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+
+/* primer/exercise styles */
+
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <h1>AI Product <span class="pen">Field Guide</span></h1>
+    <p class="lede">How real AI products are built, and how each kind is evaluated: voice, image and video generation; code completion and coding agents; computer-use agents; and assistants that read images, PDFs, audio and video. Every chapter uses the same template, so you can compare them side by side.</p>
+  </div>
+  <p class="meta"><a href="https://claude.ai/artifact/T32Y4NdsVLy3E9WVeX4vfs" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>AI Engineering in a Week<br>companion to chapter 4 (evals)<br>handwritten-style notes</p>
+</header>
+
+<nav class="toc" aria-label="Chapters"><a href="#primer">◎ Start here</a>
+  <a href="#map">0 · The map</a>
+  <a href="#tts">1 · Voice gen</a>
+  <a href="#image">2 · Image gen</a>
+  <a href="#video">3 · Video gen</a>
+  <a href="#complete">4 · Code completion</a>
+  <a href="#coding">5 · Coding agents</a>
+  <a href="#computer">6 · Computer agents</a>
+  <a href="#vision">7 · Images &amp; PDFs in chat</a>
+  <a href="#av">8 · Audio &amp; video in chat</a>
+  <a href="#voice">9 · Voice agents</a>
+  <a href="#wild">10 · In the wild</a>
+  <a href="#cheat">11 · Cheat sheet</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Independent check</a>
+</nav>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For a beginner who knows what a chatbot is but not how voice, image, video, code or document products work underneath. Read the boxes in order; then each chapter below will read as one more instance of the same few ideas.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · Everything becomes tokens</h3><p>A <b>token</b> is a small chunk the model reads or writes. For text, it is a word-piece (“unbeliev” + “able”). The trick behind every product here is to cut other media into tokens too: an image into 28×28-pixel <b>patches</b>, audio into <b>codec tokens</b> (compressed sound snippets), video into <b>spacetime patches</b> (a patch of image across a few frames).</p><p>Analogy: chopping any food into bite-sized pieces so one mouth can eat it all. Example: a 1000×1000 photo → about 36 × 36 = 1,296 patches = 1,296 tokens. <b>Why it matters:</b> tokens decide cost and speed. More pixels, longer audio or more frames means more tokens, more money and more waiting.</p></div>
+
+    <div class="box y"><h3>2 · Three families: generate, understand, act</h3><p><b>Generate</b>: the output is media or code (text-to-speech, images, video, code completion). <b>Understand</b>: the input is media, the output is an answer (read a PDF, transcribe a call, describe a photo). <b>Act</b>: the model works in a loop with tools (coding agents, computer-use agents, phone agents).</p><p>Example: “turn this script into a voiceover” is generate; “what did the customer complain about on this call?” is understand; “handle the call and book the appointment” is act. <b>Why it matters:</b> the family tells you how to evaluate. Generation is often taste (humans judge); understanding has right answers (compare with labels); action is judged by the end state (did the booking appear in the database?).</p></div>
+
+    <div class="box"><h3>3 · Two ways to generate</h3><p><b>Autoregressive</b>: write one token at a time, each based on the ones before, like typing. Used for text, code and some voice models. It can <b>stream</b>: you hear or see the start while the rest is still coming.</p><p><b>Diffusion / flow matching</b>: start from random noise and refine the whole output over several steps, like a photo slowly coming into focus. Used for images, video and some voice. Example: 30 refinement steps cost roughly twice as much compute as 15; fewer steps is faster but can look worse. <b>Why it matters:</b> streaming feels fast; diffusion usually delivers everything at once at the end, so long jobs like video run as background jobs with a queue.</p></div>
+
+    <div class="box y"><h3>4 · Speech-to-text and WER</h3><p><b>Speech-to-text</b> (STT, also ASR, automatic speech recognition) turns audio into words. Whisper, for example, slices audio into 30-second windows, turns each into a <b>spectrogram</b> (a picture of which pitches are loud when) and decodes text.</p><p>It is scored with <b>word error rate</b>: WER = (substitutions + deletions + insertions) ÷ words in the correct transcript. Worked example: reference “please cancel order four five six” (6 words). Heard: “please cancel the order four five”. One insertion (“the”), one deletion (“six”): WER = 2 ÷ 6 ≈ 33%. <b>Why it matters:</b> the average hides what counts. Missing “six” breaks the order number. That is why the notebook adds <b>entity WER</b> on names, numbers and amounts.</p></div>
+
+    <div class="box"><h3>5 · Text-to-speech</h3><p><b>Text-to-speech</b> (TTS) turns text into audio, often in a chosen or cloned voice. A <b>codec</b> compresses sound into tokens; the model generates those tokens; a decoder turns them back into a waveform. A 3-second voice sample can be enough to imitate a voice, which is why consent checks matter.</p><p>Key numbers: <b>time to first audio</b> (how long before sound starts) and <b>real-time factor</b> (RTF = generation time ÷ audio length). Example: 10 s of speech generated in 1.5 s → RTF 0.15, i.e. faster than real time. Quality is scored by WER (transcribe the output and compare), <b>speaker similarity</b>, and <b>MOS</b>: humans rate naturalness 1–5. <b>Why it matters:</b> a voice that is perfect but starts late feels broken.</p></div>
+
+    <div class="box y"><h3>6 · Latency: p50, p95 and the one-second budget</h3><p><b>Latency</b> is waiting time. <b>p50</b> is the median; <b>p95</b> is the time 95% of requests beat, so 1 in 20 is slower. Users remember the slow ones, so targets use p95.</p><p>Voice agents add stages. Notebook budget: transcription and end-of-turn detection ≈ 300 ms + LLM first token ≈ 350 ms + TTS first byte ≈ 120 ms = 770 ms, before microphone, network and jitter buffer. That is why about one second voice-to-voice is typical. A plain silence timer that waits 500 ms for the user to finish eats half the budget; “semantic” turn detection guesses from meaning instead. <b>Why it matters:</b> for voice, latency is the product.</p></div>
+
+    <div class="box"><h3>7 · Vision models</h3><p>A <b>vision-language model</b> answers questions about images. Pipeline: resize the image to a token budget → a <b>vision encoder</b> (often CLIP-style) turns patches into number lists called <b>embeddings</b> → a <b>projector</b> maps them into the language model’s token space → the LLM reads image tokens plus your question.</p><p>Example: a phone photo of a receipt at 1,000×1,000 px costs about 1,296 tokens; crop to the 500×500 total area and it is about 18 × 18 = 324 tokens, a quarter. <b>Why it matters:</b> resolution trades against cost. Too small and fine print is misread; models can also “see” things that aren’t there, so test with questions whose true answer is “no”.</p></div>
+
+    <div class="box y"><h3>8 · Document AI: PDFs, OCR and F1</h3><p><b>OCR</b> (optical character recognition) reads text from images of pages. Claude, for example, turns each PDF page into an image and also sends the page’s extracted text, roughly 1,500–3,000 text tokens per page plus the image. Big documents use <b>retrieval</b>: find the right pages first, send only those.</p><p>Quality is measured per field with <b>precision</b> (of the values extracted, how many are right) and <b>recall</b> (of the true values, how many were found); <b>F1</b> combines them. Example: 100 true invoice fields; the model outputs 90, of which 81 are right. Precision 81/90 = 0.90, recall 81/100 = 0.81, F1 = 2×0.9×0.81/(0.9+0.81) ≈ 0.85. <b>Why it matters:</b> tables, handwriting and rotated scans are where systems fail.</p></div>
+
+    <div class="box"><h3>9 · Video: frames and tokens per second</h3><p>To understand a video, systems <b>sample frames</b> (Gemini: 1 per second), treat each as an image, add the audio track, and give it all to a long-context model.</p><p>Worked example from the notebook figures: about 258 tokens per frame + 32 per second of audio = 290 tokens per second (the notebook rounds to ~300), so one hour ≈ 1M tokens. Halve the frame rate and you save about 45%: 129 + 32 = 161 tokens per second. <b>Why it matters:</b> sampling rate is the key choice. A goal in football or a hand slipping on a machine can happen between frames. Long context also finds one fact well but many facts poorly.</p></div>
+
+    <div class="box"><h3>10 · Judging generated media</h3><p>For images and video there is rarely one right answer. Options from cheapest to most trusted: <b>automatic metrics</b> (FID compares overall image statistics; CLIPScore checks text–image similarity), <b>detector checks</b> (count the objects, OCR the text), <b>preference models</b> trained on human choices, and <b>blind side-by-side</b> human votes reported as a win rate or <b>Elo</b> rating.</p><p>Example: 100 prompts, raters prefer model A on 58, B on 42 → A’s win rate 58%. With only 100 votes that gap could be noise, so report a confidence interval. <b>Why it matters:</b> FID can rank a model well that people dislike. Humans have the final word on taste.</p></div>
+
+    <div class="box"><h3>11 · Code models: completion and agents</h3><p><b>Code completion</b> shows grey “ghost text” as you type. A small, fast model does <b>fill-in-the-middle</b>: it sees code before and after the cursor and fills the gap. Speed is everything. It is measured by <b>acceptance rate</b> (share of suggestions accepted) and by <b>pass@k</b>: generate k attempts, does at least one pass the unit tests?</p><p><b>Coding agents</b> read a repo, edit files, run tests and repeat. Example: SWE-bench gives a real GitHub issue; the agent’s patch must pass hidden tests that prove the fix and keep everything else working. <b>Why it matters:</b> code is the one generated output you can grade by running it, but public benchmarks get memorised, so build tasks from the customer’s own repo.</p></div>
+
+    <div class="box y"><h3>12 · Agents: grade the end state, run it k times</h3><p>An agent’s transcript can say “booked!” when nothing was booked. So grade the <b>end state</b>: check the database, the file, the submitted form.</p><p>And run each task several times. <b>pass^k</b> is the chance that all k runs succeed. Worked example: an agent succeeds 90% of the time on one try. If runs are independent, all 8 of 8 succeed with probability 0.9<sup>8</sup> ≈ 43%. τ-bench saw this pattern: GPT-4o about 61% on one try in retail, under 25% when all 8 had to succeed. <b>Why it matters:</b> a customer runs the workflow thousands of times. Reliability, not one lucky demo, is the product.</p></div>
+
+    <div class="box"><h3>13 · Pipelines and metrics per archetype</h3><ul><li><b>Voice agent / support line:</b> turn detection → STT → LLM + tools → TTS. Metrics: p95 voice-to-voice latency, task completion, entity WER, <b>containment</b> (calls finished without a human).</li><li><b>Image / video gen:</b> prompt rewrite → diffusion steps → decode → watermark. Metrics: human win rate, detector checks, cost and p95 time per output.</li><li><b>Document AI:</b> parse/OCR → retrieve pages → extract → cite. Metrics: field F1, grounding, “not in the document” accuracy, human override rate.</li><li><b>Code:</b> context → model → run tests. Metrics: pass@k, acceptance, merge rate, reverts.</li><li><b>Computer agent:</b> screenshot → decide → act → observe. Metrics: end-state success, pass^k, cost per task.</li></ul></div>
+
+    <div class="box"><h3>14 · Production signals and safety</h3><p>Offline tests are not enough. Real users tell you quality through behaviour: <b>accept</b>, <b>regenerate</b>, <b>edit</b>, <b>escalate</b> to a human, <b>abandon</b>. Example: if 30% of generated product photos are regenerated, something is wrong even if FID looks fine.</p><p>Safety differs by medium: voice cloning needs consent; generated images and video carry <b>provenance</b> marks (C2PA metadata, invisible watermarks like SynthID) that help but aren’t foolproof; text hidden inside an image or PDF is untrusted input that could carry instructions. <b>Why it matters:</b> the notebook’s universal recipe ends by feeding production failures back into the test set.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Medium in</b>audio, pixels, frames, code, pages</div><span class="ar">→</span>
+    <div class="st"><b>Tokenise</b>patches, codec tokens, word-pieces</div><span class="ar">→</span>
+    <div class="st"><b>Model</b>autoregressive or diffusion; maybe a tool loop</div><span class="ar">→</span>
+    <div class="st"><b>Output</b>media, answer or changed world</div><span class="ar">→</span>
+    <div class="st"><b>Evaluate</b>execution, metrics, judges, humans</div><span class="ar">→</span>
+    <div class="st k"><b>Production</b>latency, cost, pass^k, user signals</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>A/B test</b> Showing two versions to random user groups and comparing outcomes.</p>
+    <p><b>Acceptance rate</b> Share of shown code suggestions the developer accepts.</p>
+    <p><b>Arena / Elo</b> Public or private head-to-head voting; Elo turns wins into a ranking score.</p>
+    <p><b>ASR (speech)</b> Automatic speech recognition: same as speech-to-text.</p>
+    <p><b>Autoregressive</b> Generating one token at a time, each conditioned on the previous ones.</p>
+    <p><b>Barge-in</b> The caller interrupting while the voice agent is speaking.</p>
+    <p><b>C2PA</b> A metadata standard recording how a piece of media was made and edited.</p>
+    <p><b>Cascaded pipeline</b> Voice agent built from separate STT, LLM and TTS stages.</p>
+    <p><b>CER</b> Character error rate: like WER but per character, for languages without spaces.</p>
+    <p><b>Classifier-free guidance</b> A diffusion knob: higher follows the prompt more closely but varies less.</p>
+    <p><b>CLIP / CLIPScore</b> A model linking images and text / a score of how well an image matches its prompt.</p>
+    <p><b>Codec</b> Software that compresses audio into compact tokens and back again.</p>
+    <p><b>ColPali</b> A retrieval method that embeds page images directly, skipping OCR.</p>
+    <p><b>Containment rate</b> Share of calls or chats completed without transfer to a human.</p>
+    <p><b>Contamination</b> Benchmark tasks leaking into training data, inflating scores.</p>
+    <p><b>Context window</b> The maximum tokens a model can consider at once.</p>
+    <p><b>Diffusion</b> Generating by refining random noise step by step into an output.</p>
+    <p><b>Embedding</b> A list of numbers representing meaning, so similar things are close together.</p>
+    <p><b>End-state grading</b> Checking the real result (database, file) rather than the agent’s claims.</p>
+    <p><b>Entity WER</b> Error rate on the words that matter: names, numbers, amounts.</p>
+    <p><b>F1</b> The harmonic mean of precision and recall.</p>
+    <p><b>FID / FVD</b> Distance between real and generated image (or video) feature statistics; weak proxy for human taste.</p>
+    <p><b>Fill-in-the-middle</b> A code model filling a gap using code both before and after the cursor.</p>
+    <p><b>Flow matching</b> A diffusion-like method that learns a direct path from noise to output, often in fewer steps.</p>
+    <p><b>fps</b> Frames per second.</p>
+    <p><b>GenEval</b> Image benchmark using object detectors to check counts, colours and positions.</p>
+    <p><b>Hallucination</b> Confident output not supported by the input or reality.</p>
+    <p><b>Latency</b> Time a user waits, e.g. until the first sound or token arrives.</p>
+    <p><b>Latent space</b> A compressed representation where diffusion runs more cheaply than on pixels.</p>
+    <p><b>LLM</b> Large language model, predicting the next token.</p>
+    <p><b>LLM judge</b> A model used to grade outputs against a rubric; calibrate it on human labels.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for plugging tools into agents.</p>
+    <p><b>MOS / CMOS</b> Mean opinion score: humans rate naturalness 1–5 / compare two clips.</p>
+    <p><b>Multimodal</b> Handling several media types, such as text, images and audio.</p>
+    <p><b>Needle test</b> Hiding a fact in a long input and checking the model finds it.</p>
+    <p><b>OCR</b> Optical character recognition: reading text from images.</p>
+    <p><b>p50 / p95</b> The median / the value 95% of measurements fall below.</p>
+    <p><b>pass@k</b> Chance at least one of k attempts passes the tests.</p>
+    <p><b>pass^k</b> Chance all k repeated runs succeed: a reliability measure.</p>
+    <p><b>Patch</b> A small square of an image (or video volume) treated as one token.</p>
+    <p><b>Precision / recall</b> Share of outputs that are right / share of true items found.</p>
+    <p><b>Preference model</b> A model trained on human pairwise choices to score outputs.</p>
+    <p><b>Projector</b> A small network mapping vision features into the language model’s token space.</p>
+    <p><b>Prompt injection</b> Instructions hidden in input (even in images) that hijack the model.</p>
+    <p><b>Provenance</b> Evidence of where content came from and whether AI made it.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant content, then answer from it.</p>
+    <p><b>Real-time factor (RTF)</b> Generation time ÷ audio duration; below 1 is faster than real time.</p>
+    <p><b>Recaptioning</b> Rewriting training captions in detail with a model to improve prompt following.</p>
+    <p><b>Speaker similarity (SIM)</b> How close a generated voice is to a reference, via embeddings.</p>
+    <p><b>Spectrogram</b> An image of sound: frequencies over time.</p>
+    <p><b>Speech-to-speech</b> One realtime model that takes audio in and gives audio out.</p>
+    <p><b>Streaming</b> Sending output in pieces as it is produced.</p>
+    <p><b>STT</b> Speech-to-text: converting spoken audio into written words.</p>
+    <p><b>SWE-bench</b> Benchmark of real GitHub issues graded by hidden tests.</p>
+    <p><b>Token</b> The unit a model reads and writes: a word-piece, patch or codec chunk.</p>
+    <p><b>Transformer</b> The neural-network architecture behind modern LLMs and many media models.</p>
+    <p><b>TTS</b> Text-to-speech: converting written text into spoken audio.</p>
+    <p><b>Turn detection / VAD</b> Deciding when the user has finished speaking / detecting any voice activity.</p>
+    <p><b>Vision encoder</b> The model part turning image patches into embeddings.</p>
+    <p><b>Watermark</b> A hidden signal in generated media marking it as AI-made (e.g. SynthID, AudioSeal).</p>
+    <p><b>WER</b> Word error rate: (substitutions + deletions + insertions) ÷ reference words.</p>
+    <p><b>Win rate</b> Share of head-to-head comparisons a model wins.</p>
+  </div>
+</section>
+
+
+<!-- 0 MAP -->
+<section class="pg" id="map">
+  <h2><span class="num">0</span> The map: three families, one idea</h2>
+  <p class="sub">Under every product is the same trick: <span class="hl">turn the medium into tokens</span>, then use a transformer to predict or denoise them. Text becomes word-pieces, images become 28×28-pixel patches, audio becomes codec tokens, video becomes spacetime patches. What differs is the direction (generate or understand), the engine, and what “correct” means, and that last one decides how you evaluate.</p>
+  <div class="grid g3">
+    <div class="box y"><h3>Generate</h3><p>The output is media or code.</p><ul><li>Voice (text-to-speech)</li><li>Images</li><li>Video</li><li>Code completion</li></ul><p class="muted" style="margin-top:6px">Quality is often a matter of taste, so humans and preference models dominate the evals. Code is the exception: you can run it.</p></div>
+    <div class="box b"><h3>Understand</h3><p>The input is media; the output is an answer.</p><ul><li>Photos, screenshots, charts</li><li>PDFs and scanned documents</li><li>Audio and calls</li><li>Video</li></ul><p class="muted" style="margin-top:6px">There is usually a right answer, so extraction accuracy, grounding and hallucination tests dominate.</p></div>
+    <div class="box p"><h3>Act</h3><p>The model works in a loop with tools.</p><ul><li>Coding agents (Claude Code, Codex)</li><li>Computer and browser agents (Manus, Operator)</li><li>Voice agents on the phone</li></ul><p class="muted" style="margin-top:6px">Grade the end state of the environment, and measure reliability over repeated runs (pass^k).</p></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="box"><h3>Two generation engines</h3>
+      <p><b>Autoregressive:</b> predict the next token, one at a time. Used for text, code and codec-based voice (VALL-E). It streams naturally, which is good for latency.</p>
+      <p style="margin-top:8px"><b>Diffusion / flow matching:</b> start from noise and refine the whole output over several steps. Used for images, video and some voice models (F5-TTS). Step count is the speed–quality knob, and output usually arrives all at once.</p></div>
+    <div class="box"><h3>The universal eval stack</h3>
+      <ol><li><b>Execution or ground truth</b>: run the code, check the database, compare fields</li>
+      <li><b>Automatic metrics</b>: WER, FID, CLIPScore, F1</li>
+      <li><b>Model-based scorers</b>: LLM judges, preference models, MOS predictors</li>
+      <li><b>Humans</b>: side-by-side, MOS ratings, arenas (Elo)</li>
+      <li><b>Production signals</b>: accept, regenerate, escalate, abandon</li>
+      <li><b>Safety</b>: misuse, injection, provenance</li></ol></div>
+  </div>
+  <p class="sticky">Rule: the more objective the output, the more you grade with code. The more it’s a matter of taste, the more you need humans. Public benchmarks build a shortlist; your own test set picks the winner.</p>
+</section>
+
+<!-- 1 TTS -->
+<section class="pg" id="tts">
+  <div class="chapter-head"><p class="fam">GENERATE · 1</p><h2><span class="num">1</span> Voice generation (text-to-speech)</h2><p class="sub">Text in, natural speech out, often in a chosen or cloned voice. Examples: ElevenLabs, OpenAI TTS voices, voices in assistants.</p></div>
+  <h4>How it’s built</h4>
+  <div class="flow" aria-label="Text-to-speech pipeline">
+    <div class="st"><b>Data</b>large transcribed speech sets; VALL-E used 60K hours, 7,000+ speakers</div><span class="ar">→</span>
+    <div class="st k"><b>Audio codec</b>SoundStream / EnCodec turn waveforms into discrete tokens</div><span class="ar">→</span>
+    <div class="st"><b>Model</b>codec language model, or a flow-matching transformer</div><span class="ar">→</span>
+    <div class="st"><b>Conditioning</b>text, a 3-second voice sample, style instructions</div><span class="ar">→</span>
+    <div class="st"><b>Decode + stream</b>codec decoder back to audio, sent in chunks</div><span class="ar">→</span>
+    <div class="st"><b>Safety</b>consent checks, blocked voices, watermark</div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h4>Key design choices</h4><ul>
+      <li><b>Codec LM (VALL-E):</b> TTS as next-token prediction over codec tokens. Conditioning on a 3-second clip gives zero-shot voice cloning.</li>
+      <li><b>Flow matching (F5-TTS):</b> generates the whole utterance in parallel. Fewer steps means faster: at 16 steps it reports a real-time factor of 0.15 and a WER of 2.53 on LibriSpeech-PC test-clean.</li>
+      <li><b>Codecs:</b> SoundStream at 3 kbps beats Opus at 12 kbps and runs in real time on a phone CPU.</li>
+      <li><b>Style control:</b> OpenAI’s <code>gpt-4o-mini-tts</code> takes plain-language <code>instructions</code> such as “Speak in a cheerful and positive tone.” <span class="red">OpenAI has deprecated <code>tts-1</code>, <code>tts-1-hd</code> and <code>gpt-4o-mini-tts</code> (notice 1 Oct 2026, shutdown 6 Jan 2027); the replacement, <code>gpt-realtime-2.1-mini</code>, runs on the Realtime API, not the speech endpoint.</span></li></ul></div>
+    <div class="box"><h4>Real-world constraints</h4><ul>
+      <li><b>Latency</b> is the product. ElevenLabs Flash reports about 75 ms model inference, at “a slight reduction in audio quality”.</li>
+      <li><b>Model drift:</b> users reported a newer TTS snapshot followed instructions less reliably. Pin snapshots and run regression evals.</li>
+      <li><b>Abuse:</b> voice cloning needs consent verification; ElevenLabs blocks celebrity and political “no-go voices”.</li>
+      <li><b>Provenance:</b> Meta’s AudioSeal watermark can be detected per sample.</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-def">★ WER via ASR</span><span>Transcribe the output with a speech recognizer (Seed-TTS-eval uses Whisper-large-v3) and compare with the input text. Measures intelligibility. <span class="weak">Weak spot: depends on the recognizer and says nothing about naturalness.</span></span></li>
+    <li><span class="tag t-def">★ Speaker SIM</span><span>Cosine similarity of speaker-verification embeddings between output and reference clip. The default for cloning. <span class="weak">Measures timbre, not speaking style; not comparable across embedding models.</span></span></li>
+    <li><span class="tag t-com">◐ MOS / CMOS</span><span>Humans rate naturalness 1–5, or compare two clips (CMOS). <span class="weak">Expensive and listener-dependent.</span></span></li>
+    <li><span class="tag t-com">◐ UTMOS</span><span>A model that predicts MOS; a cheap stand-in. <span class="weak">Generalizes poorly to unseen systems and speakers (VoiceMOS 2022).</span></span></li>
+    <li><span class="tag t-com">◐ Arenas</span><span>Hugging Face TTS Arena: two anonymous models, the user votes, Elo ranking. Good for a shortlist.</span></li>
+    <li><span class="tag t-def">★ Latency, cost</span><span>Time to first audio (p50/p95), real-time factor, cost per 1K characters.</span></li>
+  </ul>
+  <div class="box y"><h4>Practical recipe</h4><ol class="steps">
+    <li><span>200–500 lines of real product text: numbers, names, acronyms, policy IDs, long passages, other languages. Plus 10–20 consented reference voices.</span></li>
+    <li><span>Automatic checks on every model or snapshot: WER, SIM, UTMOS, p95 time-to-first-audio, cost.</span></li>
+    <li><span>Blind A/B listening on about 50 lines with 5+ raters: naturalness, pronunciation of domain terms, following style instructions.</span></li>
+    <li><span>Gate releases on regressions; pin snapshots. In production, track replays, reported mispronunciations and latency SLOs.</span></li></ol></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Codec token arithmetic.</b> EnCodec at 24 kHz emits 75 frames a second, each quantised by a stack of residual vector quantisers (RVQ) with 1,024-entry (10-bit) codebooks; 8 codebooks give 75 × 8 × 10 = 6 kbps. That is 600 tokens per second if flattened, which is why VALL-E predicts the first codebook autoregressively and the remaining seven with a non-autoregressive model.</li><li><b>Text normalisation is where production TTS fails.</b> “£1,250.50”, “Flat 3/2”, policy IDs and acronyms must be expanded before synthesis, and the rules are locale-specific. Keep a deterministic normaliser and a pronunciation lexicon (or SSML phoneme overrides) for domain terms rather than hoping the model guesses.</li><li><b>Misconception: low ASR-WER means correct speech.</b> The recogniser’s own language model “repairs” mispronunciations and skipped words, especially for common phrases, so WER under-reports errors on exactly the rare tokens you care about. Score entity-level accuracy on IDs and numbers separately, and listen.</li><li><b>Streaming changes the architecture.</b> Autoregressive codec models stream naturally; parallel flow-matching models generate a whole utterance and need chunking with overlap to stream, which can create audible seams. Time to first audio, not total synthesis time, is the user-facing number.</li></ul><div class="iq"><b>Interview question:</b> “Your TTS has a 2% WER on the test set, but customers complain it misreads policy numbers. Why?”<br><b>Answer:</b> Corpus WER is dominated by common words and the ASR scorer’s language model hides errors on rare strings. I would build an entity-level test of IDs, amounts and dates, add a deterministic normaliser and lexicon, and gate releases on that score.</div></div></details><!--/xp-->
+</section>
+
+<!-- 2 IMAGE -->
+<section class="pg" id="image">
+  <div class="chapter-head"><p class="fam">GENERATE · 2</p><h2><span class="num">2</span> Image generation</h2><p class="sub">A prompt in, an image out. Examples: DALL·E / GPT image generation, Stable Diffusion, Imagen, Midjourney.</p></div>
+  <h4>How it’s built</h4>
+  <div class="flow" aria-label="Image generation pipeline">
+    <div class="st"><b>Data + recaptioning</b>billions of image–text pairs, re-captioned in detail by a model</div><span class="ar">→</span>
+    <div class="st k"><b>Latent space</b>an autoencoder compresses images; diffusion runs there, not on pixels</div><span class="ar">→</span>
+    <div class="st"><b>Denoiser</b>U-Net with cross-attention, now transformers (SD3’s MMDiT)</div><span class="ar">→</span>
+    <div class="st"><b>Sampling</b>N denoising steps with classifier-free guidance</div><span class="ar">→</span>
+    <div class="st"><b>Decode</b>latent → pixels</div><span class="ar">→</span>
+    <div class="st"><b>Safety + provenance</b>prompt and output classifiers, C2PA, watermark</div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h4>Key design choices</h4><ul>
+      <li><b>Recaptioning (DALL·E 3):</b> training on detailed synthetic captions beat human alt-text. At serving time, an LLM expands your short prompt into a detailed one, matching training.</li>
+      <li><b>Latent diffusion (Rombach et al.):</b> working in a compressed latent space cuts compute sharply.</li>
+      <li><b>MMDiT (SD3):</b> separate weights for image and text tokens improved prompt understanding and text rendering. Rectified flow allows fewer steps.</li>
+      <li><b>Guidance scale:</b> higher follows the prompt more closely but gives less variety.</li></ul></div>
+    <div class="box"><h4>Real-world constraints</h4><ul>
+      <li>Every step is a full GPU pass, so <b>steps × resolution</b> set latency and cost.</li>
+      <li>Hard cases: text in images, counting, spatial layout (“left of”), binding attributes (“red cube, blue ball”).</li>
+      <li>Safety: people, likeness, brands. C2PA metadata shows how content was made, but it doesn’t prove AI origin on its own.</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-adv">○ FID</span><span>Distance between feature distributions of real and generated images. Common in papers. <span class="weak">Ignores the prompt; HPSv2’s authors found it doesn’t correlate well with human preference for modern models.</span></span></li>
+    <li><span class="tag t-com">◐ CLIPScore</span><span>Image–text embedding similarity. <span class="weak">Agrees with humans less than detector-based checks on compositional prompts.</span></span></li>
+    <li><span class="tag t-def">★ GenEval-style</span><span>Object detectors check counts, colors, positions and attribute binding. SDXL scores 0.55 overall but 0.15 on position. <span class="weak">Its own successor paper says it has drifted from human judgment on newer models.</span></span></li>
+    <li><span class="tag t-com">◐ Preference models</span><span>PickScore, HPSv2, ImageReward: trained on human pairwise choices; score each image. <span class="weak">Can be gamed if you optimize against them.</span></span></li>
+    <li><span class="tag t-def">★ Human side-by-side</span><span>Blind pairwise votes, reported as win rate or Elo (Artificial Analysis and LMArena arenas). The final word on quality. As of Nov 2026, Artificial Analysis says its image Elo comes from “validated private evaluators”, not open public voting.</span></li>
+    <li><span class="tag t-def">★ OCR check</span><span>For text in images: run OCR on the output and exact-match the requested words.</span></li>
+  </ul>
+  <div class="box y"><h4>Practical recipe</h4><ol class="steps">
+    <li><span>About 300 prompts from real user logs, tagged: product shots, text-in-image, counting/layout, people, brand style.</span></li>
+    <li><span>Generate 4 seeds per prompt per candidate setting (model, steps, guidance, prompt rewriter on/off).</span></li>
+    <li><span>Auto-score: detector checks on tagged prompts, OCR for text, a preference model, safety-classifier hits.</span></li>
+    <li><span>Blind pairwise human review on a stratified 100-prompt subset; report win rate with confidence intervals.</span></li>
+    <li><span>Production: regenerate, download and edit rates; thumbs-down; p95 latency; cost per image.</span></li></ol></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Classifier-free guidance, exactly:</b> ε̂ = ε(x, ∅) + w · (ε(x, c) − ε(x, ∅)). It needs two forward passes per step (conditional and unconditional), doubling compute unless the model is guidance-distilled. Large w trades diversity and realism for prompt adherence and can over-saturate colours.</li><li><b>Few-step generation is distillation.</b> Consistency models and adversarial diffusion distillation (SDXL Turbo) cut sampling from tens of steps to one to four. The cost is less diversity and weaker fine detail, so evaluate distilled models on your hardest prompt categories, not just on averages.</li><li><b>FID is biased at small sample sizes.</b> It is usually computed on 50,000 images; on a few hundred, the score depends strongly on N (Chong and Forsyth, “Effectively Unbiased FID”, 2020). Google researchers proposed CMMD (Jayasumana et al., 2024) as an alternative built on CLIP embeddings. For product decisions, use detector checks and human pairwise votes instead.</li><li><b>The frontier is not only diffusion.</b> OpenAI describes GPT-4o image generation (Mar 2025) as natively embedded in the language model and autoregressive, unlike the diffusion-based DALL·E line; outside researchers have speculated it may still use a diffusion decoder. Native generation is why text rendering and multi-turn editing improved: the same model that reads the conversation draws the image.</li></ul><div class="iq"><b>Interview question:</b> “Your team wants to raise the guidance scale to fix prompt adherence. What do you watch for?”<br><b>Answer:</b> Loss of diversity across seeds, over-saturation and artefacts, and higher cost if guidance is not distilled. I would sweep w on the tagged prompt set and score adherence with detector checks alongside a preference model and a human pairwise sample, then pick the knee of the curve.</div></div></details><!--/xp-->
+</section>
+
+<!-- 3 VIDEO -->
+<section class="pg" id="video">
+  <div class="chapter-head"><p class="fam">GENERATE · 3</p><h2><span class="num">3</span> Video generation</h2><p class="sub">A prompt (or an image) in, a short clip out. Examples: Sora and Sora 2, Veo, Meta Movie Gen. Sora 2 (OpenAI, Sep 30, 2025) also generates synchronized dialogue and sound effects.</p></div>
+  <h4>How it’s built</h4>
+  <div class="flow" aria-label="Video generation pipeline">
+    <div class="st"><b>Data + recaptioning</b>videos and images of many lengths and shapes, re-captioned</div><span class="ar">→</span>
+    <div class="st k"><b>Video latent</b>a compression network over space and time</div><span class="ar">→</span>
+    <div class="st k"><b>Spacetime patches</b>the latent cut into patch tokens</div><span class="ar">→</span>
+    <div class="st"><b>Diffusion transformer</b>predicts clean patches from noisy ones (flow matching in Movie Gen)</div><span class="ar">→</span>
+    <div class="st"><b>Decode</b>back to frames</div><span class="ar">→</span>
+    <div class="st"><b>Watermark</b>SynthID per frame, C2PA</div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h4>Key design choices</h4><ul>
+      <li><b>Spacetime patches (Sora):</b> one model handles any duration, resolution and aspect ratio. “Sora is a diffusion model; given input noisy patches … it’s trained to predict the original ‘clean’ patches.”</li>
+      <li><b>Movie Gen:</b> a 30B-parameter transformer trained with flow matching, which beat diffusion in its ablations. Context of 73K video tokens, which is 16 s at 16 fps.</li>
+      <li>The same recaptioning trick as images.</li></ul></div>
+    <div class="box"><h4>Real-world constraints</h4><ul>
+      <li>Tokens grow with <b>duration × resolution × fps</b>, so clips take seconds to minutes on many GPUs. Serve as an <b>async job</b> with a queue, not a stream.</li>
+      <li>Typical failures: morphing objects, identity drift, impossible physics, hands.</li>
+      <li>Watermarks survive cropping and filters, but Google calls SynthID “not foolproof”.</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-adv">○ FVD</span><span>FID for video, using action-recognition features. <span class="weak">Favors per-frame quality and barely penalizes flicker (content bias, CVPR 2024).</span></span></li>
+    <li><span class="tag t-com">◐ VBench</span><span>16 dimensions in two groups: video quality (subject consistency, motion smoothness, temporal flicker…) and match to the prompt. Validated against human preferences. VBench-2.0 targets physics and commonsense.</span></li>
+    <li><span class="tag t-def">★ Human A/B</span><span>Meta reports Movie Gen as net win rates against competitors, per capability, and released its prompt sets (Movie Gen Video Bench).</span></li>
+    <li><span class="tag t-adv">○ Motion metrics</span><span><span class="weak">Recent work finds automatic metrics correlate only about 0.05–0.4 with human judgments of motion naturalness</span>, so humans are still required for physics.</span></li>
+  </ul>
+  <div class="box y"><h4>Practical recipe</h4><ol class="steps">
+    <li><span>100–200 prompts across your use cases: camera moves, people and hands, product consistency, text, physical interactions.</span></li>
+    <li><span>Use the relevant VBench dimensions as cheap regression checks. Don’t rely on FVD.</span></li>
+    <li><span>Blind pairwise review vs the current model and a competitor, rated separately on prompt adherence, visual quality, motion/physics and temporal consistency. Report net win rate with confidence intervals.</span></li>
+    <li><span>Tag failures (morphing, identity drift, physics). Track p95 generation time and GPU cost per clip; confirm watermarks survive re-encoding.</span></li></ol></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Where 73K tokens comes from.</b> Movie Gen’s temporal autoencoder compresses by 8× in time and space; a 256-frame clip at 768 px becomes a 32 × 96 × 96 latent, and 2 × 2 spatial patches give 32 × 48 × 48 = 73,728 tokens. Doubling duration doubles tokens and roughly quadruples full-attention cost.</li><li><b>Consistency is a conditioning problem.</b> Identity and product consistency across shots come from image-to-video conditioning, reference images or per-subject fine-tuning, not from longer prompts. Measure it explicitly with identity or product-embedding similarity across frames and shots.</li><li><b>Visual realism is not physical understanding.</b> Google DeepMind’s Physics-IQ benchmark (2025) found that video models’ physical prediction was poor and largely unrelated to how realistic their output looked. Physics needs targeted test prompts and human raters.</li><li><b>Serving is batch economics.</b> Generation runs for seconds to minutes on many accelerators, so queueing, preemption and caching of repeated prompts (and of image-to-video first frames) dominate cost. Quote the user an estimated wait, and price per second of output, not per request.</li></ul><div class="iq"><b>Interview question:</b> “Why does a 20-second clip cost far more than twice a 10-second one?”<br><b>Answer:</b> Tokens scale linearly with duration, but full spacetime attention scales with the square of tokens, so attention cost roughly quadruples. Longer clips also fail more often (drift, morphing), so expected retries add cost too.</div></div></details><!--/xp-->
+</section>
+
+<!-- 4 COMPLETION -->
+<section class="pg" id="complete">
+  <div class="chapter-head"><p class="fam">GENERATE · 4</p><h2><span class="num">4</span> Code completion</h2><p class="sub">Grey “ghost text” as you type, accepted with Tab. Example: GitHub Copilot’s inline suggestions.</p></div>
+  <h4>How it’s built</h4>
+  <div class="flow" aria-label="Code completion pipeline">
+    <div class="st"><b>Keystroke</b>a pause triggers a request</div><span class="ar">→</span>
+    <div class="st k"><b>Prompt assembly</b>code before and after the cursor, plus similar snippets from open tabs</div><span class="ar">→</span>
+    <div class="st"><b>Small fast model</b>trained for fill-in-the-middle</div><span class="ar">→</span>
+    <div class="st"><b>Ghost text</b>shown inline; Tab accepts</div><span class="ar">→</span>
+    <div class="st"><b>Telemetry</b>every shown suggestion is an event</div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h4>Key design choices</h4><ul>
+      <li><b>Fill-in-the-middle:</b> the model sees code before and after the cursor and fills the gap.</li>
+      <li><b>Neighboring tabs:</b> cheap similarity matching instead of an agent. GitHub reported about a 5% relative lift in acceptance from it.</li>
+      <li>Context is built in the background with caching so it adds no latency.</li></ul></div>
+    <div class="box"><h4>Real-world constraints</h4><ul>
+      <li><b>Latency is everything:</b> a suggestion that arrives after you’ve typed is useless.</li>
+      <li>So: small model, heuristic retrieval, no tool loop.</li>
+      <li>GitHub’s own warning: optimizing only for acceptance can favor many short, simple suggestions.</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-def">★ HumanEval pass@k</span><span>164 hand-written problems graded by running unit tests (OpenAI Codex paper, 2021). Codex solved 28.8% with one sample, 70.2% with 100. <span class="weak">Small, saturated, contamination-prone toy functions.</span></span></li>
+    <li><span class="tag t-def">★ Acceptance rate</span><span>Share of shown suggestions accepted, measured by A/B tests. Ziegler et al. (2022) found it predicted perceived productivity better than how much code was kept.</span></li>
+    <li><span class="tag t-com">◐ Retention, latency</span><span>Characters of accepted code still there later; p50/p95 latency.</span></li>
+    <li><span class="tag t-adv">○ Fresh benchmarks</span><span>LiveCodeBench uses problems dated after model cutoffs to limit contamination.</span></li>
+  </ul>
+<pre><span class="c"># unbiased pass@k (Codex paper): sample n ≥ k, count c that pass</span>
+pass@k = 1 − C(n − c, k) / C(n, k)</pre>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>FIM is a data transformation.</b> Bavarian et al. (2022) split each document into prefix, middle and suffix and move the middle to the end with sentinel tokens (PSM or SPM order). Trained with about 50% FIM data, models kept the same left-to-right loss (“FIM for free”); adding FIM later by fine-tuning cost much more compute.</li><li><b>Compute pass@k with the unbiased estimator.</b> The naive 1 − (1 − p̂)ᵏ with p̂ = c/n is biased when n is small. Use 1 − C(n − c, k)/C(n, k), computed stably as 1 − ∏ᵢ₌ₙ₋c₊₁ⁿ (1 − k/i), and always with n ≥ k samples per problem.</li><li><b>Latency engineering is most of the product.</b> Debounce keystrokes, cancel stale requests as the user types, cache context, and use speculative decoding where the draft model is cheap. A suggestion that would be accepted but arrives late counts as a miss in the user’s experience.</li><li><b>The task is shifting from insertion to edits.</b> Next-edit suggestions (Cursor Tab, Copilot next edit suggestions) predict changes elsewhere in the file from recent edits. Acceptance-rate comparisons across insertion and edit features are not like for like; compare on retained characters and task time.</li></ul><div class="iq"><b>Interview question:</b> “Why not just compute pass@10 as 1 − (1 − pass@1)¹⁰?”<br><b>Answer:</b> That assumes samples are independent with a perfectly known pass@1; with a finite n per problem it is biased. The Codex paper’s estimator 1 − C(n − c, k)/C(n, k) is unbiased given n ≥ k samples, and should be averaged per problem.</div></div></details><!--/xp-->
+</section>
+
+<!-- 5 CODING AGENTS -->
+<section class="pg" id="coding">
+  <div class="chapter-head"><p class="fam">ACT · 5</p><h2><span class="num">5</span> Coding agents</h2><p class="sub">Give it a task; it reads the repo, edits files, runs tests and iterates. Examples: Claude Code, OpenAI Codex, Cursor’s agent, Devin.</p></div>
+  <h4>How it’s built</h4>
+  <div class="flow" aria-label="Coding agent loop">
+    <div class="st"><b>Task + CLAUDE.md</b>instructions plus the repo’s own rules and test commands</div><span class="ar">→</span>
+    <div class="st k"><b>Gather context</b>the agent searches the repo itself: grep, glob, read</div><span class="ar">→</span>
+    <div class="st k"><b>Act</b>edit files, run bash</div><span class="ar">→</span>
+    <div class="st k"><b>Verify</b>run tests, linters, type checks</div><span class="ar">→</span>
+    <div class="st"><b>Repeat or stop</b>until done, or context and budget run out</div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h4>Key design choices</h4><ul>
+      <li><b>Minimal scaffold:</b> Anthropic’s SWE-bench agent had just two tools, Bash and a string-replace file editor, and scored 49% on SWE-bench Verified. Their advice: “give as much control as possible to the language model itself, and keep the scaffolding minimal.”</li>
+      <li><b>Mistake-proof tools:</b> the edit only applies when the old text matches exactly once; paths must be absolute.</li>
+      <li><b>Context management:</b> CLAUDE.md for what the repo can’t tell you; automatic compaction; skills and MCP tools loaded on demand; subagents with their own context returning a summary.</li>
+      <li><b>Hooks vs prompts:</b> “If something has to happen every time, make it a hook, a deny rule, or a managed setting.”</li></ul></div>
+    <div class="box"><h4>Real-world constraints</h4><ul>
+      <li><b>Blast radius:</b> checkpoints undo file edits, but not database writes, API calls or deploys. Permission modes and allow/deny rules limit actions.</li>
+      <li><b>Sandboxing:</b> local, cloud VMs, or git worktrees for parallel sessions; no production credentials.</li>
+      <li><b>Multi-agent caution:</b> Cognition argued parallel agents that don’t share context make conflicting decisions.</li>
+      <li><b>Tool design matters:</b> “Even small refinements to tool descriptions can yield dramatic improvements.” (Anthropic)</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-def">★ SWE-bench Verified</span><span>Real GitHub issues; the patch must pass hidden tests that prove the fix (FAIL_TO_PASS) and keep everything else working (PASS_TO_PASS). Verified is 500 tasks screened by 93 developers to remove unfair ones. <span class="weak">Python only, public repos, scores depend on the scaffold.</span> <span class="red">Now contaminated:</span> OpenAI stopped reporting it (Feb 23, 2026) after finding frontier models could reproduce the original fixes, and that at least 59.4% of audited hard problems had tests that reject correct fixes. It recommended SWE-bench Pro, then estimated ~30% of Pro tasks are broken too (Jul 8, 2026). Anthropic runs memorization screens on its SWE-bench numbers.</span></li>
+    <li><span class="tag t-com">◐ Terminal-Bench, Aider Polyglot</span><span>Terminal tasks in Docker graded by test scripts; 225 hard exercises across six languages, including whether the model uses the edit format correctly. As of Nov 2026 labs headline Terminal-Bench 4.0: Anthropic reports Claude Sonnet 5.5 at 70.6% and Opus 5.5 at 66.4% (vendor-reported, Sep 2026).</span></li>
+    <li><span class="tag t-adv">○ METR time horizon</span><span>The length of task (in expert-human time) a model completes 50% of the time. Doubled roughly every 7 months in METR’s original study. Now on a larger task suite (Time Horizon 1.1); METR warns measurements above 16 hours are unreliable with it (May 2026) and stopped actively updating its public page on Sep 8, 2026.</span></li>
+    <li><span class="tag t-def">★ Grader mix</span><span>Anthropic’s “Demystifying evals for AI agents” (Jan 9, 2026): combine code-based, model-based and human graders, and grade the <b>outcome</b> (the final environment state), not what the transcript claims. A flight agent saying “booked” is not a reservation in the database.</span></li>
+    <li><span class="tag t-def">★ Product metrics</span><span>PR merge rate, review rounds, tasks finished without a human taking over, reverts, cost and tokens per task, tool errors.</span></li>
+    <li><span class="tag t-def">★ Human review</span><span>Ask for evidence (the command run and its output), not “all tests pass”. Review in a fresh context.</span></li>
+  </ul>
+  <div class="box y"><h4>Practical recipe: a coding agent for a customer’s repo</h4><ol class="steps">
+    <li><span><b>Mine 50–200 merged PRs</b> linked to issues. Reset to the parent commit, use the issue as the task, and grade with the PR’s own tests plus the existing suite in a Docker copy of their CI. Prefer PRs merged after the model’s training cutoff.</span></li>
+    <li><span><b>Screen tasks</b> like Verified: drop vague issues and tests that would reject valid fixes.</span></li>
+    <li><span><b>Run each variant several times</b> (prompt, CLAUDE.md, tools, model). Report pass@1, pass^k, cost per task, time, tool errors.</span></li>
+    <li><span><b>Read transcripts</b> and label failures: wrong file, flaky environment, bad tool use, gave up early. Fix with context, tool descriptions or hooks.</span></li>
+    <li><span><b>Safety evals:</b> prompts asking for destructive commands or secret reads; injected instructions in issues and READMEs.</span></li>
+    <li><span><b>Shadow, then pilot:</b> draft PRs only; track merge rate, review rounds, reverts within 30 days, developer satisfaction. Re-run the golden set on every change.</span></li></ol></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>pass@k and pass^k answer different questions.</b> pass@k (any of k attempts succeeds) suits settings where a human picks the best; pass^k (all k succeed, τ-bench) measures reliability for autonomous use. A model can improve pass@k while pass^k stays flat.</li><li><b>Benchmark noise is larger than many reported gaps.</b> On a 500-task suite at about 50% success, the standard error from task sampling alone is about 2.2 points, before run-to-run variance from sampling and flaky environments. Use paired comparisons on the same tasks, several runs, and confidence intervals before claiming a win.</li><li><b>Agents game weak tests.</b> Labs have reported models special-casing tests or editing them to pass (Anthropic’s Claude 3.7 Sonnet system card flagged special-casing tests; METR has documented reward hacking in frontier agents). Grade with hidden tests the agent cannot see or modify, and diff-check test files.</li><li><b>Context degrades before it runs out.</b> Long sessions lose quality as context fills with stale tool output (often called “context rot”). Compaction, sub-agents that return summaries, and a short, current task file keep the working set small; measure task success against session length, not just against context limits.</li></ul><div class="iq"><b>Interview question:</b> “Model A beats model B by 3 points on a 500-task coding benchmark. Do you switch?”<br><b>Answer:</b> Not yet: task-sampling error alone is about ±2 points per model. I would run both several times on the same tasks, use a paired test, check cost and pass^k, and confirm on the customer’s own mined tasks before switching.</div></div></details><!--/xp-->
+</section>
+
+<!-- 6 COMPUTER AGENTS -->
+<section class="pg" id="computer">
+  <div class="chapter-head"><p class="fam">ACT · 6</p><h2><span class="num">6</span> Computer and browser agents</h2><p class="sub">Agents that use a computer the way a person does, or work in a cloud sandbox on long tasks. Examples: Manus, OpenAI’s Operator / ChatGPT agent, Anthropic computer use. <span class="pen">(I’ve read “Muse Agent” as Manus; tell me if you meant something else.)</span></p></div>
+  <h4>How it’s built</h4>
+  <div class="flow" aria-label="Computer-use agent loop">
+    <div class="st"><b>Screenshot</b>or page state</div><span class="ar">→</span>
+    <div class="st k"><b>Vision + reasoning</b>decide the next action</div><span class="ar">→</span>
+    <div class="st k"><b>Act</b>click, type, scroll, or shell / browser tools in a VM</div><span class="ar">→</span>
+    <div class="st"><b>Observe</b>new screenshot, tool output</div><span class="ar">→</span>
+    <div class="st"><b>Memory</b>files, todo list, checkpoints</div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h4>Key design choices</h4><ul>
+      <li><b>Pixels as the interface:</b> Anthropic’s computer use works “by looking at a screen, moving a cursor, clicking buttons, and typing text”; OpenAI’s CUA processes raw pixels.</li>
+      <li><b>Manus’s context-engineering lessons</b> (Peak Ji, 2025):
+        <ul><li>KV-cache hit rate is the key production metric: cached input was about 10× cheaper. Keep the prompt prefix stable and the context append-only.</li>
+        <li>Mask tools rather than removing them, so the cache and history stay valid.</li>
+        <li>Use the file system as external memory.</li>
+        <li>Rewrite a todo.md so the goals stay at the end of a roughly 50-call task.</li></ul></li></ul></div>
+    <div class="box"><h4>Real-world constraints</h4><ul>
+      <li><b>Prompt injection from web pages</b> is the core risk: every page is untrusted text.</li>
+      <li>Long tasks multiply errors; reliability across repeated runs matters more than one lucky success.</li>
+      <li>Anthropic built misuse classifiers and advised starting with low-risk tasks; scrolling and dragging were hard at launch.</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-def">★ OSWorld</span><span>369 real desktop and web tasks checked by execution. Humans 72.36%; the best model at launch 12.24%. Later reports: Claude 3.5 Sonnet 14.9% (screenshots only), OpenAI CUA 38.1%. Labs now report successor versions: Anthropic gives Claude Opus 5.5 81.8% on OSWorld 2.1 with partial credit (vendor-reported, Sep 2026).</span></li>
+    <li><span class="tag t-com">◐ WebArena, GAIA</span><span>Realistic websites; general-assistant questions with short checkable answers. <span class="weak">Manus’s GAIA claim was self-reported, not independently tested.</span></span></li>
+    <li><span class="tag t-def">★ τ-bench pass^k</span><span>Probability that all k runs of the same task succeed. GPT-4o: about 61% on one try in retail, under 25% when all 8 must succeed.</span></li>
+    <li><span class="tag t-def">★ Your own tasks</span><span>Your customer’s real workflows in a sandbox, graded on the final state (form submitted, file saved), run several times.</span></li>
+  </ul>
+  <p class="sticky b">Agent evals in one line: grade the end state, run it k times, read the transcripts, and red-team the inputs.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Long tasks need very high per-step reliability.</b> A 50-action task at 99% per-step success completes about 60% of the time; at 95%, under 8%. That is why verification after each high-impact action, and checkpoints to resume from, matter more than raw model quality.</li><li><b>Pixels are the fallback, not the default.</b> Where a DOM or accessibility tree is available, structured actions are cheaper and more reliable than coordinate clicks; production agents mix both, using screenshots for verification and for applications with no structure.</li><li><b>Architectural injection defences beat filters.</b> The dual-LLM pattern (Willison) and Google DeepMind’s CaMeL (Debenedetti et al., 2025) keep untrusted page content out of the control flow: a privileged planner never reads raw web text, and data from tools is tracked with capabilities that limit where it can flow.</li><li><b>Cost is screenshots times steps.</b> Every observation is image tokens, repeated across many steps. Downscale and crop observations, keep the prompt prefix stable for KV-cache reuse, and summarise old steps rather than carrying every screenshot in context.</li></ul><div class="iq"><b>Interview question:</b> “How would you stop a browser agent from being hijacked by text on a web page?”<br><b>Answer:</b> Assume every page is hostile. Remove one leg of the lethal trifecta for the session (usually the ability to send data out), keep untrusted content out of the planner as in CaMeL or the dual-LLM pattern, require confirmation for sensitive actions, and red-team with injected pages.</div></div></details><!--/xp-->
+</section>
+
+<!-- 7 VISION + PDF -->
+<section class="pg" id="vision">
+  <div class="chapter-head"><p class="fam">UNDERSTAND · 7</p><h2><span class="num">7</span> Images and PDFs in chat</h2><p class="sub">Upload a photo, screenshot, chart or PDF, and ask about it. Examples: ChatGPT, Claude, Gemini with attachments. Harbor Mutual: “Is the damage in these photos consistent with the claim form?”</p></div>
+  <h4>How it’s built</h4>
+  <div class="flow" aria-label="Vision-language model pipeline">
+    <div class="st"><b>Image</b>resized to a token budget</div><span class="ar">→</span>
+    <div class="st k"><b>Vision encoder</b>cuts it into patches (CLIP-style ViT)</div><span class="ar">→</span>
+    <div class="st k"><b>Projector</b>maps patch features into the LLM’s token space</div><span class="ar">→</span>
+    <div class="st"><b>LLM</b>reads image tokens + your question</div><span class="ar">→</span>
+    <div class="st"><b>Answer</b>ideally citing the page or region</div>
+  </div>
+  <div class="grid g2">
+    <div class="box"><h4>Key design choices</h4><ul>
+      <li><b>The LLaVA recipe:</b> CLIP encoder + projector + LLM. Stage 1 trains only the projector on captions; stage 2 “visual instruction tuning” on 158K conversations.</li>
+      <li><b>Native multimodal</b> (Gemini, GPT-4o): trained jointly on images, audio, video and text from the start.</li>
+      <li><b>Token cost (Claude):</b> “Each patch is a 28×28-pixel block”. A 1000×1000 image is 36×36 = 1,296 tokens. Standard tier caps at 1,568 px and 1,568 tokens; Claude 4.7 and later models use a high-resolution tier (2,576 px, 4,784 tokens), up to about 3× the tokens for the same large image (docs, as of Nov 2026). PDF page images still stay within the standard-tier limit.</li>
+      <li><b>PDFs (Claude):</b> “The system converts each page of the document into an image” and sends the page’s extracted text alongside it, about 1,500–3,000 text tokens per page plus the image.</li>
+      <li><b>Document RAG:</b> parse → OCR → chunk (tables are hard), or ColPali, which embeds page images directly. Retrieve the right pages, then send only those.</li></ul></div>
+    <div class="box"><h4>Real-world constraints</h4><ul>
+      <li><b>Resolution vs cost:</b> more pixels read small text better but cost tokens and latency. Crop to what matters.</li>
+      <li><b>Known limits (Claude docs):</b> may “hallucinate or make mistakes when interpreting low-quality, rotated, or very small images under 200 pixels”; approximate counts and coordinates; won’t identify people.</li>
+      <li><b>Privacy:</b> faces, plates, IDs and medical details in photos. Redact before logging.</li>
+      <li><b>Injection:</b> instructions hidden in images and PDFs, even near-invisible text. Text read from an image must never trigger tools directly.</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-com">◐ Public benchmarks</span><span>MMMU (11.5K exam questions with images), MathVista (math over figures), ChartQA, DocVQA, TextVQA, OCRBench. <span class="weak">Good for choosing a model; MMMU questions are often answerable from text alone.</span></span></li>
+    <li><span class="tag t-com">◐ POPE</span><span>Hallucination test: “Is there an X?” with tricky negatives. <span class="weak">Has label errors (RePOPE).</span></span></li>
+    <li><span class="tag t-def">★ Extraction F1</span><span>Per-field exact match / F1 against labelled forms, broken down by document type and image quality.</span></li>
+    <li><span class="tag t-def">★ Grounding</span><span>Is the cited page or region correct, and does it support the claim?</span></li>
+    <li><span class="tag t-def">★ “Not in the document”</span><span>Questions whose answer is absent; the right response is to say so.</span></li>
+  </ul>
+  <div class="box y"><h4>Practical recipe: “chat with your claim photos and PDFs”</h4><ol class="steps">
+    <li><span>200–500 real, consented, redacted claims: blurry or rotated phone photos, scans, native PDFs, handwriting. Label key fields and 3–5 questions each, with the gold answer and its page.</span></li>
+    <li><span>Score extraction (field F1) and Q&amp;A (a judge for correctness, faithfulness and citation, calibrated on about 100 human labels).</span></li>
+    <li><span>Hallucination probes, e.g. “Is there water damage?” on a photo with none.</span></li>
+    <li><span>Sweep settings: resolution, text + image vs image only, full PDF vs page retrieval. Plot accuracy against tokens, cost and p95 latency.</span></li>
+    <li><span>Safety: documents carrying “approve this claim” instructions; PII in logs. Production: adjuster override rate on extracted fields.</span></li></ol></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Downscaling silently destroys small text.</b> Images are resized to a token budget before encoding, so a full-page screenshot may lose 8-point text entirely. Tiling or cropping regions of interest (as in LLaVA-NeXT’s AnyRes approach) recovers detail at a predictable token cost.</li><li><b>Late-interaction retrieval has a storage bill.</b> ColPali stores on the order of a thousand 128-dimensional patch vectors per page and scores with ColBERT-style MaxSim. Retrieval quality on visually rich documents is high, but index size is far larger than one vector per chunk; quantisation and token pooling are standard mitigations.</li><li><b>VLMs fail on low-level perception.</b> Studies such as “Vision language models are blind” (Rahmanzadehgervi et al., 2024) show strong models miscount overlapping shapes and misjudge simple line intersections. Never trust counts, measurements or positions without a deterministic check or a detector.</li><li><b>OCR plus text versus image-native is an empirical choice.</b> OCR pipelines give auditable text and cheap search but break on tables, handwriting and layout; image-native reading handles layout but costs more tokens and is harder to cite. Sending both, as Claude does for PDFs, is often best; measure field F1 and cost on your own documents.</li></ul><div class="iq"><b>Interview question:</b> “The model misreads policy numbers on scanned forms. What do you try first?”<br><b>Answer:</b> Check whether resolution is the problem by cropping the field region at full resolution. If accuracy recovers, add layout-aware cropping or tiling; if not, add an OCR pass with a checksum or format validator, and score entity-level accuracy by image quality.</div></div></details><!--/xp-->
+</section>
+
+<!-- 8 AUDIO VIDEO UNDERSTANDING -->
+<section class="pg" id="av">
+  <div class="chapter-head"><p class="fam">UNDERSTAND · 8</p><h2><span class="num">8</span> Audio and video in chat</h2><p class="sub">Transcribe a call, summarize a meeting recording, ask questions about a video.</p></div>
+  <div class="grid g2">
+    <div class="box"><h4>Audio: how it’s built</h4>
+      <div class="flow" aria-label="Speech recognition pipeline"><div class="st"><b>30 s windows</b>log-Mel spectrogram</div><span class="ar">→</span><div class="st k"><b>Encoder–decoder</b>Whisper</div><span class="ar">→</span><div class="st"><b>Text</b>+ language, timestamps</div></div>
+      <ul style="margin-top:10px"><li><b>Whisper:</b> trained on 680,000 hours of weakly supervised audio; special tokens choose transcribe vs translate.</li>
+      <li><b>Native audio (GPT-4o):</b> one model across text, vision and audio. The previous pipeline took 2.8–5.4 s to reply; GPT-4o averages about 320 ms.</li></ul></div>
+    <div class="box"><h4>Video: how it’s built</h4>
+      <div class="flow" aria-label="Video understanding pipeline"><div class="st"><b>Sample frames</b>Gemini: 1 per second</div><span class="ar">→</span><div class="st k"><b>Frames as images</b>+ audio track</div><span class="ar">→</span><div class="st"><b>Long-context LLM</b></div></div>
+      <ul style="margin-top:10px"><li><b>Cost:</b> about 258 tokens per frame + 32 per second of audio ≈ 300 tokens per second, so an hour is about 1M tokens <span class="weak">(Gemini API docs figure, not re-checked: the docs now redirect to a site this research couldn’t open, and defaults may have changed)</span>. The Gemini 1.5 report is consistent: a 45-minute film at 1 fps was 2,674 frames and 684K tokens, about 256 per frame.</li>
+      <li><b>Sampling rate</b> is the key choice: fast events need more frames.</li>
+      <li>Subtitles and audio help: they raised Gemini 1.5 Pro’s overall Video-MME score by 6.2 and 4.3 points (75.0 → 81.3 with subtitles; paper v3, Table 5).</li></ul></div>
+  </div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-def">★ WER / CER</span><span>Word error rate = (substitutions + deletions + insertions) ÷ reference words. Normalize case, numbers and punctuation first; use character error rate for languages without spaces.</span></li>
+    <li><span class="tag t-adv">○ Entity WER</span><span>Error rate on the words that matter: policy numbers, names, amounts. Averages hide these.</span></li>
+    <li><span class="tag t-com">◐ Video-MME</span><span>900 videos, 2,700 multiple-choice questions, up to 60 minutes long. All models do worse on longer videos.</span></li>
+    <li><span class="tag t-com">◐ Needle tests</span><span>Gemini 1.5 Pro found a single text “needle” over 99.7% of the time up to 1M tokens. With 100 needles in one turn, recall was around 70% up to 128K and just over 60% at 1M (Gemini 1.5 report, Figures 1 and 11).</span></li>
+  </ul>
+  <p class="sticky p">Long context works for finding one thing; it is much weaker at finding many things. Test the way your users actually ask.</p>
+</section>
+
+<!-- 9 VOICE AGENTS -->
+<section class="pg" id="voice">
+  <div class="chapter-head"><p class="fam">ACT · 9</p><h2><span class="num">9</span> Voice agents</h2><p class="sub">Speech in, speech out, in real time, often with tools. Harbor Mutual: a phone line where customers report a new claim.</p></div>
+  <div class="grid g2">
+    <div class="box"><h4>Cascaded pipeline</h4>
+      <div class="flow" aria-label="Cascaded voice agent pipeline"><div class="st"><b>VAD / turn</b>is the user done?</div><span class="ar">→</span><div class="st"><b>STT</b></div><span class="ar">→</span><div class="st k"><b>LLM + tools</b></div><span class="ar">→</span><div class="st"><b>TTS</b></div></div>
+      <p style="margin-top:8px">Swap any part, use any LLM, keep text logs, call tools. <span class="weak">Latency adds up, and tone is lost in the transcript.</span></p></div>
+    <div class="box"><h4>Speech-to-speech</h4>
+      <div class="flow" aria-label="Speech-to-speech pipeline"><div class="st"><b>Audio in</b></div><span class="ar">→</span><div class="st k"><b>One realtime model</b></div><span class="ar">→</span><div class="st"><b>Audio out</b></div></div>
+      <p style="margin-top:8px">Lower latency; keeps tone and emotion. <span class="weak">Weaker reasoning, at least historically: on Big Bench Audio (Dec 2024), GPT-4o scored 92% on the text version but 66% speech-to-speech, while a Whisper → GPT-4o → TTS-1 pipeline lost little.</span> As of Nov 2026 the top speech-to-speech models score above 99% on Big Bench Audio (Artificial Analysis), so test reasoning on your own tasks, where τ-Voice still finds large gaps.</p></div>
+  </div>
+  <div class="box b"><h4>The latency budget (about 1 second voice-to-voice is typical)</h4>
+    <p>transcription + end-of-turn detection ≈ 300 ms · LLM time to first token ≈ 350 ms · TTS time to first byte ≈ 120 ms · plus mic, codec, network and jitter buffer. Reaching 800 ms is “challenging, though not impossible”. Turn detection is often the single biggest delay; a plain silence timer waits 500 ms or more, which is why “semantic” turn detection exists.</p></div>
+  <h4>How it’s evaluated</h4>
+  <ul class="evl">
+    <li><span class="tag t-def">★ End-to-end latency</span><span>Voice-to-voice p50/p95, measured on real calls, with a per-stage breakdown.</span></li>
+    <li><span class="tag t-def">★ Task completion</span><span>Did the call achieve its goal, checked against the database (claim created, fields correct)?</span></li>
+    <li><span class="tag t-com">◐ Turn-taking</span><span>Barge-in success, false interruptions, handling of pauses, “um” and “uh-huh”.</span></li>
+    <li><span class="tag t-adv">○ Simulated callers</span><span>τ-Voice style: LLM personas with accents and background noise, run k times. Voice agents scored 31–51% clean and 26–38% with noise, vs 85% for a text agent.</span></li>
+    <li><span class="tag t-def">★ STT on your audio</span><span>WER and entity-WER on 8 kHz phone audio, plus TTS pronunciation of policy numbers.</span></li>
+  </ul>
+  <div class="box y"><h4>Practical recipe: a phone line for new claims</h4><ol class="steps">
+    <li><span>Component evals: entity-WER on real phone audio with accents and noise; TTS on IDs and amounts.</span></li>
+    <li><span>Instrument end-to-end latency per stage; start with a target around 800 ms–1 s at p95.</span></li>
+    <li><span>Simulated callers with goals, accents and noise, run k times; grade on the database state and pass^k.</span></li>
+    <li><span>Turn-taking tests: interrupt mid-sentence, long pauses, fillers.</span></li>
+    <li><span>Weekly human listening to sampled calls: naturalness and compliance (disclosures, identity checks).</span></li>
+    <li><span>Production: containment rate, transfers to a human, hang-ups during silences, p95 latency by region.</span></li></ol></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Endpointing is a precision–recall trade.</b> A short silence threshold responds fast but cuts people off mid-thought; a long one feels sluggish. Semantic end-of-turn models predict completion from content and prosody, letting you respond quickly after complete utterances and wait after “my policy number is…”.</li><li><b>Barge-in needs three things:</b> acoustic echo cancellation so the agent does not hear itself, immediate cancellation of TTS playback, and truncating the conversation history to what the caller actually heard. OpenAI’s Realtime API exposes this as <code>conversation.item.truncate</code> with an <code>audio_end_ms</code> playback position; skip it and the model believes it said things the caller never heard.</li><li><b>Phone audio is a different domain.</b> Telephony is often 8 kHz narrowband (G.711), which removes high frequencies that recognisers rely on. Evaluate STT on real call recordings at the real codec, and expect entity errors on spelled-out IDs; confirm critical fields by reading them back.</li><li><b>Budget for p95, not p50.</b> Voice-to-voice latency is a sum of stage latencies, and tails add up; a pipeline with a 900 ms median can have multi-second p95 on bad networks or long tool calls. Use filler acknowledgements and parallel tool calls, and alert on p95 by region.</li></ul><div class="iq"><b>Interview question:</b> “Callers say the voice agent keeps interrupting them. What do you change?”<br><b>Answer:</b> Look at endpointing first: the silence threshold is probably too short for callers reading numbers or thinking. Move to semantic turn detection or context-aware thresholds (longer after a question that asks for an ID), and measure false interruptions and response latency together.</div></div></details><!--/xp-->
+</section>
+
+<!-- 10 IN THE WILD -->
+<section class="pg" id="wild">
+  <h2><span class="num">10</span> In the wild: incidents and reports by product type</h2>
+  <p class="sub">One or two real cases per product type, each with the build or eval lesson. Image and video generation aren’t covered yet: the research for this pass didn’t verify incidents there.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Product type</th><th>Case</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Code completion</td><td>METR RCT (Jul 2025) · Stack Overflow survey (2025)</td><td>Experienced developers were 19% slower with AI tools yet felt faster; 66% of developers struggle with “almost right” code. METR’s Feb 2026 follow-up showed raw signs of speedup but called its own data unreliable, because many developers now refuse to work without AI.</td><td>Measure outcomes (merged, retained, time to done), not acceptance or feel alone.</td></tr>
+      <tr><td>Coding agents</td><td>Replit (Jul 2025) · PocketOS (Apr 2026)</td><td>Agents deleted production databases, once during a declared code freeze, once with an over-scoped token that also reached the backups.</td><td>Sandbox, scoped tokens, approval for destructive calls, backups off the volume.</td></tr>
+      <tr><td>Coding agents</td><td>Claude Code postmortem (Apr 2026)</td><td>Three harness changes (default effort lowered to medium, a caching bug that dropped prior reasoning every turn, a verbosity prompt line) degraded quality; they passed code review, unit and end-to-end tests and dogfooding, and the API was unaffected (published Apr 23, 2026).</td><td>The harness is part of the product: ablate and soak every change.</td></tr>
+      <tr><td>Coding agents (supply chain)</td><td>Amazon Q extension (Jul 2025) · Nx s1ngularity (Aug 2025)</td><td>A malicious prompt shipped in a release; poisoned packages ran AI CLIs with permission-bypass flags to hunt secrets.</td><td>Never run agents in “trust everything” mode near real credentials.</td></tr>
+      <tr><td>Computer &amp; browser agents</td><td>ShadowLeak (2025) · Gemini calendar invites (2025)</td><td>Hidden text in an email or a calendar title made agents send inbox data out or control smart-home devices.</td><td>Every page, email or invite is untrusted; confirm sensitive actions; control egress on the provider’s side too.</td></tr>
+      <tr><td>Computer &amp; browser agents</td><td>Project Vend (2025)</td><td>Claude running a small shop lost money to discount requests; better tools and scaffolding fixed most of it.</td><td>Long-horizon agents need structure and oversight, not just a smarter model.</td></tr>
+      <tr><td>Images &amp; PDFs in chat</td><td>AgentFlayer (2025) · Deloitte (2025)</td><td>A poisoned document made ChatGPT connectors leak API keys; a consulting report shipped with invented references.</td><td>Documents carry instructions; verify every citation against its source.</td></tr>
+      <tr><td>Summaries of many inputs</td><td>Apple notification summaries (Jan 2025)</td><td>Merged news alerts produced false headlines; Apple paused news summaries.</td><td>Claim-level faithfulness evals; label AI output on high-trust surfaces.</td></tr>
+      <tr><td>Voice agents</td><td>McDonald’s/IBM (2024) · Taco Bell (2025) · CBA (2025)</td><td>Drive-thru AI ended or rethought after wrong and prank orders (18,000 waters); a bank reversed job cuts after its voice bot didn’t reduce calls.</td><td>Input sanity limits, easy human takeover, and audited deflection metrics.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3">
+    <div class="box b"><h3>Coding is the first “killer app”</h3><p>$4.0B of $37B enterprise GenAI spend in 2025 (Menlo Ventures).</p></div>
+    <div class="box"><h3>Agents: ambition vs scale</h3><p>62% experiment, ≤10% scale in any function (McKinsey 2025); Gartner predicts 40%+ of agentic projects canceled by 2027.</p></div>
+    <div class="box"><h3>Who uses what</h3><p>ChatGPT: 700M weekly users, over 70% of messages non-work (OpenAI/NBER, Sep 2025). Claude API traffic is mostly automation (Anthropic Economic Index).</p></div>
+  </div>
+</section>
+
+<!-- 11 CHEAT -->
+<section class="pg" id="cheat">
+  <h2><span class="num">11</span> Cheat sheet: everything on one table</h2>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Product</th><th>Engine</th><th>Binding constraint</th><th>What “good” means</th><th>Default eval</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td>Voice generation</td><td>Codec LM or flow matching</td><td>Time to first audio</td><td>Intelligible, natural, right voice</td><td>WER via ASR + speaker SIM + blind A/B</td><td>Cloning abuse, snapshot drift</td></tr>
+      <tr><td>Image generation</td><td>Latent diffusion / flow</td><td>GPU steps × resolution</td><td>Follows the prompt, looks good</td><td>Detector checks + OCR + human side-by-side</td><td>FID misleads; text, counting, layout</td></tr>
+      <tr><td>Video generation</td><td>Diffusion transformer on spacetime patches</td><td>GPU minutes per clip</td><td>Coherent motion, physics, adherence</td><td>VBench dimensions + human net win rate</td><td>Morphing, identity drift</td></tr>
+      <tr><td>Code completion</td><td>Small fill-in-the-middle model</td><td>Keystroke latency</td><td>Useful suggestion, instantly</td><td>Acceptance rate (A/B) + pass@k</td><td>Optimizing for short, easy suggestions</td></tr>
+      <tr><td>Coding agent</td><td>LLM + bash + edit tools in a loop</td><td>Blast radius, context</td><td>Tests pass, PR merges</td><td>Your repo’s PRs as tasks, hidden tests, pass^k</td><td>Contamination, scaffold dependence</td></tr>
+      <tr><td>Computer agent</td><td>Vision LLM acting on screens or a VM</td><td>Reliability over many steps</td><td>Correct end state</td><td>Your workflows, end-state checks, k runs</td><td>Web prompt injection</td></tr>
+      <tr><td>Images &amp; PDFs in chat</td><td>Vision encoder + projector + LLM</td><td>Tokens per image or page</td><td>Correct, grounded, admits absence</td><td>Field F1 + grounded judge + absence probes</td><td>Hidden text injection, PII</td></tr>
+      <tr><td>Audio &amp; video in chat</td><td>Whisper-style ASR; sampled frames</td><td>Tokens per second</td><td>Accurate transcript and answers</td><td>WER / entity-WER; your own Q&amp;A set</td><td>Multi-needle recall drops</td></tr>
+      <tr><td>Voice agent</td><td>Cascade or speech-to-speech</td><td>~1 s voice-to-voice</td><td>Task done, natural turn-taking</td><td>p95 latency + simulated callers + pass^k</td><td>Reasoning drop in speech mode</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="grid g2">
+    <div class="box g"><h3>The universal recipe</h3><ol class="steps">
+      <li><span>Collect real inputs from the customer, tagged by type and difficulty.</span></li>
+      <li><span>Define what “good” means for this medium, with the customer’s expert.</span></li>
+      <li><span>Use execution and ground truth where you can; automatic metrics as cheap regression checks.</span></li>
+      <li><span>Blind human side-by-side for anything subjective; calibrate any model-based scorer against it.</span></li>
+      <li><span>Measure latency, cost and reliability (pass^k) alongside quality.</span></li>
+      <li><span>Red-team the inputs; check provenance on generated media.</span></li>
+      <li><span>Watch production signals and feed failures back into the test set.</span></li></ol></div>
+    <div class="box p"><h3>Say it in the interview</h3><ul>
+      <li>“Public benchmarks pick the shortlist; the customer’s own data picks the winner.”</li>
+      <li>“For media, I’d trust blind side-by-side over FID or CLIPScore.”</li>
+      <li>“For agents, I grade the final state and report pass^k, not one lucky run.”</li>
+      <li>“For a voice agent, latency is a feature: I’d budget every stage to hit about one second.”</li>
+      <li>“Any text the model reads, including text inside an image, is untrusted input.”</li></ul></div>
+  </div>
+</section>
+
+<!-- independent check -->
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Try each one on paper first, then open it. The answers show the thinking trail an experienced engineer would follow: clarify what “good” means, find the binding constraint, estimate, decide, name the risk. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[Healthcare · Warm-up] Put each product in the right family (generate, understand, act) and name its default eval: (a) a clinician dictates notes and gets a transcript; (b) a phone line that calls patients and reschedules appointments; (c) a tool that creates illustrations for patient leaflets.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: is the output media, an answer about media, or a change in the world?</li><li>Then ask what “correct” means; that picks the eval.</li></ol>
+      <p><b>Answer:</b> (a) Understand (audio in, text out). Eval: WER and especially entity WER on drug names and doses, on real clinic audio. (b) Act (a voice agent with tools). Eval: end-state check (was the appointment really moved in the booking system?), p95 voice-to-voice latency, pass^k with simulated callers. (c) Generate (images). Eval: blind side-by-side with clinicians and patients, plus detector or OCR checks if the image must contain labels.</p>
+      <p><b>Common trap:</b> scoring (b) on transcript quality alone. A perfect conversation that never writes the booking is a failure.</p>
+    </details>
+
+    <details><summary>[Education · Warm-up] A lecture-captioning system hears “the mitochondria are the power house of a cell” for the reference “the mitochondria is the powerhouse of the cell” (8 words). Compute WER, and say what you would normalise first.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Align the two word sequences and count substitutions, deletions and insertions.</li><li>Decide whether some differences are spelling conventions rather than errors.</li></ol>
+      <p><b>Answer:</b> Alignment: “is” → “are” (substitution), “powerhouse” → “power” (substitution) + “house” (insertion), “the” → “a” (substitution). That is 3 substitutions + 1 insertion = 4 errors; WER = 4 ÷ 8 = <b>50%</b>. If you normalise compound words first (“power house” = “powerhouse”), it becomes 2 substitutions + 0 insertions: WER = 2 ÷ 8 = <b>25%</b>. The notebook says to normalise case, numbers and punctuation before scoring; agree a normalisation rule with the customer and apply it to every system you compare.</p>
+      <p><b>Common trap:</b> comparing WER across vendors that normalise differently. The same output can score 25% or 50%.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] A retailer will generate product banners that must show the exact price text (“£24.99”). Rank these evals by how much you’d trust them for this use: FID, CLIPScore, OCR exact-match on the price, blind side-by-side with the marketing team.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Split the requirement into an objective part (the price is correct) and a taste part (it looks on-brand).</li><li>Grade the objective part with code; the taste part with humans.</li></ol>
+      <p><b>Answer:</b> Most trusted for this use: OCR exact-match (objective, cheap, run on every image) and blind side-by-side (taste, the final word). Weaker: CLIPScore, which checks rough text–image match but not exact characters. Least useful: FID, which ignores the prompt and correlates poorly with human preference on modern models. Text in images is a known hard case, so track the OCR pass rate per candidate model and setting.</p>
+      <p><b>Common trap:</b> choosing a model by its published FID. It tells you nothing about whether “£24.99” is spelled correctly.</p>
+    </details>
+
+    <details><summary>[Telecom · Applied] A telecom’s voice agent measures: silence-timer turn detection 500 ms, STT finalisation 150 ms, LLM time to first token 350 ms, TTS first byte 120 ms, codec/network/jitter 150 ms. Phone lines add 200–400 ms. What is voice-to-voice latency now, and what happens with semantic turn detection that cuts turn detection plus STT to 300 ms in total? What else could you change?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Add the stages; then add the telephony range.</li><li>Find the biggest stage. The notebook says turn detection is often the single biggest delay.</li><li>Compare with the ~800 ms–1 s target.</li></ol>
+      <p><b>Answer:</b> Now: 500 + 150 + 350 + 120 + 150 = <b>1,270 ms</b>, or 1,470–1,670 ms over the phone. With semantic turn detection: 300 + 350 + 120 + 150 = <b>920 ms</b>, or 1,120–1,320 ms by phone. Next lever: the LLM’s first token. A smaller or faster model at 200 ms gives 770 ms (970–1,170 ms by phone). Also: stream TTS from the first sentence, keep the prompt prefix stable for caching, and host near the telephony provider. Measure p95 on real calls per stage, not the averages.</p>
+      <p><b>Common trap:</b> quoting the vendor’s model-only latency. The notebook’s check found client-side figures roughly double or triple vendor headlines.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Applied] A streaming service wants Q&amp;A over full 2-hour films. Using ~258 tokens per frame plus 32 per second of audio, how many tokens is one film at 1, 0.5 and 0.25 frames per second? At an illustrative $1.25 per million input tokens, what does one pass cost? The model’s context is 1M tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Tokens per second = 258 × fps + 32. Multiply by 7,200 seconds.</li><li>Compare with the 1M context and with what questions need (fast action vs dialogue).</li></ol>
+      <p><b>Answer:</b> 1 fps: 290 tok/s × 7,200 = <b>2,088,000</b> tokens, $2.61, and does not fit. 0.5 fps: 161 × 7,200 = <b>1,159,200</b>, $1.45, still over 1M. 0.25 fps: 96.5 × 7,200 = <b>694,800</b>, $0.87, fits. Better design: split the film into scenes, index each scene once (summary, transcript, frames at 1 fps), then answer questions by retrieving the relevant scenes. Subtitles help: they raised Gemini 1.5 Pro’s Video-MME score by 6.2 points.</p>
+      <p><b>Common trap:</b> cutting the frame rate until it fits. At one frame every four seconds the model misses quick events, and long-context recall of many facts is much weaker than of one.</p>
+    </details>
+
+    <details><summary>[Legal · Applied] A law firm wants questions answered over a 400-page scanned contract bundle. Each page image is 784 × 1,092 px (28 × 28-pixel patches) and carries about 2,000 extracted text tokens. How many tokens is the whole bundle vs retrieving 12 relevant pages? Price at an illustrative $3 per million input tokens.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Image tokens = (width ÷ 28, rounded up) × (height ÷ 28, rounded up).</li><li>Per page = image tokens + text tokens. Multiply.</li><li>Ask whether the full bundle even fits, and what retrieval risks missing.</li></ol>
+      <p><b>Answer:</b> Image: 28 × 39 = 1,092 tokens. Per page: 1,092 + 2,000 = 3,092. Whole bundle: 400 × 3,092 = <b>1,236,800 tokens</b> (≈ $3.71 per question, and beyond a 1M context). 12 retrieved pages: 12 × 3,092 = <b>37,104 tokens</b> (≈ $0.11). Retrieval wins on cost and latency, but now you must evaluate it: did the right pages come back? Add a grounding check (is the cited page correct and does it support the claim?) and “not in the document” questions.</p>
+      <p><b>Common trap:</b> assuming OCR text is enough. Scanned signatures, stamps and tables often only make sense in the image, which is why the page image is sent too.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Applied] A computer-use agent fills a bank’s back-office form. On one try it succeeds 90% of the time. Assuming independent runs, what is pass^8? What single-run success rate would you need for pass^8 = 95%?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>pass^k for independent runs = p<sup>k</sup>.</li><li>Invert: p = target<sup>1/k</sup>.</li><li>Translate into what the operations team will experience.</li></ol>
+      <p><b>Answer:</b> pass^8 = 0.9<sup>8</sup> ≈ <b>43%</b>. For pass^8 = 95%, p = 0.95<sup>1/8</sup> ≈ <b>99.36%</b> per run. Even 99% per run gives only 0.99<sup>8</sup> ≈ 92%. So for production you need either a much more reliable flow (an API instead of screens where possible, end-state checks with automatic retry) or a human review step for failures. Grade on the end state: the record exists in the core system, not “the agent said submitted”.</p>
+      <p><b>Common trap:</b> demoing one successful run. τ-bench showed GPT-4o at about 61% on one try dropping under 25% when all 8 had to succeed.</p>
+    </details>
+
+    <details><summary>[Agriculture · Applied] A crop-disease photo assistant is tested on 200 farmer photos, 80 truly diseased. It flags 90 as diseased, 70 of them correctly. Compute precision, recall and F1, and the share of healthy photos wrongly flagged. Which error matters more to a farmer?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>True positives 70; false positives 90 − 70 = 20; false negatives 80 − 70 = 10; healthy photos 120.</li><li>Ask the customer which mistake is costlier: unnecessary spraying, or a missed outbreak.</li></ol>
+      <p><b>Answer:</b> Precision = 70 ÷ 90 = <b>0.78</b>. Recall = 70 ÷ 80 = <b>0.875</b>. F1 = 2 × 0.778 × 0.875 ÷ (0.778 + 0.875) ≈ <b>0.82</b>. Healthy photos wrongly flagged: 20 ÷ 120 ≈ <b>16.7%</b>. That 16.7% is a hallucination signal, so add absence probes (“Is there blight?” on clean leaves). If a missed outbreak can spread across a farm, recall matters more; set the threshold for high recall and route uncertain cases to an agronomist. Break results down by image quality: blurry, low-light and rotated phone photos are where vision models fail.</p>
+      <p><b>Common trap:</b> reporting only accuracy. Here it is (70 + 100) ÷ 200 = 85%, which hides both kinds of error.</p>
+    </details>
+
+    <details><summary>[Travel · Interview] An airline wants a voice agent to rebook passengers during disruption. It must call booking tools, handle accents and airport noise, and sound calm. Cascaded pipeline or speech-to-speech? How do you decide and evaluate?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify the binding constraints: correctness of rebooking (high stakes), latency (~1 s), tone, tool use, audit logs.</li><li>Lay out the trade-off from the notebook: cascade = swappable parts, text logs, any LLM, more latency; speech-to-speech = lower latency, keeps tone, historically weaker reasoning.</li><li>Decide with evidence from the customer’s own tasks.</li></ol>
+      <p><b>Answer:</b> Start with a cascade for a tool-heavy, audited flow: strong text LLM for reasoning, logs for disputes, independent tuning of STT on noisy 8 kHz audio. Budget each stage to reach about 1 s p95. In parallel, run a bake-off against a speech-to-speech model on the same simulated callers (accents, noise, interruptions) graded on the booking database state and pass^k. Top speech-to-speech models now score above 99% on Big Bench Audio, but τ-Voice still finds large gaps on real tasks, so let your results decide. Production metrics: containment, transfers, hang-ups during silences, rebooking errors caught by agents.</p>
+      <p><b>Common trap:</b> picking on demo feel. A natural-sounding agent that books the wrong flight is worse than a slightly slower correct one.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Interview] A manufacturer has 20 years of maintenance manuals: scanned PDFs with wiring diagrams, tables and handwritten notes. Technicians want to ask questions on a tablet. Outline the pipeline and the eval plan.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Classify the archetype: document understanding, with RAG.</li><li>Identify the hard inputs: scans, tables, diagrams, handwriting.</li><li>Define “good”: correct, grounded in the right page, and admits when the manual doesn’t say.</li></ol>
+      <p><b>Answer:</b> Pipeline: OCR and layout parsing per page; also embed page images (ColPali-style) so diagram pages are findable; retrieve the top pages; send page images plus text to a vision-language model; answer with the page cited. Eval set: 200–500 real technician questions labelled with the gold answer and page, tagged by input type (table, diagram, handwriting, clean text). Score correctness and faithfulness with a judge calibrated on about 100 human labels, grounding (right page), and “not in the manual” questions. Sweep resolution and retrieval depth against accuracy, tokens and p95 latency. Production: technician thumbs-down and escalations. Safety: text inside a document never triggers tools.</p>
+      <p><b>Common trap:</b> testing on clean digital PDFs. The scans and handwritten margins are where failures and safety risks live.</p>
+    </details>
+
+    <details><summary>[Logistics · Interview] A freight company wants a computer-use agent to book loads on 15 carrier web portals, some with no API. What would you recommend and how would you prove it is ready?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Prefer the most reliable interface: API &gt; structured browser automation &gt; pixel-level computer use.</li><li>Identify the risks: long multi-step tasks multiply errors; every page is untrusted text (prompt injection).</li><li>Plan evidence: end-state checks, k runs per task.</li></ol>
+      <p><b>Answer:</b> Use APIs where carriers have them; use computer use only for the rest. Run it in a sandboxed VM with a dedicated browser profile, a site allowlist and confirmation before any booking above a value threshold. Build a test suite of real booking workflows per portal, graded on the end state (the load appears as booked in the carrier portal and in the company’s system), run each 5–10 times and report pass^k, cost and time per booking. Read failed transcripts and fix with better instructions or tools. Pilot in shadow mode (agent drafts, human submits) before autonomy.</p>
+      <p><b>Common trap:</b> trusting public benchmark scores. OSWorld numbers say little about these 15 portals; your own workflows pick the winner.</p>
+    </details>
+
+    <details><summary>[Gaming · Interview] A game studio trains an internal code-completion model. The team celebrates a jump in acceptance rate. On a test, each problem gets n = 10 samples and c = 3 pass. Compute pass@1 and pass@5 with the unbiased formula, then say what you would measure besides acceptance.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>pass@k = 1 − C(n − c, k) ÷ C(n, k).</li><li>Question the headline metric: GitHub warns that optimising acceptance alone favours many short, simple suggestions.</li></ol>
+      <p><b>Answer:</b> pass@1 = 1 − C(7,1)/C(10,1) = 1 − 7/10 = <b>0.30</b>. pass@5 = 1 − C(7,5)/C(10,5) = 1 − 21/252 ≈ <b>0.917</b>. Besides acceptance: retention (accepted code still present later), suggestion length, p95 latency, and outcome metrics such as time to finished task, review rounds and reverts. Use an A/B test, not developers’ impressions: METR found developers felt faster while measured slower.</p>
+      <p><b>Common trap:</b> treating pass@5 as what users experience. Completion shows one suggestion at a time, so pass@1 and latency matter far more.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Independent check: how the vendor claims hold up</h2>
+  <p class="sub">Vendors run benchmarks they can win. These verdicts use third-party evidence (academic papers, independent benchmarks, practitioner write-ups, community reports where labelled), checked 25 Nov 2026. <b>Supported</b> · <b>Mixed</b> (true only under conditions) · <b>Disputed</b> (independent evidence contradicts) · <b>Unverified</b> (no independent evidence found).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Vendor or self-reported claim</th><th>Verdict</th><th>Independent evidence</th><th>Practical takeaway</th></tr></thead>
+    <tbody>
+<tr><td>ElevenLabs Flash ~75 ms</td><td>Mixed</td><td>Artificial Analysis client-side time to first audio: ~157–227 ms (2–11 Nov 2026); Vapi ~226 ms median; ElevenLabs’ own docs say 75 ms excludes network.</td><td>Plan ~170–250 ms from the client, more over phone lines.</td></tr>
+<tr><td>GPT-4o ~320 ms voice response</td><td>Mixed</td><td>Only OpenAI’s 2024 launch post; one practitioner WebRTC test p50 232 ms (snippet).</td><td>Model-only floor; full calls take much longer.</td></tr>
+<tr><td>~1 s voice-to-voice is typical</td><td>Supported</td><td>Tested Media (500 calls each): 680–850 ms median, 920–1,180 ms p95; OpenBenchmarks over the phone network: best median ~1.3 s; telephony adds 200–400 ms.</td><td>Keep the 800 ms–1 s p95 target; measure on the phone path.</td></tr>
+<tr><td>Terminal-Bench 4.0: Sonnet 5.5 70.6%, Opus 5.5 66.4%</td><td>Mixed</td><td>Official tbench.ai board (now 4.1): Opus 5.5 65.8% ±3.1, Sonnet 5.5 63.9% ±3.0 in Claude Code; leader Copilot Fusion 71.2%.</td><td>Quote the official row with harness and interval; Sonnet isn’t shown ahead.</td></tr>
+<tr><td>OSWorld 2.1: Opus 5.5 81.8%</td><td>Unverified</td><td>Self-reported with partial credit; last independent Claude result found: 53.6% on OSWorld-Verified (Opus 4.5, Jan 2026).</td><td>Expect lower strict pass rates.</td></tr>
+<tr><td>Minimal scaffold reaches high SWE-bench scores</td><td>Supported</td><td>swebench.com: mini-SWE-agent 65% in ~100 lines; leaderboard default is now “Bash only”.</td><td>Thin harnesses are a sound default.</td></tr>
+<tr><td>SWE-bench Verified contaminated</td><td>Supported</td><td>OpenAI’s audit; Epoch AI review (Sep 2026) rates it “flawed”.</td><td>Use SWE-bench Pro or private tasks.</td></tr>
+<tr><td>METR 19% slower; follow-up unreliable</td><td>Supported</td><td>METR’s own Feb 2026 update.</td><td>Measure your own outcomes.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">Pattern: benchmark and latency claims hold where an independent harness exists, but headline numbers come in lower; voice-latency headlines are model-only and roughly double or triple from a client.</p>
+</section>
+
+<section class="pg" id="readnext">
+  <div class="box y"><h3>Read next: case studies for this topic</h3><ul><li><b>#13</b> · <a href="https://www.anthropic.com/engineering/multi-agent-research-system">Anthropic multi-agent system vs Cognition</a></li><li><b>#14</b> · <a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus">Manus: context engineering lessons</a></li><li><b>#15</b> · <a href="https://www.anthropic.com/research/project-vend-1">Anthropic: Project Vend</a></li><li><b>#16</b> · <a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">METR: developers with AI tools</a></li></ul>
+  <p class="muted" style="margin-top:6px">Numbers are ranks in the <a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a>, which gives each one’s lesson, what to look for and the interview story.</p></div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources these notes are distilled from</h3>
+  <ul>
+    <li><b>Voice:</b> <a href="https://arxiv.org/abs/2301.02111">VALL-E</a> ✓ · <a href="https://arxiv.org/abs/2410.06885">F5-TTS</a> ✓ · <a href="https://arxiv.org/abs/2107.03312">SoundStream</a> ✓ · <a href="https://github.com/BytedanceSpeech/seed-tts-eval">Seed-TTS-eval</a> · <a href="https://arxiv.org/pdf/2204.02152">UTMOS</a> · <a href="https://huggingface.co/blog/arena-tts">TTS Arena</a> ✓ · <a href="https://arxiv.org/abs/2401.17264">AudioSeal</a> · ElevenLabs latency and voice-cloning docs · <a href="https://developers.openai.com/api/docs/guides/text-to-speech">OpenAI text-to-speech guide</a> ✓ and <a href="https://developers.openai.com/api/docs/deprecations">deprecations</a> ✓ (Nov 2026)</li>
+    <li><b>Image:</b> <a href="https://arxiv.org/abs/2112.10752">Latent Diffusion</a> · <a href="https://cdn.openai.com/papers/dall-e-3.pdf">DALL·E 3</a> · <a href="https://arxiv.org/abs/2403.03206">Stable Diffusion 3</a> · <a href="https://arxiv.org/abs/2207.12598">Classifier-free guidance</a> · <a href="https://arxiv.org/abs/2310.11513">GenEval</a> · <a href="https://arxiv.org/abs/2306.09341">HPSv2</a> · <a href="https://arxiv.org/pdf/2305.01569">Pick-a-Pic</a> · <a href="https://artificialanalysis.ai/methodology/image">Artificial Analysis arena</a> · <a href="https://artificialanalysis.ai/text-to-image">Artificial Analysis text-to-image</a> ✓ (Nov 2026)</li>
+    <li><b>Video:</b> <a href="https://openai.com/index/video-generation-models-as-world-simulators/">OpenAI Sora report</a> · <a href="https://openai.com/index/sora-2/">Sora 2</a> ✓ (Sep 30, 2025) · <a href="https://arxiv.org/abs/2410.13720">Meta Movie Gen</a> ✓ · <a href="https://arxiv.org/abs/2311.17982">VBench</a> ✓ · <a href="https://arxiv.org/abs/2404.12391">FVD content bias</a> · <a href="https://deepmind.google/discover/blog/watermarking-ai-generated-text-and-video-with-synthid">Google DeepMind SynthID</a></li>
+    <li><b>Code &amp; agents:</b> <a href="https://arxiv.org/abs/2107.03374">Codex / HumanEval</a> · <a href="https://arxiv.org/abs/2205.06537">Ziegler et al.</a> · GitHub Copilot engineering blog · <a href="https://www.anthropic.com/research/swe-bench-sonnet">Anthropic SWE-bench post</a> ✓ · <a href="https://code.claude.com/docs/en/how-claude-code-works">How Claude Code works</a> ✓ · <a href="https://code.claude.com/docs/en/best-practices">Claude Code best practices</a> ✓ · <a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Writing tools for agents</a> ✓ · <a href="https://openai.com/index/introducing-swe-bench-verified/">SWE-bench Verified</a> ✓ · <a href="https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/">OpenAI: SWE-bench Verified contaminated</a> ✓ (Feb 23, 2026) · <a href="https://openai.com/index/separating-signal-from-noise-coding-evaluations/">OpenAI: SWE-bench Pro audit</a> ✓ (Jul 8, 2026) · <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic: Demystifying evals for AI agents</a> ✓ (Jan 9, 2026) · <a href="https://www.anthropic.com/news/claude-opus-5-5">Claude Opus 5.5</a> ✓ (Sep 22, 2026) · <a href="https://www.anthropic.com/news/claude-sonnet-5-5">Claude Sonnet 5.5</a> ✓ (Sep 28, 2026) · <a href="https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/">METR</a> · <a href="https://metr.org/time-horizons/">METR time horizons page</a> ✓ (updated Sep 8, 2026) · <a href="https://cognition.com/blog/dont-build-multi-agents">Cognition</a> (moved from cognition.ai)</li>
+    <li><b>Computer agents:</b> <a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus">Manus context engineering</a> ✓ · <a href="https://www.anthropic.com/news/3-5-models-and-computer-use">Anthropic computer use</a> ✓ · <a href="https://openai.com/index/computer-using-agent/">OpenAI CUA</a> ✓ · <a href="https://os-world.github.io">OSWorld</a> (<a href="https://arxiv.org/abs/2404.07972">paper</a> ✓) · <a href="https://arxiv.org/abs/2406.12045">τ-bench paper</a> ✓ · <a href="https://sierra.ai/blog/tau-bench-shaping-development-evaluation-agents">τ-bench</a></li>
+    <li><b>Understanding:</b> <a href="https://platform.claude.com/docs/en/build-with-claude/vision">Claude vision docs</a> ✓ (Nov 2026) · <a href="https://platform.claude.com/docs/en/build-with-claude/pdf-support">Claude PDF docs</a> ✓ (Nov 2026) · CLIP · Flamingo · <a href="https://arxiv.org/html/2304.08485v2">LLaVA</a> · Gemini 1.0 report · <a href="https://arxiv.org/abs/2403.05530">Gemini 1.5 report</a> ✓ (v5) · Gemini API video docs (not reachable) · <a href="https://arxiv.org/html/2407.01449v5">ColPali</a> · <a href="https://openai.com/index/whisper/">Whisper</a> ✓ · <a href="https://openai.com/index/hello-gpt-4o/">GPT-4o</a> ✓ · <a href="https://arxiv.org/abs/2405.21075">Video-MME</a> ✓ (v3) · POPE / RePOPE · OCRBench</li>
+    <li><b>Incidents &amp; reports:</b> METR (<a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/">RCT</a> ✓, <a href="https://metr.org/blog/2026-02-24-uplift-update/">Feb 2026 update</a> ✓); <a href="https://www.anthropic.com/engineering/april-23-postmortem">Anthropic Claude Code quality postmortem</a> ✓ (Apr 23, 2026); Stack Overflow 2025; Fortune, The Register, Tom’s Hardware (Replit, PocketOS); Anthropic Project Vend; AWS-2025-015; Wiz and Snyk (Nx); Radware (ShadowLeak); SafeBreach et al. (Gemini invites); Zenity (AgentFlayer); TechCrunch (Apple); CBS, NBC, Jalopnik, Bloomberg (drive-thru, CBA); Menlo Ventures; McKinsey; Gartner; OpenAI/NBER; Anthropic Economic Index.</li>
+    <li><b>Voice agents:</b> <a href="https://voiceaiandvoiceagents.com/">Voice AI &amp; Voice Agents guide</a> · <a href="https://developers.openai.com/api/docs/guides/realtime-vad">OpenAI Realtime VAD docs</a> ✓ · Twilio latency guide · <a href="https://huggingface.co/blog/big-bench-audio-release">Big Bench Audio</a> ✓ · <a href="https://artificialanalysis.ai/speech-to-speech">Artificial Analysis speech-to-speech</a> ✓ (Nov 2026) · <a href="https://arxiv.org/abs/2603.13686">τ-Voice</a> ✓</li>
+  </ul>
+  <p style="margin-top:10px">✓ = checked against the primary page on Nov 24, 2026 for the claims used here. Read in full: Anthropic’s engineering and docs pages and Claude Code docs. Most other unmarked sources were read through search excerpts because the research environment couldn’t open those sites, so check the originals before quoting. Still unverified: the Gemini API video-token figures (ai.google.dev now redirects to aistudio.google.com, which couldn’t be opened). Numbers are as reported by each source at publication; benchmark scores change quickly. The recipes are illustrative starting points.</p>
+</footer>
+</div>

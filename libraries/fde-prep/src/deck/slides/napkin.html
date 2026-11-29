@@ -1,0 +1,31 @@
+<section id="napkin">
+<div class="head">
+<p class="eyebrow">FOUNDATIONS · FACT 1 IN PRACTICE</p>
+<h2>Napkin math and the levers you can pull</h2>
+</div>
+<div class="row" style="gap:40px;align-items:flex-start">
+<div class="col" style="width:640px;gap:18px">
+<div class="card y pop" style="--i:1">
+<p class="bt">Rules of thumb (English text)</p>
+<p class="txt">1 token ≈ 4 characters ≈ ¾ of a word. Input and output are priced separately, and output is generated one token at a time.</p>
+</div>
+<p class="code fade" style="--i:2">10k requests/day<br>× (3,000 in + 500 out tokens)<br>= 30M in + 5M out per day<br>≈ 900M in + 150M out per month<br><span class="cmt">× your model’s price per 1M tokens</span></p>
+<p class="note fade" style="--i:4">always do this math out loud in interviews</p>
+</div>
+<div class="col" style="flex:1;gap:14px">
+<p class="bt">The levers (OpenAI’s latency guide, plus caching)</p>
+<table>
+<tr class="th"><th style="width:46%">Lever</th><th style="width:27%">Latency</th><th style="width:27%">Cost</th></tr>
+<tr><td>Generate fewer output tokens</td><td>much faster</td><td>cheaper</td></tr>
+<tr class="alt"><td>Send fewer input tokens</td><td>faster</td><td>cheaper</td></tr>
+<tr><td>Prompt caching of a stable prefix</td><td>faster</td><td>cache reads ≈ 0.1× input price</td></tr>
+<tr class="alt"><td>Smaller model for easy cases</td><td>faster</td><td>cheaper; risks quality</td></tr>
+<tr><td>Fewer requests, in parallel</td><td>faster</td><td>same or cheaper</td></tr>
+<tr class="alt"><td>Stream the answer</td><td>feels faster</td><td>same</td></tr>
+<tr><td>Don’t use an LLM for it</td><td>fastest</td><td>cheapest</td></tr>
+</table>
+</div>
+</div>
+<p class="src">Sources: OpenAI, “What are tokens?” and latency optimization guide; Anthropic prompt-caching docs (cache writes cost 1.25× base input, reads 0.1×).</p>
+<aside>Prices change constantly, so never memorise them: memorise the shape of the calculation. Output tokens are usually the expensive and slow part, which is why “say less” is the first lever. Prompt caching only works if the start of the prompt stays byte-for-byte identical, which is why stable content goes first. The last lever, not using an LLM, is a real interview answer: regex, SQL or a lookup table is often better.</aside>
+</section>

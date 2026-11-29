@@ -1,0 +1,21 @@
+<section id="s-owasp">
+<div class="head">
+<p class="eyebrow">SECURITY · BIRD’S-EYE VIEW</p>
+<h2>The OWASP Top 10 for LLM apps (2025) is your checklist</h2>
+</div>
+<div class="g2" style="gap:14px 40px">
+<div class="lbar pop" style="--i:1"><p class="num">01</p><p class="lbtext ink"><b>Prompt injection</b>: direct and indirect</p><p class="tag def">★</p></div>
+<div class="lbar pop" style="--i:2"><p class="num">06</p><p class="lbtext ink"><b>Excessive agency</b>: too many tools or permissions</p><p class="tag def">★</p></div>
+<div class="lbar pop" style="--i:3"><p class="num">02</p><p class="lbtext ink"><b>Sensitive information disclosure</b></p><p class="tag def">★</p></div>
+<div class="lbar pop" style="--i:4"><p class="num">10</p><p class="lbtext ink"><b>Unbounded consumption</b>: cost and denial of service</p><p class="tag def">★</p></div>
+<div class="lbar pop" style="--i:5"><p class="num">05</p><p class="lbtext ink"><b>Improper output handling</b>: output run as SQL, HTML or shell</p><p class="tag def">★</p></div>
+<div class="lbar pop" style="--i:6"><p class="num">07</p><p class="lbtext ink"><b>System prompt leakage</b>: no secrets in prompts</p><p class="tag com">◐</p></div>
+<div class="lbar pop" style="--i:7"><p class="num">08</p><p class="lbtext ink"><b>Vector and embedding weaknesses</b>: RAG leaks</p><p class="tag com">◐</p></div>
+<div class="lbar pop" style="--i:8"><p class="num">09</p><p class="lbtext ink"><b>Misinformation</b>: confident wrong answers</p><p class="tag com">◐</p></div>
+<div class="lbar pop" style="--i:9"><p class="num">03</p><p class="lbtext ink"><b>Supply chain</b>: models, packages, plugins</p><p class="tag adv">○</p></div>
+<div class="lbar pop" style="--i:10"><p class="num">04</p><p class="lbtext ink"><b>Data and model poisoning</b></p><p class="tag adv">○</p></div>
+</div>
+<p class="note nb fade" style="--i:11">the ★ five map straight onto chapters 2, 3 and 5</p>
+<p class="src">Source: OWASP GenAI Security Project, Top 10 for LLM Applications 2025.</p>
+<aside>Read the starred items as connections back through the deck. Excessive agency is a chapter 2 tool-design problem. Sensitive disclosure and vector weaknesses are chapter 3 context problems; RAG stores must respect who is allowed to see what. Unbounded consumption is the chapter 5 budget and rate-limit problem. Improper output handling means treating model output like any untrusted user input.</aside>
+</section>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speculative Decoding · Concepts in Motion</title><!--HEAD--><div class="wrap">
+  <nav class="crumb"><a href="../index.html">← Concepts in Motion</a><span>·</span><span>Inference</span></nav>
+  <h1 style="margin-top:14px">Speculative decoding</h1>
+  <p class="lede">A small, fast model guesses the next few words; the big model checks all the guesses in one go and keeps the ones it agrees with. The text comes out the same as the big model would have written, only sooner.</p>
+
+  <div class="stagecard">
+    <div class="stage" id="stage"><svg role="img" aria-label="Animated diagram of speculative decoding: a draft model proposes tokens and a large model verifies them in one pass"></svg></div>
+<!--CTRL-->
+  <div class="grid2">
+    <div class="panel remember"><h2>Remember this</h2><ul>
+      <li>A small <b>draft model</b> proposes the next k tokens cheaply; the big <b>target model</b> checks all k in <b>one</b> parallel pass.</li>
+      <li>Keep the guesses up to the first disagreement, take the big model’s own token at that point, and throw the rest away.</li>
+      <li>The output follows <b>exactly</b> the big model’s distribution. It is a speed trick, not a quality trade.</li>
+      <li>The gain depends on the <b>acceptance rate</b> (how often a guess is kept) and on how cheap the draft is. A poor draft can make things slower.</li>
+    </ul></div>
+    <div class="panel"><h2>Numbers that matter</h2><ul>
+      <li>Expected tokens per big pass: <span class="num">(1 − α^(k+1)) ÷ (1 − α)</span>, with acceptance rate α and k guesses</li>
+      <li>α = 0.8, k = 4: <span class="num">1 + 0.8 + 0.64 + 0.512 + 0.4096 = 3.36</span> tokens</li>
+      <li>Draft at 1/20 the cost: a round costs <span class="num">4 × 0.05 + 1 = 1.2</span> big passes → <span class="num">3.36 ÷ 1.2 = 2.8×</span> faster</li>
+      <li>α = 0.6 → <span class="num">1.92×</span>; α = 0.9 → <span class="num">3.41×</span>; the ceiling per pass is <span class="num">k + 1 = 5</span> tokens</li>
+    </ul></div>
+  </div>
+
+  <details class="deeper"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="body"><ul>
+    <li><b>The exact rule.</b> Draw x from the draft distribution q. Accept with probability min(1, p(x) ÷ q(x)), where p is the target’s distribution. On rejection, sample from the normalised residual max(0, p − q). The result is distributed exactly as p (Leviathan et al. 2023, “Fast Inference from Transformers via Speculative Decoding”; Chen et al. 2023, “Accelerating Large Language Model Decoding with Speculative Sampling”).</li>
+    <li><b>Acceptance rate.</b> Per position, α = Σ min(p, q) = 1 − total-variation distance between p and q. With α treated as independent across positions, expected tokens per target pass is (1 − α^(γ+1)) ÷ (1 − α) and the wall-time improvement is that divided by (γc + 1), where γ is the number of drafted tokens and c the draft-to-target cost ratio. In practice α varies by position, so good systems adapt γ.</li>
+    <li><b>When it breaks.</b> It spends more total arithmetic per accepted token: rejected guesses are wasted and each verification scores γ + 1 positions. It wins when the target is memory-bound (low load, latency-sensitive). On a heavily batched, compute-bound server the gain shrinks and can go negative.</li>
+    <li><b>Subtle misconception.</b> “Lossless” means the same distribution, not the same string as a non-speculative run with the same random seed. And with greedy decoding a guess is kept only if it equals the target’s top choice, so sampling temperature and the draft’s calibration both move α.</li>
+    <li><b>What production systems do (2025–26).</b> Separate draft models (vLLM, Hugging Face assisted generation); prompt-lookup or n-gram drafts for edit and retrieval tasks where the output copies the input; self-drafting with extra heads or early exits (Medusa, EAGLE, LayerSkip), which avoid hosting a second model. Leviathan et al. report 2–3× on T5-XXL with identical outputs.</li>
+  </ul>
+  <div class="iq"><b>Interview question:</b> “With α = 0.8 and a draft at 1/20 the cost, is k = 4, 8 or 16 best?”<br><b>Answer:</b> k = 8. Speed-ups are 3.36 ÷ 1.2 = 2.80×, 4.33 ÷ 1.4 = 3.09× and 4.89 ÷ 1.8 = 2.72×. Tokens per pass saturate at 1 ÷ (1 − α) = 5 while the draft cost keeps growing linearly.</div>
+  </div></details>
+
+  <h2 style="margin-top:30px">Flash revision</h2>
+  <div class="cards">
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Why can the big model check k guesses in one pass?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">The guessed tokens already exist, so it can score every position in parallel, just as it reads a prompt in prefill.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">What happens at the first wrong guess?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">Everything before it is kept, the big model’s own token replaces it, and the guesses after it are discarded.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Does speculative decoding change the output quality?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">No. The output follows exactly the big model’s distribution; only the speed changes.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">Expected tokens per big pass for α = 0.8, k = 4?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">(1 − 0.8⁵) ÷ (1 − 0.8) = 0.67232 ÷ 0.2 = 3.36 tokens.</span></div></div></button>
+    <button class="flip" type="button"><div class="in"><div class="f"><span class="q">When can it be slower than normal decoding?</span><span class="hint">Tap to flip</span></div><div class="b"><span class="a">When guesses are rarely accepted or the draft is costly: α = 0.3 with a draft at 1/5 the cost gives 1.43 ÷ 1.8 = 0.79×.</span></div></div></button>
+  </div>
+  <div class="foot"><span>Deeper: <a href="https://claude.ai/artifact/L8SSZTjkTCQk5YixZYy5FH" target="_blank" rel="noopener">LLM inference notes</a> · related: <a href="llm-inference.html">Prefill and decode</a> · <a href="kv-cache.html">KV cache</a></span><span>Formula: Leviathan et al. 2023 (arXiv 2211.17192). The sentence is an illustrative example.</span></div>
+</div>
+<script src="../anim.js"></script>
+<script>
+(function(){
+/*COMMON*/
+const ctx=['The','cat','sat','on'],draft=['the','mat','and','slept'],big=['the','mat','.','Then','.'],alone=['the','mat','.','It'];
+function ctxRow(y){ctx.forEach((s,k)=>{if(L.w)chip(svg,60+k*100,y,90,44,s,'surface','mid',17);else chip(svg,16+k*84,y,76,30,s,'surface','mid',13.5);});}
+const steps=[
+{title:'The slow way: one big pass per word',body:'A large language model writes one small piece of text (a <b>token</b>, roughly a word) at a time, and each one needs a full run through the whole model. Four tokens means four big runs, one after another. Think of a senior expert writing a letter by hand, one careful word at a time.',
+ draw(svg,t){lay();head('Normal decoding: one big pass per token','One big pass per token');
+  const s=t*4,n=t>=1?4:Math.floor(s),u=t>=1?0:s-n;
+  if(L.w){ctxRow(76);txt(svg,470,104,'… what comes next?',16,'t-muted','start',400);
+   for(let k=0;k<4;k++){const x=80+k*213,done=k<n,act=k===n;box(svg,x,176,200,104,done||act?'clay-soft':null,done||act?'clay':'line',12);
+    if(act)box(svg,x,176,200*u,104,'clay',null,12).setAttribute('opacity',.25);
+    txt(svg,x+100,222,'Big model pass '+(k+1),17,done||act?'t-ink':'t-muted','middle',600);txt(svg,x+100,250,'1 unit of time',15,'t-muted','middle',400);
+    if(done){arrow(svg,x+100,284,x+100,322,'mid');chip(svg,x+45,326,110,46,alone[k],'olive-soft','olive',18,600);}}
+   txt(svg,500,446,`${n} token${n===1?'':'s'} written after ${n} big pass${n===1?'':'es'}`,20,'t-ink','middle',600);
+   txt(svg,500,488,'Every pass has to read the whole big model from memory: that is the slow part',16,'t-muted','middle',400);
+  }else{ctxRow(44);
+   for(let k=0;k<4;k++){const y=92+k*62,done=k<n,act=k===n;box(svg,16,y,196,50,done||act?'clay-soft':null,done||act?'clay':'line',10);
+    if(act)box(svg,16,y,196*u,50,'clay',null,10).setAttribute('opacity',.25);
+    txt(svg,114,y+22,'Big model pass '+(k+1),13.5,done||act?'t-ink':'t-muted','middle',600);txt(svg,114,y+40,'1 unit of time',12.5,'t-muted','middle',400);
+    if(done){arrow(svg,216,y+25,238,y+25,'mid');chip(svg,244,y+8,100,34,alone[k],'olive-soft','olive',14,600);}}
+   txt(svg,180,372,`${n} token${n===1?'':'s'} after ${n} big pass${n===1?'':'es'}`,14.5,'t-ink','middle',600);
+   txt(svg,180,402,'Every pass reads the whole big model',12.5,'t-muted','middle',400);txt(svg,180,420,'from memory: that is the slow part',12.5,'t-muted','middle',400);}
+ }},
+{title:'A small, fast model drafts ahead',body:'Many words are easy to predict: after “The cat sat on”, almost anything would guess “the”. So a much smaller <b>draft model</b> races ahead and guesses the next 4 tokens. Here it costs about a twentieth of the big model per run, so all four guesses together cost only a fifth of one big run. Think of a quick junior drafting the next few words.',
+ draw(svg,t){lay();head('A small draft model guesses 4 tokens ahead','A draft model guesses ahead');
+  const p1=M.seg(t,.5,.75),p2=M.seg(t,.65,.95);
+  if(L.w){ctxRow(76);
+   box(svg,60,160,240,90,'sky-soft','sky',12);txt(svg,180,198,'Small draft model',18,'t-ink','middle',600);txt(svg,180,226,'about 1/20 the cost per pass',15,'t-muted','middle',400);
+   arrow(svg,304,205,340,205,'sky');draft.forEach((s,k)=>dchip(G(M.seg(t,.05+k*.1,.2+k*.1)),348+k*146,182,132,46,s,'sky-soft','sky',18));
+   txt(svg,348,276,'4 quick guesses, not yet trusted',15,'t-muted','start',400);
+   txt(svg,150,336,'4 draft passes',16,'t-muted','start',500);box(svg,150,346,600,30,'line',null,7);box(svg,150,346,120*p1,30,'sky',null,7);txt(svg,150+120*p1+10,368,fmt(.2*p1,2)+' units',17,'t-ink','start',600);
+   txt(svg,150,410,'1 big-model pass',16,'t-muted','start',500);box(svg,150,420,600,30,'line',null,7);box(svg,150,420,600*p2,30,'clay',null,7);txt(svg,150+600*p2+10,442,fmt(p2,2)+' unit',17,'t-ink','start',600);
+   txt(svg,500,506,'Easy words such as “the” and “mat” are easy for a small model too',16,'t-muted','middle',400);
+  }else{ctxRow(44);
+   box(svg,16,90,328,52,'sky-soft','sky',10);txt(svg,180,112,'Small draft model',14,'t-ink','middle',600);txt(svg,180,131,'about 1/20 the cost per pass',12.5,'t-muted','middle',400);
+   draft.forEach((s,k)=>dchip(G(M.seg(t,.05+k*.1,.2+k*.1)),16+k*84,158,76,32,s,'sky-soft','sky',13.5));
+   txt(svg,180,212,'4 quick guesses, not yet trusted',12.5,'t-muted','middle',400);
+   txt(svg,16,256,'4 draft passes',13,'t-muted','start',500);box(svg,16,264,250,22,'line',null,6);box(svg,16,264,50*p1,22,'sky',null,6);txt(svg,16+50*p1+8,281,fmt(.2*p1,2)+' units',14,'t-ink','start',600);
+   txt(svg,16,322,'1 big-model pass',13,'t-muted','start',500);box(svg,16,330,250,22,'line',null,6);box(svg,16,330,250*p2,22,'clay',null,6);txt(svg,16+250*p2+8,347,fmt(p2,2)+' unit',14,'t-ink','start',600);
+   txt(svg,180,400,'Easy words such as “the” and “mat”',12.5,'t-muted','middle',400);txt(svg,180,418,'are easy for a small model too',12.5,'t-muted','middle',400);}
+ }},
+{title:'The big model checks all four at once',body:'Writing must happen one token at a time, but <b>checking</b> does not: once the guesses exist, the big model can look at all of them in a <b>single run</b> and say, for every position, which token it would have written itself. That is like the senior expert glancing over the junior’s draft instead of writing each word.',
+ draw(svg,t){lay();head('One big pass scores every guess in parallel','One big pass checks all 4');
+  const pm=M.seg(t,.1,.45);
+  if(L.w){const X=k=>54+k*100;ctx.forEach((s,k)=>chip(svg,X(k),76,92,44,s,'surface','mid',17));draft.forEach((s,k)=>dchip(svg,X(k+4),76,92,44,s,'sky-soft','sky',17));
+   for(let k=0;k<8;k++)ln(svg,X(k)+46,120,X(k)+46,168,'line',2);
+   box(svg,54,168,892,88,'clay-soft','clay',14);box(svg,54,168,892*pm,88,'clay',null,14).setAttribute('opacity',.18);
+   txt(svg,500,206,'Big model: one pass over everything',19,'t-ink','middle',600);txt(svg,500,234,'all positions side by side, like reading a prompt',15,'t-muted','middle',400);
+   big.forEach((s,k)=>{const g=G(M.seg(t,.5+k*.06,.65+k*.06));ln(g,X(k+4)+46,256,X(k+4)+46,300,'clay',2);chip(g,X(k+4),300,92,44,s,'surface','clay',17,600);});
+   txt(svg,440,328,'the big model’s own choice at each position →',15,'t-muted','end',400);
+   const g=G(M.seg(t,.85,1));txt(g,X(8)+46,372,'bonus',15,'t-muted','middle',400);
+   txt(g,500,440,'1 big pass = a verdict on all 4 guesses, plus 1 extra token',20,'t-ink','middle',600);
+   txt(g,500,480,'Parallel checking works because the tokens to check already exist',16,'t-muted','middle',400);
+  }else{txt(svg,180,58,'“The cat sat on …”',14,'t-ink','middle',500);
+   txt(svg,85,88,'Draft guess',12.5,'t-muted','middle',500);txt(svg,265,88,'Big model’s pick',12.5,'t-muted','middle',500);
+   box(svg,196,98,138,208,'clay-soft','clay',12);box(svg,196,98,138,208*pm,'clay',null,12).setAttribute('opacity',.18);
+   for(let k=0;k<5;k++){const y=106+k*40;if(k<4)dchip(svg,26,y,118,32,draft[k],'sky-soft','sky',14);else txt(svg,85,y+21,'(bonus)',12.5,'t-muted','middle',400);
+    if(k<4)arrow(svg,148,y+16,192,y+16,'mid',1.5);chip(G(M.seg(t,.5+k*.06,.65+k*.06)),206,y,118,32,big[k],'surface','clay',14,600);}
+   const g=G(M.seg(t,.85,1));txt(g,180,346,'1 big pass = a verdict on all 4 guesses',14,'t-ink','middle',600);txt(g,180,368,'plus 1 extra token',14,'t-ink','middle',600);
+   txt(g,180,404,'Parallel checking works because the',12.5,'t-muted','middle',400);txt(g,180,422,'tokens to check already exist',12.5,'t-muted','middle',400);}
+ }},
+{title:'Keep what matches, fix the first miss',body:'Compare guess and verdict from left to right. “the” matches, “mat” matches: both are kept. The third guess, “and”, is not what the big model would have written, so it is replaced by the big model’s own token, “.”. Anything after a miss was built on a wrong word, so it is thrown away. Result: <b>3 tokens from one big run</b>.',
+ draw(svg,t){lay();head('Accept the matching start, correct the first miss','Keep matches, fix first miss');
+  const ok=[1,1,0],pv=k=>M.seg(t,.1+k*.15,.25+k*.15),fin=G(M.seg(t,.65,.9)),end=G(M.seg(t,.85,1));
+  if(L.w){const X=k=>54+k*100;ctx.forEach((s,k)=>chip(svg,X(k),76,92,44,s,'surface','mid',17));
+   txt(svg,440,170,'draft guess vs big model’s pick →',15,'t-muted','end',400);
+   draft.forEach((s,k)=>{const g=G(k===3?1-.65*M.seg(t,.5,.65):1);dchip(g,X(k+4),76,92,44,s,'sky-soft','sky',17);});
+   big.forEach((s,k)=>{const g=G(k>2?1-.75*M.seg(t,.5,.65):1);chip(g,X(k+4),196,92,44,s,'surface','clay',17,600);});
+   ok.forEach((o,k)=>{const g=G(pv(k));mark(g,X(k+4)+46,158,o,10);});
+   txt(G(M.seg(t,.5,.65)),X(7)+50,164,'discarded',15,'t-muted','middle',400);
+   txt(fin,54,318,'Kept:',17,'t-ink','start',600);ctx.forEach((s,k)=>chip(fin,X(k)+70,290,92,44,s,'surface','mid',17));
+   chip(fin,X(4)+70,290,92,44,'the','olive-soft','olive',17,600);chip(fin,X(5)+70,290,92,44,'mat','olive-soft','olive',17,600);chip(fin,X(6)+70,290,92,44,'.','clay-soft','clay',17,600);
+   ctxt(fin,X(5)+66,362,'2 accepted guesses',15,'olive');ctxt(fin,X(6)+116,388,'+ 1 from the big model',15,'clay','start');
+   path(fin,`M${X(6)+116} 338V384H${X(6)+124}`,'clay',1.5);
+   txt(end,500,462,'3 new tokens for 1 big pass + 4 cheap draft passes',20,'t-ink','middle',600);
+   txt(end,500,502,'Had all 4 guesses matched: 4 + the bonus token = 5 tokens',16,'t-muted','middle',400);
+  }else{txt(svg,180,56,'“The cat sat on …”',14,'t-ink','middle',500);txt(svg,75,84,'Draft guess',12.5,'t-muted','middle',500);txt(svg,205,84,'Big model’s pick',12.5,'t-muted','middle',500);
+   for(let k=0;k<4;k++){const y=94+k*40;dchip(G(k===3?1-.65*M.seg(t,.5,.65):1),20,y,110,32,draft[k],'sky-soft','sky',14);
+    chip(G(k===3?1-.75*M.seg(t,.5,.65):1),150,y,110,32,big[k],'surface','clay',14,600);
+    if(k<3)mark(G(pv(k)),300,y+16,ok[k],8);else txt(G(M.seg(t,.5,.65)),302,y+21,'discarded',12.5,'t-muted','middle',400);}
+   txt(fin,20,288,'Kept:',13.5,'t-ink','start',600);chip(fin,70,268,84,32,'the','olive-soft','olive',14,600);chip(fin,162,268,84,32,'mat','olive-soft','olive',14,600);chip(fin,254,268,84,32,'.','clay-soft','clay',14,600);
+   ctxt(fin,158,322,'2 accepted guesses',12.5,'olive');ctxt(fin,296,322,'big’s fix',12.5,'clay');
+   txt(end,180,366,'3 new tokens from 1 big pass',14.5,'t-ink','middle',600);txt(end,180,388,'+ 4 cheap draft passes',13.5,'t-ink','middle',500);
+   txt(end,180,424,'Had all 4 matched: 4 + bonus = 5 tokens',12.5,'t-muted','middle',400);}
+ }},
+{title:'Same answer as the big model on its own',body:'Every token that survives is one the big model itself approved or wrote, so the text is what it would have produced alone. When a model picks words with a pinch of randomness (<b>sampling</b>), the rule becomes: keep a guess with a probability equal to how much the big model likes it relative to the draft, capped at 100%. The maths then guarantees the big model’s odds exactly.',
+ draw(svg,t){lay();head('The output is the big model’s, just sooner','Same output, just sooner');
+  const eq=G(M.seg(t,.3,.5)),bx=G(M.seg(t,.45,.7)),pb=M.seg(t,.55,.9),end=G(M.seg(t,.85,1)),out=['the','mat','.'];
+  if(L.w){txt(svg,60,92,'Big model alone · 3 big passes',16,'t-muted','start',500);out.forEach((s,k)=>chip(svg,60+k*110,102,100,42,s,'olive-soft','olive',17,600));
+   txt(svg,560,92,'Draft + check · 1 big pass',16,'t-muted','start',500);out.forEach((s,k)=>chip(G(M.seg(t,k*.08,.2+k*.08)),560+k*110,102,100,42,s,'olive-soft','olive',17,600));
+   ctxt(eq,470,132,'=',34,'olive');
+   box(bx,60,180,880,250,'surface','line',16);txt(bx,500,214,'If words are picked with some randomness (sampling)',18,'t-ink','middle',600);
+   [[.6,.9,'always keep','90 ÷ 60 is above 1, so 100%'],[.6,.3,'keep half the time','30 ÷ 60 = 50%']].forEach((c,i)=>{const x=90+i*430;
+    txt(bx,x,252,'draft gave this word',15,'t-muted','start',400);box(bx,x+170,238,200,18,'line',null,5);box(bx,x+170,238,200*c[0]*pb,18,'sky',null,5);txt(bx,x+170+200*c[0]+8,253,'60%',15,'t-ink','start',600);
+    txt(bx,x,284,'big model gives it',15,'t-muted','start',400);box(bx,x+170,270,200,18,'line',null,5);box(bx,x+170,270,200*c[1]*pb,18,'clay',null,5);txt(bx,x+170+200*c[1]+8,285,Math.round(c[1]*100)+'%',15,'t-ink','start',600);
+    ctxt(bx,x,326,'→ '+c[2],18,i?'amber':'olive','start');txt(bx,x,352,c[3],15,'t-muted','start',400);});
+   txt(bx,500,404,'A dropped word is redrawn from the words the draft under-rated',16,'t-muted','middle',400);
+   txt(end,500,480,'Result: exactly the big model’s odds for every word. Speed changes, quality does not.',18,'t-ink','middle',600);
+  }else{txt(svg,18,56,'Big model alone · 3 big passes',12.5,'t-muted','start',500);out.forEach((s,k)=>chip(svg,18+k*110,64,100,28,s,'olive-soft','olive',13.5,600));
+   txt(svg,18,116,'Draft + check · 1 big pass',12.5,'t-muted','start',500);out.forEach((s,k)=>chip(G(M.seg(t,k*.08,.2+k*.08)),18+k*110,124,100,28,s,'olive-soft','olive',13.5,600));
+   ctxt(eq,180,176,'= identical text',14,'olive');
+   box(bx,14,192,332,206,'surface','line',12);txt(bx,180,216,'If words are picked with randomness',13.5,'t-ink','middle',600);
+   [[.6,.9,'always keep'],[.6,.3,'keep 30 ÷ 60 = half the time']].forEach((c,i)=>{const y=232+i*72;
+    txt(bx,28,y+12,'draft',12.5,'t-muted','start',400);box(bx,76,y+2,180,12,'line',null,4);box(bx,76,y+2,180*c[0]*pb,12,'sky',null,4);txt(bx,76+180*c[0]+6,y+13,'60%',12.5,'t-ink','start',600);
+    txt(bx,28,y+30,'big',12.5,'t-muted','start',400);box(bx,76,y+20,180,12,'line',null,4);box(bx,76,y+20,180*c[1]*pb,12,'clay',null,4);txt(bx,76+180*c[1]+6,y+31,Math.round(c[1]*100)+'%',12.5,'t-ink','start',600);
+    ctxt(bx,28,y+52,'→ '+c[2],13.5,i?'amber':'olive','start');});
+   txt(bx,180,388,'dropped words are fairly redrawn',12.5,'t-muted','middle',400);
+   txt(end,180,428,'Exactly the big model’s odds:',13.5,'t-ink','middle',600);txt(end,180,448,'speed changes, quality does not',13.5,'t-ink','middle',600);}
+ }},
+{title:'How many tokens does one big pass buy?',body:'Call the chance that a guess is accepted the <b>acceptance rate</b>, written α (alpha). Say α = 0.8. You always get 1 token (the big model’s own). The 1st guess adds one 80% of the time, the 2nd only if the 1st also passed (0.8 × 0.8 = 0.64), and so on. Add them up: <b>3.36 tokens per big run</b>. The shortcut formula is (1 − α⁵) ÷ (1 − α).',
+ draw(svg,t){lay();head('Expected tokens per big pass','Expected tokens per big pass');
+  const parts=[1,.8,.64,.512,.4096],lab=P(['1','0.8','0.64','0.51','0.41'],['1','.8','.64','.51','.41']),sub=['always','1st guess','2nd','3rd','4th'],sc=P(220,78),x0=P(90,15),y=P(100,84),h=P(54,36);
+  txt(svg,L.W/2,P(82,54),P('Each guess is accepted 80% of the time (acceptance rate α = 0.8), 4 guesses per round','Guess accepted 80% of the time (α = 0.8)'),P(16,12.5),'t-muted','middle',400);
+  if(!L.w)txt(svg,180,72,'4 guesses per round',12.5,'t-muted','middle',400);
+  let x=x0,tot=0;parts.forEach((v,k)=>{const p=M.seg(t,k*.1,k*.1+.2);if(p>0){const g=G(p);box(g,x+1,y,v*sc-2,h,k?'sky-soft':'clay-soft',k?'sky':'clay',6);txt(g,x+v*sc/2,y+h/2+P(6,5),lab[k],P(17,12.5),'t-ink','middle',600);
+    if(L.w)txt(g,x+v*sc/2,y+h+22,sub[k],15,'t-muted','middle',400);tot+=v*p;}x+=v*sc;});
+  txt(svg,x+P(12,8),y+h/2+P(8,5),'= '+fmt(tot,2),P(22,14.5),'t-ink','start',600);
+  if(!L.w)txt(svg,180,y+h+20,'big model’s token + 4 guesses, each less likely',12.5,'t-muted','middle',400);
+  txt(G(M.seg(t,.45,.6)),L.W/2,P(222,174),'1 + α + α² + α³ + α⁴ = (1 − α⁵) ÷ (1 − α)',P(18,13),'t-ink','middle',500);
+  const tb=M.seg(t,.5,1);bars(tb,[['α = 0.6 · a weak draft',2.3056,'mid'],['α = 0.8',3.3616,'sky'],['α = 0.9 · a strong draft',4.0951,'olive']],5,' tokens',{dec:2,y0:P(282,220),gap:P(70,60),h:P(34,24),mw:P(600,230)});
+  if(L.w)txt(G(M.seg(t,.85,1)),500,520,'The ceiling is 4 + 1 = 5 tokens, reached only if every guess is right',16,'t-muted','middle',400);
+  else{const g=G(M.seg(t,.85,1));txt(g,180,414,'Ceiling: 4 + 1 = 5 tokens,',12.5,'t-muted','middle',400);txt(g,180,432,'only if every guess is right',12.5,'t-muted','middle',400);}
+ }},
+{title:'The real speed-up: the draft is not free',body:'One round costs 4 draft runs at a twentieth each, plus 1 big run: 4 × 0.05 + 1 = <b>1.2 big runs</b>. With α = 0.8 that buys 3.36 tokens, so the speed-up is 3.36 ÷ 1.2 = <b>2.8×</b>. A weaker draft earns less, and a poor or expensive one can make things <b>slower</b>, so measure the acceptance rate on your own traffic.',
+ draw(svg,t){lay();head('Speed-up = tokens per round ÷ cost of a round','Speed-up = tokens ÷ round cost');
+  if(L.w)txt(svg,500,84,'One round = 4 draft passes (1/20 each) + 1 big pass = 4 × 0.05 + 1 = 1.2 big passes',16,'t-muted','middle',400);
+  else{txt(svg,180,54,'One round = 4 draft passes (1/20 each)',12.5,'t-muted','middle',400);txt(svg,180,72,'+ 1 big pass = 4 × 0.05 + 1 = 1.2',12.5,'t-muted','middle',400);}
+  bars(t,[['α = 0.3 · draft rarely right',1.1876,'mid'],['α = 0.6',1.9213,'sky'],['α = 0.8',2.8013,'olive'],['α = 0.9 · draft usually right',3.4126,'olive']],4,'×',{dec:2,y0:P(132,110),gap:P(76,64),h:P(36,24)});
+  const g=G(M.seg(t,.8,1));
+  if(L.w){txt(g,500,458,'α = 0.8:  3.36 tokens ÷ 1.2 = 2.8× faster',20,'t-ink','middle',600);
+   txt(g,500,498,'A poor, costly draft loses: α = 0.3 with a draft at 1/5 the cost gives 0.79×',16,'t-muted','middle',400);}
+  else{txt(g,180,378,'α = 0.8: 3.36 ÷ 1.2 = 2.8× faster',14.5,'t-ink','middle',600);
+   txt(g,180,410,'A poor, costly draft loses: α = 0.3',12.5,'t-muted','middle',400);txt(g,180,428,'with a draft at 1/5 the cost → 0.79×',12.5,'t-muted','middle',400);}
+ }}
+];
+M.player({svg,steps,stepMs:3600});M.flips();
+})();
+</script>
+</body></html>

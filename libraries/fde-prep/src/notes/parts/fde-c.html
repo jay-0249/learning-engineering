@@ -1,0 +1,53 @@
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check: the role’s critics and the evidence</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th><th>Takeaway for interviews</th></tr></thead>
+    <tbody>
+      <tr><td>FDE demand is exploding</td><td>Mixed</td><td>Growth of 350% to 1,000%+ depending on the counter; Indeed’s economist notes totals are “only in the thousands”</td><td>Real trend from a small base.</td></tr>
+      <tr><td>FDEs build product, not services</td><td>Mixed</td><td>OpenAI shows reuse (90% custom code removed); a16z warns many “Palantir for X” startups become “consulting firms in SaaS clothing”; CRV names the professional-services trap; Flybridge: often a crutch for weak product-market fit</td><td>Talk about what you codified and fed back to product.</td></tr>
+      <tr><td>It’s a great engineering job</td><td>Mixed</td><td>Pragmatic Engineer (2026): a recruiter estimates ~10% of engineers want it; some hires disappointed; travel drives burnout (LeadDev); Blind reports 50–60 h weeks on deployment (community)</td><td>Show you want the customer side, not just the title.</td></tr>
+      <tr><td>Customer case-study metrics</td><td>Unverified</td><td>Mostly vendor or customer self-reports (see the independent checks across the library)</td><td>Quote with source; prefer your own measured results.</td></tr>
+      <tr><td>Pilots mostly fail</td><td>Mixed</td><td>MIT’s 95% is widely criticised; McKinsey ~37–39% see EBIT impact; Accenture 23% sustained impact</td><td>Use these to explain the gap the role exists to close, with caveats.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="prep">
+  <h2><span class="num">10</span> Two-week prep plan and library map</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Two weeks</h3><ol><li><b>Days 1–2:</b> the deck end to end; recap slides out loud</li><li><b>Day 3:</b> Foundations &amp; cost: do the napkin maths without notes</li><li><b>Days 4–5:</b> Building Agents + Orchestration; one framework (LangGraph or your target company’s SDK)</li><li><b>Day 6:</b> Memory &amp; RAG concepts; skim the flows playbook</li><li><b>Day 7:</b> Evals; write 20 eval cases for a mock product</li><li><b>Day 8:</b> Observability + Reliability</li><li><b>Day 9:</b> Security; draw the trifecta and Rule of Two for a design</li><li><b>Day 10:</b> three decomposition prompts out loud, timed</li><li><b>Day 11:</b> two system designs end to end with the rubric</li><li><b>Day 12:</b> role-play the four scenarios with a friend</li><li><b>Day 13:</b> six STAR stories; a project deep dive with numbers</li><li><b>Day 14:</b> build something small with a coding agent; review the case curriculum top 5</li></ol></div>
+    <div class="tbl"><table>
+      <thead><tr><th>If they ask about…</th><th>Go to</th></tr></thead>
+      <tbody>
+        <tr><td>Tokens, cost, model choice</td><td><a href="https://claude.ai/artifact/YNymCgcEuvktntEMUSgBbp">Foundations &amp; cost</a></td></tr>
+        <tr><td>Agents, tools, harnesses</td><td><a href="https://claude.ai/artifact/NfVPu38VeXnrRnYJ9uU2vC">Building Agents</a> · <a href="https://claude.ai/artifact/DfoaTbn2N6Q2D8pSCSt7ex">Orchestration</a></td></tr>
+        <tr><td>Frameworks</td><td><a href="https://claude.ai/artifact/TBViyjqt8iqA6L3nWZHKAh">LangGraph</a> · <a href="https://claude.ai/artifact/C4zPWPFNZCHtUTj13vTWxY">LangChain</a> · <a href="https://claude.ai/artifact/VwsyVXf79KL3wqNRD5w5CE">ADK</a></td></tr>
+        <tr><td>Memory, RAG, context</td><td><a href="https://claude.ai/artifact/YDWFWk4p5fETAWGhN7SLSs">Concepts</a> · <a href="https://claude.ai/artifact/KYbeA8rKTRqwbC4DeBckP9">Flows</a></td></tr>
+        <tr><td>Evals and judges</td><td><a href="https://claude.ai/artifact/R5oQ9x1PAxbLHmjwAE25wb">Evals</a></td></tr>
+        <tr><td>Monitoring, incidents, SLOs</td><td><a href="https://claude.ai/artifact/KRTG5SroE9Dvr3WdXFvGft">Observability</a> · <a href="https://claude.ai/artifact/RD1snww8LCawQDGBLJFMXp">Reliability</a></td></tr>
+        <tr><td>Prompt injection, compliance</td><td><a href="https://claude.ai/artifact/7928hMpD6fK26e1yCgXkZV">Security</a> · governance flow in Flows</td></tr>
+        <tr><td>Voice, image, video, code products</td><td><a href="https://claude.ai/artifact/QaY6CKnoxykHY9JGaVEk1Z">Field Guide</a></td></tr>
+        <tr><td>“Tell me about a case you studied”</td><td><a href="https://claude.ai/artifact/TLpd6KHarrccYBLx3ht9Nr">Case-Study Curriculum</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="pg" id="cheat">
+  <h2><span class="num">11</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Every round</h3><ul><li>Clarify before solving</li><li>Baseline → KPI → eval set</li><li>Simplest thing that works; no AI if not needed</li><li>Human in the loop by risk tier</li><li>Shadow → assisted → sampled → automated</li></ul></div>
+    <div><h3>Numbers to have ready</h3><ul><li>Support bot: ~$0.03/conversation on Sonnet with caching</li><li>20–50 eval tasks from real failures to start</li><li>pass^k: 75% per try → 42% for three in a row</li><li>Vendor quality = upper bound; vendor security = lower bound on risk</li></ul></div>
+    <div><h3>Say it</h3><ul><li>“What does phase one have to prove?”</li><li>“I’d measure cost per resolved task against the human baseline.”</li><li>“What did we codify for the next customer?”</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read on primary pages (25 Nov 2026):</b> OpenAI “What forward deployed engineering means at OpenAI” (Oct 2026) and FDE, FDSWE and Deployment Lead postings · OpenAI “Identifying and scaling AI use cases”, “AI in the Enterprise”, “A practical guide to building agents” · Anthropic careers listings, “Building effective agents”, “Demystifying evals for AI agents”; Anthropic + Accenture “Deploying AI from pilot to production” (Sep 2026) · Chip Huyen “Building a Generative AI Platform”, “Common pitfalls” · Hamel Husain field guide, evals FAQ, LLM-judge posts · Eugene Yan LLM patterns · Google SRE Workbook (canarying)</li>
+    <li><b>Secondary / community (hosts blocked or community sources):</b> Pragmatic Engineer FDE articles · a16z (Andrusko, Schmidt, job-titles piece) · First Round Review · CRV, Flybridge, Thomas Otter · Insight Partners · LeadDev · job-posting growth figures (Indeed via FT/Fast Company/Business Insider, Lightcast via Fortune, Bloomberry, Paraform) · Anthropic, Palantir, Scale, Sierra, Decagon, Harvey, Glean, Cohere postings via aggregators · Sierra “The AI-native interview” · interview-loop reports from Exponent, IGotAnOffer, DesignGurus, Glassdoor, Blind, Taro · MIT NANDA, McKinsey, BCG, Gartner coverage</li>
+  </ul>
+  <p style="margin-top:10px">No lab publishes its interview questions or rubrics; prompts here are candidate-reported or practice prompts and are labelled as such.</p>
+</footer>
+</div>

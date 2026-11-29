@@ -1,0 +1,22 @@
+<section id="s-why">
+<div class="head">
+<p class="eyebrow">SECURITY · FIRST PRINCIPLES</p>
+<h2>Why prompt injection is still unsolved</h2>
+</div>
+<div class="row" style="gap:12px;align-items:stretch">
+<div class="box b pop" style="--i:1;flex:1"><p class="bt">System prompt</p><p class="sm">yours, trusted</p></div>
+<div class="box pop" style="--i:2;flex:1"><p class="bt">User message</p><p class="sm">semi-trusted</p></div>
+<div class="box o pop" style="--i:3;flex:1"><p class="bt">Retrieved PDF</p><p class="sm">untrusted</p></div>
+<div class="box o pop" style="--i:4;flex:1"><p class="bt">Tool result</p><p class="sm">untrusted</p></div>
+</div>
+<div class="row" style="gap:16px;align-items:center">
+<x-shape kind="arrow-down" class="arrd"></x-shape>
+<p class="txt ink"><b>All of it becomes one flat stream of tokens.</b> Nothing in the stream marks which parts are instructions and which are data.</p>
+</div>
+<div class="g2" style="gap:28px">
+<div class="card y pop" style="--i:5"><p class="quote">“In application security, 99% is a failing grade.”</p><p class="who">Simon Willison</p><p class="sm">Filters and classifiers are probabilistic, and attackers keep retrying. Anthropic reported that even with improved safeguards, its internal adaptive attacker succeeded about 1–2% of the time against its browser agent; a later professional red team reached ~18% on Opus 4.5.</p></div>
+<div class="card b pop" style="--i:6"><p class="bt">So the fix is architectural</p><p class="sm">Don’t rely on spotting bad text. Assume the model will sometimes be fooled, and design so a fooled model cannot do serious damage.</p><p class="so">limit what it can do, not what it can read</p></div>
+</div>
+<p class="src">Sources: Simon Willison’s prompt-injection series; Anthropic, prompt-injection defenses for browser use (Nov 2025); Beurer-Kellner et al. 2025.</p>
+<aside>This is the single most important security idea for LLM systems. In classic web security you can separate code from data with parameterized queries. With LLMs there is no equivalent separation yet. The design-patterns paper puts the principle as: once an agent has ingested untrusted input, it must be constrained so that input cannot trigger consequential actions.</aside>
+</section>

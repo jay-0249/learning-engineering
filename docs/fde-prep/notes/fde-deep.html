@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDE Interview Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="xp-css">
+details.xp{margin:22px 0 6px;background:var(--card,#fff);border:2px dashed var(--pen,#2E64B0);border-radius:14px;padding:0;min-width:0}
+details.xp>summary{cursor:pointer;list-style:none;padding:12px 18px;font-family:var(--hand,inherit);font-weight:700;font-size:1.05em;color:var(--ink,inherit);display:flex;align-items:center;gap:10px}
+details.xp>summary::-webkit-details-marker{display:none}
+details.xp>summary::before{content:"+";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hl3,#CFE0F6);font-weight:700;flex:none}
+details.xp[open]>summary::before{content:"\2212"}
+details.xp>summary .lvl{margin-left:auto;font-family:var(--mono,monospace);font-size:.72em;font-weight:400;opacity:.75;letter-spacing:.05em;text-transform:uppercase}
+details.xp .xpb{padding:0 18px 16px;min-width:0;overflow-wrap:anywhere}
+details.xp ul{margin:0;padding-left:1.15em} details.xp li{margin:6px 0}
+details.xp .iq{margin-top:12px;background:var(--hl3,#CFE0F6);border-radius:10px;padding:10px 14px}
+</style>
+<style>
+/* Layout: a field notebook — dotted paper, one chapter per product type, each chapter following the same template (built → constraints → evaluated → recipe). */
+:root{
+  --paper:#FAF9F4; --dot:#D9D6CB; --ink:#1F2E4D; --soft:#4E5B73; --pen:#2E64B0;
+  --red:#B8402B; --hl:#FFE27A; --hl2:#BFE3C9; --hl3:#CFE0F6; --peach:#F8DCC8;
+  --card:#FFFFFF; --line:#C9C3B4; --codebg:#1F2E4D; --codefg:#EEF1F7; --codecm:#FFD866;
+  --display:'Caveat','Segoe Print','Bradley Hand',cursive;
+  --hand:'Kalam','Segoe Print','Comic Sans MS',cursive;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:24px 24px;color:var(--ink);font-family:var(--hand);font-size:18px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--pen)}
+a:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,8.5vw,88px)}
+h2{font-size:clamp(36px,5.2vw,54px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h3{font-size:30px}
+h4{font-size:25px;color:var(--pen)}
+p{margin:0}
+ul,ol{margin:4px 0 0;padding-left:22px}
+li{margin:3px 0}
+.muted{color:var(--soft)}
+.hl{background:linear-gradient(transparent 52%,var(--hl) 52%,var(--hl) 92%,transparent 92%);padding:0 2px}
+.red{color:var(--red)}
+.pen{color:var(--pen)}
+code,.mono{font-family:var(--mono);font-size:.82em}
+.num{font-family:var(--display);font-size:32px;color:var(--pen);font-weight:700}
+
+header.top{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.meta{font-family:var(--display);font-size:26px;color:var(--soft);text-align:right;line-height:1.2}
+.lede{font-size:21px;max-width:64ch;margin-top:14px}
+
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);margin:18px 0 8px;padding-block:10px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1.5px dashed var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+nav.toc a{font-family:var(--display);font-size:21px;font-weight:700;text-decoration:none;color:var(--ink);padding:1px 11px;border:1.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;background:var(--card)}
+nav.toc a:hover{background:var(--hl)}
+
+section.pg{margin-top:64px;display:flex;flex-direction:column;gap:20px;scroll-margin-top:110px}
+.sub{font-size:19px;color:var(--soft);max-width:72ch}
+.fam{font-family:var(--display);font-size:24px;color:var(--soft);font-weight:700;letter-spacing:.5px}
+
+.box{background:var(--card);border:2px solid var(--ink);border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:18px 22px;min-width:0}
+.box.y{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+.box.g{background:color-mix(in srgb,var(--hl2) 55%,var(--card))}
+.box.b{background:color-mix(in srgb,var(--hl3) 60%,var(--card))}
+.box.p{background:color-mix(in srgb,var(--peach) 60%,var(--card))}
+.box h3,.box h4{margin-bottom:6px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr} header.top{grid-template-columns:1fr}.meta{text-align:left}}
+
+.tag{display:inline-block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.1;padding:1px 9px;border:1.5px solid var(--ink);border-radius:20px;white-space:nowrap;vertical-align:middle;color:var(--ink)}
+.t-def{background:var(--hl)} .t-com{background:var(--hl3)} .t-adv{background:var(--card)}
+
+.sticky{font-family:var(--display);font-size:27px;line-height:1.15;font-weight:700;background:var(--hl);color:var(--ink);padding:14px 20px;border-radius:4px;box-shadow:4px 6px 0 color-mix(in srgb,var(--ink) 18%,transparent);transform:rotate(-1deg);max-width:520px;align-self:flex-start}
+.sticky.b{background:var(--hl3);transform:rotate(1deg)}
+.sticky.p{background:var(--peach)}
+
+/* pipeline sketch */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .st{flex:1 1 130px;min-width:0;background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;font-size:16px;line-height:1.35}
+.flow .st b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.flow .ar{align-self:center;font-family:var(--display);font-size:30px;color:var(--pen);font-weight:700}
+.flow .st.k{background:color-mix(in srgb,var(--hl) 45%,var(--card))}
+
+/* eval list */
+.evl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.evl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:start;margin:0}
+@media (max-width:640px){.evl li{grid-template-columns:1fr;gap:2px}}
+.weak{color:var(--red)}
+
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;margin:0}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:700;font-size:24px;color:var(--pen);border:2px solid var(--pen);border-radius:50%;width:30px;height:30px;line-height:26px;text-align:center}
+
+.tbl{overflow-x:auto;border:2px solid var(--ink);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:16.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 13px;border-bottom:1.5px dashed var(--line)}
+th{font-family:var(--display);font-size:23px;font-weight:700;background:color-mix(in srgb,var(--hl3) 55%,var(--card))}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:700}
+
+pre{margin:0;background:var(--codebg);color:var(--codefg);font-family:var(--mono);font-size:14.5px;line-height:1.6;padding:16px 18px;border-radius:14px;overflow-x:auto}
+pre .c{color:var(--codecm)}
+.chapter-head{display:flex;flex-direction:column;gap:6px;border-top:3px double var(--ink);padding-top:22px}
+footer{margin-top:64px;font-size:16px;color:var(--soft);border-top:1.5px dashed var(--line);padding-top:14px}
+footer li{margin:3px 0}
+</style>
+<style>
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa details{background:var(--card);border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:10px 16px}
+.qa summary{cursor:pointer;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.2}
+.qa details p{margin-top:8px}
+.gloss{columns:2 340px;column-gap:28px}
+.gloss p{break-inside:avoid;margin:0 0 8px}
+.gloss b{font-family:var(--display);font-size:22px}
+.cheat{border:3px solid var(--ink);border-radius:20px;padding:22px;background:var(--card);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.cheat{grid-template-columns:1fr}}
+nav.toc{flex-wrap:nowrap;overflow-x:auto}
+nav.toc a{flex-shrink:0;white-space:nowrap}
+section.pg{scroll-margin-top:84px}
+code{overflow-wrap:anywhere}
+td:first-child{white-space:normal;min-width:130px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+pre .k{color:#9CC3F0}
+pre{min-width:0;max-width:100%}
+.grid > *{min-width:0}
+.case{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+@media (max-width:760px){.case{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.lyr{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;border:2px solid var(--ink);border-radius:14px 4px 14px 4px;padding:8px 12px;background:var(--card)}
+.lyr>b{font-family:var(--display);font-size:22px;line-height:1.1}
+.lyr>b small{display:block;font-family:var(--hand);font-size:14px;font-weight:400;color:var(--soft)}
+.lyr.k{background:color-mix(in srgb,var(--hl) 40%,var(--card))}
+.lyr.b{background:color-mix(in srgb,var(--hl3) 50%,var(--card))}
+.lyr.p{background:color-mix(in srgb,var(--peach) 50%,var(--card))}
+.chip{display:inline-block;border:1.5px solid var(--ink);border-radius:9px;padding:1px 9px;margin:3px 4px 3px 0;background:var(--paper);font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.down{text-align:center;font-family:var(--display);font-size:24px;line-height:.6;color:var(--pen)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin:8px 0 22px}
+.comp{background:var(--card);border:2px solid var(--ink);border-radius:16px 5px 16px 5px;padding:12px 16px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.comp .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.comp .ch b{font-family:var(--mono);font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.tag{font-family:var(--hand);font-size:14px;border-radius:20px;padding:0 10px;background:var(--hl);color:var(--ink);white-space:nowrap}
+.tag.b{background:var(--hl3)}.tag.p{background:var(--peach)}.tag.g{background:var(--hl2)}
+.comp p{margin:0;font-size:16.5px;line-height:1.45}
+.comp p i{font-family:var(--display);font-style:normal;font-weight:700;font-size:19px;color:var(--pen)}
+.comp pre{font-size:13px;padding:10px 12px;line-height:1.5}
+.comp .trap{color:var(--red)}
+.lh{font-family:var(--display);font-size:28px;margin:18px 0 4px;border-bottom:2px dashed var(--line);padding-bottom:2px}
+.ladder{counter-reset:s;list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin:8px 0 18px}
+.ladder li{counter-increment:s;border:2px dashed var(--ink);border-radius:12px;padding:8px 12px 8px 46px;position:relative;background:var(--card);font-size:16px;line-height:1.35}
+.ladder li::before{content:counter(s);position:absolute;left:10px;top:7px;width:26px;height:26px;border-radius:50%;background:var(--pen);color:var(--paper);font-family:var(--display);font-weight:700;font-size:18px;display:grid;place-items:center}
+.trace{font-family:var(--mono);font-size:14px;line-height:1.55;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 14px 10px 36px;margin:6px 0 16px}
+.trace li span{font-family:var(--hand);font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lyr{grid-template-columns:1fr;gap:4px}}
+.lyr>div{min-width:0}
+.chip{max-width:100%;overflow-wrap:anywhere}
+@media (max-width:640px){.lyr{grid-template-columns:minmax(0,1fr)}}
+.comp pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.box p+p{margin-top:8px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>The FDE interview <span class="pen">deep notes</span></h1>
+    <p class="lede">The capstone volume: what a forward deployed engineer is and why AI labs hire them, what the job measures, real postings and pay, the interview loops, the decomposition, system-design, role-play and behavioural rounds with frameworks and a worked Harbor Mutual example, the deployment playbook, an honest look at the role’s critics, a two-week prep plan and a map from every question type to the library.</p>
+  </div>
+  <p class="meta"><a href="../index.html" target="_blank" style="color:inherit;text-decoration:underline;text-underline-offset:3px">← FDE Prep Library</a><br>Deep-dive library · Vol. 7<br>as of 25 Nov 2026<br>running example: Harbor Mutual</p>
+</header>
+<nav class="toc" aria-label="Sections"><a href="#primer">◎ Start here</a>
+  <a href="#role">1 · The role</a>
+  <a href="#work">2 · The work</a>
+  <a href="#jobs">3 · Postings &amp; loops</a>
+  <a href="#decomp">4 · Decomposition</a>
+  <a href="#sysdesign">5 · System design</a>
+  <a href="#roleplay">6 · Role-play</a>
+  <a href="#playbook">7 · Deployment</a>
+  <a href="#behavioural">8 · Behavioural</a>
+  <a href="#exercises">✎ Exercises</a><a href="#indep">✓ Reality check</a>
+  <a href="#prep">10 · Prep plan</a>
+  <a href="#cheat">11 · Cheat sheet</a>
+</nav>
+
+<section class="pg" id="primer">
+  <h2><span class="num">◎</span> Start here: the ideas in plain English</h2>
+  <p class="sub">For someone who can code but has never worked with customers or sat an FDE loop. Read the boxes in order: first what the job is, then each interview round, then pay. The expert sections below then read as a checklist you understand.</p>
+
+  <div class="grid g2">
+    <div class="box y"><h3>1 · What a forward deployed engineer is</h3><p>A <b>forward deployed engineer</b> (FDE) is a software engineer who works embedded with a customer to get a product (here, AI models and agents) working in that customer’s real systems, then carries the lessons back to the product team. The role started at Palantir in the early 2010s.</p><p>Analogy: a field medic rather than a hospital surgeon: same skills, but working on site, with what is available, under time pressure. Example: an FDE spends three weeks inside a manufacturer, builds evals with its engineers, ships a test-generation tool, and turns the reusable parts into a shared harness. <b>Why it matters:</b> AI labs hire FDEs to close the “deployment gap” between what models can do and what customers reliably use.</p></div>
+
+    <div class="box y"><h3>2 · FDE vs SWE, SE and consultant</h3><p>A <b>software engineer</b> (SWE) builds one product for many customers. A <b>sales or solutions engineer</b> (SE) does technical demos before the sale. A <b>solutions architect</b> advises on design. A <b>consultant</b> bills hours and leaves. The FDE writes production code in the customer’s environment <i>after</i> the sale and feeds learning into the product.</p><p>Analogy: the SE is the estate agent showing the house; the consultant is the surveyor; the FDE is the builder who moves in for a month and fixes it. Test from the notebook: “if billed, it’s consulting”. <b>Why it matters:</b> interviews probe whether you can do both halves: code like a SWE, talk like an SE.</p></div>
+
+    <div class="box"><h3>3 · What the job is measured on</h3><p>Not lines of code. Postings name <b>impact</b> against the customer’s goals, <b>adoption</b>, delivery reliability, reuse across deployments, and owning <b>ROI</b> (return on investment): a <b>baseline</b> (how things are today), a <b>KPI</b> (the business number you move) and before/after measurement.</p><p>Worked, from the notebook’s example: claims take 14 days median; the target is 9. That is a (14 − 9) ÷ 14 ≈ 36% cut in cycle time, a number an executive understands. <b>Why it matters:</b> without a baseline you cannot prove anything changed, and every interview round rewards candidates who ask for one.</p></div>
+
+    <div class="box"><h3>4 · The interview loop</h3><p>A <b>loop</b> is the full series of interviews. No lab publishes its loop; candidate reports describe these stages:</p><ul><li><b>Recruiter screen</b>: motivation, background, travel (25–50% at some labs).</li><li><b>Coding</b>: practical, often building with an AI API.</li><li><b>Decomposition / case</b>: structure a vague problem.</li><li><b>System design</b>: design an AI system end to end.</li><li><b>Customer role-play</b>: a call with a difficult “client”.</li><li><b>Project deep dive</b>: present and defend something you built.</li><li><b>Behavioural / values / hiring manager</b>.</li></ul><p>Sierra has removed algorithm rounds in favour of building with coding agents. <b>Why it matters:</b> each round tests a different muscle; practise each out loud.</p></div>
+
+    <div class="box y"><h3>5 · The decomposition round</h3><p>About 60 minutes, little or no code. You get a vague real problem (“halve emergency dispatch times”) and are scored on structure and trade-offs, not on a final answer. Candidates report it eliminates most otherwise-qualified people.</p><p>The notebook’s framework: <b>clarify</b> (user, decision, baseline, constraints) → <b>decompose</b> the workflow and find the <b>bottleneck</b> → <b>classify</b> each step → <b>prioritise</b> on impact and effort → define an <b>MVP</b> (minimum viable product: the smallest useful thing) → <b>measure</b> → <b>roll out</b> in stages. Analogy: a doctor taking a history before prescribing. <b>Why it matters:</b> the biggest tell is jumping to a solution before asking a single question.</p></div>
+
+    <div class="box"><h3>6 · A mini decomposition, worked</h3><p>Prompt: “A dental chain wants AI to reduce no-shows.” <b>Clarify:</b> 1,200 appointments a week, 12% no-shows (illustrative), so 144 empty slots. Goal: 8%. <b>Decompose:</b> booking → reminder → confirmation → arrival. <b>Bottleneck:</b> a single reminder text two days ahead, with no reply option.</p><p><b>Classify:</b> reminders = rules (no AI); predicting who is likely to miss = simple ML; handling replies (“can I move to Friday?”) = LLM workflow. <b>MVP:</b> two-way reminders that rebook by text, staff confirm. <b>Measure:</b> 12% → 8% is 48 slots a week recovered. <b>Roll out:</b> one clinic first. Notice the AI sits in one step only.</p></div>
+
+    <div class="box"><h3>7 · Classify each step: maybe no AI at all</h3><p>For every step, choose the cheapest tool that works: <b>rules</b> (if/then code), <b>ML</b> (a model trained on past data, e.g. predicting risk), an <b>LLM workflow</b> (fixed steps using a language model, e.g. extracting fields), an <b>agent</b> (the model chooses steps), or <b>no AI</b> (fix the process, the form, the handoff).</p><p>Example: “documents arrive late” may be solved by an automatic chaser email (rules), not a model. <b>Why it matters:</b> Chip Huyen’s first pitfall is using GenAI where it isn’t needed. Interviewers reward the candidate who says “this step doesn’t need AI”.</p></div>
+
+    <div class="box y"><h3>8 · System design for AI, in plain words</h3><p>You design a whole AI product on a whiteboard. Cover, in order: <b>requirements</b> (who uses it, what KPI, how fast, how risky) → <b>data</b> (where it lives, who may see it, personal data, how fresh) → <b>architecture</b> (simplest workflow before an agent; one agent before many) → <b>evals</b> → <b>guardrails</b> → <b>cost and latency</b> → <b>rollout</b> → <b>monitoring</b>.</p><p>Example: a support assistant uses <b>RAG</b> (retrieval-augmented generation: look up the right help articles, then answer from them). If an answer is wrong although the right article exists, test retrieval and generation separately to see which part failed. <b>Why it matters:</b> structure beats cleverness; the rubric is the answer skeleton.</p></div>
+
+    <div class="box"><h3>9 · Evals and the rollout ladder</h3><p>An <b>eval set</b> is a collection of real examples with known correct results, used to score the system automatically. Start with 20–50 tasks taken from real failures.</p><p>Then roll out in stages: <b>shadow</b> (AI runs silently beside humans; compare) → <b>assisted</b> (AI suggests, humans decide) → <b>sampled</b> (AI acts, humans check a sample) → <b>automated</b> (only for low-risk tiers). Example: field extraction must hit ≥ 98% on 200 labelled claims before leaving shadow mode. Analogy: a learner driver with an instructor, then dual controls, then a solo licence. <b>Why it matters:</b> pilots are “designed for success”; staged rollout against a baseline is how you know it works in the real world.</p></div>
+
+    <div class="box"><h3>10 · Role-play rounds</h3><p>You get a short brief about a fictional customer, some prep time, then a call with an interviewer playing a difficult or non-technical stakeholder. A reliable structure: <b>Acknowledge → Diagnose → Options → Commit → Follow up</b>.</p><p>Example: “Your bot told our CFO something false!” Acknowledge: “That’s serious, and I’m sorry it happened in front of her.” Diagnose: “Can you share the question? I’ll check whether it retrieved the wrong policy.” Options: a grounding fix, or human review for that question type. Commit: “I’ll have the fix and a test case by Thursday.” Follow up with the metric. <b>Why it matters:</b> “the stated problem is almost never the real one”; ask before solving.</p></div>
+
+    <div class="box"><h3>11 · STAR stories</h3><p><b>STAR</b> is a way to tell a work story: <b>Situation</b> (context), <b>Task</b> (your responsibility), <b>Action</b> (what <i>you</i> did), <b>Result</b> (measured, against a baseline). The notebook adds “what I codified”: what you made reusable.</p><p>Example: S: invoice extraction at 81% accuracy blocked go-live. T: I owned getting it to 95%. A: built a 150-example eval set, found most errors were in multi-page tables, added a table-parsing step. R: 96% in three weeks; went live; the eval set became the team’s template. <b>Why it matters:</b> prepare six stories (prototype to production, a failure in front of a customer, a pushback) so you never improvise.</p></div>
+
+    <div class="box"><h3>12 · Pay and levels, at a high level</h3><p>US tech pay usually has three parts: <b>base salary</b>, <b>equity</b> (shares or options that vest over years) and sometimes a bonus. Companies group roles into <b>levels</b> by experience and scope; a posted range spans several levels, so where you land depends on the level you are hired at.</p><p>Posted US base ranges from the notebook: OpenAI FDE roles $185K–$325K plus equity; Anthropic $200K–$300K; Palantir $135K–$200K (secondary sources). <b>Why it matters:</b> compare total compensation, not base alone, and ask early which level the loop is calibrated for. Travel of 25–50% is part of the deal too.</p></div>
+
+    <div class="box"><h3>13 · Why the role exists: pilot vs production</h3><p>A <b>pilot</b> is a small trial; <b>production</b> is the real system used daily. Many pilots never reach production. The notebook’s caveated figures: McKinsey ~37–39% of companies see any EBIT (operating profit) impact; Accenture 23% report sustained enterprise-wide impact.</p><p>Analogy: a dish that works for one dinner party versus a restaurant serving it 300 times a night. Pilots use hand-picked teams and protected budgets, so they flatter. <b>Why it matters:</b> the FDE’s job in one line is turning a pilot designed to succeed into a production system measured against a baseline, and leaving patterns the next customer can reuse.</p></div>
+  </div>
+
+  <h3 class="lh">How the pieces connect</h3>
+  <div class="flow">
+    <div class="st"><b>Clarify</b>user, KPI, baseline, constraints</div><span class="ar">→</span>
+    <div class="st"><b>Decompose</b>workflow steps, find the bottleneck</div><span class="ar">→</span>
+    <div class="st"><b>Design</b>simplest system for that step, with evals</div><span class="ar">→</span>
+    <div class="st"><b>Roll out</b>shadow → assisted → sampled → automated</div><span class="ar">→</span>
+    <div class="st"><b>Measure</b>pre/post KPI against the baseline</div><span class="ar">→</span>
+    <div class="st k"><b>Codify</b>turn it into reusable product</div>
+  </div>
+
+  <h3 class="lh">Glossary</h3>
+  <div class="gloss">
+    <p><b>Adoption</b> How much the intended users actually use a system in their daily work.</p>
+    <p><b>Agent</b> An AI system where the model chooses its own steps and tools in a loop.</p>
+    <p><b>Agent engineer</b> Sierra’s name for its FDE-like role: designs and ships agents end to end with customers.</p>
+    <p><b>Applied AI engineer</b> An engineer who builds customer-facing applications on top of AI models.</p>
+    <p><b>Baseline</b> The measured state before your change, e.g. today’s median cycle time.</p>
+    <p><b>Behavioural round</b> An interview about how you acted in past situations, usually answered with STAR stories.</p>
+    <p><b>Bottleneck</b> The step that limits the speed or quality of the whole workflow.</p>
+    <p><b>Build-and-defend</b> A take-home where you build something, then explain and defend your choices.</p>
+    <p><b>Canary</b> Releasing a change to a small share of traffic first to catch problems early.</p>
+    <p><b>Coding agent</b> An AI agent that reads, writes and tests code, used in some modern interview builds.</p>
+    <p><b>Consultant</b> Advises or builds on billed hours and leaves; does not feed a product.</p>
+    <p><b>Customer success</b> A role focused on adoption and retention, with little engineering.</p>
+    <p><b>Decomposition round</b> A case interview: break a vague real-world problem into steps, choose and justify an approach.</p>
+    <p><b>Delta / Dev / Echo</b> Palantir’s terms: embedded engineer, product engineer, deployment strategist.</p>
+    <p><b>Deployment gap</b> The distance between what models can do and what customers reliably use.</p>
+    <p><b>Deployment strategist</b> A non-engineering partner owning stakeholders and adoption.</p>
+    <p><b>EBIT</b> Earnings before interest and taxes; operating profit.</p>
+    <p><b>Embedding</b> A list of numbers representing a text’s meaning, so similar texts get similar numbers.</p>
+    <p><b>Equity</b> Shares or options in the company, usually vesting over several years.</p>
+    <p><b>Error analysis</b> Reading real failures, grouping them by cause, and fixing the biggest groups first.</p>
+    <p><b>Eval / eval set</b> An automated test of AI behaviour / the collection of examples it runs on.</p>
+    <p><b>FDE</b> Forward deployed engineer: embedded with customers to ship production systems and feed the product.</p>
+    <p><b>FDSE / FDSWE</b> Forward deployed (software) engineer: Palantir’s and OpenAI’s titles for the role.</p>
+    <p><b>GRC</b> Governance, risk and compliance: the team that approves data use and controls.</p>
+    <p><b>Guardrail</b> A check that blocks harmful inputs, outputs or actions.</p>
+    <p><b>Hallucination</b> Confident AI output that is false or unsupported.</p>
+    <p><b>Harness</b> The shared code around a model (loop, tools, context, evals) reused across deployments.</p>
+    <p><b>HITL</b> Human-in-the-loop: people approve or review some AI outputs.</p>
+    <p><b>Impact/effort grid</b> A two-axis chart for ranking use cases by value and difficulty.</p>
+    <p><b>K8s</b> Kubernetes: a system for running and scaling containerised software.</p>
+    <p><b>KPI</b> Key performance indicator: the business number the work should move.</p>
+    <p><b>Level</b> A company’s grade for a role’s experience and scope; it sets the pay band.</p>
+    <p><b>LLM</b> Large language model: a model trained on text to predict and generate language.</p>
+    <p><b>LLM judge</b> A model with a rubric grading other outputs; validate it against human ratings.</p>
+    <p><b>Loop</b> The full set of interviews for one role.</p>
+    <p><b>MCP</b> Model Context Protocol: a standard for connecting AI agents to tools and data.</p>
+    <p><b>ML</b> Machine learning: models that learn patterns from past data to predict or classify.</p>
+    <p><b>MVP</b> Minimum viable product: the smallest version that delivers real value and can be measured.</p>
+    <p><b>Oversight tier</b> How much human checking an output class gets: automated, sampled, reviewed or advisory.</p>
+    <p><b>P&amp;L</b> Profit and loss: whether something changes revenue or costs.</p>
+    <p><b>pass^k</b> The chance all k tries succeed; 75% per try gives about 42% for three in a row.</p>
+    <p><b>Pilot</b> A small, protected trial of a system before production.</p>
+    <p><b>PII</b> Personally identifiable information such as names, addresses and account numbers.</p>
+    <p><b>Product-market fit</b> When a product meets a real market need well enough to sell without heavy custom work.</p>
+    <p><b>Project deep dive</b> A round where you present and defend a system you built.</p>
+    <p><b>RAG</b> Retrieval-augmented generation: fetch relevant documents and answer from them.</p>
+    <p><b>Role-play round</b> A simulated customer call with an interviewer playing a stakeholder.</p>
+    <p><b>ROI</b> Return on investment: value gained relative to cost.</p>
+    <p><b>Router / gateway</b> Components that send each request to the right model and enforce limits and logging.</p>
+    <p><b>Rubric</b> A written scoring guide listing what a good answer contains.</p>
+    <p><b>Scope creep</b> A project’s requirements growing beyond what was agreed.</p>
+    <p><b>Shadow mode</b> AI runs alongside humans without acting, so outputs can be compared safely.</p>
+    <p><b>SLA / SLO</b> Service level agreement (a promise to customers) / objective (an internal target), e.g. uptime.</p>
+    <p><b>Solutions architect</b> Advises customers on design; usually builds less than an FDE.</p>
+    <p><b>Solutions / sales engineer</b> Runs technical demos and proofs of concept before a sale.</p>
+    <p><b>SOW</b> Statement of work: the written scope, deliverables and timeline agreed with a customer.</p>
+    <p><b>STAR</b> Situation, Task, Action, Result: a structure for behavioural answers.</p>
+    <p><b>Sub-agent</b> A helper agent with its own context, called by a main agent.</p>
+    <p><b>SWE</b> Software engineer building a product for many customers.</p>
+    <p><b>Synthetic data</b> Realistic made-up examples, used to test before real data is available.</p>
+    <p><b>TCO</b> Total cost of ownership: build, run, maintain and support costs together.</p>
+    <p><b>Vector DB</b> A database that stores embeddings to find text by meaning, used in RAG.</p>
+    <p><b>Workflow</b> A process with fixed steps; in AI, LLM calls along a path set by code.</p>
+  </div>
+</section>
+
+
+<section class="pg" id="role">
+  <h2><span class="num">1</span> The role: where it came from and why AI labs want it</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Origin</h3><p>Palantir, early 2010s: engineers embedded with customers (“Delta”: one customer, many capabilities) alongside product engineers (“Dev”: one capability, many customers), plus deployment strategists (“Echo”) owning stakeholders and adoption. Pragmatic Engineer’s definition: “a software engineer who alternates between being embedded with customer teams and core product engineering teams.”</p></div>
+    <div class="box"><h3>Why AI labs adopted it</h3><p>OpenAI’s head of FDE founded the team in early 2025 to close “the deployment gap” between what models can do and what customers reliably use, aiming to “make ourselves obsolete every couple of months” by turning field work into product. Anthropic hires FDEs and many Applied AI engineers; Sierra calls them agent engineers; Decagon pairs FDEs with deployment strategists; Salesforce is adding thousands of roles including FDEs.</p></div>
+    <div class="box"><h3>Demand (secondary, small base)</h3><ul><li>Indeed via FT: postings up 800%+ Jan–Sep 2025</li><li>Indeed via Business Insider: 5,330 in Apr 2026 vs 643 a year earlier, “only in the thousands”</li><li>Lightcast via Fortune: up 1,000%+ in 2026 vs 13% for tech overall</li><li>Low estimate: ~350% (Paraform)</li></ul></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Role</th><th>How the FDE differs</th></tr></thead>
+    <tbody>
+      <tr><td>Sales / solutions engineer</td><td>Pre-sale demos; the FDE writes production code in the customer’s environment after the sale</td></tr>
+      <tr><td>Solutions architect</td><td>Advises; the FDE builds and owns delivery (many practitioners say the lines blur)</td></tr>
+      <tr><td>Consultant</td><td>Bills hours and leaves; the FDE feeds learning back into product (“if billed, it’s consulting”)</td></tr>
+      <tr><td>Customer success</td><td>Adoption and retention with little engineering</td></tr>
+      <tr><td>ML engineer</td><td>Builds models and platforms for many; the FDE builds per-customer systems on top, with evals</td></tr>
+    </tbody>
+  </table></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>The economics are the point.</b> Embedded engineers are expensive and their work looks like services revenue, which carries lower gross margin than software. a16z’s “Trading Margin for Moat” frames the bet: accept services-like margins early in exchange for deep integration, proprietary workflow knowledge and switching costs. The bet only pays if field work is converted into product; otherwise it is a consultancy with a software multiple it has not earned.</li><li><b>The Delta/Dev split is a feedback loop, not an org chart.</b> Delta engineers are rewarded for one customer’s outcome; Dev engineers for reuse across many. The tension between them is deliberate: the hand-off of a hack into a supported primitive is where the value is created, and teams that lack an explicit hand-off end up with dozens of forked, unmaintained customer branches.</li><li><b>Misconception:</b> “FDE is a sales engineer who codes more.” The distinguishing test is ownership after the sale: an FDE is accountable for a production metric, on-call for what they ship, and expected to say no to the account team when a request would harm the customer or the product.</li><li><b>What labs do now:</b> AI labs pair FDEs with research and product rather than only with sales, because model behaviour (evals, prompting, fine-tuning, tool design) is part of the deliverable. OpenAI’s stated aim of making each engagement obsolete within months is the right yardstick: measure how much of the next deployment is configuration rather than code.</li></ul><div class="iq"><b>Interview question:</b> “Why would a lab accept worse margins to embed engineers with customers?”<br><b>Answer:</b> Because in a new market the binding constraint is reliable adoption, not model capability. Embedded work buys integration depth and field signal that becomes product; the margin recovers only if a growing share of each deployment comes from reusable components, so I would track that share explicitly.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="work">
+  <h2><span class="num">2</span> The work and how it’s measured</h2>
+  <div class="grid g2">
+    <div class="box"><h3>OpenAI’s own account (Oct 2026)</h3><ul><li>“Start with the outcome, do what it takes to succeed, then follow with scale”</li><li><b>Semiconductors:</b> ~15 FDEs, 10+ use cases; studied chip design; built evals with customer engineers; all in production in 3–6 months; ~48% time saved on test generation; moving to a shared harness removed ~90% of custom code; second team onboarded in 1 day</li><li><b>Telco voice:</b> key evals ~60% at scoping → 90%+ in six months with Research</li><li><b>Product feedback:</b> FDE work became the Agents API and OpenAI Presence</li></ul></div>
+    <div class="box y"><h3>What the postings say you’re judged on</h3><ul><li><b>Impact:</b> measurable value vs customer goals, adoption, becoming critical to workflows</li><li><b>Delivery reliability:</b> milestones hit</li><li><b>Operating leverage:</b> patterns reused across deployments</li><li><b>Judgment under pressure</b></li><li><b>Product impact:</b> field signal that shifts roadmaps</li><li>Own ROI: baselines, KPIs, pre/post measurement reported to executives</li></ul></div>
+  </div>
+  <p class="muted">Time split: no rigorous data. One community account: ~2 hours internal meetings, ~2 hours customer calls, the rest coding in a 10-hour day; some on-site days have no coding at all. Travel: 25–50% at OpenAI and Anthropic; 20–40% at Cohere.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Attribution is the hard part.</b> A pre/post comparison credits the FDE for seasonality, staffing changes and the Hawthorne effect. Stronger designs that customers will usually accept: a staggered (stepped-wedge) rollout by region or team, which gives a concurrent control at every step, or a small persistent holdout. Compute the effect as difference-in-differences, not as a raw before/after delta.</li><li><b>Count the full cost per outcome.</b> Time saved = (baseline minutes − AI minutes − review minutes) × volume; teams routinely forget the review minutes and the cost of escaped errors. A deployment that removes 10 minutes of work but adds 4 of checking has saved 6, and the 4 rarely shrinks as fast as forecast.</li><li><b>Goodhart risk in the FDE’s own metrics.</b> “Use cases shipped” rewards bespoke code; “percentage of the deployment built from shared components” and “days to second customer on the same pattern” reward leverage. OpenAI’s semiconductor example (a shared harness removing most custom code, the next team onboarded in a day) is the shape of a good operating-leverage metric.</li><li><b>Leading versus lagging indicators.</b> Business KPIs (cycle time, cost) lag by months. Report leading indicators weekly: eval pass rate on the golden set, share of traffic in assisted versus automated tiers, override rate, and active users. Executives accept a lagging KPI if the leading ones move first and visibly.</li></ul><div class="iq"><b>Interview question:</b> “How would you prove to a CFO that your deployment saved money?”<br><b>Answer:</b> Agree the baseline and metric before launch, roll out in stages so un-switched teams act as a concurrent control, and report difference-in-differences cost per successful outcome including review time and error remediation, with a confidence interval rather than a single number.</div></div></details><!--/xp-->
+</section>
+
+<section class="pg" id="jobs">
+  <h2><span class="num">3</span> Real postings, pay and interview loops</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Company · role</th><th>Asks for</th><th>US base pay (posted)</th></tr></thead>
+    <tbody>
+      <tr><td>OpenAI · Forward Deployed SWE (SF)</td><td>7+ years full-stack; customer-facing a plus; founder/early-startup a plus; write scopes of work; code on customer infrastructure; up to 50% travel</td><td>$185K–$325K + equity</td></tr>
+      <tr><td>OpenAI · FDE (NYC)</td><td>5+ years; own discovery to production rollout</td><td>$185K–$300K</td></tr>
+      <tr><td>Anthropic · FDE / Applied AI</td><td>4+ years customer-facing technical or SWE with consulting; production Claude apps, MCP servers, sub-agents; 25–50% travel</td><td>$200K–$300K; custom agents $280K–$400K (secondary)</td></tr>
+      <tr><td>Palantir · FDSE</td><td>Commercial, government, edge variants</td><td>$135K–$200K (secondary)</td></tr>
+      <tr><td>Scale AI · FDE GenAI</td><td>Enterprise, cloud, K8s, vector DBs</td><td>$179K–$270K by level (secondary)</td></tr>
+      <tr><td>Sierra · Agent engineer</td><td>Design and ship agents end to end with customer leaders</td><td>$180K–$390K (secondary)</td></tr>
+      <tr><td>Decagon · Harvey · Glean · Cohere</td><td>Agent building, 0→1 ownership, customer work</td><td>~$120K–$360K by role and level (secondary)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Company</th><th>Reported loop (candidate reports via prep sites; no lab publishes it)</th></tr></thead>
+    <tbody>
+      <tr><td>Palantir</td><td>Recruiter → decomposition (~60 min, little code) → onsite: coding, a “learning” round (integrate an unfamiliar library live), decomposition, behavioural</td></tr>
+      <tr><td>OpenAI</td><td>Recruiter → coding → decomposition/case → project deep dive (present and defend a system you built) → hiring manager → mission; 4–6 interviews; reportedly a build-and-defend take-home</td></tr>
+      <tr><td>Anthropic</td><td>5–8 rounds over ~4–6 weeks: practical Claude build, system design, customer scenario, values interview weighted as heavily as technical</td></tr>
+      <tr><td>Sierra</td><td>Official (Apr 2026): algorithm rounds removed; system-design screen; onsite Plan → Build (~2 h with coding agents) → Review; piloting a feature build on an existing codebase and a debugging round</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<!-- decomposition -->
+<section class="pg" id="decomp">
+  <h2><span class="num">4</span> The decomposition (case) round</h2>
+  <p class="sub">About 60 minutes, little or no code: a vague real-world problem, scored on structure and trade-offs, not the final answer. Candidates report it as the round that eliminates most otherwise-qualified people at Palantir, increasingly at AI labs too (often called “solution design” there, with model, retrieval and eval follow-ups). Prep-site and candidate sources only: no lab publishes its question bank.</p>
+  <div class="grid g2">
+    <div class="box"><h3>Reported prompts (community)</h3><ul><li>Halve emergency dispatch times in a city: which part of the timeline, what data?</li><li>Faster ambulance response using call, traffic and GPS data</li><li>“You are CEO of a pharma company with a drug in trials, coming to Palantir — what questions do you ask?” (Glassdoor, 2025)</li><li>“Walk through how you turn a vague customer problem into a shippable solution”</li><li><b>Practice prompts</b> (not verified as asked): hospital wait times; a bank’s disputes agent; Harbor Mutual claims triage</li></ul></div>
+    <div class="box y"><h3>Answer framework (from OpenAI’s posting, its use-case guide and Chip Huyen’s pitfalls)</h3><ol><li><b>Clarify:</b> user, decision or workflow, baseline metric, constraints (data, compliance, latency)</li><li><b>Decompose</b> the workflow; find the bottleneck step</li><li><b>Classify each step:</b> rules, ML, LLM workflow, agent, or no AI at all</li><li><b>Prioritise</b> on an impact/effort grid</li><li><b>MVP:</b> one step, human-in-the-loop design, data needed</li><li><b>Measure:</b> eval set, business KPI vs baseline, guardrail metrics</li><li><b>Roll out:</b> shadow → assisted → partial automation; name the risks</li></ol></div>
+  </div>
+  <div class="box b"><h3>Worked example: “Harbor Mutual wants AI to speed up claims”</h3><p><b>Clarify:</b> which lines (home, auto)? Today’s cycle time (say 14 days median)? Where does time go? What can’t be automated (coverage decisions, regulated letters)? <b>Decompose:</b> intake → document collection → coverage check → assessment → decision → payment. Bottleneck: waiting for documents and manual data entry. <b>Classify:</b> extraction = LLM workflow; coverage lookup = RAG with citations; decision = human. <b>MVP:</b> document extraction + missing-document chaser for home claims, adjuster approves. <b>Measure:</b> field accuracy ≥ 98% on 200 labelled claims; cycle time 14 → 9 days; zero unreviewed decisions. <b>Roll out:</b> shadow two weeks, then assisted for one region, expand by evidence.</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Find the constraint before choosing a technique.</b> Theory of Constraints (Goldratt): improving a non-bottleneck step does not improve throughput. The Amdahl-style bound is blunt: if data entry is 10% of a claim’s elapsed time, automating it perfectly cuts cycle time by at most 10%.</li><li><b>Use Little’s law to sanity-check the story.</b> Work in progress = throughput × cycle time. If Harbor Mutual handles about 1,000 claims a week with a 14-day median, roughly 2,000 claims are open at any moment; cutting cycle time to 9 days drops that to about 1,300 without changing headcount. Saying this out loud shows the interviewer you can connect an AI change to an operational number.</li><li><b>Distinguish touch time from wait time.</b> In most document-heavy workflows the elapsed time is dominated by waiting (for the customer, for a third party, in a queue), not by the minutes a human spends. AI that chases missing documents or routes work often beats AI that does the work faster.</li><li><b>Structure that interviewers score.</b> A hypothesis-driven issue tree that is MECE (mutually exclusive, collectively exhaustive), a Fermi estimate of value before any architecture, and an explicit “what would make me wrong” check. Strong candidates also name what they would not automate and why (regulated decisions, low volume, high irreversibility).</li></ul><div class="iq"><b>Interview question:</b> “Your extraction model is 98% accurate but claim cycle time hasn’t moved. Why?”<br><b>Answer:</b> Extraction was probably not the constraint: elapsed time is dominated by waiting for documents or queueing for adjusters. I would map touch time versus wait time per step, then move the AI to the step that actually holds work in progress, such as chasing missing documents or triage routing.</div></div></details><!--/xp-->
+</section>
+
+<!-- system design -->
+<section class="pg" id="sysdesign">
+  <h2><span class="num">5</span> AI system design round</h2>
+  <div class="grid g2">
+    <div class="box"><h3>Prompts seen in prep and candidate reports</h3><ul><li>RAG for customer support: “the answer is wrong even though the right document exists”</li><li>Customer-service agent with guardrails, cost control and human fallback</li><li>Insurance-claims extraction and decision agent (attributed to Scale AI)</li><li>How would you evaluate an agent beyond its final answer?</li><li>Evaluate retrieval separately from generation</li></ul><p class="muted">No lab publishes an official rubric.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Cover</th><th>Say</th></tr></thead>
+      <tbody>
+        <tr><td>Requirements</td><td>Users, KPIs, SLAs, risk tier</td></tr>
+        <tr><td>Data</td><td>Sources, access, PII, freshness</td></tr>
+        <tr><td>Architecture</td><td>Simplest workflow before an agent (Anthropic); single agent before multi-agent (OpenAI)</td></tr>
+        <tr><td>Evals</td><td>20–50 tasks from real failures; retrieval vs generation; judges validated on humans</td></tr>
+        <tr><td>Guardrails</td><td>Layered; rate tools by write access, reversibility, money; human approval for high-risk actions</td></tr>
+        <tr><td>Cost/latency</td><td>Baseline on a strong model, then route down; caching; effort</td></tr>
+        <tr><td>Rollout</td><td>Shadow → canary → expand, with absolute SLOs</td></tr>
+        <tr><td>Monitoring</td><td>Traces, drift, recurring error analysis</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="grid g3">
+    <div class="box"><h3>Chip Huyen’s platform order</h3><p>Context (RAG, tools) → guardrails → router and gateway → caches → write actions → observability and orchestration (“Building a Generative AI Platform”, 2024).</p></div>
+    <div class="box p"><h3>Six pitfalls to name (Huyen, 2025)</h3><p>GenAI where it isn’t needed · bad product mistaken for bad AI · starting too complex · over-indexing on early success · skipping human evaluation · crowdsourcing use cases without strategy.</p></div>
+    <div class="box"><h3>Where the depth is</h3><p>Each part of the rubric maps to a notebook: <a href="memrag-flows.html">Memory &amp; RAG flows</a>, <a href="evals-notebook.html">Evals</a>, <a href="security-deep.html">Security</a>, <a href="reliability-deep.html">Reliability</a>, <a href="foundations-deep.html">Foundations &amp; cost</a>.</p></div>
+  </div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>“Right document exists, wrong answer” has three separable causes:</b> it was not retrieved (measure recall@k against labelled gold passages), it was retrieved but ranked low or buried in a long context (Liu et al., “Lost in the Middle”, 2023), or it was in context and the model ignored or contradicted it (faithfulness). Fixes differ: hybrid BM25 plus dense retrieval and a reranker for the first; fewer, better-ordered chunks for the second; grounding instructions and citation checks for the third. Anthropic’s Contextual Retrieval post reports failed top-20 retrievals cut by 49%, and by 67% with reranking, on its own benchmarks.</li><li><b>Validate the judge with TPR and TNR, not raw agreement.</b> If 90% of outputs are good, a judge that always says “pass” agrees with humans 90% of the time. Measure the judge’s true-positive and true-negative rates on held-out human labels, then correct the observed pass rate: θ = (p_obs + TNR − 1) ÷ (TPR + TNR − 1), the Rogan–Gladen estimator.</li><li><b>Rate tool risk with Meta’s “Agents Rule of Two”</b> (Oct 2025): within one session an agent should have at most two of untrusted input, access to sensitive data or systems, and the ability to change state or communicate externally. Simon Willison’s “lethal trifecta” is the same idea framed around data exfiltration.</li><li><b>Cost levers in the right order:</b> prompt caching on a stable prefix (Anthropic bills cache reads at a fraction of the base input price), then routing easy traffic to a smaller model gated by an eval, then batch APIs for non-interactive work. Cutting model size first, before you have an eval, is how quality regressions ship unnoticed.</li></ul><div class="iq"><b>Interview question:</b> “Your LLM judge agrees with human graders 90% of the time. Is it good enough?”<br><b>Answer:</b> Not necessarily: agreement depends on prevalence. I would report its true-positive and true-negative rates on a held-out labelled set, check them per failure category, and use them to correct the pass rate it reports in production.</div></div></details><!--/xp-->
+</section>
+
+<!-- role play -->
+<section class="pg" id="roleplay">
+  <h2><span class="num">6</span> Customer scenario and role-play</h2>
+  <p class="sub">Reported format (Cognition’s loop, via a prep site): a fake company brief, prep time, then a call with an interviewer playing a difficult or less-technical customer. The biggest reported tell: jumping to a solution before asking a clarifying question. “The stated problem is almost never the real one.”</p>
+  <div class="box y"><h3>Structure: Acknowledge → Diagnose → Options → Commit → Follow up</h3></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Scenario</th><th>Answer anchors</th></tr></thead>
+    <tbody>
+      <tr><td>The model hallucinated in front of an executive</td><td>Own it; turn the failure into an eval case (Anthropic: build evals from real failures); ship a grounding fix or guardrail and human review for that output class; report the fix against a metric.</td></tr>
+      <tr><td>Scope creep</td><td>Go back to the phased proposal: “what phase one must prove, and when to expand” (OpenAI Deployment Lead posting); make the scope/speed/quality trade-off explicit.</td></tr>
+      <tr><td>Security blocks data access</td><td>Bring GRC and security in early; unblock evals with synthetic data (Hamel Husain: useful “even with zero users”); show PII guardrails and least-privilege tools.</td></tr>
+      <tr><td>Conflicting stakeholders</td><td>Find the single accountable owner (Anthropic/Accenture: 42% of organisations share AI accountability across IT and finance with no single owner); tie decisions to the agreed KPI.</td></tr>
+      <tr><td>“Can’t you just make it 100% accurate?”</td><td>Explain error rates against the human baseline, the oversight tier for each output class, and the cost of each extra point.</td></tr>
+    </tbody>
+  </table></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>What the interviewer is scoring:</b> whether you ask before you answer, whether you can stay warm while holding a line on safety or scope, and whether you leave with a dated, owned next step. Technical depth is a tie-breaker; a lecture to a non-technical persona usually loses points.</li><li><b>Reframe “100% accurate” as coverage versus accuracy.</b> Selective prediction lets you automate only the cases above a confidence threshold and route the rest: for example, automate the most confident share of claims at a very low error rate and send the remainder to adjusters. The customer is buying a lower error-weighted cost, not a perfect model, and the human baseline is rarely measured, so offer to measure it.</li><li><b>Separate what you can commit from what needs escalation.</b> Commit on the spot to anything within your authority (a fix, an eval, a follow-up date). For pricing, contract terms or roadmap, say who decides and when you will come back. Saying “I’ll check with the team” for everything reads as lack of ownership; promising roadmap items reads as lack of judgement.</li><li><b>Failure mode under pressure:</b> conceding a deadline or accuracy target to end the discomfort. The senior move is to name the trade explicitly (“we can hit that date with document types A and B only”) and let the customer choose.</li></ul><div class="iq"><b>Interview question:</b> “The customer’s CTO says a competitor promised 99% accuracy. How do you respond?”<br><b>Answer:</b> Ask 99% of what, on which data, measured how and by whom. Offer a bake-off on their own labelled set with an agreed metric, and explain how we would combine a confidence threshold with human review to hit the error rate that matters to them.</div></div></details><!--/xp-->
+</section>
+
+<!-- playbook -->
+<section class="pg" id="playbook">
+  <h2><span class="num">7</span> The deployment playbook</h2>
+  <div class="flow" aria-label="Deployment flow">
+    <div class="st"><b>Discover</b>workflows, baselines</div><span class="ar">→</span>
+    <div class="st"><b>Prioritise</b>impact × effort</div><span class="ar">→</span>
+    <div class="st"><b>Specify</b>user, task, output, threshold</div><span class="ar">→</span>
+    <div class="st"><b>Prototype + evals</b>from real failures</div><span class="ar">→</span>
+    <div class="st"><b>Shadow → assisted</b>humans decide</div><span class="ar">→</span>
+    <div class="st"><b>Sampled → automated</b>low-risk tiers</div><span class="ar">→</span>
+    <div class="st k"><b>Measure &amp; codify</b>pre/post KPIs, reusable patterns</div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="box"><h3>OpenAI guides (2025)</h3><p><b>Identifying and scaling use cases</b> (600+ customer cases): look for repetitive low-value tasks, skill bottlenecks and ambiguity; six primitives (content, research, coding, data analysis, ideation, automation); impact/effort grid, re-scored quarterly. <b>AI in the Enterprise:</b> start with evals; embed AI in products; put AI in experts’ hands; set bold automation goals. Morgan Stanley ran evals before production (98% advisor use, vendor-reported).</p></div>
+    <div class="box y"><h3>Anthropic + Accenture: pilot to production (Sep 2026)</h3><p>“Pilots are designed for success” (handpicked teams, protected budgets), so they mislead. Define each job as user + task + output + <b>measurable quality threshold</b>; build a light TCO model before the pilot; use a four-tier oversight model: automated, sampled, reviewed, advisory. Only 23% of C-suite leaders report sustained enterprise-wide AI impact (Accenture).</p></div>
+    <div class="box"><h3>Evals-first (Hamel Husain)</h3><p>The most common mistake is skipping error analysis; the best investment is a simple data viewer; let domain experts write prompts; bootstrap with synthetic data; binary pass/fail; “count experiments, not features”. His team spends 60–80% of development time on error analysis and evaluation.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Why pilots fail</th><th>Finding</th><th>Caveat</th></tr></thead>
+    <tbody>
+      <tr><td>MIT NANDA (Aug 2025)</td><td>“95%” of GenAI pilots show no P&amp;L return; tools that don’t learn or retain context</td><td>~150 interviews; narrow failure definition; widely criticised</td></tr>
+      <tr><td>McKinsey State of AI</td><td>~39% (2025) and 37% (2026) see any EBIT impact; ~6% high performers, ~3× more likely to redesign workflows</td><td>Self-reported survey</td></tr>
+      <tr><td>BCG (2024)</td><td>10-20-70: algorithms 10%, tech and data 20%, people and process 70%</td><td>A framework, not a measured split</td></tr>
+      <tr><td>Gartner (Jun 2025)</td><td>40%+ of agentic projects cancelled by 2027</td><td>A forecast</td></tr>
+    </tbody>
+  </table></div>
+  <p class="sticky">The FDE’s job in one line: turn a pilot designed to succeed into a production system measured against a baseline, and leave behind patterns the next customer can reuse.</p>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Tier promotion needs statistics, not vibes.</b> With n audited items and zero errors, the 95% upper bound on the error rate is about 3/n (the rule of three). To claim the error rate is below 1% with 95% confidence you need about 300 consecutive clean samples; below 0.1%, about 3,000. Plan audit capacity accordingly.</li><li><b>Shadow mode measures agreement, not correctness.</b> Disagreements between model and human must be adjudicated by a third reviewer; in many deployments a meaningful share of disagreements turn out to be human error, which changes the baseline you are being compared against.</li><li><b>Pilot selection bias is the reason pilots mislead.</b> Handpicked teams, novelty and extra attention inflate results. Expand to an unselected team before quoting numbers, and keep measuring after the novelty fades; expect the effect to shrink.</li><li><b>A light TCO model has five lines:</b> inference, human review, eval and data maintenance, integration and on-call, and expected cost of escaped errors. Review cost often dominates in regulated workflows, which is why moving a tier from “reviewed” to “sampled” is usually worth more than switching to a cheaper model.</li></ul><div class="iq"><b>Interview question:</b> “How many audited samples do you need before moving a task from ‘reviewed’ to ‘sampled’?”<br><b>Answer:</b> Set the target error rate first. If it is 1%, I need roughly 300 consecutive clean items for 95% confidence (rule of three), stratified by risk segment, and I keep sampling after promotion so drift is caught.</div></div></details><!--/xp-->
+</section>
+
+<!-- behavioural -->
+<section class="pg" id="behavioural">
+  <h2><span class="num">8</span> Behavioural round and story bank</h2>
+  <div class="grid g3">
+    <div class="box"><h3>Traits the postings name</h3><ul><li>Extreme ownership of outcomes</li><li>Comfort with ambiguity; calm judgment under pressure</li><li>Spotting risks early</li><li>Explaining trade-offs to executives</li><li>Customer empathy; mapping workflows</li><li>Hands-on code</li><li>Turning field work into reusable patterns</li></ul></div>
+    <div class="box y"><h3>Story bank (prepare six, STAR + “what I codified”)</h3><ol><li>A prototype you took to production</li><li>An eval that changed a decision</li><li>A scope vs quality trade-off</li><li>A security or compliance blocker you resolved</li><li>A failure in front of a customer</li><li>Field feedback that changed a roadmap</li></ol><p>Quantify each result against a baseline.</p></div>
+    <div class="box"><h3>Reported prompts (prep sites)</h3><ul><li>Tell me about a challenging deployment</li><li>When did you push back on a client or partner?</li><li>A customer is pushing the SOW</li><li>Present your own past technical work (bring-your-own decomposition)</li><li>OpenAI’s loop reportedly includes a build-and-defend take-home</li></ul></div>
+  </div>
+  <div class="box b"><h3>First 90 days (community sources; no lab publishes one)</h3><p><b>30:</b> learn the platform, shadow customer calls, ship one small fix. <b>60:</b> own a customer workstream. <b>90:</b> take one item to production. Anthropic’s guidance favours pilots that show value in 30–60 days.</p></div>
+
+<details class="xp"><summary>Go deeper — for the rigour<span class="lvl">Expert</span></summary><div class="xpb"><ul><li><b>Interviewers probe depth, not polish.</b> Expect three or four layers of “why?” and “what would you do differently?” on each story. Stories that only survive the first layer score lower than a rougher story with real trade-offs and a decision you can defend.</li><li><b>Make the “I” visible.</b> Panels mark down stories told entirely in “we”. Say what you decided, what you built, and where you disagreed; credit the team for the rest.</li><li><b>Use CARL, not only STAR.</b> Context, Action, Result, Learning: the learning (and what you codified so the next deployment was easier) is the FDE-specific signal of operating leverage.</li><li><b>Values rounds test calibration and honesty.</b> At labs that weight values heavily, over-claiming impact, blaming a customer’s data or hiding a mistake is costly. A story where you raised a risk early, slowed something down, or told a customer an uncomfortable truth is often the strongest one you have.</li></ul><div class="iq"><b>Interview question:</b> “Tell me about a time you were wrong about a customer’s problem.”<br><b>Answer:</b> State what you believed and why, the evidence that changed your mind, what you did within a day of realising it, the cost of the mistake, and the discovery habit you changed so it would not recur.</div></div></details><!--/xp-->
+</section>
+<section class="pg" id="exercises">
+  <h2><span class="num">✎</span> Exercises: think it through</h2>
+  <p class="sub">Interview-style prompts: decomposition, system design, behavioural and role-play, each in a different industry. Answer out loud first (time yourself), then open it. The answers show the thinking trail a strong candidate follows, not a script to memorise. All numbers are illustrative.</p>
+
+  <div class="qa">
+    <details><summary>[HR/recruiting · Warm-up] Which role is each? (a) Runs a demo of an AI hiring tool for a prospect next Tuesday. (b) Spends six weeks inside a staffing firm wiring the tool into its applicant system, builds an eval set with recruiters, ships to production, and writes up a reusable connector for the product team. (c) Is paid by the day to write a strategy report on AI in recruitment. (d) Runs quarterly reviews to keep recruiters using the tool.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Ask: before or after the sale? Production code or not? Does the learning go back into a product?</li><li>Apply the notebook’s test: “if billed, it’s consulting”.</li></ol>
+      <p><b>Answer:</b> (a) Sales/solutions engineer: pre-sale. (b) FDE: post-sale, production code in the customer’s environment, evals, and field work turned into product. (c) Consultant: billed hours, report, leaves. (d) Customer success: adoption and retention with little engineering.</p>
+      <p><b>Common trap:</b> calling (b) consulting because it is on site. What makes it FDE work is that it ships production code and leaves something reusable behind.</p>
+    </details>
+
+    <details><summary>[Travel · Warm-up] An airline’s refund process: (1) customer submits a form; (2) check the fare rules for whether the ticket is refundable; (3) read the customer’s free-text reason and any attached medical note; (4) estimate whether the claim is likely fraudulent from past patterns; (5) pay the refund; (6) customers often abandon the form because it asks for the booking reference twice. Classify each step: rules, ML, LLM workflow, agent, or no AI.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>For each step, pick the cheapest tool that works.</li><li>Ask whether the input is structured (rules, ML) or free text (LLM).</li><li>Look for steps where the fix is the process itself.</li></ol>
+      <p><b>Answer:</b> (1) No AI. (2) Rules: fare rules are a lookup table. (3) LLM workflow: extract reason, dates and document type from text and attachments, with human review for medical notes. (4) ML: a fraud-risk score trained on past refunds. (5) Rules, with a human approving above a threshold. (6) No AI: fix the form. Nothing here needs an agent; every path is known.</p>
+      <p><b>Common trap:</b> proposing one “refund agent” that does everything, which is harder to test and riskier around payments.</p>
+    </details>
+
+    <details><summary>[Retail/e-commerce · Warm-up] Opening line of a decomposition round: “A fashion retailer wants an AI shopping assistant.” Give your first five clarifying questions, in order.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Use the framework’s clarify step: user, decision or workflow, baseline metric, constraints.</li><li>Ask about the problem behind the request; “AI assistant” is a solution, not a goal.</li></ol>
+      <p><b>Answer:</b> (1) “What problem are you hoping it solves: low conversion, high returns, overloaded support?” (2) “Who is the user: shoppers on the site, store staff, or support agents?” (3) “What’s today’s number for that problem, e.g. return rate or conversion, and what would success look like?” (4) “What data do we have: catalogue quality, size and fit data, past returns, chat logs?” (5) “What constraints: brand voice, regions, personal data rules, a launch date?” If the answer to (1) is “returns are 30% because of sizing”, the MVP might be a fit recommender, not a chat assistant at all.</p>
+      <p><b>Common trap:</b> starting with architecture (“we’d use RAG over the catalogue…”) before knowing what the retailer is trying to fix.</p>
+    </details>
+
+    <details><summary>[Logistics · Applied] Decomposition: “A parcel company wants to halve delivery time.” Today’s median (illustrative): order to dispatch 18 h, picking 3 h, waiting to load 9 h, transit 20 h, last mile 6 h. Where do you focus, and where does AI fit?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Total the timeline and compute each step’s share.</li><li>Separate controllable waiting from physical travel.</li><li>Only then ask which steps AI could help.</li></ol>
+      <p><b>Answer:</b> Total 56 h; halving means removing 28 h. Shares: dispatch 18 h (32%), picking 3 h (5%), loading wait 9 h (16%), transit 20 h (36%), last mile 6 h (11%). Transit is largest but is physical; the 27 h of dispatch and loading waits are mostly queueing and scheduling, so they are the first target. Classify: batching orders for dispatch is rules or optimisation, not an LLM; predicting which orders miss the next truck is ML; an LLM might help only in exceptions (reading address-problem emails). MVP: dynamic dispatch batching for one depot, measured against the 56 h baseline. Risk: shifting delay into the depot rather than removing it.</p>
+      <p><b>Common trap:</b> “let’s build an AI agent for logistics” before noticing that half the time is parcels waiting in a queue.</p>
+    </details>
+
+    <details><summary>[Healthcare · Applied] A hospital offers three use cases. (A) Draft discharge summaries: 40 doctors spend 20 min a day each; AI might halve it; needs integration with the patient record and clinical-safety review. (B) Draft prior-authorisation letters: 6 admin staff spend 2 h a day each; AI might halve it; templates exist. (C) A visitor FAQ bot (parking, visiting hours): saves about 10 h a week. Which first, and why? Assume a 5-day week.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Put impact in the same unit: hours saved per week.</li><li>Score effort and risk separately.</li><li>Pick the MVP that proves value fastest and safely.</li></ol>
+      <p><b>Answer:</b> A: 40 × 20 min × 5 = 4,000 min ≈ 66.7 h a week; half ≈ 33.3 h saved, but high effort and clinical risk. B: 6 × 2 h × 5 = 60 h; half = 30 h saved, medium effort, administrative risk only. C: 10 h, low effort, but a better web page might do it without AI. Start with B: nearly the same saving as A at lower effort and risk, with a clear baseline (letters per day, approval rate). Use its evals and integration work as the stepping stone to A.</p>
+      <p><b>Common trap:</b> choosing A because doctors’ time feels more valuable, without weighing the clinical-safety work that would delay any result for months.</p>
+    </details>
+
+    <details><summary>[SaaS customer support · Applied] A software company gets 20,000 tickets a month; a human resolves one for $6. An AI assistant costs $0.50 per conversation (every ticket goes through it) and resolves 40% fully; the rest go to humans. What is the monthly saving, and what would you insist on measuring alongside it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Baseline cost, then new cost: AI on every ticket plus humans on the remainder.</li><li>Ask what “resolved” means and how it is verified.</li><li>Name the guardrail metrics.</li></ol>
+      <p><b>Answer:</b> Baseline: 20,000 × $6 = $120,000. New: 20,000 × $0.50 = $10,000 plus 12,000 × $6 = $72,000, total $82,000. Saving: $38,000 a month, about 32%. Insist on: resolution verified (no reopen within 7 days), customer satisfaction against the human baseline, escalation quality (does the human get a useful summary?), and harmful-answer rate. Report cost per resolved ticket, not deflection.</p>
+      <p><b>Common trap:</b> counting every conversation the bot ended as “resolved”. A volume metric can look great while customers quietly come back or give up.</p>
+    </details>
+
+    <details><summary>[Manufacturing · Applied · Behavioural] Rewrite this weak answer to “Tell me about a prototype you took to production”: “We built a cool AI tool for a factory that used GPT to read maintenance logs. It worked really well and everyone liked it.”</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Apply STAR plus “what I codified”.</li><li>Replace “we” with what you did; replace “worked well” with a number against a baseline.</li><li>Include a hard moment and a trade-off.</li></ol>
+      <p><b>Answer (model):</b> “<b>Situation:</b> a plant had 400 unplanned stoppages a year; engineers spent about 30 minutes per incident searching old maintenance logs. <b>Task:</b> I owned taking a two-week prototype to production in a quarter. <b>Action:</b> I sat with three engineers for two days to map how they searched, built a 120-question eval set from real incidents, found retrieval was failing on part numbers and added exact-match search alongside semantic search. Security blocked cloud access to logs, so I ran evals on synthetic logs while we agreed a redaction step. <b>Result:</b> answer accuracy rose from 62% to 91% on the eval set; search time fell to about 8 minutes; it is used on every shift. <b>Codified:</b> the redaction step and eval template became the default for two later plants.”</p>
+      <p><b>Common trap:</b> a story with no baseline, no conflict and no “I”. It sounds like a demo, not a deployment.</p>
+    </details>
+
+    <details><summary>[Legal · Applied · Role-play] The general counsel of a law firm says: “Your contract-review tool missed a clause last week. Can’t you just make it 100% accurate?” The firm reviews 2,000 contracts a month; a full human second review takes 30 minutes at $150 an hour. Respond.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Acknowledge before explaining.</li><li>Diagnose: which clause type, and how often?</li><li>Reframe around the human baseline and the cost of each extra point, by risk tier.</li></ol>
+      <p><b>Answer:</b> Acknowledge: “That miss matters, and I’ve added that contract to our test set.” Diagnose: “Was it an indemnity clause? I’ll check how often we miss that type.” Options: no system, human or AI, is 100%; the useful question is how it compares with your current first-pass review, and where to add human checks. A full second review of every contract costs 2,000 × 0.5 h × $150 = $150,000 a month. A human review of only the 20% the tool flags as high-risk costs 400 × 0.5 h × $150 = $30,000; adding every indemnity and liability clause to that check costs a little more but targets the clause types that hurt most. Commit: “I’ll bring miss rates by clause type and both options to Friday’s meeting.” Follow up with the metric after a month.</p>
+      <p><b>Common trap:</b> getting defensive or technical (“LLMs are probabilistic…”). Lead with ownership and a decision the counsel can make.</p>
+    </details>
+
+    <details><summary>[Energy/utilities · Interview · System design] Design an assistant that answers customer calls and chats during power outages for a utility with 2 million customers. On a normal day there are 3,000 contacts; during a storm, 60,000 in a few hours.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Requirements first: the KPI (wait time, accurate restoration estimates), the risk (safety: downed lines, people on medical equipment).</li><li>Data: outage map, restoration estimates, customer account, priority-customer list.</li><li>Simplest architecture that survives a 20× spike.</li></ol>
+      <p><b>Answer:</b> Requirements: answer “is my area affected and when will it be back?” within seconds; never delay a safety report. Data: live outage system and account lookup (read-only), with personal data minimised. Architecture: a workflow, not a free agent: identify the customer by postcode or account → look up the outage → answer from the outage system’s own estimate, never an invented one. Hard rules route any mention of downed lines, fire, or medical equipment straight to a human or emergency script. Scale: at 60,000 contacts, most ask the same thing, so cache outage-area answers and use a small, fast model; load-test at 20×. Evals: 50 real storm transcripts, including safety cases. Rollout: chat first, voice later; shadow during a minor storm. Monitoring: estimate accuracy versus actual restoration, escalation rate, wait time.</p>
+      <p><b>Common trap:</b> letting the model generate restoration times. Only the outage system’s estimate is allowed.</p>
+    </details>
+
+    <details><summary>[Government/public sector · Interview · Role-play] You are three weeks into a pilot with a tax authority. The head of IT says nothing can leave their data centre; the policy director wants a public chatbot live before tax season in six weeks; the data-protection officer has not been consulted. You have a call with all three. How do you run it?</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Find the single accountable owner and the agreed KPI; conflicting stakeholders usually lack both.</li><li>Bring data protection in now, not at launch.</li><li>Look for a phase one that satisfies the hard constraints.</li></ol>
+      <p><b>Answer:</b> Acknowledge each concern by name. Ask who owns the outcome and what tax season must prove: e.g. fewer calls about filing deadlines. Propose phase one: a chatbot that answers only from published public guidance (no personal data, so nothing sensitive leaves the data centre), reviewed by the data-protection officer this week, with refusals and handoff for anything account-specific. Phase two, after tax season: account-specific answers, deployed where IT requires. Commit to a written decision log and a date for the eval results. Measure: answer accuracy on 100 real questions, call volume on covered topics against last year.</p>
+      <p><b>Common trap:</b> siding with whoever is loudest, or promising the full scope in six weeks.</p>
+    </details>
+
+    <details><summary>[Banking/fintech · Interview · Decomposition] “A bank wants AI to speed up small-business loan approvals.” Today (illustrative): application 1 day, collecting documents 9 days, waiting for an underwriter 6 days, underwriting 1 day, decision letter 2 days, funding 2 days. Walk through it.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Clarify: loan sizes, approval rate, regulatory limits on automated decisions, today’s 21-day baseline.</li><li>Find the bottleneck by share of time.</li><li>Keep the credit decision human; automate around it.</li></ol>
+      <p><b>Answer:</b> Total 21 days. Document collection is 9 days (43%) and the underwriter queue 6 days (29%); the actual underwriting is 1 day (5%). Classify: a document checklist and automatic chasers (rules) plus document extraction and completeness checks (LLM workflow) attack the 9 days; a pre-filled underwriting summary with cited figures (LLM workflow) shortens the queue by making each file faster to review; the decision stays with the underwriter (regulated, and explainability matters); the letter can be drafted from templates. MVP: extraction plus chaser for one loan product. Measure: days to complete file, extraction accuracy on 200 labelled files, decision time, zero unreviewed decisions. Roll out: shadow, then assisted. Risk: fair-lending concerns if any automated scoring creeps in.</p>
+      <p><b>Common trap:</b> proposing an “AI underwriter”, which targets the 1 day of work and carries the most regulatory risk.</p>
+    </details>
+
+    <details><summary>[Media/streaming · Interview · Behavioural] “Tell me about a time a customer kept adding scope.” Set-up: midway through a pilot of AI-generated show summaries for a streaming service, the content team asks for trailers, social posts, artwork captions and five more languages, still by the same launch date.</summary>
+      <p><b>How to think:</b></p>
+      <ol><li>Go back to what phase one must prove.</li><li>Make the scope, speed and quality trade-off explicit, with numbers.</li><li>Turn new asks into a ranked backlog, not a refusal.</li></ol>
+      <p><b>Answer (model):</b> “I reopened the phase-one goal we had agreed: summaries for 500 titles in English, rated acceptable by editors at least 90% of the time. I listed each new request with rough effort and what it would do to the date and the quality bar: five languages alone meant five new eval sets. I offered two options: keep the date with the original scope, or add Spanish only and slip two weeks. The content lead chose the first; we put the rest on a ranked list for phase two. We hit 93% editor acceptance on time, and the language eval template I built made phase two faster.”</p>
+      <p><b>Common trap:</b> a story where you either said yes to everything and worked weekends, or said no without offering a path.</p>
+    </details>
+  </div>
+</section>
+
+<section class="pg" id="indep">
+  <h2><span class="num">✓</span> Reality check: the role’s critics and the evidence</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Claim</th><th>Verdict</th><th>Evidence</th><th>Takeaway for interviews</th></tr></thead>
+    <tbody>
+      <tr><td>FDE demand is exploding</td><td>Mixed</td><td>Growth of 350% to 1,000%+ depending on the counter; Indeed’s economist notes totals are “only in the thousands”</td><td>Real trend from a small base.</td></tr>
+      <tr><td>FDEs build product, not services</td><td>Mixed</td><td>OpenAI shows reuse (90% custom code removed); a16z warns many “Palantir for X” startups become “consulting firms in SaaS clothing”; CRV names the professional-services trap; Flybridge: often a crutch for weak product-market fit</td><td>Talk about what you codified and fed back to product.</td></tr>
+      <tr><td>It’s a great engineering job</td><td>Mixed</td><td>Pragmatic Engineer (2026): a recruiter estimates ~10% of engineers want it; some hires disappointed; travel drives burnout (LeadDev); Blind reports 50–60 h weeks on deployment (community)</td><td>Show you want the customer side, not just the title.</td></tr>
+      <tr><td>Customer case-study metrics</td><td>Unverified</td><td>Mostly vendor or customer self-reports (see the independent checks across the library)</td><td>Quote with source; prefer your own measured results.</td></tr>
+      <tr><td>Pilots mostly fail</td><td>Mixed</td><td>MIT’s 95% is widely criticised; McKinsey ~37–39% see EBIT impact; Accenture 23% sustained impact</td><td>Use these to explain the gap the role exists to close, with caveats.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="pg" id="prep">
+  <h2><span class="num">10</span> Two-week prep plan and library map</h2>
+  <div class="grid g2">
+    <div class="box y"><h3>Two weeks</h3><ol><li><b>Days 1–2:</b> the deck end to end; recap slides out loud</li><li><b>Day 3:</b> Foundations &amp; cost: do the napkin maths without notes</li><li><b>Days 4–5:</b> Building Agents + Orchestration; one framework (LangGraph or your target company’s SDK)</li><li><b>Day 6:</b> Memory &amp; RAG concepts; skim the flows playbook</li><li><b>Day 7:</b> Evals; write 20 eval cases for a mock product</li><li><b>Day 8:</b> Observability + Reliability</li><li><b>Day 9:</b> Security; draw the trifecta and Rule of Two for a design</li><li><b>Day 10:</b> three decomposition prompts out loud, timed</li><li><b>Day 11:</b> two system designs end to end with the rubric</li><li><b>Day 12:</b> role-play the four scenarios with a friend</li><li><b>Day 13:</b> six STAR stories; a project deep dive with numbers</li><li><b>Day 14:</b> build something small with a coding agent; review the case curriculum top 5</li></ol></div>
+    <div class="tbl"><table>
+      <thead><tr><th>If they ask about…</th><th>Go to</th></tr></thead>
+      <tbody>
+        <tr><td>Tokens, cost, model choice</td><td><a href="foundations-deep.html">Foundations &amp; cost</a></td></tr>
+        <tr><td>Agents, tools, harnesses</td><td><a href="agents-deep.html">Building Agents</a> · <a href="orchestration-deep.html">Orchestration</a></td></tr>
+        <tr><td>Frameworks</td><td><a href="langgraph-deep.html">LangGraph</a> · <a href="langchain-deep.html">LangChain</a> · <a href="adk-deep.html">ADK</a></td></tr>
+        <tr><td>Memory, RAG, context</td><td><a href="memrag-concepts.html">Concepts</a> · <a href="memrag-flows.html">Flows</a></td></tr>
+        <tr><td>Evals and judges</td><td><a href="evals-notebook.html">Evals</a></td></tr>
+        <tr><td>Monitoring, incidents, SLOs</td><td><a href="observability-deep.html">Observability</a> · <a href="reliability-deep.html">Reliability</a></td></tr>
+        <tr><td>Prompt injection, compliance</td><td><a href="security-deep.html">Security</a> · governance flow in Flows</td></tr>
+        <tr><td>Voice, image, video, code products</td><td><a href="field-guide.html">Field Guide</a></td></tr>
+        <tr><td>“Tell me about a case you studied”</td><td><a href="case-curriculum.html">Case-Study Curriculum</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="pg" id="cheat">
+  <h2><span class="num">11</span> Cheat sheet</h2>
+  <div class="cheat">
+    <div><h3>Every round</h3><ul><li>Clarify before solving</li><li>Baseline → KPI → eval set</li><li>Simplest thing that works; no AI if not needed</li><li>Human in the loop by risk tier</li><li>Shadow → assisted → sampled → automated</li></ul></div>
+    <div><h3>Numbers to have ready</h3><ul><li>Support bot: ~$0.03/conversation on Sonnet with caching</li><li>20–50 eval tasks from real failures to start</li><li>pass^k: 75% per try → 42% for three in a row</li><li>Vendor quality = upper bound; vendor security = lower bound on risk</li></ul></div>
+    <div><h3>Say it</h3><ul><li>“What does phase one have to prove?”</li><li>“I’d measure cost per resolved task against the human baseline.”</li><li>“What did we codify for the next customer?”</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <h3 style="font-size:26px;color:var(--ink)">Sources</h3>
+  <ul>
+    <li><b>Read on primary pages (25 Nov 2026):</b> OpenAI “What forward deployed engineering means at OpenAI” (Oct 2026) and FDE, FDSWE and Deployment Lead postings · OpenAI “Identifying and scaling AI use cases”, “AI in the Enterprise”, “A practical guide to building agents” · Anthropic careers listings, “Building effective agents”, “Demystifying evals for AI agents”; Anthropic + Accenture “Deploying AI from pilot to production” (Sep 2026) · Chip Huyen “Building a Generative AI Platform”, “Common pitfalls” · Hamel Husain field guide, evals FAQ, LLM-judge posts · Eugene Yan LLM patterns · Google SRE Workbook (canarying)</li>
+    <li><b>Secondary / community (hosts blocked or community sources):</b> Pragmatic Engineer FDE articles · a16z (Andrusko, Schmidt, job-titles piece) · First Round Review · CRV, Flybridge, Thomas Otter · Insight Partners · LeadDev · job-posting growth figures (Indeed via FT/Fast Company/Business Insider, Lightcast via Fortune, Bloomberry, Paraform) · Anthropic, Palantir, Scale, Sierra, Decagon, Harvey, Glean, Cohere postings via aggregators · Sierra “The AI-native interview” · interview-loop reports from Exponent, IGotAnOffer, DesignGurus, Glassdoor, Blind, Taro · MIT NANDA, McKinsey, BCG, Gartner coverage</li>
+  </ul>
+  <p style="margin-top:10px">No lab publishes its interview questions or rubrics; prompts here are candidate-reported or practice prompts and are labelled as such.</p>
+</footer>
+</div>

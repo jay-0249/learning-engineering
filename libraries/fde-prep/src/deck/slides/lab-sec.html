@@ -1,0 +1,14 @@
+<section id="lab-sec">
+<div class="head">
+<p class="eyebrow">CHAPTER 6 · HANDS-ON LAB · AI SECURITY</p>
+<h2>Attack your own agent, then measure the defences</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">YOU BUILD</p><p class="bt">Kestrel Assist + a red team</p><p class="sm">An email and docs agent with all three trifecta legs: private CRM data, untrusted inbox and web content, and send/fetch tools (sandboxed). 15 normal tasks, 40 naive and 10 adaptive attacks.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">YOU MEASURE</p><p class="bt">8 defences, honestly</p><p class="sm">Filters, spotlighting, least privilege, approval, egress allow-list, dual-LLM with data-flow labels, and all stacked. Wilson intervals and McNemar tests on paired cases.</p></div>
+<div class="card b pop" style="--i:3"><p class="fhead">REAL RESULTS</p><p class="bt">Against an obey-all model</p><p class="sm">Attack success 44% at baseline · filters 38% (not significant) · least privilege 22% · egress allow-list 14% · dual-LLM 10% · stacked 4%, but stacked loses 1 of 15 normal tasks.</p></div>
+</div>
+<div class="card o fade" style="--i:5;margin-top:22px"><p class="fhead">SURPRISES, EACH A LESSON</p><p class="sm">The real model (Haiku) blocked all 40 naive attacks but 2 of 10 adaptive ones got through · a regex filter caught 5/40; an open-source classifier 23/40 · a "success" detector counted warnings as attacks · a planted email made the agent refuse the whole task.</p></div>
+<p class="note fade" style="--i:6">open the lab: <a href="https://claude.ai/artifact/BtCf5d7cGMHNuSuRkRLoGk" target="_blank" style="color:inherit;text-decoration:underline">AI security lab →</a></p>
+<aside>Practice for the security chapter. The key interview point: a model resisting naive attacks says nothing about adaptive attackers, so measure defences against a worst-case model that obeys every injected instruction, and prefer architectural controls (least privilege, egress allow-lists, dual-LLM) over filters. Spend for the whole build was about 70 cents; the reply cache in the zip replays every result for free.</aside>
+</section>

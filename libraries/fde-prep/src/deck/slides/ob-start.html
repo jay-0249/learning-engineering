@@ -1,0 +1,15 @@
+<section id="ob-start">
+<div class="head">
+<p class="eyebrow">CHAPTER 5A · START HERE · PLAIN ENGLISH</p>
+<h2>Observability from zero: seeing inside every request</h2>
+</div>
+<div class="g3" style="gap:22px">
+<div class="card y pop" style="--i:1"><p class="fhead">1 · THREE SIGNALS</p><p class="bt">Logs, metrics, traces</p><p class="sm">Think of a restaurant. A log is the ticket for one order. A metric is “orders per hour, average wait”. A trace follows one order from till to grill to table, timing each stop.</p></div>
+<div class="card pop" style="--i:2"><p class="fhead">2 · SPANS</p><p class="bt">A trace is a tree of spans</p><p class="sm">Each step of an agent run is a span with a start, an end and fields. Request → retrieve → model call → tool get_order → model call. Long bars show where the time went.</p></div>
+<div class="card pop" style="--i:3"><p class="fhead">3 · WHAT TO RECORD</p><p class="bt">Tokens, latency, cost, tools</p><p class="sm">On every model span: model ID, input and output tokens, seconds, dollars, which tools ran with what arguments, and the prompt version. Without these you can’t answer “why did it say that?”</p></div>
+<div class="card pop" style="--i:4"><p class="fhead">4 · DASHBOARDS &amp; ALERTS</p><p class="bt">Charts for trends, alerts for pain</p><p class="sm">A dashboard shows p95 latency, error rate and cost per day. An alert pages a human only when users are hurt, e.g. error rate above 2% for 10 minutes.</p></div>
+<div class="card b pop" style="--i:5"><p class="fhead">5 · QUALITY, NOT JUST UPTIME</p><p class="bt">200 OK can still be wrong</p><p class="sm">The service can be fast and “up” while giving bad answers. So you sample real traffic, grade it with a judge or a human, and chart the pass rate like any other metric.</p></div>
+<div class="card o pop" style="--i:6"><p class="fhead">6 · PII IN LOGS</p><p class="bt">Logs are a data store too</p><p class="sm">Prompts contain names, emails and account numbers. Redact or hash them before storing, restrict who can read traces, and set a retention limit, e.g. delete raw text after 30 days.</p></div>
+</div>
+<aside>Start with the restaurant picture: logs tell you what happened to one order, metrics tell you whether the kitchen is getting slower, and traces tell you which station held up a specific order. An agent run is the same: one request fans out into many steps, so you record each step as a span inside one trace, keyed by a request_id. On top of the classic signals, LLM apps need tokens, cost, tool calls and the prompt version on every span, plus a quality signal from sampled grading, because a wrong answer still returns 200 OK. Treat logged prompts as sensitive data. Ten-minute hands-on: wrap one LLM call in a timer and print a JSON log line with request_id, model, input_tokens, output_tokens, seconds and estimated cost. Then run it five times and compute the average and the slowest.</aside>
+</section>

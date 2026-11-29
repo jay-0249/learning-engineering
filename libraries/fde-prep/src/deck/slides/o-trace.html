@@ -1,0 +1,21 @@
+<section id="o-trace">
+<div class="head">
+<p class="eyebrow">OBSERVABILITY · DEEP DIVE</p>
+<h2>Anatomy of one trace: where did 4.2 seconds go?</h2>
+</div>
+<div class="trace pop" style="--i:1">
+<div class="trow"><p class="tlabel">request · 4.2s</p><div class="ttrack"><div class="bar" style="width:1134px;background:#1D2740"></div></div></div>
+<div class="trow"><p class="tlabel">&#160;├ guard_in · 0.1s</p><div class="ttrack"><div class="bar" style="width:27px;background:#8C94A8"></div></div></div>
+<div class="trow"><p class="tlabel">&#160;├ retrieve · 0.3s</p><div class="ttrack"><div class="bar" style="margin-left:27px;width:81px;background:#6FA3D8"></div></div></div>
+<div class="trow"><p class="tlabel">&#160;├ chat model · 2.1s</p><div class="ttrack"><div class="bar" style="margin-left:108px;width:567px;background:#D98B4A"></div></div></div>
+<div class="trow"><p class="tlabel">&#160;├ tool get_claim · 1.0s</p><div class="ttrack"><div class="bar" style="margin-left:675px;width:270px;background:#2B66A8"></div></div></div>
+<div class="trow"><p class="tlabel">&#160;└ chat model · 0.6s</p><div class="ttrack"><div class="bar" style="margin-left:945px;width:162px;background:#D98B4A"></div></div></div>
+<div class="trow"><p class="tlabel"></p><div class="ttrack"><p class="tick">0s</p><p class="tick">1s</p><p class="tick">2s</p><p class="tick">3s</p></div></div>
+</div>
+<div class="row" style="gap:28px;align-items:stretch">
+<div class="card pop" style="--i:2;flex:1.4"><p class="bt">What every LLM span records (OpenTelemetry GenAI conventions)</p><p class="mono">gen_ai.operation.name · gen_ai.request.model<br>gen_ai.response.model · gen_ai.usage.input_tokens<br>gen_ai.usage.output_tokens · finish reason · error.type</p></div>
+<div class="card y pop" style="--i:3;flex:1"><p class="bt">Add your own fields</p><p class="sm">prompt_version, build/commit, user and session ID, cost, cache hit. Prompt text is opt-in: redact PII first.</p></div>
+</div>
+<p class="src">Sources: OTel GenAI semantic conventions (own repo since 2026; v0.1.0, still “Development”, some names changing); Langfuse data model; Anthropic SDK OTel docs.</p>
+<aside>Read the waterfall: the two model calls take about 65% of the time, so that is where to optimise first: fewer output tokens, a smaller model or streaming. The tool call is the next biggest, so check the claims API. Log response.model as well as request.model; it tells you what actually served the call. Scores from evals and user feedback can be attached to traces too, which joins chapter 4 and chapter 5.</aside>
+</section>

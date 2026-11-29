@@ -1,0 +1,245 @@
+<!-- components -->
+<section class="pg" id="parts">
+  <h2><span class="num">2</span> The components, one by one</h2>
+  <p class="sub">LangChain is a box of standard parts that work with any model provider. The agent pieces live in <code>langchain</code>; the low-level parts (messages, prompts, documents, Runnables) live in <code>langchain-core</code>. This section explains each piece: what it is, why it exists, a minimal snippet, and the usual beginner mistake. Every snippet was run against <code>langchain 1.5.2</code> and <code>langchain-core 1.8.4</code>.</p>
+
+  <h3 class="lh">How the pieces fit</h3>
+  <div class="stack" aria-label="LangChain component layers">
+    <div class="lyr k"><b>1 · Talk to a model<small>any provider, one interface</small></b><div><span class="chip">init_chat_model</span> <span class="chip">Messages</span> <span class="chip">Content blocks</span> <span class="chip">bind_tools</span> <span class="chip">with_structured_output</span> <span class="chip">usage_metadata</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>2 · Give it hands<small>functions the model can call</small></b><div><span class="chip">@tool</span> <span class="chip">ToolRuntime</span> <span class="chip">ToolMessage</span> <span class="chip">ToolException</span> <span class="chip">MCP adapters</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr k"><b>3 · Make it an agent<small>the loop, in one call</small></b><div><span class="chip">create_agent</span> <span class="chip">system_prompt</span> <span class="chip">AgentState</span> <span class="chip">context_schema</span> <span class="chip">response_format</span> <span class="chip">checkpointer / store</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr b"><b>4 · Control the loop<small>hooks around model and tools</small></b><div><span class="chip">AgentMiddleware</span> <span class="chip">before / after hooks</span> <span class="chip">wrap_model_call</span> <span class="chip">wrap_tool_call</span> <span class="chip">dynamic_prompt</span> <span class="chip">20+ built-ins</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>5 · Feed it knowledge<small>RAG building blocks</small></b><div><span class="chip">Document</span> <span class="chip">Loader</span> <span class="chip">TextSplitter</span> <span class="chip">Embeddings</span> <span class="chip">VectorStore</span> <span class="chip">Retriever</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr p"><b>6 · Glue (core)<small>older, still everywhere</small></b><div><span class="chip">ChatPromptTemplate</span> <span class="chip">OutputParser</span> <span class="chip">Runnable / LCEL |</span> <span class="chip">callbacks</span> <span class="chip">rate limiter</span></div></div>
+    <div class="down">↓</div>
+    <div class="lyr"><b>7 · See and ship<small>outside your code</small></b><div><span class="chip">LangSmith tracing</span> <span class="chip">evals</span> <span class="chip">LangGraph runtime</span> <span class="chip">Agent Server</span></div></div>
+  </div>
+
+  <h3 class="lh">The packages, so imports make sense</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Package</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><td><code>langchain</code></td><td>The v1 agent surface: <code>create_agent</code>, middleware, <code>init_chat_model</code>, <code>init_embeddings</code>, <code>@tool</code>, messages</td></tr>
+      <tr><td><code>langchain-core</code></td><td>Base interfaces: messages, prompts, Runnables, documents, vector store and retriever interfaces, output parsers, callbacks</td></tr>
+      <tr><td><code>langchain-&lt;provider&gt;</code></td><td>Integrations, e.g. <code>langchain-anthropic</code>, <code>langchain-openai</code>, <code>langchain-postgres</code></td></tr>
+      <tr><td><code>langchain-text-splitters</code></td><td>Chunkers (recursive, Markdown, code, token-based)</td></tr>
+      <tr><td><code>langchain-classic</code></td><td>Legacy chains, old memory classes, hub: kept for migrations, not for new code</td></tr>
+      <tr><td><code>langgraph</code></td><td>The runtime <code>create_agent</code> compiles to (checkpointers, interrupts, streaming)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="lh">Learn them in this order</h3>
+  <ol class="ladder">
+    <li><b>Chat model + messages:</b> one call, read <code>.content</code> and <code>usage_metadata</code></li>
+    <li><b>@tool:</b> how a docstring becomes a schema</li>
+    <li><b>create_agent:</b> the loop with one tool</li>
+    <li><b>checkpointer + thread_id:</b> multi-turn memory</li>
+    <li><b>response_format:</b> typed answers</li>
+    <li><b>ToolRuntime + context:</b> inject user ID safely</li>
+    <li><b>Built-in middleware:</b> retries, limits, summarisation, HITL</li>
+    <li><b>Custom middleware:</b> your own guardrails</li>
+    <li><b>RAG blocks:</b> split, embed, store, retrieve</li>
+    <li><b>LangSmith:</b> trace and evaluate</li>
+  </ol>
+
+  <h3 class="lh">Layer 1 · Talking to a model</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>init_chat_model</b><span class="tag">model</span></div>
+      <p><i>What:</i> one function that builds a chat model for any provider from a <code>"provider:model"</code> string.</p>
+      <p><i>Why:</i> swap providers without rewriting code; it’s also the basis for fallbacks.</p>
+<pre>model = init_chat_model("anthropic:claude-sonnet-5-5",
+                        max_tokens=1024)</pre>
+      <p class="trap">⚠ The provider package (e.g. <code>langchain-anthropic</code>) must be installed separately.</p></div>
+
+    <div class="comp"><div class="ch"><b>Messages</b><span class="tag">model</span></div>
+      <p><i>What:</i> typed turns: <code>SystemMessage</code>, <code>HumanMessage</code>, <code>AIMessage</code> (may carry <code>tool_calls</code>), <code>ToolMessage</code> (a tool’s result, linked by <code>tool_call_id</code>).</p>
+<pre>model.invoke([SystemMessage("Be brief."),
+              HumanMessage("Is flood covered?")])</pre>
+      <p class="trap">⚠ Every tool call must be answered by a ToolMessage with the same ID, or the next call fails.</p></div>
+
+    <div class="comp"><div class="ch"><b>Content blocks</b><span class="tag">model</span></div>
+      <p><i>What:</i> a provider-neutral view of a message’s parts: text, reasoning, image, audio, file, tool call, server tool call, citation. Read <code>msg.content_blocks</code>.</p>
+      <p><i>Why:</i> multimodal input and reasoning traces look the same across providers.</p></div>
+
+    <div class="comp"><div class="ch"><b>bind_tools · with_structured_output</b><span class="tag">model</span></div>
+      <p><i>What:</i> <code>bind_tools</code> tells the model which tools exist; <code>with_structured_output(Schema)</code> makes one call return a validated object.</p>
+      <p><i>When:</i> use these for single calls; inside an agent, <code>create_agent</code> does it for you.</p></div>
+
+    <div class="comp"><div class="ch"><b>usage_metadata</b><span class="tag">model</span></div>
+      <p><i>What:</i> token counts on every <code>AIMessage</code> (input, output, cache reads, reasoning). It’s the raw material for cost tracking.</p></div>
+
+    <div class="comp"><div class="ch"><b>InMemoryRateLimiter</b><span class="tag">model</span></div>
+      <p><i>What:</i> a client-side token bucket passed as <code>rate_limiter=</code> to a model, so a batch job stays under your rate limit instead of collecting 429s.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 2 · Tools</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>@tool</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> turns a typed function into a tool. The name, docstring and type hints become the schema the model sees.</p>
+<pre>@tool
+def get_policy(policy_id: str) -&gt; str:
+    """Look up a Harbor Mutual policy by ID."""</pre>
+      <p class="trap">⚠ The docstring is the instruction manual for the model: vague docstrings cause wrong tool choices.</p></div>
+
+    <div class="comp"><div class="ch"><b>ToolRuntime</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> a parameter the model never sees, giving the tool <code>.context</code>, <code>.state</code>, <code>.store</code>, <code>.stream_writer</code>, <code>.tool_call_id</code>.</p>
+<pre>@tool
+def get_policy(runtime: ToolRuntime[Ctx]) -&gt; str:
+    """Get the current customer's policy."""
+    cid = runtime.context.customer_id</pre>
+      <p class="trap">⚠ Inject identity this way. Never let the model choose whose data to read.</p></div>
+
+    <div class="comp"><div class="ch"><b>ToolException · errors</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> how tool failures reach the model. <code>ToolErrorMiddleware</code> converts selected exceptions into error ToolMessages so the model can correct itself.</p></div>
+
+    <div class="comp"><div class="ch"><b>MCP adapters</b><span class="tag b">tools</span></div>
+      <p><i>What:</i> <code>langchain-mcp-adapters</code> loads tools from MCP servers as LangChain tools.</p>
+      <p class="trap">⚠ Remote tool descriptions are untrusted input.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 3 · The agent</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>create_agent</b><span class="tag">agent</span></div>
+      <p><i>What:</i> builds the model → tools → model loop, compiled to a LangGraph graph. Arguments: <code>model</code>, <code>tools</code>, <code>system_prompt</code>, <code>middleware</code>, <code>response_format</code>, <code>state_schema</code>, <code>context_schema</code>, <code>checkpointer</code>, <code>store</code>, <code>name</code>.</p>
+<pre>agent = create_agent("anthropic:claude-sonnet-5-5",
+    tools=[get_policy], system_prompt="You handle claims.")</pre></div>
+
+    <div class="comp"><div class="ch"><b>AgentState</b><span class="tag">agent</span></div>
+      <p><i>What:</i> the agent’s state: <code>messages</code> plus <code>structured_response</code>. Extend it (TypedDict) via <code>state_schema</code> or a middleware’s <code>state_schema</code>.</p></div>
+
+    <div class="comp"><div class="ch"><b>context_schema · context=</b><span class="tag">agent</span></div>
+      <p><i>What:</i> typed per-run data (user, tenant, flags) passed at invoke time and readable by tools and middleware, but not stored in state.</p>
+<pre>agent.invoke(inp, cfg, context=Ctx(customer_id="HM-1"))</pre></div>
+
+    <div class="comp"><div class="ch"><b>response_format</b><span class="tag">agent</span></div>
+      <p><i>What:</i> the final answer as a typed object in <code>result["structured_response"]</code>. <code>ToolStrategy(Schema)</code> uses a synthetic tool call (works everywhere); <code>ProviderStrategy</code> uses native structured output. Passing a bare schema picks automatically.</p>
+      <p class="trap">⚠ Schema validation errors are retried by default with ToolStrategy. Watch the extra calls.</p></div>
+
+    <div class="comp"><div class="ch"><b>checkpointer · store</b><span class="tag">agent</span></div>
+      <p><i>What:</i> LangGraph persistence, passed straight through. A checkpointer plus <code>thread_id</code> gives conversation memory; a store gives long-term memory.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 4 · Middleware: controlling the loop</h3>
+  <div class="box y"><h3>The six hooks, and the order they run in (verified with two middlewares A, B)</h3>
+    <p class="mono" style="font-size:14px;line-height:1.6">A.before_agent → B.before_agent → [ A.before_model → B.before_model → A.wrap_model( B.wrap_model( <b>model</b> ) ) → B.after_model → A.after_model → A.wrap_tool( B.wrap_tool( <b>tool</b> ) ) ] × loop → B.after_agent → A.after_agent</p>
+    <p><b>before_*</b> run in list order · <b>wrap_*</b> nest, first is outermost · <b>after_*</b> run in reverse. Write hooks as subclasses of <code>AgentMiddleware</code> or with decorators: <code>@before_model</code>, <code>@after_model</code>, <code>@wrap_model_call</code>, <code>@wrap_tool_call</code>, <code>@dynamic_prompt</code>, <code>@before_agent</code>, <code>@after_agent</code>.</p>
+    <p class="red">⚠ Hook parameters are injected by name: use <code>(self, state, runtime)</code> exactly. A parameter called <code>r</code> failed with a TypeError in testing.</p></div>
+<pre>@dynamic_prompt
+def prompt(request: ModelRequest) -&gt; str:
+    return f"Claims assistant for {request.runtime.context.customer_id}."
+
+@wrap_tool_call
+def audit(request, handler):
+    log.info("tool %s %s", request.tool_call["name"], request.tool_call["args"])
+    return handler(request)          <span class="c"># call through (or don't, to block)</span></pre>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>Built-in group</th><th>Middleware</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td>Reliability</td><td><code>ModelRetryMiddleware</code>, <code>ToolRetryMiddleware</code>, <code>ModelFallbackMiddleware(first, *more)</code>, <code>ToolErrorMiddleware</code>, <code>ModelRefusalMiddleware</code></td><td>Backoff, provider fallback, errors back to the model, raising on refusals</td></tr>
+      <tr><td>Limits</td><td><code>ModelCallLimitMiddleware</code>, <code>ToolCallLimitMiddleware(tool_name=, thread_limit=, run_limit=)</code></td><td>Budget caps that stop runaway loops</td></tr>
+      <tr><td>Context</td><td><code>SummarizationMiddleware(trigger=, keep=)</code>, <code>ContextEditingMiddleware</code>, <code>LLMToolSelectorMiddleware</code>, <code>ProviderToolSearchMiddleware</code></td><td>Long conversations, pruning tool results, many tools</td></tr>
+      <tr><td>Safety</td><td><code>HumanInTheLoopMiddleware(interrupt_on=)</code>, <code>PIIMiddleware</code>, <code>AutoModeMiddleware</code></td><td>Approvals, redaction, risk-based auto-approval</td></tr>
+      <tr><td>Capabilities</td><td><code>TodoListMiddleware</code>, <code>ShellToolMiddleware</code>, <code>FilesystemFileSearchMiddleware</code></td><td>Planning, sandboxed shell, glob and grep</td></tr>
+      <tr><td>Testing &amp; routing</td><td><code>LLMToolEmulator</code>, <code>ModelRouterMiddleware</code> (beta)</td><td>Fake tools in tests; route requests across models</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="lh">Layer 5 · Retrieval (RAG) building blocks</h3>
+  <div class="flow" aria-label="RAG pipeline">
+    <div class="st"><b>Loader</b>PDF, web, DB → Documents</div><span class="ar">→</span>
+    <div class="st"><b>Splitter</b>Documents → chunks</div><span class="ar">→</span>
+    <div class="st"><b>Embeddings</b>chunk → vector</div><span class="ar">→</span>
+    <div class="st"><b>VectorStore</b>save and search vectors</div><span class="ar">→</span>
+    <div class="st k"><b>Retriever</b>query → top-k Documents</div>
+  </div>
+  <div class="comps" style="margin-top:12px">
+    <div class="comp"><div class="ch"><b>Document</b><span class="tag g">rag</span></div>
+      <p><i>What:</i> <code>page_content</code> plus <code>metadata</code> (source, page, tenant). Metadata is what makes citations and access filters possible.</p></div>
+    <div class="comp"><div class="ch"><b>Document loaders</b><span class="tag g">rag</span></div>
+      <p><i>What:</i> hundreds of integrations that read a source into Documents (PDF, HTML, Notion, S3, SQL).</p>
+      <p class="trap">⚠ Parsing quality (tables, scans) limits RAG quality more than the model does.</p></div>
+    <div class="comp"><div class="ch"><b>Text splitters</b><span class="tag g">rag</span></div>
+<pre>RecursiveCharacterTextSplitter(chunk_size=800,
+    chunk_overlap=100).split_documents(docs)</pre>
+      <p><i>Also:</i> Markdown-header, code-aware and token-based splitters.</p></div>
+    <div class="comp"><div class="ch"><b>Embeddings</b><span class="tag g">rag</span></div>
+      <p><i>What:</i> <code>embed_documents</code> and <code>embed_query</code>; <code>init_embeddings("openai:text-embedding-3-small")</code>.</p>
+      <p class="trap">⚠ Use the same model for indexing and querying, and re-index if you change it.</p></div>
+    <div class="comp"><div class="ch"><b>Vector store</b><span class="tag g">rag</span></div>
+      <p><i>What:</i> one interface over pgvector, Pinecone, Chroma, Elasticsearch and others: <code>add_documents</code>, <code>similarity_search</code>, metadata filters.</p>
+<pre>store = InMemoryVectorStore.from_documents(chunks, emb)</pre></div>
+    <div class="comp"><div class="ch"><b>Retriever</b><span class="tag g">rag</span></div>
+      <p><i>What:</i> anything that maps a query to Documents: <code>store.as_retriever(search_kwargs={"k": 4})</code>, hybrid or BM25 retrievers. Wrap one in a <code>@tool</code> for agentic RAG.</p></div>
+  </div>
+
+  <h3 class="lh">Layer 6 · Core glue you will see in older code</h3>
+  <div class="comps">
+    <div class="comp"><div class="ch"><b>ChatPromptTemplate</b><span class="tag p">core</span></div>
+      <p><i>What:</i> a message list with <code>{variables}</code>, filled at run time.</p>
+<pre>ChatPromptTemplate.from_messages([
+  ("system", "Answer only from: {context}"),
+  ("human", "{question}")])</pre></div>
+    <div class="comp"><div class="ch"><b>Output parsers</b><span class="tag p">core</span></div>
+      <p><i>What:</i> turn a model message into a string or object (<code>StrOutputParser</code>, JSON, Pydantic). Mostly replaced by structured output.</p></div>
+    <div class="comp"><div class="ch"><b>Runnable · LCEL</b><span class="tag p">core</span></div>
+      <p><i>What:</i> the shared interface (<code>invoke</code>, <code>batch</code>, <code>stream</code>, async versions) and the <code>|</code> pipe that chains Runnables. <code>RunnablePassthrough</code> and dict literals (parallel) shape the inputs.</p>
+<pre>chain = ({"context": retriever, "question": RunnablePassthrough()}
+         | prompt | model | StrOutputParser())</pre>
+      <p class="trap">⚠ Fine for fixed pipelines. For loops, branches or persistence use <code>create_agent</code> or LangGraph.</p></div>
+    <div class="comp"><div class="ch"><b>Callbacks</b><span class="tag p">core</span></div>
+      <p><i>What:</i> event hooks (start, end, token, error) on every Runnable. They’re how LangSmith and other tracers see runs. Set <code>LANGSMITH_TRACING=true</code> and an API key.</p></div>
+  </div>
+
+  <h3 class="lh">Putting it together: the same claims agent in LangChain</h3>
+  <p>The agent has a context-aware tool, a dynamic prompt, an audit hook, a call budget, typed output and memory. It ran as shown with a scripted model.</p>
+<pre>from dataclasses import dataclass
+from pydantic import BaseModel
+from langchain.agents import create_agent
+from langchain.agents.middleware import dynamic_prompt, wrap_tool_call, ToolCallLimitMiddleware, ModelRequest
+from langchain.agents.structured_output import ToolStrategy
+from langchain.tools import tool, ToolRuntime
+from langgraph.checkpoint.memory import InMemorySaver
+
+@dataclass
+class Ctx:                                   <span class="c"># 1 · per-run context, never shown to the model</span>
+    customer_id: str
+
+@tool                                        <span class="c"># 2 · a tool that reads identity from context</span>
+def get_policy(runtime: ToolRuntime[Ctx]) -&gt; str:
+    """Get the current customer's Harbor Mutual policy."""
+    return f"{runtime.context.customer_id}: home cover, $500 excess"
+
+class Decision(BaseModel):                   <span class="c"># 3 · the typed final answer</span>
+    covered: bool
+    payout: int
+
+@dynamic_prompt                              <span class="c"># 4 · middleware</span>
+def prompt(request: ModelRequest) -&gt; str:
+    return f"You are a claims assistant for customer {request.runtime.context.customer_id}."
+
+@wrap_tool_call
+def audit(request, handler):
+    print("tool call:", request.tool_call["name"], request.tool_call["args"])
+    return handler(request)
+
+agent = create_agent("anthropic:claude-sonnet-5-5", tools=[get_policy],      <span class="c"># 5 · assemble</span>
+    middleware=[prompt, audit, ToolCallLimitMiddleware(run_limit=5)],
+    response_format=ToolStrategy(Decision), context_schema=Ctx, checkpointer=InMemorySaver())
+
+out = agent.invoke({"messages": [("user", "Is my leak covered?")]},          <span class="c"># 6 · run</span>
+                   {"configurable": {"thread_id": "t1"}}, context=Ctx(customer_id="HM-1"))
+out["structured_response"]                   <span class="c"># Decision(covered=True, payout=1200)</span></pre>
+  <ol class="trace" style="margin-top:12px">
+    <li>before_model: 1 message <span>the dynamic prompt was injected</span></li>
+    <li>tool call: get_policy {} <span>the model passed no arguments; identity came from context</span></li>
+    <li>ToolMessage: "HM-1: home cover, $500 excess"</li>
+    <li>before_model: 3 messages <span>second model turn</span></li>
+    <li>structured_response: covered=True payout=1200 <span>via ToolStrategy’s synthetic tool</span></li>
+  </ol>
+  <p class="sticky">Mental model: LangChain gives you standard parts and one agent loop; middleware is where your production rules live; LangGraph runs it underneath.</p>
+</section>

@@ -1,0 +1,23 @@
+<!-- FinOps -->
+<section class="pg" id="finops">
+  <h2><span class="num">11</span> AI FinOps: managing spend in practice</h2>
+  <div class="grid g3">
+    <div class="box y"><h3>Industry state</h3><p>State of FinOps 2026 (FinOps Foundation, 1,192 respondents): <b>98%</b> now manage AI spend, up from 31% two years earlier; AI cost management is the #1 skill gap. Vendor surveys: no single function owns AI costs and &gt;40% still use spreadsheets (Harness); 78% fold AI into general cloud cost (CloudZero).</p></div>
+    <div class="box"><h3>FinOps for AI guidance</h3><ul><li>Track <b>unit costs</b>: per query, user, workflow, resolved task</li><li>Direct provider APIs give little allocation visibility, so tag through a gateway or proxy</li><li>Tag by cost centre, app, environment, model version</li><li>Cost per token misses fixed costs (eval runs, idle capacity, people)</li></ul></div>
+    <div class="box"><h3>Provider controls</h3><p>Anthropic monthly org caps by tier (e.g. Build $1,000, Scale $200,000); at the cap, usage pauses until the 1st; you can set org and <b>workspace</b> spend limits. Usage and cost analytics API for attribution. OpenAI: project budgets and usage tiers.</p></div>
+  </div>
+  <h3 class="lh">When the unit economics broke: three cases</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Cursor (Jun–Jul 2025)</td><td>Moved Pro from request limits to compute limits and added a $200 plan; users hit unexpected charges; CEO apologised and refunded. Press reported a negative gross margin in early 2025, later positive with its own model and routing (paywalled/secondary).</td><td>Flat pricing on top of per-token costs breaks when heavy users run agents.</td></tr>
+      <tr><td>Claude Code (Jul–Aug 2025)</td><td>Weekly limits added for users running it “continuously in the background, 24/7”; expected to affect &lt;5% of subscribers.</td><td>Agent usage has a long tail; cap the tail.</td></tr>
+      <tr><td>Replit (Jun–Sep 2025)</td><td>Switched to effort-based pricing; its own recap said the rollout “did not meet our standards” and gave refunds; cost complaints after Agent 3.</td><td>Price by the work done, and show users the meter.</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="lh">Napkin maths: Harbor Mutual support bot</h3>
+  <div class="grid g2">
+    <div class="box"><h3>Assumptions</h3><p>10,000 conversations/day · 20K input tokens each (resent history), of which 15K is a cached system prompt + knowledge · 1.5K output tokens.</p><p><b>Sonnet 5.5:</b> 5K × $2/M + 15K × $0.10/M + 1.5K × $10/M = <b>$0.0265 per conversation ≈ $265/day</b> (~$8K/month). Without caching: $0.055 ≈ $550/day. Opus 5.5 ≈ $530/day; Haiku 5.5 ≈ $27.50/day.</p></div>
+    <div class="box y"><h3>The number that matters</h3><p>At a 60% resolution rate: cost per <b>resolved</b> ticket = $0.0265 ÷ 0.6 ≈ <b>$0.044</b>. Compare that with a human-handled ticket and include escalations, evals and engineering time. Add: thinking tokens bill as output (higher effort multiplies that line); non-English traffic can cost 2–15× more tokens; a tokenizer change can add 30%.</p></div>
+  </div>
+</section>
