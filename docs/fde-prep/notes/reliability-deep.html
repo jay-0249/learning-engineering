@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8"><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#d97757"><link rel="apple-touch-icon" href="../../icons/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("../../sw.js").catch(function(){})})</script>
+<meta charset="utf-8"><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#d97757"><link rel="apple-touch-icon" href="../../icons/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("../../sw.js").catch(function(){})})</script><script>(function(){try{var t=localStorage.getItem("le-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script><style>/* le-dark */
+:root[data-theme="dark"]{
+  --paper:#1A2130; --dot:#2B3448; --ink:#E9ECF3; --soft:#B4BDD0; --pen:#8FB8F2;
+  --red:#F08A73; --hl:#6B5A12; --hl2:#244A33; --hl3:#24395A; --peach:#4D3326;
+  --card:#222B3D; --line:#3A4560; --codebg:#0F1522; --codefg:#E6EAF2; --codecm:#F2CE5A; color-scheme:dark; }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reliability Deep Notes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -856,3 +860,25 @@ pre{min-width:0;max-width:100%}
   <p style="margin-top:10px">Defaults and limits change between releases and tiers; check your installed versions and your account’s limits. Survey numbers come from small or vendor-run samples. Solution designs are syntheses, not vendor reference architectures.</p>
 </footer>
 </div>
+<style id="le-theme-css">
+.le-theme{position:fixed;right:10px;bottom:10px;z-index:9999;width:36px;height:36px;font-size:16px;border-radius:50%;
+border:1px solid rgba(128,128,128,.35);background:rgba(250,249,245,.92);color:#141413;font:18px/1 system-ui,sans-serif;
+cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center;backdrop-filter:blur(6px)}
+:root[data-theme="dark"] .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}}
+.le-theme:focus-visible{outline:2px solid #d97757;outline-offset:2px}
+@media print{.le-theme{display:none}}
+</style>
+<script>(function(){
+var KEY="le-theme",modes=["auto","light","dark"],icon={auto:"◐",light:"☀",dark:"☾"},
+label={auto:"Theme: automatic (follows your system)",light:"Theme: light",dark:"Theme: dark"};
+function get(){try{return localStorage.getItem(KEY)||"auto"}catch(e){return "auto"}}
+function apply(m){var r=document.documentElement;if(m==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
+ try{if(m==="auto")localStorage.removeItem(KEY);else localStorage.setItem(KEY,m)}catch(e){}
+ var b=document.getElementById("le-theme");if(b){b.textContent=icon[m];b.title=label[m];b.setAttribute("aria-label",label[m]+". Click to change.")}
+ try{window.dispatchEvent(new Event("le-theme"))}catch(e){}}
+function init(){var b=document.getElementById("le-theme");
+ if(!b){b=document.createElement("button");b.id="le-theme";b.className="le-theme";b.type="button";document.body.appendChild(b);}
+ b.addEventListener("click",function(){var m=get();apply(modes[(modes.indexOf(m)+1)%3]);});apply(get());}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();</script>

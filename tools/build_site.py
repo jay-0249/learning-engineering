@@ -189,6 +189,99 @@ footer {{ color:var(--muted);font-size:14px;margin-top:36px }} a {{ color:var(--
 </main></body></html>"""
 
 
+# ---------- Light / dark switch ----------
+THEME_HEAD = (
+    '<script>(function(){try{var t=localStorage.getItem("le-theme");'
+    'if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>'
+)
+THEME_UI = """<style id="le-theme-css">
+.le-theme{position:fixed;right:10px;bottom:10px;z-index:9999;width:36px;height:36px;font-size:16px;border-radius:50%;
+border:1px solid rgba(128,128,128,.35);background:rgba(250,249,245,.92);color:#141413;font:18px/1 system-ui,sans-serif;
+cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center;backdrop-filter:blur(6px)}
+:root[data-theme="dark"] .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}}
+.le-theme:focus-visible{outline:2px solid #d97757;outline-offset:2px}
+@media print{.le-theme{display:none}}
+</style>
+<script>(function(){
+var KEY="le-theme",modes=["auto","light","dark"],icon={auto:"\u25D0",light:"\u2600",dark:"\u263E"},
+label={auto:"Theme: automatic (follows your system)",light:"Theme: light",dark:"Theme: dark"};
+function get(){try{return localStorage.getItem(KEY)||"auto"}catch(e){return "auto"}}
+function apply(m){var r=document.documentElement;if(m==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",m);
+ try{if(m==="auto")localStorage.removeItem(KEY);else localStorage.setItem(KEY,m)}catch(e){}
+ var b=document.getElementById("le-theme");if(b){b.textContent=icon[m];b.title=label[m];b.setAttribute("aria-label",label[m]+". Click to change.")}
+ try{window.dispatchEvent(new Event("le-theme"))}catch(e){}}
+function init(){var b=document.getElementById("le-theme");
+ if(!b){b=document.createElement("button");b.id="le-theme";b.className="le-theme";b.type="button";document.body.appendChild(b);}
+ b.addEventListener("click",function(){var m=get();apply(modes[(modes.indexOf(m)+1)%3]);});apply(get());}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();</script>"""
+
+
+def dark_rules(css):
+    """For each '@media (prefers-color-scheme: dark){...}' block, emit the same rules under :root[data-theme=dark]."""
+    out = []
+    for m in re.finditer(r"@media\s*\(prefers-color-scheme:\s*dark\)\s*\{", css):
+        i, d = m.end(), 1
+        j = i
+        while d and j < len(css):
+            d += {"{": 1, "}": -1}.get(css[j], 0)
+            j += 1
+        body = css[i:j - 1]
+        for sel, decl in re.findall(r"([^{}]+)\{([^{}]*)\}", body):
+            sels = []
+            for s1 in sel.split(","):
+                s1 = s1.strip()
+                if ':root:not([data-theme="light"])' in s1:
+                    sels.append(s1.replace(':root:not([data-theme="light"])', ':root[data-theme="dark"]'))
+                elif s1.startswith(":root"):
+                    sels.append(':root[data-theme="dark"]' + s1[5:])
+                elif s1.startswith("html"):
+                    sels.append('html[data-theme="dark"]' + s1[4:])
+                else:
+                    sels.append(':root[data-theme="dark"] ' + s1)
+            out.append(",".join(sels) + "{" + decl + "}")
+    return "\n".join(out)
+
+
+def add_theme():
+    n = 0
+    for root, _, fs in os.walk(OUT):
+        for f in fs:
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, OUT).replace(os.sep, "/")
+            if rel.startswith("fde-prep/deck/"):
+                continue
+            if f.endswith(".css"):
+                css = open(full).read()
+                extra = dark_rules(css)
+                if extra and "/* le-dark */" not in css:
+                    open(full, "w").write(css + "\n/* le-dark */\n" + extra + "\n")
+                continue
+            if not f.endswith(".html"):
+                continue
+            text = open(full).read()
+            if 'id="le-theme-css"' in text:
+                continue
+            styles = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", text, re.S))
+            extra = dark_rules(styles)
+            links_css = re.findall(r'<link[^>]+href="([^"]+\.css)"', text)
+            has_dark = bool(extra) or any(
+                "prefers-color-scheme" in open(os.path.normpath(os.path.join(root, h))).read()
+                for h in links_css if not h.startswith("http") and os.path.exists(os.path.normpath(os.path.join(root, h))))
+            if not has_dark:
+                continue
+            m = re.search(r"<meta charset=[^>]*>", text, re.I)
+            i = m.end() if m else 0
+            head = THEME_HEAD + (("<style>/* le-dark */\n" + extra + "</style>") if extra else "")
+            text = text[:i] + head + text[i:]
+            k = text.rfind("</body>")
+            text = (text[:k] + THEME_UI + text[k:]) if k >= 0 else text + THEME_UI
+            open(full, "w").write(text)
+            n += 1
+    return n
+
+
 # ---------- Progressive Web App ----------
 MANIFEST = {
     "name": "Learning Engineering",
@@ -297,6 +390,7 @@ def main():
     landing = open(os.path.join(ROOT, "tools", "landing.html")).read().replace("%%REPO%%", repo)
     write(os.path.join(OUT, "index.html"), landing)
     print("notes", build_notes(), "| concepts files", build_concepts(), "| slides", build_deck())
+    print("theme switch on pages:", add_theme())
     print("pwa precache files, version:", *add_pwa())
 
 

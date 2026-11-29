@@ -40,7 +40,7 @@
       function animateOnce(){if(t>=1)return;const s=performance.now();const t0=t;(function f(ts){if(playing)return;t=Math.min(1,t0+(ts-s)/stepMs*speed);render();if(t<1)requestAnimationFrame(f);})(s);}
       document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;
         if(e.key===' '){e.preventDefault();toggle();} if(e.key==='ArrowRight'){next&&next.click();} if(e.key==='ArrowLeft'){prev&&prev.click();}});
-      matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',render);
+      matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',render); addEventListener('le-theme',render);
       new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
       addEventListener('resize',render);
       i=0;t=1;render(); // complete still frame at rest (step 1 fully drawn)

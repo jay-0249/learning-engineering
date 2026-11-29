@@ -14,7 +14,7 @@
   --clay:#d97757;--clay-soft:#f6e3da;--sky:#6a9bcc;--sky-soft:#e1ebf5;--olive:#788c5d;--olive-soft:#e7ecdf;
   --amber:#c9a227;--amber-soft:#f6edcf;--shadow:0 1px 2px #1414130d,0 8px 24px #1414130f;
 }
-@media (prefers-color-scheme:dark){:root{
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#141413;--surface:#1f1e1c;--ink:#f0eee6;--muted:#b0aea5;--line:#33322e;--mid:#6b6a64;
   --clay:#e08a6c;--clay-soft:#3a2a23;--sky:#8fb4dc;--sky-soft:#1f2a36;--olive:#9fb381;--olive-soft:#262d1f;
   --amber:#e0c25a;--amber-soft:#34301d;--shadow:0 1px 2px #0006,0 8px 24px #0005;
@@ -38,6 +38,7 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 .nav nav{margin-left:auto;display:flex;gap:18px;font:500 14px Poppins,sans-serif}
 .nav nav a{text-decoration:none;color:var(--muted)} .nav nav a:hover{color:var(--ink)}
 @media (max-width:760px){.nav nav a:not(.cta-s){display:none}}
+.navtheme{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:17px/1 system-ui;cursor:pointer;display:grid;place-items:center}
 .cta-s{background:var(--ink);color:var(--bg)!important;padding:7px 14px;border-radius:999px}
 /* hero */
 .hero{padding:56px 0 40px;position:relative;overflow:hidden}
@@ -159,7 +160,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 <body>
 <header class="nav"><div class="wrap">
   <a class="brand" href="./"><i>LE</i>Learning Engineering</a>
-  <nav><a href="#ways">How it works</a><a href="#inside">Inside</a><a href="#labs">Labs</a><a href="#paths">Paths</a><a href="#engine">Engine</a><a class="cta-s" href="fde-prep/index.html">Open library</a></nav>
+  <nav><a href="#ways">How it works</a><a href="#inside">Inside</a><a href="#labs">Labs</a><a href="#paths">Paths</a><a href="#engine">Engine</a><button id="le-theme" class="navtheme" type="button"></button><a class="cta-s" href="fde-prep/index.html">Open library</a></nav>
 </div></header>
 
 <section class="hero"><div class="wrap">
