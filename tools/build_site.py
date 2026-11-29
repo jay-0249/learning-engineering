@@ -294,7 +294,8 @@ def main():
     os.makedirs(OUT)
     open(os.path.join(OUT, ".nojekyll"), "w").close()
     repo = os.environ.get("REPO_URL", "https://github.com/jay-0249/learning-engineering")
-    write(os.path.join(OUT, "index.html"), LANDING.format(repo=repo))
+    landing = open(os.path.join(ROOT, "tools", "landing.html")).read().replace("%%REPO%%", repo)
+    write(os.path.join(OUT, "index.html"), landing)
     print("notes", build_notes(), "| concepts files", build_concepts(), "| slides", build_deck())
     print("pwa precache files, version:", *add_pwa())
 
