@@ -5,13 +5,13 @@ in libraries/fde-prep/src/scripts/inject_anim.py, and concept titles from cards.
 """
 import html, json, os, re
 
-KINDS = {  # kind: (label, colour var, soft var)
-    "notebook": ("Notebook", "var(--sky)", "var(--sky-soft)"),
-    "lab": ("Lab", "var(--olive)", "var(--olive-soft)"),
-    "anim": ("Animations", "var(--clay)", "var(--clay-soft)"),
-    "drill": ("Revision", "var(--amber)", "var(--amber-soft)"),
-    "deck": ("Deck", "var(--ink)", "var(--line)"),
-    "guide": ("Guide", "var(--clay)", "var(--clay-soft)"),
+KINDS = {  # kind: (label, colour var, soft var, text colour var)
+    "notebook": ("Notebook", "var(--sky)", "var(--sky-soft)", "var(--sky-ink)"),
+    "lab": ("Lab", "var(--olive)", "var(--olive-soft)", "var(--olive-ink)"),
+    "anim": ("Animations", "var(--clay)", "var(--clay-soft)", "var(--clay-ink)"),
+    "drill": ("Revision", "var(--amber)", "var(--amber-soft)", "var(--amber-ink)"),
+    "deck": ("Deck", "var(--ink)", "var(--line)", "var(--ink)"),
+    "guide": ("Guide", "var(--clay)", "var(--clay-soft)", "var(--clay-ink)"),
 }
 
 ICONS = {
@@ -88,27 +88,89 @@ PATHS = [
     ("🔁 Night before", "Recap, not new material.", [("Deck recap slides", "deck/index.html"), ("Concept cards", "concepts/flash.html"), ("Notebook cheat sheets", "notes/foundations-deep.html#cheat")]),
 ]
 
-CSS = """
+# ---------- Shared site kit (landing page + hub) ----------
+# Design tokens. The *-ink variants are the accent colours to use for TEXT (WCAG AA >= 4.5:1 on
+# --bg, --surface and the matching -soft fill in both themes); the bright accents stay for fills,
+# borders and graphics. --clay-fill / --olive-fill carry white text (>= 4.5:1) in both themes.
+TOKENS = """
 :root{--bg:#faf9f5;--surface:#fff;--ink:#141413;--muted:#5e5d59;--line:#e8e6dc;--mid:#b0aea5;
 --clay:#d97757;--clay-soft:#f6e3da;--sky:#6a9bcc;--sky-soft:#e1ebf5;--olive:#788c5d;--olive-soft:#e7ecdf;
---amber:#c9a227;--amber-soft:#f6edcf;--shadow:0 1px 2px #1414130d,0 8px 24px #1414130f}
+--amber:#c9a227;--amber-soft:#f6edcf;--shadow:0 1px 2px #1414130d,0 8px 24px #1414130f;
+--clay-ink:#a54e32;--sky-ink:#3f6c99;--olive-ink:#606e4e;--amber-ink:#7f6822;--clay-fill:#bd5636;--olive-fill:#66774f;
+color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--surface:#1f1e1c;--ink:#f0eee6;--muted:#b0aea5;--line:#33322e;--mid:#6b6a64;
---clay:#e08a6c;--clay-soft:#3a2a23;--sky:#8fb4dc;--sky-soft:#1f2a36;--olive:#9fb381;--olive-soft:#262d1f;--amber:#e0c25a;--amber-soft:#34301d;--shadow:0 1px 2px #0006,0 8px 24px #0005}}
+--clay:#e08a6c;--clay-soft:#3a2a23;--sky:#8fb4dc;--sky-soft:#1f2a36;--olive:#9fb381;--olive-soft:#262d1f;--amber:#e0c25a;--amber-soft:#34301d;--shadow:0 1px 2px #0006,0 8px 24px #0005;
+--clay-ink:#e08a6c;--sky-ink:#8fb4dc;--olive-ink:#9fb381;--amber-ink:#e0c25a;
+color-scheme:dark}}
+::selection{background:var(--clay-soft);color:var(--ink)}
+:focus-visible{outline:2px solid var(--clay-ink);outline-offset:2px}
+"""
+
+# Top navigation. Markup: <header class="nav nav-lg|nav-md"> ... <nav aria-label="Main">
+#   <button class="navmenu" aria-expanded aria-controls="navlinks"> <div class="navlinks" id="navlinks">links</div>
+#   <button id="le-theme" class="navtheme"> <a class="cta-s"> </nav>
+# nav-lg collapses the section links into the Menu button at <= 900px, nav-md at <= 700px.
+NAV_CSS = """
+.nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:16px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font:600 16px/1 Poppins,sans-serif;text-decoration:none;white-space:nowrap}
+.brand i{width:28px;height:28px;border-radius:50%;background:var(--clay);display:grid;place-items:center;color:#fff;font:700 12px/1 Poppins,sans-serif;font-style:normal}
+.nav nav{margin-left:auto;display:flex;align-items:center;gap:12px;font:500 14px/1 Poppins,sans-serif}
+.navlinks{display:flex;align-items:center;gap:4px}
+.navlinks a{display:inline-flex;align-items:center;height:40px;padding:0 9px;border-radius:10px;text-decoration:none;color:var(--muted);white-space:nowrap}
+.navlinks a:hover{color:var(--ink);background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.navtheme,.navmenu{flex:none;height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.navtheme{width:40px;padding:0;border-radius:50%;font:17px/1 system-ui;display:grid;place-items:center}
+.navmenu{display:none;align-items:center;gap:7px;padding:0 13px 0 11px;border-radius:999px;font:500 14px/1 Poppins,sans-serif}
+.navmenu svg{width:16px;height:16px}
+.navmenu:hover,.navtheme:hover{border-color:var(--mid)}
+.cta-s{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--bg)!important;text-decoration:none;white-space:nowrap;flex:none}
+.nav .cta-s:focus-visible,.navtheme:focus-visible,.navmenu:focus-visible{outline-offset:3px}
+@media (max-width:900px){
+ .nav-lg .navmenu{display:inline-flex}
+ .nav-lg .navlinks{display:none;position:absolute;top:calc(100% + 6px);right:max(16px,calc((100% - 1120px) / 2 + 20px));min-width:220px;flex-direction:column;align-items:stretch;gap:2px;padding:6px;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);animation:navin .16s ease-out}
+ .nav-lg.open .navlinks{display:flex}
+ .nav-lg .navlinks a{height:44px;padding:0 14px;color:var(--ink);font-size:15px}
+ .nav-lg .navlinks a:hover{background:var(--bg)}
+ .nav-lg .navlinks a:focus-visible{outline-offset:-2px}
+}
+@media (max-width:700px){
+ .nav-md .navmenu{display:inline-flex}
+ .nav-md .navlinks{display:none;position:absolute;top:calc(100% + 6px);right:16px;min-width:220px;flex-direction:column;align-items:stretch;gap:2px;padding:6px;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);animation:navin .16s ease-out}
+ .nav-md.open .navlinks{display:flex}
+ .nav-md .navlinks a{height:44px;padding:0 14px;color:var(--ink);font-size:15px}
+ .nav-md .navlinks a:hover{background:var(--bg)}
+ .nav-md .navlinks a:focus-visible{outline-offset:-2px}
+}
+@keyframes navin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (max-width:480px){.brand .bt{display:none}.nav .wrap{gap:10px}.nav nav{gap:8px}.cta-s{padding:0 14px}}
+@media (max-width:359px){.navmenu{padding:0 10px}.cta-s{padding:0 11px}}
+@media (prefers-reduced-motion:reduce){.navlinks{animation:none!important}}
+"""
+
+NAV_JS = """<script>(function(){
+var h=document.querySelector('header.nav'),b=h&&h.querySelector('.navmenu'),m=document.getElementById('navlinks');if(!b||!m)return;
+function set(o){h.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');}
+b.addEventListener('click',function(){set(!h.classList.contains('open'));});
+m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});
+m.addEventListener('focusout',function(e){var t=e.relatedTarget;if(t&&!m.contains(t)&&t!==b)set(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&h.classList.contains('open')){set(false);b.focus();}});
+document.addEventListener('click',function(e){if(!h.contains(e.target))set(false);});
+addEventListener('resize',function(){if(getComputedStyle(b).display==='none')set(false);});
+})();</script>"""
+
+NAV_MENU_BTN = ('<button class="navmenu" type="button" aria-expanded="false" aria-controls="navlinks">'
+                '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
+                '<path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>')
+
+CSS = TOKENS + NAV_CSS + """
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lora,Georgia,serif;overflow-x:hidden}
 h1,h2,h3{font-family:Poppins,system-ui,sans-serif;letter-spacing:-.01em}a{color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-.eyebrow{font:600 12px/1 Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--clay)}
-.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:16px;height:58px}
-.brand{display:flex;align-items:center;gap:10px;font:600 16px Poppins,sans-serif;text-decoration:none;white-space:nowrap}
-.brand i{width:28px;height:28px;border-radius:50%;background:var(--clay);display:grid;place-items:center;color:#fff;font:700 12px Poppins;font-style:normal}
-.nav nav{margin-left:auto;display:flex;gap:14px;align-items:center;font:500 14px Poppins,sans-serif}
-.nav nav a{text-decoration:none;color:var(--muted)}.nav nav a:hover{color:var(--ink)}
-@media (max-width:820px){.nav nav a.hide-s{display:none}}
-@media (max-width:480px){.brand .bt{display:none}}
-.navtheme{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:17px/1 system-ui;cursor:pointer;display:grid;place-items:center}
-.cta-s{background:var(--ink);color:var(--bg)!important;padding:7px 14px;border-radius:999px;white-space:nowrap}
+.eyebrow{font:600 12px/1 Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--clay-ink)}
 .hero{padding:48px 0 18px}
 .hero h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:12px 0 14px}
 .hero h1 em{font-style:normal;color:var(--clay)}
@@ -119,7 +181,9 @@ h1,h2,h3{font-family:Poppins,system-ui,sans-serif;letter-spacing:-.01em}a{color:
 .kchip b{width:9px;height:9px;border-radius:50%;background:var(--k)}
 .tools{position:sticky;top:58px;z-index:15;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);padding:12px 0;border-bottom:1px solid var(--line)}
 .tools .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;color:var(--muted)}
+.search:focus-within{border-color:var(--sky);box-shadow:0 0 0 3px var(--sky-soft)}
+.search input::placeholder{color:var(--muted);opacity:1}
 .search input{border:0;outline:0;background:transparent;color:var(--ink);font:15px Poppins,sans-serif;width:100%}
 .jump{display:flex;gap:6px;overflow-x:auto;max-width:100%}
 .jump a{font:500 13px Poppins,sans-serif;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:10px;white-space:nowrap}
@@ -132,9 +196,9 @@ section.block h2{font-size:clamp(24px,3.6vw,32px);margin:6px 0 4px}
 .card{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
 .card:hover{transform:translateY(-3px);border-color:var(--k)}
 .card .top{display:flex;align-items:center;gap:10px}
-.card .ic{width:36px;height:36px;border-radius:10px;background:var(--ks);color:var(--k);display:grid;place-items:center;flex:none}
+.card .ic{width:36px;height:36px;border-radius:10px;background:var(--ks);color:var(--kt);display:grid;place-items:center;flex:none}
 .card .ic svg{width:20px;height:20px}
-.card .kind{font:600 11px Poppins,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--k)}
+.card .kind{font:600 11px Poppins,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--kt)}
 .card h3{margin:2px 0 0;font-size:17px;line-height:1.3}
 .card h3 a{text-decoration:none}.card h3 a::after{content:"";position:absolute;inset:0;border-radius:18px}
 .card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
@@ -185,9 +249,9 @@ def anim_links(src_root):
 
 
 def card(title, href, kind, desc, anims=None, quote=None):
-    label, k, ks = KINDS[kind]
+    label, k, ks, kt = KINDS[kind]
     words = " ".join([title, desc, label] + [t for _, t in (anims or [])]).lower()
-    h = (f'<article class="card" data-kind="{kind}" data-q="{esc(words)}" style="--k:{k};--ks:{ks}">'
+    h = (f'<article class="card" data-kind="{kind}" data-q="{esc(words)}" style="--k:{k};--ks:{ks};--kt:{kt}">'
          f'<div class="top"><span class="ic">{ICONS[kind]}</span><span class="kind">{label}</span></div>'
          f'<h3><a href="{esc(href)}">{esc(title)}</a></h3><p>{esc(desc)}</p>')
     if anims:
@@ -225,8 +289,8 @@ def render(src_root, repo):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lora:wght@400;500&display=swap">
 <style>{CSS}</style></head><body>
-<header class="nav"><div class="wrap"><a class="brand" href="../index.html"><i>LE</i><span class="bt">Learning Engineering</span></a>
-<nav><a class="hide-s" href="#start">Start</a><a class="hide-s" href="#labs">Labs</a><a class="hide-s" href="#paths">How to use</a>
+<header class="nav nav-md"><div class="wrap"><a class="brand" href="../index.html"><i>LE</i><span class="bt">Learning Engineering</span></a>
+<nav aria-label="Main">{NAV_MENU_BTN}<div class="navlinks" id="navlinks"><a href="#start">Start</a><a href="#labs">Labs</a><a href="#paths">How to use</a></div>
 <button id="le-theme" class="navtheme" type="button"></button><a class="cta-s" href="concepts/index.html">▶ Concepts</a></nav></div></header>
 <div class="hero"><div class="wrap">
 <span class="eyebrow">Library · AI engineering &amp; FDE prep</span>
@@ -256,4 +320,5 @@ def render(src_root, repo):
   var m=location.hash.match(/^#q=(.+)$/);if(m){{q.value=decodeURIComponent(m[1]);run();}}
 }})();
 </script>
+{NAV_JS}
 </body></html>"""

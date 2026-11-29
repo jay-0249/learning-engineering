@@ -11,13 +11,13 @@
 .hero .lede{font-size:19px}
 .hero .how{display:flex;gap:8px 18px;flex-wrap:wrap;margin:18px 0 0;padding:0;list-style:none;font-family:var(--display);font-size:14px;color:var(--muted)}
 .hero .how b{color:var(--ink);font-weight:600}
-.hero .how i{font-style:normal;font-family:var(--mono);color:var(--clay);margin-right:6px}
+.hero .how i{font-style:normal;font-family:var(--mono);color:var(--clay-ink);margin-right:6px}
 .cta{position:relative;display:block;text-decoration:none;color:var(--ink);background:var(--clay-soft);border-radius:22px;padding:24px 24px 22px;overflow:hidden;transition:transform .2s}
 .cta:hover{transform:translateY(-2px)}
 .cta .tag{background:var(--surface)}
 .cta h2{margin-top:12px;font-size:clamp(24px,3.4vw,30px)}
 .cta p{margin:8px 0 16px;max-width:34ch}
-.cta .go{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:16px;background:var(--clay);color:#fff;border-radius:12px;padding:12px 18px;min-height:48px}
+.cta .go{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:16px;background:var(--clay-fill);color:#fff;border-radius:12px;padding:12px 18px;min-height:48px}
 .cta .count{display:block;margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--muted);min-height:1.5em}
 .cta svg.deck{position:absolute;right:-14px;bottom:-18px;width:150px;height:130px;pointer-events:none}
 .cta svg.deck .p1{fill:var(--surface);stroke:var(--line)} .cta svg.deck .p2{fill:var(--sky-soft);stroke:var(--sky)} .cta svg.deck .ln{stroke:var(--sky);stroke-width:3;stroke-linecap:round}
@@ -25,7 +25,7 @@
 @media (max-width:420px){.cta svg.deck{opacity:.55}}
 .sec{margin-top:44px}
 .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.sec-head .n{font-family:var(--mono);font-size:13px;color:var(--clay)}
+.sec-head .n{font-family:var(--mono);font-size:13px;color:var(--clay-ink)}
 .sec-head p{margin:0;color:var(--muted);font-size:16px;flex:1 1 260px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
 @media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -35,7 +35,7 @@
 .tile h3{font-size:18px}
 .tile p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.45}
 .tile .meta{margin-top:auto;padding-top:8px;font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
-.tile .meta .arrow{color:var(--clay);font-family:var(--display);font-weight:600}
+.tile .meta .arrow{color:var(--clay-ink);font-family:var(--display);font-weight:600}
 svg.motif{width:64px;height:48px;margin-bottom:4px;overflow:visible}
 svg.motif *{vector-effect:non-scaling-stroke}
 .motif .c{fill:var(--clay)} .motif .s{fill:var(--sky)} .motif .o{fill:var(--olive)} .motif .a{fill:var(--amber)} .motif .m{fill:var(--mid)}
@@ -50,7 +50,7 @@ svg.motif *{vector-effect:non-scaling-stroke}
 .leg ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
 .leg a{display:flex;gap:10px;align-items:baseline;text-decoration:none;color:var(--ink);font-family:var(--display);font-size:15px;padding:7px 8px;margin-inline:-8px;border-radius:8px;min-height:40px}
 .leg a:hover{background:var(--clay-soft)}
-.leg a .k{font-family:var(--mono);font-size:12px;color:var(--clay);min-width:2ch;text-align:right}
+.leg a .k{font-family:var(--mono);font-size:12px;color:var(--clay-ink);min-width:2ch;text-align:right}
 @media (prefers-reduced-motion:reduce){.cta,.tile{transition:none}}
 </style>
 </head><body>
@@ -77,7 +77,7 @@ svg.motif *{vector-effect:non-scaling-stroke}
     </a>
   </header>
   <a class="nbrev" href="nbflash.html"><span class="tag">Also</span><span><b>Notebook flash revision</b> · 2,300 cards from the 25 library notebooks: glossary terms, interview questions and exercises</span><span class="go">Open →</span></a>
-  <style>.nbrev{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}.nbrev:hover{border-color:var(--clay)}.nbrev .tag{font-family:Poppins,system-ui,sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--sky-soft);padding:4px 10px;border-radius:999px}.nbrev span:nth-child(2){flex:1 1 260px}.nbrev .go{font-family:Poppins,system-ui,sans-serif;font-weight:600;color:var(--clay)}</style>
+  <style>.nbrev{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 6px;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}.nbrev:hover{border-color:var(--clay)}.nbrev .tag{font-family:Poppins,system-ui,sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--sky-soft);padding:4px 10px;border-radius:999px}.nbrev span:nth-child(2){flex:1 1 260px}.nbrev .go{font-family:Poppins,system-ui,sans-serif;font-weight:600;color:var(--clay-ink)}</style>
 
   <main id="sections"></main>
 
@@ -178,12 +178,12 @@ if(nc)document.getElementById('cardcount').textContent=`${nc} card${nc===1?'':'s
 </script>
 <script id="concept-router">(function(){try{if(/[#?&]go=notebooks/.test(location.hash+'&'+location.search)){location.replace('nbflash.html');return;}var m=(location.hash+'&'+location.search).match(/[#?&]c=([a-z0-9-]+)/);if(m&&/^[a-z0-9-]+$/.test(m[1])){var s=(window.CONCEPTS&&!window.CONCEPTS[m[1]])?null:m[1];if(s)location.replace('c/'+s+'.html');}}catch(e){}})();</script>
 <style id="le-theme-css">
-.le-theme{position:fixed;right:10px;bottom:10px;z-index:9999;width:36px;height:36px;font-size:16px;border-radius:50%;
+.le-theme{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:9999;width:40px;height:40px;border-radius:50%;
 border:1px solid rgba(128,128,128,.35);background:rgba(250,249,245,.92);color:#141413;font:18px/1 system-ui,sans-serif;
 cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center;backdrop-filter:blur(6px)}
 :root[data-theme="dark"] .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}}
-.le-theme:focus-visible{outline:2px solid #d97757;outline-offset:2px}
+.le-theme:focus-visible{outline:2px solid #bd5636;outline-offset:2px}
 @media print{.le-theme{display:none}}
 </style>
 <script>(function(){
