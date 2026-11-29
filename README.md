@@ -21,6 +21,9 @@ how to set up and run it. The labs call models through a shared adapter
 (`labs/shared/llm_adapter.py`) that works with the Claude CLI, the Anthropic API, or any
 OpenAI-compatible endpoint, including local models.
 
+## Install it as an app (works offline)
+The site is a Progressive Web App. Open it in Chrome, Edge or Safari, then choose **Install** (desktop) or **Add to Home Screen** (phone). Every page is cached on first visit, so notebooks, animations, the deck and flash revision work offline, and flash-card progress stays on the device. After each rebuild, the new version replaces the cached one automatically.
+
 ## Rebuild the site
 ```bash
 python3 tools/build_site.py
