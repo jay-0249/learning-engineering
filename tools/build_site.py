@@ -123,7 +123,7 @@ VIEWER = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FDE prep deck</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 * {{ margin:0 }} body {{ background:#d9d2c3; font:32px/1.2 Inter,Arial,sans-serif }}
 p, li, h1, h2, h3, td, th {{ overflow-wrap:break-word }}
@@ -195,12 +195,12 @@ THEME_HEAD = (
     'if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>'
 )
 THEME_UI = """<style id="le-theme-css">
-.le-theme{position:fixed;right:10px;bottom:10px;z-index:9999;width:36px;height:36px;font-size:16px;border-radius:50%;
+.le-theme{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:9999;width:40px;height:40px;border-radius:50%;
 border:1px solid rgba(128,128,128,.35);background:rgba(250,249,245,.92);color:#141413;font:18px/1 system-ui,sans-serif;
 cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15);display:grid;place-items:center;backdrop-filter:blur(6px)}
 :root[data-theme="dark"] .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .le-theme{background:rgba(31,30,28,.92);color:#f0eee6}}
-.le-theme:focus-visible{outline:2px solid #d97757;outline-offset:2px}
+.le-theme:focus-visible{outline:2px solid #bd5636;outline-offset:2px}
 @media print{.le-theme{display:none}}
 </style>
 <script>(function(){
@@ -422,6 +422,8 @@ def main():
     import hub
     write(os.path.join(SITE, "index.html"), hub.render(SRC, repo))
     landing = open(os.path.join(ROOT, "tools", "landing.html")).read().replace("%%REPO%%", repo)
+    for k, v in {"%%SITE_CSS%%": hub.TOKENS + hub.NAV_CSS, "%%NAV_MENU_BTN%%": hub.NAV_MENU_BTN, "%%NAV_JS%%": hub.NAV_JS}.items():
+        landing = landing.replace(k, v)
     landing = fill_curator(landing)
     write(os.path.join(OUT, "index.html"), landing)
     print("notes", build_notes(), "| concepts files", build_concepts(), "| slides", build_deck())

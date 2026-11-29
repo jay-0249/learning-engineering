@@ -9,39 +9,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-:root{
-  --bg:#faf9f5;--surface:#ffffff;--ink:#141413;--muted:#5e5d59;--line:#e8e6dc;--mid:#b0aea5;
-  --clay:#d97757;--clay-soft:#f6e3da;--sky:#6a9bcc;--sky-soft:#e1ebf5;--olive:#788c5d;--olive-soft:#e7ecdf;
-  --amber:#c9a227;--amber-soft:#f6edcf;--shadow:0 1px 2px #1414130d,0 8px 24px #1414130f;
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#141413;--surface:#1f1e1c;--ink:#f0eee6;--muted:#b0aea5;--line:#33322e;--mid:#6b6a64;
-  --clay:#e08a6c;--clay-soft:#3a2a23;--sky:#8fb4dc;--sky-soft:#1f2a36;--olive:#9fb381;--olive-soft:#262d1f;
-  --amber:#e0c25a;--amber-soft:#34301d;--shadow:0 1px 2px #0006,0 8px 24px #0005;
-}}
+%%SITE_CSS%%
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lora,Georgia,serif;overflow-x:hidden}
 h1,h2,h3,.ui{font-family:Poppins,system-ui,sans-serif;letter-spacing:-.01em}
 a{color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
-.eyebrow{font:600 12px/1 Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--clay)}
+.eyebrow{font:600 12px/1 Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--clay-ink)}
 section{padding:72px 0}
 section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 .sub{color:var(--muted);max-width:640px;margin:0}
-/* nav */
-.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:18px;height:58px}
-.brand{display:flex;align-items:center;gap:10px;font:600 16px Poppins,sans-serif;text-decoration:none}
-.brand i{width:28px;height:28px;border-radius:50%;background:var(--clay);display:grid;place-items:center;color:#fff;font:700 12px Poppins;font-style:normal}
-.nav nav{margin-left:auto;display:flex;gap:18px;font:500 14px Poppins,sans-serif}
-.nav nav a{text-decoration:none;color:var(--muted)} .nav nav a:hover{color:var(--ink)}
-@media (max-width:760px){.nav nav a:not(.cta-s){display:none}}
-@media (max-width:480px){.brand .bt{display:none}}
-.brand,.cta-s{white-space:nowrap}
-.navtheme{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:17px/1 system-ui;cursor:pointer;display:grid;place-items:center}
-.cta-s{background:var(--ink);color:var(--bg)!important;padding:7px 14px;border-radius:999px}
 /* hero */
 .hero{padding:56px 0 40px;position:relative;overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
@@ -55,7 +34,7 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 .btns{display:flex;gap:12px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:12px;font:600 15px Poppins,sans-serif;text-decoration:none;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
 .btn:hover{transform:translateY(-2px);border-color:var(--clay)}
-.btn.primary{background:var(--clay);color:#fff;border-color:transparent}
+.btn.primary{background:var(--clay-fill);color:#fff;border-color:transparent}
 .loopbox{position:relative;aspect-ratio:1/1;max-width:500px;width:100%;justify-self:center}
 .loopbox svg{width:100%;height:100%;overflow:visible}
 .chipsky{position:absolute;inset:0;pointer-events:none}
@@ -77,7 +56,7 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 .way .art{height:120px;border-radius:14px;display:grid;place-items:center;overflow:hidden}
 .way h3{margin:6px 0 0;font-size:20px}
 .way p{margin:0;color:var(--muted);font-size:15px}
-.way .go{margin-top:auto;font:600 14px Poppins,sans-serif;color:var(--clay)}
+.way .go{margin-top:auto;font:600 14px Poppins,sans-serif;color:var(--clay-ink)}
 .read .art{background:var(--sky-soft)} .see .art{background:var(--clay-soft)} .build .art{background:var(--olive-soft)} .recall .art{background:var(--amber-soft)}
 .writeline{stroke-dasharray:120;stroke-dashoffset:120;animation:write 4s ease-in-out infinite}
 .writeline.l2{animation-delay:.5s}.writeline.l3{animation-delay:1s}.writeline.l4{animation-delay:1.5s}
@@ -111,7 +90,7 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 .labs{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 18px;margin-top:22px;scroll-snap-type:x mandatory}
 .lab{flex:0 0 268px;scroll-snap-align:start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
 .lab:hover{border-color:var(--olive)}
-.lab .k{font:600 12px Poppins,sans-serif;color:var(--olive);letter-spacing:.08em;text-transform:uppercase}
+.lab .k{font:600 12px Poppins,sans-serif;color:var(--olive-ink);letter-spacing:.08em;text-transform:uppercase}
 .lab h3{margin:0;font-size:18px}
 .lab p{margin:0;color:var(--muted);font-size:14.5px}
 .lab q{display:block;quotes:none;margin-top:auto;padding:10px 12px;border-radius:12px;background:var(--olive-soft);font:500 13.5px/1.45 Poppins,sans-serif;color:var(--ink)}
@@ -144,7 +123,7 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 .bar .t i{display:block;height:100%;width:0;background:var(--clay);border-radius:999px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
 .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;font:500 13px Poppins,sans-serif}
 .flow span{padding:6px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}.flow i{color:var(--mid);font-style:normal}
-.flow span.you{background:var(--clay);color:#fff;border-color:transparent}
+.flow span.you{background:var(--clay-fill);color:#fff;border-color:transparent}
 /* install */
 .install{background:linear-gradient(135deg,var(--clay-soft),var(--sky-soft));border-radius:24px;padding:30px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
 @media (max-width:760px){.install{grid-template-columns:1fr;text-align:left}}
@@ -183,9 +162,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
 </style>
 </head>
 <body>
-<header class="nav"><div class="wrap">
+<header class="nav nav-lg"><div class="wrap">
   <a class="brand" href="./"><i>LE</i><span class="bt">Learning Engineering</span></a>
-  <nav><a href="#ways">How it works</a><a href="#about">About</a><a href="#inside">Inside</a><a href="#labs">Labs</a><a href="#paths">Paths</a><a href="#engine">Engine</a><button id="le-theme" class="navtheme" type="button"></button><a class="cta-s" href="fde-prep/index.html">Open library</a></nav>
+  <nav aria-label="Main">%%NAV_MENU_BTN%%<div class="navlinks" id="navlinks"><a href="#ways">How it works</a><a href="#about">About</a><a href="#inside">Inside</a><a href="#labs">Labs</a><a href="#paths">Paths</a><a href="#engine">Engine</a></div><button id="le-theme" class="navtheme" type="button"></button><a class="cta-s" href="fde-prep/index.html">Open library</a></nav>
 </div></header>
 
 <section class="hero"><div class="wrap">
@@ -406,12 +385,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
   function count(el){el.querySelectorAll('b[data-n]').forEach(function(b){var n=+b.dataset.n;if(reduce){b.textContent=n.toLocaleString();return;}
     var s=performance.now();(function f(t){var p=Math.min(1,(t-s)/1400);p=1-Math.pow(1-p,3);b.textContent=Math.round(n*p).toLocaleString();if(p<1)requestAnimationFrame(f);})(s);});}
   function bars(){document.querySelectorAll('#rubric i[data-w]').forEach(function(i){i.style.width=(i.dataset.w/16*100)+'%';});}
-  function openAbout(){if(location.hash==="#about"){var d=document.getElementById("aboutbox");if(d)d.open=true;}}
+  function openAbout(){if(location.hash==="#about"){var d=document.getElementById("aboutbox");if(d&&!d.open){d.open=true;requestAnimationFrame(function(){document.getElementById("about").scrollIntoView({behavior:reduce?"auto":"smooth"});});}}}
   addEventListener("hashchange",openAbout);openAbout();
   // install prompt
   var deferred;addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;var b=document.getElementById('installBtn');b.hidden=false;document.getElementById('installHint').hidden=true;
     b.onclick=function(){deferred.prompt();deferred.userChoice.finally(function(){b.hidden=true;});};});
 })();
 </script>
+%%NAV_JS%%
 </body>
 </html>
