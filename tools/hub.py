@@ -96,11 +96,11 @@ TOKENS = """
 :root{--bg:#faf9f5;--surface:#fff;--ink:#141413;--muted:#5e5d59;--line:#e8e6dc;--mid:#b0aea5;
 --clay:#d97757;--clay-soft:#f6e3da;--sky:#6a9bcc;--sky-soft:#e1ebf5;--olive:#788c5d;--olive-soft:#e7ecdf;
 --amber:#c9a227;--amber-soft:#f6edcf;--shadow:0 1px 2px #1414130d,0 8px 24px #1414130f;
---clay-ink:#a54e32;--sky-ink:#3f6c99;--olive-ink:#606e4e;--amber-ink:#7f6822;--clay-fill:#bd5636;--olive-fill:#66774f;
+--clay-ink:#a54e32;--clay-display:#c15f3c;--sky-ink:#3f6c99;--olive-ink:#606e4e;--amber-ink:#7f6822;--clay-fill:#bd5636;--olive-fill:#66774f;
 color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--surface:#1f1e1c;--ink:#f0eee6;--muted:#b0aea5;--line:#33322e;--mid:#6b6a64;
 --clay:#e08a6c;--clay-soft:#3a2a23;--sky:#8fb4dc;--sky-soft:#1f2a36;--olive:#9fb381;--olive-soft:#262d1f;--amber:#e0c25a;--amber-soft:#34301d;--shadow:0 1px 2px #0006,0 8px 24px #0005;
---clay-ink:#e08a6c;--sky-ink:#8fb4dc;--olive-ink:#9fb381;--amber-ink:#e0c25a;
+--clay-ink:#e08a6c;--clay-display:#e08a6c;--sky-ink:#8fb4dc;--olive-ink:#9fb381;--amber-ink:#e0c25a;
 color-scheme:dark}}
 ::selection{background:var(--clay-soft);color:var(--ink)}
 :focus-visible{outline:2px solid var(--clay-ink);outline-offset:2px}
@@ -176,10 +176,10 @@ h1,h2,h3{font-family:Poppins,system-ui,sans-serif;letter-spacing:-.01em}a{color:
 .eyebrow{font:600 12px/1 Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--clay-ink)}
 .hero{padding:48px 0 18px}
 .hero h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:12px 0 14px}
-.hero h1 em{font-style:normal;color:var(--clay)}
+.hero h1 em{font-style:normal;color:var(--clay-display)}
 .lede{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:720px;margin:0}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.kchip{display:inline-flex;align-items:center;gap:6px;font:500 13px Poppins,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
+.kchip{display:inline-flex;align-items:center;gap:6px;font:500 13px Poppins,sans-serif;padding:6px 12px;min-height:40px;box-sizing:border-box;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
 .kchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kchip b{width:9px;height:9px;border-radius:50%;background:var(--k)}
 .tools{position:sticky;top:58px;z-index:15;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);padding:12px 0;border-bottom:1px solid var(--line)}
@@ -188,7 +188,7 @@ h1,h2,h3{font-family:Poppins,system-ui,sans-serif;letter-spacing:-.01em}a{color:
 .search:focus-within{border-color:var(--sky);box-shadow:0 0 0 3px var(--sky-soft)}
 .search input::placeholder{color:var(--muted);opacity:1}
 .search input{border:0;outline:0;background:transparent;color:var(--ink);font:15px Poppins,sans-serif;width:100%}
-.jump{display:flex;gap:6px;overflow-x:auto;max-width:100%}
+.jump{display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}.jump::-webkit-scrollbar{display:none}.jump.atend{-webkit-mask-image:none;mask-image:none}
 .jump a{font:500 13px Poppins,sans-serif;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:10px;white-space:nowrap}
 .jump a:hover{background:var(--surface);color:var(--ink)}
 section.block{padding:44px 0 8px}
@@ -303,7 +303,7 @@ def render(src_root, repo):
 </div></div>
 <div class="tools"><div class="wrap">
 <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Filter: e.g. KV cache, evals, LangGraph, interview" aria-label="Filter the library"></label>
-<div class="jump">{jump}</div>
+<div class="jump">{jump}</div><script>(function(){{var j=document.querySelector(".jump");if(!j)return;function f(){{j.classList.toggle("atend",j.scrollLeft+j.clientWidth>=j.scrollWidth-2)}}j.addEventListener("scroll",f,{{passive:true}});addEventListener("resize",f);f()}})()</script>
 </div></div>
 {"".join(blocks)}
 <p class="empty wrap" id="empty">Nothing matches that filter. Try a broader word, or clear the type filter.</p>

@@ -3,18 +3,18 @@
   --bg:#faf9f5; --surface:#ffffff; --ink:#141413; --muted:#5e5d59; --line:#e8e6dc; --mid:#b0aea5;
   --clay:#d97757; --clay-soft:#f6e3da; --sky:#6a9bcc; --sky-soft:#e1ebf5; --olive:#788c5d; --olive-soft:#e7ecdf;
   --amber:#c9a227; --amber-soft:#f6edcf;
-  --clay-ink:#a54e32; --sky-ink:#3f6c99; --olive-ink:#606e4e; --amber-ink:#7f6822; --clay-fill:#bd5636; --olive-fill:#66774f;
+  --clay-ink:#a54e32;--clay-display:#c15f3c; --sky-ink:#3f6c99; --olive-ink:#606e4e; --amber-ink:#7f6822; --clay-fill:#bd5636; --olive-fill:#66774f;
   --display:"Poppins",ui-sans-serif,system-ui,sans-serif; --body:"Lora",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#141413; --surface:#1f1e1c; --ink:#f0eee6; --muted:#b0aea5; --line:#33322e; --mid:#6b6a64;
   --clay:#e08a6c; --clay-soft:#3a2a23; --sky:#8fb4dc; --sky-soft:#1f2a36; --olive:#9fb381; --olive-soft:#262d1f;
-  --amber:#e0c25a; --amber-soft:#34301d; --clay-ink:#e08a6c; --sky-ink:#8fb4dc; --olive-ink:#9fb381; --amber-ink:#e0c25a; color-scheme:dark}}
+  --amber:#e0c25a; --amber-soft:#34301d; --clay-ink:#e08a6c;--clay-display:#e08a6c; --sky-ink:#8fb4dc; --olive-ink:#9fb381; --amber-ink:#e0c25a; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#141413; --surface:#1f1e1c; --ink:#f0eee6; --muted:#b0aea5; --line:#33322e; --mid:#6b6a64;
   --clay:#e08a6c; --clay-soft:#3a2a23; --sky:#8fb4dc; --sky-soft:#1f2a36; --olive:#9fb381; --olive-soft:#262d1f;
-  --amber:#e0c25a; --amber-soft:#34301d; --clay-ink:#e08a6c; --sky-ink:#8fb4dc; --olive-ink:#9fb381; --amber-ink:#e0c25a; color-scheme:dark}
+  --amber:#e0c25a; --amber-soft:#34301d; --clay-ink:#e08a6c;--clay-display:#e08a6c; --sky-ink:#8fb4dc; --olive-ink:#9fb381; --amber-ink:#e0c25a; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;margin:0}
 .wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}

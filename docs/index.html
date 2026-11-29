@@ -4,7 +4,7 @@
 <meta charset="utf-8"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#d97757"><link rel="apple-touch-icon" href="./icons/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})</script><script>(function(){try{var t=localStorage.getItem("le-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script><style>/* le-dark */
 :root[data-theme="dark"]{--bg:#141413;--surface:#1f1e1c;--ink:#f0eee6;--muted:#b0aea5;--line:#33322e;--mid:#6b6a64;
 --clay:#e08a6c;--clay-soft:#3a2a23;--sky:#8fb4dc;--sky-soft:#1f2a36;--olive:#9fb381;--olive-soft:#262d1f;--amber:#e0c25a;--amber-soft:#34301d;--shadow:0 1px 2px #0006,0 8px 24px #0005;
---clay-ink:#e08a6c;--sky-ink:#8fb4dc;--olive-ink:#9fb381;--amber-ink:#e0c25a;
+--clay-ink:#e08a6c;--clay-display:#e08a6c;--sky-ink:#8fb4dc;--olive-ink:#9fb381;--amber-ink:#e0c25a;
 color-scheme:dark}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Learning Engineering</title>
@@ -17,11 +17,11 @@ color-scheme:dark}</style>
 :root{--bg:#faf9f5;--surface:#fff;--ink:#141413;--muted:#5e5d59;--line:#e8e6dc;--mid:#b0aea5;
 --clay:#d97757;--clay-soft:#f6e3da;--sky:#6a9bcc;--sky-soft:#e1ebf5;--olive:#788c5d;--olive-soft:#e7ecdf;
 --amber:#c9a227;--amber-soft:#f6edcf;--shadow:0 1px 2px #1414130d,0 8px 24px #1414130f;
---clay-ink:#a54e32;--sky-ink:#3f6c99;--olive-ink:#606e4e;--amber-ink:#7f6822;--clay-fill:#bd5636;--olive-fill:#66774f;
+--clay-ink:#a54e32;--clay-display:#c15f3c;--sky-ink:#3f6c99;--olive-ink:#606e4e;--amber-ink:#7f6822;--clay-fill:#bd5636;--olive-fill:#66774f;
 color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--surface:#1f1e1c;--ink:#f0eee6;--muted:#b0aea5;--line:#33322e;--mid:#6b6a64;
 --clay:#e08a6c;--clay-soft:#3a2a23;--sky:#8fb4dc;--sky-soft:#1f2a36;--olive:#9fb381;--olive-soft:#262d1f;--amber:#e0c25a;--amber-soft:#34301d;--shadow:0 1px 2px #0006,0 8px 24px #0005;
---clay-ink:#e08a6c;--sky-ink:#8fb4dc;--olive-ink:#9fb381;--amber-ink:#e0c25a;
+--clay-ink:#e08a6c;--clay-display:#e08a6c;--sky-ink:#8fb4dc;--olive-ink:#9fb381;--amber-ink:#e0c25a;
 color-scheme:dark}}
 ::selection{background:var(--clay-soft);color:var(--ink)}
 :focus-visible{outline:2px solid var(--clay-ink);outline-offset:2px}
@@ -82,7 +82,7 @@ section h2{font-size:clamp(26px,4.2vw,38px);margin:10px 0 10px;line-height:1.15}
 @media (max-width:860px){.hero .wrap{grid-template-columns:1fr}}
 .hero .wrap.statwrap{display:block}
 .hero h1{font-size:clamp(40px,7vw,72px);line-height:1.02;margin:14px 0 18px}
-.hero h1 em{font-style:normal;color:var(--clay);position:relative;white-space:nowrap}
+.hero h1 em{font-style:normal;color:var(--clay-display);position:relative;white-space:nowrap}
 .hero h1 em::after{content:"";position:absolute;left:0;right:0;bottom:.06em;height:.12em;background:var(--clay-soft);z-index:-1;transform-origin:left;animation:under 1.2s .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes under{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .hero p.lede{font-size:clamp(17px,2.2vw,20px);color:var(--muted);margin:0 0 26px;max-width:540px}
