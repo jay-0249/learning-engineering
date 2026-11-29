@@ -1,16 +1,16 @@
 ---
-name: learning-content
+name: ai-engineering-library
 description: >-
-  Jayadeep's house rules for creating, revising or reviewing learning material in the Learning
-  Engineering library: deep notebooks, guided labs, concept animations, deck slides, flash cards,
-  portfolio and career guides, explainers, and the landing/hub pages. Use it whenever the task is to
-  teach a topic (AI engineering, FDE or any other domain), add or improve notes/labs/animations/slides,
-  check content quality, or publish to the site, even if the user doesn't name the skill. It captures
-  the audience, the depth model, the evidence standard, the formats, the quality gates, the publishing
-  workflow, and the decisions the user has already made, so they never have to repeat them.
+  House rules for the AI Engineering & FDE prep library in the learning-engineering repo
+  (libraries/fde-prep and its site): deep notebooks, guided labs, concept animations, the deck,
+  flash cards, portfolio/career guides, and the landing and hub pages. Use it when creating,
+  revising, reviewing or publishing material for this library: AI engineering, LLM systems, agents,
+  evals, inference, security, forward-deployed-engineer prep. It captures the audience, depth model,
+  evidence standard, formats, quality gates, publishing workflow and the user's prior decisions. For
+  the general method of learning any topic, use the learn-anything skill.
 ---
 
-# Learning content: house rules
+# AI Engineering & FDE prep library: house rules
 
 These rules come from many sessions of feedback, so the user should never have to restate them.
 But they are **defaults and working heuristics, not laws. Take them with a pinch of salt.**

@@ -7,7 +7,7 @@ description: >-
   refine (fact-checks, case studies, glossary, critic review), and prove it. Use it when the user wants to learn, master or get up to speed on a subject
   (technical or not), build a study or research plan, evaluate learning resources, or design how to
   explain a topic, even if they don't call it a "learning plan". For the Learning Engineering
-  library's own formats and site, also use the learning-content skill.
+  library's own formats and site, also use the ai-engineering-library skill.
 ---
 
 # Learn anything

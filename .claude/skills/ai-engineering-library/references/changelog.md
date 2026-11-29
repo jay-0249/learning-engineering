@@ -1,5 +1,7 @@
 # How these rules evolved (newest first)
 
+- **2026-11-29:** renamed from `learning-content` to `ai-engineering-library`. The old name sounded generic, but these are the house rules for the AI engineering & FDE prep library. The generic method lives in `learn-anything`.
+
 Record each refinement: the date, what changed, and why (the user feedback or the evidence behind
 it). Keep each entry to one or two lines.
 
